@@ -16,33 +16,33 @@ Trước khi làm: đọc file này, handover mới nhất trong `docs/handover/
 
 ## Cấu trúc
 
-| Thư mục | Gói | Nội dung |
-|---|---|---|
-| `apps/api` | `@dnl/api` | NestJS 12 + Fastify, ESM, REST dưới `/v1` (cổng 3001) |
-| `apps/web` | `@dnl/web` | Next.js 16 App Router, TanStack Query (cổng 3000) |
-| `apps/mobile` | `@dnl/mobile` | Expo SDK 58 + Expo Router, v1 chỉ cho nhân viên |
-| `packages/contracts` | `@dnl/contracts` | `openapi/openapi.yaml` (3.1) và client TS sinh ra |
-| `packages/domain` | `@dnl/domain` | Quy tắc nghiệp vụ thuần, không I/O, có unit test |
-| `packages/ui-tokens` | `@dnl/ui-tokens` | Màu, khoảng cách, cỡ chữ |
-| `tools/migrate` | `@dnl/migrate` | ETL từ file export Google Sheets (ADR-005) |
-| `tools/legacy` | — | Script phân tích mã cũ của S0, không lint, không build |
-| `docs` | — | Kế hoạch, ADR, legacy-map, schema cũ, handover |
+| Thư mục              | Gói              | Nội dung                                               |
+| -------------------- | ---------------- | ------------------------------------------------------ |
+| `apps/api`           | `@dnl/api`       | NestJS 12 + Fastify, ESM, REST dưới `/v1` (cổng 3001)  |
+| `apps/web`           | `@dnl/web`       | Next.js 16 App Router, TanStack Query (cổng 3000)      |
+| `apps/mobile`        | `@dnl/mobile`    | Expo SDK 58 + Expo Router, v1 chỉ cho nhân viên        |
+| `packages/contracts` | `@dnl/contracts` | `openapi/openapi.yaml` (3.1) và client TS sinh ra      |
+| `packages/domain`    | `@dnl/domain`    | Quy tắc nghiệp vụ thuần, không I/O, có unit test       |
+| `packages/ui-tokens` | `@dnl/ui-tokens` | Màu, khoảng cách, cỡ chữ                               |
+| `tools/migrate`      | `@dnl/migrate`   | ETL từ file export Google Sheets (ADR-005)             |
+| `tools/legacy`       | —                | Script phân tích mã cũ của S0, không lint, không build |
+| `docs`               | —                | Kế hoạch, ADR, legacy-map, schema cũ, handover         |
 
 ## Lệnh
 
 Cần Node 22 LTS (`.nvmrc`), pnpm 10 (`npm i -g pnpm@10.34.9`), Docker.
 
-| Lệnh | Việc |
-|---|---|
-| `pnpm i` | Cài đặt |
-| `pnpm dev` | Chạy API và web |
-| `pnpm --filter @dnl/mobile dev:mobile` | Chạy Expo |
-| `pnpm test` | Vitest cho mọi gói |
-| `pnpm typecheck` | Kiểm tra kiểu |
-| `pnpm lint` / `pnpm format:check` / `pnpm format` | ESLint, Prettier |
-| `pnpm build` | Build mọi gói (mobile chưa có bước build) |
-| `pnpm generate` | Sinh lại client từ `openapi.yaml`; commit kết quả, CI kiểm tra khớp |
-| `pnpm db:up` / `pnpm db:down` | Postgres 16 (`127.0.0.1:5433`) và Redis (`127.0.0.1:6379`) |
+| Lệnh                                              | Việc                                                                |
+| ------------------------------------------------- | ------------------------------------------------------------------- |
+| `pnpm i`                                          | Cài đặt                                                             |
+| `pnpm dev`                                        | Chạy API và web                                                     |
+| `pnpm --filter @dnl/mobile dev:mobile`            | Chạy Expo                                                           |
+| `pnpm test`                                       | Vitest cho mọi gói                                                  |
+| `pnpm typecheck`                                  | Kiểm tra kiểu                                                       |
+| `pnpm lint` / `pnpm format:check` / `pnpm format` | ESLint, Prettier                                                    |
+| `pnpm build`                                      | Build mọi gói (mobile chưa có bước build)                           |
+| `pnpm generate`                                   | Sinh lại client từ `openapi.yaml`; commit kết quả, CI kiểm tra khớp |
+| `pnpm db:up` / `pnpm db:down`                     | Postgres 16 (`127.0.0.1:5433`) và Redis (`127.0.0.1:6379`)          |
 
 Một gói riêng: `pnpm turbo run test --filter=@dnl/domain` (turbo build trước các gói phụ thuộc).
 
