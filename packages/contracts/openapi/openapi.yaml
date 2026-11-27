@@ -1,0 +1,34 @@
+openapi: 3.1.0
+info:
+  title: DNL CRM API
+  version: 0.1.0
+  description: Hợp đồng API chung cho web và mobile. Chỉ sửa trong các phiên API.
+servers:
+  - url: http://localhost:3001
+    description: dev
+paths:
+  /v1/health:
+    get:
+      operationId: getHealth
+      summary: Kiểm tra API còn sống
+      security: []
+      responses:
+        '200':
+          description: API đang chạy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  schemas:
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          const: ok
+        service:
+          type: string
+          const: api

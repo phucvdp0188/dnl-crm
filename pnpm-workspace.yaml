@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/migrate
+
+# Chỉ các gói này được chạy script lúc cài đặt.
+onlyBuiltDependencies:
+  - '@swc/core'
+
+# openapi-typescript 7 khai peer TypeScript 5 nhưng sinh client chạy đúng với 6.
+peerDependencyRules:
+  allowedVersions:
+    'openapi-typescript>typescript': '6'
