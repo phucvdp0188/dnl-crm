@@ -32,21 +32,33 @@ Trước khi làm: đọc file này, handover mới nhất trong `docs/handover/
 
 Cần Node 22 LTS (`.nvmrc`), pnpm 10 (`npm i -g pnpm@10.34.9`), Docker.
 
-| Lệnh                                              | Việc                                                                |
-| ------------------------------------------------- | ------------------------------------------------------------------- |
-| `pnpm i`                                          | Cài đặt                                                             |
-| `pnpm dev`                                        | Chạy API và web                                                     |
-| `pnpm --filter @dnl/mobile dev:mobile`            | Chạy Expo                                                           |
-| `pnpm test`                                       | Vitest cho mọi gói                                                  |
-| `pnpm typecheck`                                  | Kiểm tra kiểu                                                       |
-| `pnpm lint` / `pnpm format:check` / `pnpm format` | ESLint, Prettier                                                    |
-| `pnpm build`                                      | Build mọi gói (mobile chưa có bước build)                           |
-| `pnpm generate`                                   | Sinh lại client từ `openapi.yaml`; commit kết quả, CI kiểm tra khớp |
-| `pnpm db:up` / `pnpm db:down`                     | Postgres 16 (`127.0.0.1:5433`) và Redis (`127.0.0.1:6379`)          |
+| Lệnh                                              | Việc                                                                 |
+| ------------------------------------------------- | -------------------------------------------------------------------- |
+| `pnpm i`                                          | Cài đặt                                                              |
+| `pnpm dev`                                        | Chạy API và web                                                      |
+| `pnpm --filter @dnl/mobile dev:mobile`            | Chạy Expo                                                            |
+| `pnpm test`                                       | Vitest unit cho mọi gói, không cần Docker                            |
+| `pnpm test:int`                                   | Test cần Postgres + Redis (`*.int.test.ts`); chạy `pnpm db:up` trước |
+| `pnpm typecheck`                                  | Kiểm tra kiểu                                                        |
+| `pnpm lint` / `pnpm format:check` / `pnpm format` | ESLint, Prettier                                                     |
+| `pnpm build`                                      | Build mọi gói (mobile chưa có bước build)                            |
+| `pnpm generate`                                   | Sinh lại client từ `openapi.yaml`; commit kết quả, CI kiểm tra khớp  |
+| `pnpm db:up` / `pnpm db:down`                     | Postgres 16 (`127.0.0.1:5433`) và Redis (`127.0.0.1:6379`)           |
 
 Một gói riêng: `pnpm turbo run test --filter=@dnl/domain` (turbo build trước các gói phụ thuộc).
 
-CI (`.github/workflows/ci.yml`) chạy lint, format, typecheck, test, build trên mọi PR.
+API cần env (xem `.env.example`; `JWT_ACCESS_SECRET` tự sinh, không commit). Lệnh của `@dnl/api` (chạy bằng `pnpm --filter @dnl/api <lệnh>`, cần `DATABASE_URL`):
+
+| Lệnh                      | Việc                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| `db:generate`             | Sinh migration SQL từ `src/db/schema` vào `apps/api/drizzle/` (commit, CI kiểm tra khớp) |
+| `db:migrate`              | Chạy migration                                                                           |
+| `db:seed`                 | Seed vai trò, 42 mã quyền, ma trận mặc định (chạy lại an toàn)                           |
+| `create-admin <username>` | Tạo Admin, in mật khẩu ngẫu nhiên một lần, bắt buộc đổi khi đăng nhập                    |
+
+Xác thực và phân quyền: mọi route phải có `@Public`, `@Authenticated` hoặc `@RequirePermission` (`apps/api/src/auth/decorators.ts`); test `routes-declared` kiểm. Lọc phạm vi bằng `ScopeService`, ẩn cột bằng `sanitize` (ADR-004, bổ sung S2). Không có cơ chế "đóng vai Admin": job dùng `defineSystemActor`.
+
+CI (`.github/workflows/ci.yml`) chạy lint, format, typecheck, test, test:int (service Postgres, Redis), build, kiểm client sinh và migration khớp schema trên mọi PR.
 
 ## Quy ước đặt tên
 

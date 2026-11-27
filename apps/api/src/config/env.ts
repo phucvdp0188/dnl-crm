@@ -1,0 +1,67 @@
+import { z } from 'zod';
+
+const boolean = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
+
+const duration = z.coerce.number().int().positive();
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  HOST: z.string().default('127.0.0.1'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+  /** Tiền tố khóa Redis, để nhiều môi trường/test dùng chung một Redis. */
+  REDIS_PREFIX: z.string().default('dnl:'),
+  /** Khóa ký access JWT (HS256). Lấy từ secret manager, tối thiểu 32 byte. */
+  JWT_ACCESS_SECRET: z
+    .string()
+    .refine(
+      (s) => Buffer.byteLength(s, 'utf8') >= 32,
+      'JWT_ACCESS_SECRET phải dài ít nhất 32 byte',
+    ),
+  JWT_ISSUER: z.string().default('dnl-crm'),
+  JWT_AUDIENCE: z.string().default('dnl-crm-api'),
+  ACCESS_TOKEN_TTL_SEC: duration.default(15 * 60),
+  /** Web: trượt 6 giờ, tối đa 7 ngày (ADR-004 bổ sung S2). */
+  REFRESH_WEB_IDLE_SEC: duration.default(6 * 3600),
+  REFRESH_WEB_MAX_SEC: duration.default(7 * 24 * 3600),
+  /** Mobile: trượt 30 ngày, tối đa 90 ngày. */
+  REFRESH_MOBILE_IDLE_SEC: duration.default(30 * 24 * 3600),
+  REFRESH_MOBILE_MAX_SEC: duration.default(90 * 24 * 3600),
+  /** Danh sách origin của web, cách nhau bằng dấu phẩy. Dùng cho CORS và kiểm Origin ở endpoint dùng cookie. */
+  CORS_ORIGINS: z
+    .string()
+    .default('http://localhost:3000')
+    .transform((s) =>
+      s
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    ),
+  COOKIE_SECURE: boolean.default(true),
+  /** Số proxy tin cậy phía trước (0 = không tin X-Forwarded-For). */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  /** Ngưỡng khóa tạm theo IP (theo tên đăng nhập luôn là 5 như hệ cũ). */
+  LOGIN_IP_THRESHOLD: z.coerce.number().int().min(5).default(20),
+  ARGON2_MEMORY_KIB: z.coerce.number().int().min(8192).default(19456),
+  ARGON2_TIME_COST: z.coerce.number().int().min(1).default(2),
+});
+
+export type Env = z.infer<typeof schema>;
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const parsed = schema.safeParse(source);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    throw new Error(`Cấu hình môi trường không hợp lệ: ${issues}`);
+  }
+  if (parsed.data.REFRESH_WEB_IDLE_SEC > parsed.data.REFRESH_WEB_MAX_SEC) {
+    throw new Error('REFRESH_WEB_IDLE_SEC không được lớn hơn REFRESH_WEB_MAX_SEC');
+  }
+  if (parsed.data.REFRESH_MOBILE_IDLE_SEC > parsed.data.REFRESH_MOBILE_MAX_SEC) {
+    throw new Error('REFRESH_MOBILE_IDLE_SEC không được lớn hơn REFRESH_MOBILE_MAX_SEC');
+  }
+  return parsed.data;
+}
+
+export const ENV = Symbol('ENV');

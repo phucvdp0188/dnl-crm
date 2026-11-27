@@ -1,0 +1,74 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { MA_QUYEN, MA_TRAN_MAC_DINH, MA_VAI_TRO } from '@dnl/domain';
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { toMe } from '../src/auth/me.js';
+import type { UserActor } from '../src/auth/actor.js';
+
+interface Schema {
+  required?: string[];
+  properties?: Record<string, unknown>;
+  enum?: string[];
+}
+
+const require = createRequire(import.meta.url);
+const spec = parse(readFileSync(require.resolve('@dnl/contracts/openapi.yaml'), 'utf8')) as {
+  paths: Record<string, unknown>;
+  components: { schemas: Record<string, Schema> };
+};
+const schemas = spec.components.schemas;
+
+const actor: UserActor = {
+  kind: 'user',
+  id: '00000000-0000-0000-0000-000000000001',
+  code: 'ND001',
+  username: 'an',
+  hoTen: 'An',
+  email: null,
+  roleId: 1,
+  roleCode: 'QL',
+  roleName: 'Quản lý',
+  actorType: 'staff',
+  phamVi: 'cay_quan_ly',
+  mang: 'tat_ca',
+  khachHangId: null,
+  doiTacId: null,
+  mustChangePassword: false,
+  sessionVersion: 1,
+  permissions: MA_TRAN_MAC_DINH.QL,
+};
+
+/** Hợp đồng trong packages/contracts phải khớp hành vi thật của API và danh mục trong domain. */
+describe('OpenAPI khớp API', () => {
+  it('có đủ endpoint auth và me', () => {
+    expect(Object.keys(spec.paths).sort()).toEqual(
+      [
+        '/v1/auth/change-password',
+        '/v1/auth/login',
+        '/v1/auth/logout',
+        '/v1/auth/refresh',
+        '/v1/health',
+        '/v1/me',
+      ].sort(),
+    );
+  });
+
+  it('enum MaQuyen trùng 42 mã của domain, VaiTro trùng 6 vai trò', () => {
+    expect(schemas.MaQuyen!.enum).toEqual([...MA_QUYEN]);
+    expect((schemas.VaiTro!.properties!.code as Schema).enum).toEqual(MA_VAI_TRO);
+  });
+
+  it('Me: đúng tập trường bắt buộc', () => {
+    const me = toMe(actor);
+    expect(Object.keys(me).sort()).toEqual([...schemas.Me!.required!].sort());
+    expect(Object.keys(schemas.Me!.properties!).sort()).toEqual(Object.keys(me).sort());
+  });
+
+  it('Session: trường bắt buộc và refresh_token tùy chọn', () => {
+    expect([...schemas.Session!.required!].sort()).toEqual(
+      ['access_token', 'expires_in', 'refresh_expires_at', 'token_type', 'user'].sort(),
+    );
+    expect(schemas.Session!.properties).toHaveProperty('refresh_token');
+  });
+});

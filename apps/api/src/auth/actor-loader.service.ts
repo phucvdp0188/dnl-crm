@@ -1,0 +1,91 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { la_ma_quyen, type MaQuyen, type MaVaiTro } from '@dnl/domain';
+import { eq } from 'drizzle-orm';
+import { DB, type Db, type DbOrTx } from '../db/client.js';
+import { rolePermissions, roles, users } from '../db/schema/index.js';
+import type { UserActor } from './actor.js';
+
+const userColumns = {
+  id: users.id,
+  code: users.code,
+  username: users.username,
+  hoTen: users.hoTen,
+  email: users.email,
+  status: users.status,
+  roleId: users.roleId,
+  roleCode: roles.code,
+  roleName: roles.ten,
+  actorType: roles.actorType,
+  phamVi: roles.phamVi,
+  mang: users.mang,
+  khachHangId: users.khachHangId,
+  doiTacId: users.doiTacId,
+  mustChangePassword: users.mustChangePassword,
+  sessionVersion: users.sessionVersion,
+  passwordHash: users.passwordHash,
+  passwordSalt: users.passwordSalt,
+  passwordAlgo: users.passwordAlgo,
+};
+
+export type UserRecord = NonNullable<Awaited<ReturnType<ActorLoader['findById']>>>;
+
+/** Nạp người dùng, vai trò và quyền từ DB. Quyền luôn lấy từ `role_permissions`, không có ngoại lệ cho Admin. */
+@Injectable()
+export class ActorLoader {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  async findByUsername(username: string, tx: DbOrTx = this.db) {
+    const [row] = await tx
+      .select(userColumns)
+      .from(users)
+      .innerJoin(roles, eq(roles.id, users.roleId))
+      .where(eq(users.username, username));
+    return row;
+  }
+
+  async findById(id: string, tx: DbOrTx = this.db) {
+    const [row] = await tx
+      .select(userColumns)
+      .from(users)
+      .innerJoin(roles, eq(roles.id, users.roleId))
+      .where(eq(users.id, id));
+    return row;
+  }
+
+  async permissionsOfRole(roleId: number, tx: DbOrTx = this.db): Promise<Set<MaQuyen>> {
+    const rows = await tx
+      .select({ code: rolePermissions.permissionCode })
+      .from(rolePermissions)
+      .where(eq(rolePermissions.roleId, roleId));
+    return new Set(rows.map((r) => r.code).filter(la_ma_quyen));
+  }
+
+  async toActor(row: UserRecord, tx: DbOrTx = this.db): Promise<UserActor> {
+    return {
+      kind: 'user',
+      id: row.id,
+      code: row.code,
+      username: row.username,
+      hoTen: row.hoTen,
+      email: row.email,
+      roleId: row.roleId,
+      roleCode: row.roleCode as MaVaiTro,
+      roleName: row.roleName,
+      actorType: row.actorType,
+      phamVi: row.phamVi,
+      mang: row.mang,
+      khachHangId: row.khachHangId,
+      doiTacId: row.doiTacId,
+      mustChangePassword: row.mustChangePassword,
+      sessionVersion: row.sessionVersion,
+      permissions: await this.permissionsOfRole(row.roleId, tx),
+    };
+  }
+
+  /** Actor cho một access token: null nếu user không còn, bị khóa, hoặc phiên bản phiên đã đổi. */
+  async loadActive(id: string, sessionVersion: number): Promise<UserActor | null> {
+    const row = await this.findById(id);
+    if (!row || row.status !== 'hoat_dong' || row.sessionVersion !== sessionVersion) return null;
+    return this.toActor(row);
+  }
+}

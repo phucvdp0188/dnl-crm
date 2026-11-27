@@ -1,7 +1,24 @@
-import { Module } from '@nestjs/common';
+import { Module, type DynamicModule, type Type } from '@nestjs/common';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { AuthModule } from './auth/auth.module.js';
+import { ProblemFilter } from './common/problem.js';
+import type { Env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
+import { InfraModule } from './infra/infra.module.js';
+import { StripSecretsInterceptor } from './serialize/strip-secrets.interceptor.js';
 
-@Module({
-  controllers: [HealthController],
-})
-export class AppModule {}
+@Module({})
+export class AppModule {
+  /** `extra`: module bổ sung, chỉ dùng trong test (ví dụ controller thử quyền). */
+  static register(env: Env, extra: Type[] = []): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [InfraModule.register(env), AuthModule, ...extra],
+      controllers: [HealthController],
+      providers: [
+        { provide: APP_FILTER, useClass: ProblemFilter },
+        { provide: APP_INTERCEPTOR, useClass: StripSecretsInterceptor },
+      ],
+    };
+  }
+}

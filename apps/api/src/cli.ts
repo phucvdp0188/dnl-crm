@@ -1,0 +1,110 @@
+import { randomBytes } from 'node:crypto';
+import { hash } from '@node-rs/argon2';
+import { z } from 'zod';
+import { createDb, createPool } from './db/client.js';
+import { runMigrations } from './db/migrate.js';
+import { roleIdByCode, seedRbac } from './db/seed.js';
+import { auditLog, users } from './db/schema/index.js';
+import { defineSystemActor } from './auth/system-actor.js';
+
+/**
+ * Lệnh quản trị:
+ *   node dist/cli.js migrate
+ *   node dist/cli.js seed
+ *   node dist/cli.js create-admin <username> [--ho-ten "Họ tên"] [--code AD001]
+ * Chỉ cần DATABASE_URL.
+ */
+const CLI_ACTOR = defineSystemActor('cli-create-admin', ['ND_QL']);
+
+function databaseUrl(): string {
+  const url = z.url({ protocol: /^postgres(ql)?$/ }).safeParse(process.env.DATABASE_URL);
+  if (!url.success) throw new Error('Thiếu hoặc sai DATABASE_URL');
+  return url.data;
+}
+
+function option(args: string[], name: string): string | undefined {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+}
+
+/** Mật khẩu ngẫu nhiên 20 ký tự base64url (120 bit). */
+export function randomPassword(): string {
+  return randomBytes(15).toString('base64url');
+}
+
+async function createAdmin(args: string[]): Promise<void> {
+  const username = (args[0] ?? '').trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,64}$/.test(username)) {
+    throw new Error('Tên đăng nhập 3-64 ký tự: chữ thường, số, dấu chấm, gạch dưới, gạch ngang');
+  }
+  const hoTen = option(args, '--ho-ten') ?? 'Quản trị hệ thống';
+  const code = option(args, '--code') ?? `AD-${username}`;
+  const pool = createPool(databaseUrl());
+  try {
+    const db = createDb(pool);
+    await seedRbac(db);
+    const roleId = await roleIdByCode(db, 'AD');
+    const password = randomPassword();
+    const passwordHash = await hash(password, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
+    await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(users)
+        .values({
+          code,
+          username,
+          hoTen,
+          roleId,
+          passwordHash,
+          passwordAlgo: 'argon2id',
+          mustChangePassword: true,
+        })
+        .returning({ id: users.id });
+      await tx.insert(auditLog).values({
+        actorType: 'system',
+        actorName: CLI_ACTOR.name,
+        action: 'user.create_admin',
+        entity: 'sys.users',
+        entityId: row!.id,
+        after: { username, code, role: 'AD' },
+      });
+    });
+    // In một lần duy nhất; không ghi vào log hay file.
+    process.stdout.write(
+      `Đã tạo Admin "${username}". Mật khẩu tạm (bắt buộc đổi ở lần đăng nhập đầu): ${password}\n`,
+    );
+  } finally {
+    await pool.end();
+  }
+}
+
+async function main(argv: string[]): Promise<void> {
+  const [command, ...args] = argv;
+  switch (command) {
+    case 'migrate':
+      await runMigrations(databaseUrl());
+      process.stdout.write('Đã chạy migration.\n');
+      return;
+    case 'seed': {
+      const pool = createPool(databaseUrl());
+      try {
+        const r = await seedRbac(createDb(pool));
+        process.stdout.write(
+          `Seed xong: ${r.newRoles.length} vai trò mới, ${r.newPermissions.length} mã quyền mới, ${r.grantsAdded} quyền gán thêm.\n`,
+        );
+      } finally {
+        await pool.end();
+      }
+      return;
+    }
+    case 'create-admin':
+      await createAdmin(args);
+      return;
+    default:
+      throw new Error('Lệnh: migrate | seed | create-admin <username>');
+  }
+}
+
+main(process.argv.slice(2)).catch((e: unknown) => {
+  process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
+  process.exit(1);
+});

@@ -62,3 +62,17 @@
 
 ## Mở
 - Chủ dự án xác nhận đã sao lưu `SECRET_KEY` (D12).
+
+## Bổ sung S2 (2026-11-27)
+
+Mã: `apps/api/src/auth`, `src/scope`, `src/serialize`, `src/db`; danh mục quyền trong `packages/domain/src/phan-quyen.ts`.
+
+- **Hash cũ**: `Auth.js:pbkdf2_` thực chất là PBKDF2-HMAC-SHA256 chuẩn với dkLen 32 (một khối). Verifier viết lại đúng vòng lặp và có test đối chứng với `crypto.pbkdf2Sync`. Test vector sinh bằng cách chạy nguyên văn `Auth.js` trong `node:vm` (`tools/legacy/gen-auth-vectors.mjs`), mật khẩu và salt giả.
+- **argon2id**: `@node-rs/argon2`, m = 19 MiB, t = 2, p = 1 (cấu hình qua env).
+- **Khóa tạm**: theo tên đăng nhập từ lần sai thứ 5 (như hệ cũ); theo IP từ lần sai thứ 20 (`LOGIN_IP_THRESHOLD`), vì cả văn phòng có thể dùng chung một IP. Bộ đếm IP không xóa khi đăng nhập đúng. Đổi mật khẩu sai mật khẩu cũ cũng tính vào bộ đếm.
+- **JWT**: HS256, khóa `JWT_ACCESS_SECRET` ≥ 32 byte. Access token mang `session_version`; guard nạp lại người dùng từ DB ở mỗi request, nên khóa tài khoản hay đổi mật khẩu có hiệu lực ngay.
+- **Refresh**: web trượt 6 giờ, tối đa 7 ngày; mobile trượt 30 ngày, tối đa 90 ngày (chủ dự án chọn, 2026-11-27). Dùng lại token đã xoay thì thu hồi cả family. Endpoint dùng cookie kiểm thêm `Origin`.
+- **Đổi mật khẩu**: tăng `session_version`, thu hồi mọi refresh token, cấp phiên mới cho thiết bị đang dùng (giữ hành vi hệ cũ).
+- **Phạm vi**: lưu trong `roles.pham_vi` (`tat_ca`, `cay_quan_ly`, `ban_than`, `khach_hang`, `khong`), không viết cứng tên vai trò trong code. Nhân viên chỉ thấy chính mình kể cả khi có người báo cáo cho mình (như `scopeUsers_`).
+- **Khai báo route**: mọi handler phải có `@Public`, `@Authenticated` hoặc `@RequirePermission`; thiếu thì guard từ chối và test `routes-declared` fail trên CI. Nhà cung cấp bị chặn mặc định, chỉ mở bằng `@AllowSupplier`.
+- **Chưa làm**: scope theo bảng `cv`, `bc`, `bg`, `nv`, `da`, `da2`, `ch`, `ch2`, `lh` của `TABLE_ACL` và `mang_filter_` (cần các bảng nghiệp vụ, làm ở phiên tạo bảng tương ứng); khóa ngoại `users.khach_hang_id`, `doi_tac_id` (S3); trang công khai dùng token (S4b).
