@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+docs/
+tools/legacy/
+**/dist/
+**/.next/
+**/.turbo/
+**/.expo/
+**/coverage/
+**/next-env.d.ts
+packages/contracts/src/generated/

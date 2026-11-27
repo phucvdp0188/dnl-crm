@@ -1,0 +1,70 @@
+# DNL CRM
+
+Web, mobile và API thay cho CRM chạy trên Google Apps Script của một công ty dịch vụ kế toán, pháp lý, thuế.
+Trước khi làm: đọc file này, handover mới nhất trong `docs/handover/` và ADR liên quan. Không dựa vào lịch sử chat.
+
+## Ràng buộc chung (mọi phiên)
+
+- **Không đọc hay ghi dữ liệu khách hàng thật.** Dev và staging chỉ dùng dữ liệu giả hoặc đã ẩn danh. Dữ liệu ẩn danh nằm ngoài repo (`E:\Home_PC\dnl-data\anon\`).
+- `E:\Home_PC\DNL_CRM_v1` (mã Apps Script cũ) **chỉ đọc**: không sửa, không chạy `clasp`.
+- Không push hay deploy gì lên Google.
+- Làm trên nhánh riêng `sNN-<tên>`. Chủ dự án là người duyệt và merge mọi PR.
+- Bắt đầu bằng plan mode và chờ chủ dự án duyệt.
+- Kết thúc phiên bằng `docs/handover/SNN.md` theo mẫu ở `docs/KE_HOACH_DNL_CRM.md` mục 7.5.
+- Không commit bí mật. Cấu hình lấy từ biến môi trường; `.env` không vào git.
+- `packages/contracts` chỉ sửa trong phiên API. Hai phiên không sửa cùng một package cùng lúc.
+
+## Cấu trúc
+
+| Thư mục              | Gói              | Nội dung                                               |
+| -------------------- | ---------------- | ------------------------------------------------------ |
+| `apps/api`           | `@dnl/api`       | NestJS 12 + Fastify, ESM, REST dưới `/v1` (cổng 3001)  |
+| `apps/web`           | `@dnl/web`       | Next.js 16 App Router, TanStack Query (cổng 3000)      |
+| `apps/mobile`        | `@dnl/mobile`    | Expo SDK 58 + Expo Router, v1 chỉ cho nhân viên        |
+| `packages/contracts` | `@dnl/contracts` | `openapi/openapi.yaml` (3.1) và client TS sinh ra      |
+| `packages/domain`    | `@dnl/domain`    | Quy tắc nghiệp vụ thuần, không I/O, có unit test       |
+| `packages/ui-tokens` | `@dnl/ui-tokens` | Màu, khoảng cách, cỡ chữ                               |
+| `tools/migrate`      | `@dnl/migrate`   | ETL từ file export Google Sheets (ADR-005)             |
+| `tools/legacy`       | —                | Script phân tích mã cũ của S0, không lint, không build |
+| `docs`               | —                | Kế hoạch, ADR, legacy-map, schema cũ, handover         |
+
+## Lệnh
+
+Cần Node 22 LTS (`.nvmrc`), pnpm 10 (`npm i -g pnpm@10.34.9`), Docker.
+
+| Lệnh                                              | Việc                                                                |
+| ------------------------------------------------- | ------------------------------------------------------------------- |
+| `pnpm i`                                          | Cài đặt                                                             |
+| `pnpm dev`                                        | Chạy API và web                                                     |
+| `pnpm --filter @dnl/mobile dev:mobile`            | Chạy Expo                                                           |
+| `pnpm test`                                       | Vitest cho mọi gói                                                  |
+| `pnpm typecheck`                                  | Kiểm tra kiểu                                                       |
+| `pnpm lint` / `pnpm format:check` / `pnpm format` | ESLint, Prettier                                                    |
+| `pnpm build`                                      | Build mọi gói (mobile chưa có bước build)                           |
+| `pnpm generate`                                   | Sinh lại client từ `openapi.yaml`; commit kết quả, CI kiểm tra khớp |
+| `pnpm db:up` / `pnpm db:down`                     | Postgres 16 (`127.0.0.1:5433`) và Redis (`127.0.0.1:6379`)          |
+
+Một gói riêng: `pnpm turbo run test --filter=@dnl/domain` (turbo build trước các gói phụ thuộc).
+
+CI (`.github/workflows/ci.yml`) chạy lint, format, typecheck, test, build trên mọi PR.
+
+## Quy ước đặt tên
+
+- **Thuật ngữ nghiệp vụ giữ tiếng Việt không dấu** trong domain, database và API schema, để khớp `docs/legacy-map.md`. Không dịch sang tiếng Anh.
+  - `lien_he`, `co_hoi`, `co_hoi_hoat_dong`, `khach_hang`, `bao_gia`, `bao_gia_dong`, `hop_dong`, `don_hang`, `thanh_toan`, `cong_no`, `du_an`, `cong_viec`.
+  - Bảng và cột: `snake_case`. Schema DB: `crm`, `sales`, `ops`, `fin`, `hr`, `sys`.
+  - Hàm và biến domain: `snake_case` (`ky_cua_ngay`). Kiểu: `PascalCase` (`Ky`, `CoHoi`, `BaoGia`). Hằng: `HOA_HOA`.
+- **Mã kỹ thuật dùng tiếng Anh**: `controller`, `service`, `repository`, `createApp`.
+- Bảng xác thực và phân quyền theo ADR-004 dùng tên tiếng Anh (`users`, `roles`, `permissions`). Mã quyền giữ nguyên như hệ cũ (`KH_XEM`, `CO_HOI`).
+- Đường dẫn REST theo tài nguyên, tiếng Anh như kế hoạch mục 3.3 (`/v1/leads`, `/v1/quotes/{id}:accept`).
+- Tên file: `kebab-case` (`health.controller.ts`, `ung-dung.ts`).
+- Giao diện và thông báo lỗi cho người dùng: tiếng Việt có dấu.
+
+## Quy ước code
+
+- TypeScript `strict`, ESM. Import tương đối trong gói NodeNext phải có đuôi `.js`.
+- Gói trong `packages/` xuất từ `dist/`, nên cần build trước khi gói khác dùng (turbo tự làm).
+- Test đặt cạnh mã (`*.test.ts`); test API đặt ở `apps/api/test`.
+- Tiền: `numeric(18,0)` (VND). Ngày: `yyyy-MM-dd`, múi giờ `Asia/Ho_Chi_Minh`. Kỳ: `YYYY-MM`.
+- MST, CCCD, SĐT luôn là chuỗi (giữ số 0 đầu).
+- Công thức port từ hệ cũ ghi rõ nguồn `File.js:hàm` và có golden test.

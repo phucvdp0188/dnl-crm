@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "DNL CRM",
+    "slug": "dnl-crm",
+    "scheme": "dnlcrm",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router"]
+  }
+}
