@@ -46,6 +46,14 @@ export class AuthService {
     ctx: RequestContext & { ip: string },
   ): Promise<Session> {
     const username = normalizeUsername(input.username);
+    return this.throttle.withAttemptLock(username, () => this.loginLocked(username, input, ctx));
+  }
+
+  private async loginLocked(
+    username: string,
+    input: { password: string; client: ClientKind },
+    ctx: RequestContext & { ip: string },
+  ): Promise<Session> {
     await this.throttle.assertNotLocked(username, ctx.ip);
 
     const user = await this.loader.findByUsername(username);
@@ -177,6 +185,16 @@ export class AuthService {
    * rồi cấp phiên mới cho thiết bị đang dùng (hệ cũ giữ phiên hiện tại).
    */
   async changePassword(
+    actor: UserActor,
+    input: { oldPassword: string; newPassword: string; client: ClientKind },
+    ctx: RequestContext & { ip: string },
+  ): Promise<Session> {
+    return this.throttle.withAttemptLock(actor.username, () =>
+      this.changePasswordLocked(actor, input, ctx),
+    );
+  }
+
+  private async changePasswordLocked(
     actor: UserActor,
     input: { oldPassword: string; newPassword: string; client: ClientKind },
     ctx: RequestContext & { ip: string },

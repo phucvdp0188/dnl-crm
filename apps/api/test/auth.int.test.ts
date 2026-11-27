@@ -150,6 +150,18 @@ describe('khóa tạm (Auth.js:auth_lockWait_)', () => {
     expect(Number(locked.headers['retry-after'])).toBeGreaterThan(0);
   });
 
+  it('gửi song song không vượt được giới hạn 5 lần thử mật khẩu', async () => {
+    await createUser(tdb.db, { username: 'song_song', role: 'NV' });
+    const results = await Promise.all(
+      Array.from({ length: 30 }, () => login(app, 'song_song', 'sai', { ip: nextIp() })),
+    );
+    // Mỗi phản hồi 401 là một lần mật khẩu thật sự được kiểm; còn lại là 429 (đang xử lý hoặc đang khóa).
+    const verified = results.filter((r) => r.statusCode === 401).length;
+    expect(verified).toBeGreaterThan(0);
+    expect(verified).toBeLessThanOrEqual(5);
+    expect(results.every((r) => r.statusCode === 401 || r.statusCode === 429)).toBe(true);
+  });
+
   it('đếm cả theo IP: 20 lần sai từ một IP thì khóa IP đó', async () => {
     await createUser(tdb.db, { username: 'giang', role: 'NV' });
     const ip = nextIp();

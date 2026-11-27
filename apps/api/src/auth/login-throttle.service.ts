@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { SO_LAN_SAI_TOI_DA, THOI_GIAN_GIU_BO_DEM_GIAY, thoi_gian_khoa } from '@dnl/domain';
 import type { Redis } from 'ioredis';
@@ -11,6 +12,14 @@ local cur = tonumber(redis.call('HGET', KEYS[1], 't') or '0')
 local nxt = tonumber(ARGV[1])
 if nxt > cur then redis.call('HSET', KEYS[1], 't', ARGV[1]) end
 return 1`;
+
+/** Chỉ xóa khóa nếu vẫn là của mình (khóa có thể đã hết hạn và bị người khác lấy). */
+const RELEASE_IF_OWNER = `
+if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
+return 0`;
+
+/** Giữ khóa tối đa chừng này mili giây, phòng tiến trình chết giữa chừng. */
+const ATTEMPT_LOCK_MS = 15_000;
 
 export interface FailureResult {
   /** Số lần sai của tên đăng nhập. */
@@ -38,6 +47,30 @@ export class LoginThrottleService {
 
   private ipKey(ip: string): string {
     return `auth:fail:ip:${ip}`;
+  }
+
+  /**
+   * Mỗi tên đăng nhập chỉ có một lần thử mật khẩu tại một thời điểm.
+   * Không có khóa này, gửi nhiều yêu cầu song song sẽ cùng qua `assertNotLocked` trước khi lần sai nào kịp ghi,
+   * vượt giới hạn 5 lần. Yêu cầu chen vào lúc đang xử lý nhận 429 ngay, không được thử mật khẩu.
+   */
+  async withAttemptLock<T>(username: string, fn: () => Promise<T>): Promise<T> {
+    const key = `auth:attempt:u:${username}`;
+    const owner = randomUUID();
+    const ok = await this.redis.set(key, owner, 'PX', ATTEMPT_LOCK_MS, 'NX');
+    if (ok !== 'OK') {
+      throw new ProblemError(
+        429,
+        'login_in_progress',
+        'Đang xử lý một lần đăng nhập khác của tài khoản này, vui lòng thử lại.',
+        { 'retry-after': '1' },
+      );
+    }
+    try {
+      return await fn();
+    } finally {
+      await this.redis.eval(RELEASE_IF_OWNER, 1, key, owner).catch(() => undefined);
+    }
   }
 
   /** Ném 429 nếu tên đăng nhập hoặc IP đang bị khóa tạm. Kiểm trước khi xác minh mật khẩu, như hệ cũ. */
