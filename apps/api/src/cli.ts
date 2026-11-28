@@ -5,6 +5,7 @@ import { createDb, createPool } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
 import { roleIdByCode, seedRbac } from './db/seed.js';
 import { auditLog, users } from './db/schema/index.js';
+import { chayHangNgay } from './jobs/daily.js';
 import { defineSystemActor } from './auth/system-actor.js';
 
 /**
@@ -12,6 +13,7 @@ import { defineSystemActor } from './auth/system-actor.js';
  *   node dist/cli.js migrate
  *   node dist/cli.js seed
  *   node dist/cli.js create-admin <username> [--ho-ten "Họ tên"] [--code AD001]
+ *   node dist/cli.js jobs:daily      (chạy mỗi sáng; lập lịch do hạ tầng)
  * Chỉ cần DATABASE_URL.
  */
 const CLI_ACTOR = defineSystemActor('cli-create-admin', ['ND_QL']);
@@ -99,8 +101,18 @@ async function main(argv: string[]): Promise<void> {
     case 'create-admin':
       await createAdmin(args);
       return;
+    case 'jobs:daily': {
+      const pool = createPool(databaseUrl());
+      try {
+        const r = await chayHangNgay(createDb(pool));
+        process.stdout.write(`Job hằng ngày xong: ${JSON.stringify(r)}\n`);
+      } finally {
+        await pool.end();
+      }
+      return;
+    }
     default:
-      throw new Error('Lệnh: migrate | seed | create-admin <username>');
+      throw new Error('Lệnh: migrate | seed | create-admin <username> | jobs:daily');
   }
 }
 

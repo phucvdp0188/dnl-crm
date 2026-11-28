@@ -1,0 +1,604 @@
+/**
+ * Công việc, viết lại `Tasks.js:task_save_`, `task_check_`, `Workflow.js:cv_assertUnlocked_`,
+ * `wf_onTaskDone_`, `Projects.js:da_onTaskAdd_`.
+ * Ngoài phạm vi v1: duyệt nhiều cấp, khóa sổ tháng, báo cáo gắn việc, việc nối tiếp tự động.
+ */
+import {
+  cong_viec_da_dong,
+  ENUM_NGHIEP_VU,
+  kiem_buoc_truoc,
+  kiem_hoan_thanh,
+  lich_buoc_vua_mo,
+  ngay_viet_nam,
+  tien_do_checklist,
+  trang_thai_sau_tick,
+} from '@dnl/domain';
+import { Inject, Injectable } from '@nestjs/common';
+import { and, asc, eq, ilike, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { AuditService, type RequestContext } from '../audit/audit.service.js';
+import { can, type UserActor } from '../auth/actor.js';
+import {
+  invalid,
+  khachTrongPhamVi,
+  like,
+  mangCuaActor,
+  maEnum,
+  ngay,
+  notFound,
+  outOfScope,
+  tenNguoiDung,
+  text,
+  timNhanVien,
+  uuidRef,
+} from '../common/chung.js';
+import { nextCode } from '../common/code-sequence.js';
+import { raApi, vaoCot } from '../common/cot.js';
+import { moiNhatTruoc, truocCursor } from '../common/cursor-ma.js';
+import { pageQuery, paginate } from '../common/cursor.js';
+import { chiNhanVien, ngayLe } from '../common/du-lieu.js';
+import { ProblemError } from '../common/problem.js';
+import { guiThongBao } from '../common/thong-bao.js';
+import { versionConflict } from '../common/version.js';
+import { DB, type Db, type DbOrTx } from '../db/client.js';
+import { congViec, congViecChecklist, duAn, khachHang, users } from '../db/schema/index.js';
+import { mangCongViec } from '../scope/mang-sql.js';
+import { ScopeService } from '../scope/scope.service.js';
+import { nguoiDuAn, ProjectsService } from './projects.service.js';
+
+const E = ENUM_NGHIEP_VU;
+const SO = ['tien_do'];
+const TT_CV = E.TT_CV.ma as [string, ...string[]];
+
+const chung = {
+  danh_muc: text(100),
+  uu_tien: maEnum(E.UU_TIEN.ma),
+  han_xu_ly: ngay,
+  nguoi_thuc_hien: uuidRef,
+  nguoi_phoi_hop: z.array(z.uuid()).max(20).optional(),
+  nguoi_giam_sat: uuidRef,
+  ghi_chu: text(4000),
+  checklist: z.array(z.string().trim().min(1).max(300)).max(100).optional(),
+};
+export const TaskCreateBody = z.strictObject({
+  ...chung,
+  tieu_de: z.string().trim().min(1).max(300),
+  khach_hang_id: uuidRef,
+  du_an_id: uuidRef,
+});
+export const TaskPatchBody = z.strictObject({
+  ...chung,
+  tieu_de: z.string().trim().min(1).max(300).optional(),
+  file_dinh_kem: text(1000),
+});
+export const TaskStatusBody = z.strictObject({ trang_thai: z.enum(TT_CV) });
+export const CheckBody = z.strictObject({ xong: z.boolean() });
+export const TaskQuery = z.object({
+  q: z.string().trim().max(100).optional(),
+  trang_thai: z.enum(TT_CV).optional(),
+  /** Chỉ việc chưa đóng (mặc định khi không lọc trạng thái). */
+  mo: z.enum(['true', 'false']).optional(),
+  qua_han: z.enum(['true', 'false']).optional(),
+  cua_toi: z.enum(['true', 'false']).optional(),
+  nguoi_thuc_hien: z.uuid().optional(),
+  khach_hang_id: z.uuid().optional(),
+  du_an_id: z.uuid().optional(),
+  ...pageQuery,
+});
+
+type CongViec = typeof congViec.$inferSelect;
+type DuAn = typeof duAn.$inferSelect;
+
+const CON_MO = or(
+  isNull(congViec.trangThai),
+  notInArray(congViec.trangThai, ['hoan_thanh', 'huy']),
+);
+
+@Injectable()
+export class TasksService {
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly scope: ScopeService,
+    private readonly audit: AuditService,
+    private readonly projects: ProjectsService,
+  ) {}
+
+  private trongPhamVi(actor: UserActor) {
+    chiNhanVien(actor);
+    return and(
+      isNull(congViec.deletedAt),
+      this.scope.taskCondition(actor),
+      mangCongViec(mangCuaActor(actor), actor.id),
+    )!;
+  }
+
+  private async find(actor: UserActor, id: string, tx: DbOrTx, lock = false): Promise<CongViec> {
+    const query = tx
+      .select()
+      .from(congViec)
+      .where(and(eq(congViec.id, id), this.trongPhamVi(actor)));
+    const [row] = await (lock ? query.for('update') : query);
+    if (!row) throw notFound('Không tìm thấy công việc hoặc bạn không có quyền.');
+    return row;
+  }
+
+  private async khoa(actor: UserActor, id: string, version: number, tx: DbOrTx) {
+    const cur = await this.find(actor, id, tx, true);
+    if (cur.version !== version) throw versionConflict();
+    return cur;
+  }
+
+  private async rows(tx: DbOrTx, ds: CongViec[]) {
+    const ten = await tenNguoiDung(
+      tx,
+      ds.map((v) => v.nguoiThucHien),
+    );
+    const khIds = [...new Set(ds.map((v) => v.khachHangId).filter((x): x is string => !!x))];
+    const kh = khIds.length
+      ? await tx
+          .select({ id: khachHang.id, code: khachHang.code, ten: khachHang.tenDn })
+          .from(khachHang)
+          .where(inArray(khachHang.id, khIds))
+      : [];
+    const homNay = ngay_viet_nam();
+    return ds.map((v) => {
+      const k = kh.find((x) => x.id === v.khachHangId);
+      return {
+        id: v.id,
+        code: v.code,
+        version: v.version,
+        tieu_de: v.tieuDe,
+        danh_muc: v.danhMuc,
+        loai: v.loai,
+        uu_tien: v.uuTien,
+        trang_thai: v.trangThai,
+        tien_do: v.tienDo === null ? null : Number(v.tienDo),
+        han_xu_ly: v.hanXuLy,
+        qua_han: !cong_viec_da_dong(v.trangThai) && !!v.hanXuLy && v.hanXuLy < homNay,
+        nguoi_thuc_hien: v.nguoiThucHien,
+        ten_nguoi_thuc_hien: ten(v.nguoiThucHien),
+        khach_hang_id: v.khachHangId,
+        ma_khach_hang: k?.code ?? null,
+        ten_khach_hang: k?.ten ?? null,
+        du_an_id: v.duAnId,
+      };
+    });
+  }
+
+  async list(actor: UserActor, query: z.infer<typeof TaskQuery>) {
+    const q = query.q ? like(query.q) : undefined;
+    const chiMo = query.mo ? query.mo === 'true' : !query.trang_thai;
+    const ds = await this.db
+      .select()
+      .from(congViec)
+      .where(
+        and(
+          this.trongPhamVi(actor),
+          eq(congViec.luuTru, false),
+          q ? or(ilike(congViec.code, q), ilike(congViec.tieuDe, q)) : undefined,
+          query.trang_thai ? eq(congViec.trangThai, query.trang_thai) : undefined,
+          chiMo || query.qua_han === 'true' ? CON_MO : undefined,
+          query.qua_han === 'true' ? lt(congViec.hanXuLy, ngay_viet_nam()) : undefined,
+          query.cua_toi === 'true' ? eq(congViec.nguoiThucHien, actor.id) : undefined,
+          query.nguoi_thuc_hien ? eq(congViec.nguoiThucHien, query.nguoi_thuc_hien) : undefined,
+          query.khach_hang_id ? eq(congViec.khachHangId, query.khach_hang_id) : undefined,
+          query.du_an_id ? eq(congViec.duAnId, query.du_an_id) : undefined,
+          truocCursor(congViec.code, query.cursor),
+        ),
+      )
+      .orderBy(...moiNhatTruoc(congViec.code))
+      .limit(query.limit + 1);
+    const page = paginate(ds, query.limit);
+    return { rows: await this.rows(this.db, page.rows), next_cursor: page.next_cursor };
+  }
+
+  private checklist(tx: DbOrTx, id: string) {
+    return tx
+      .select()
+      .from(congViecChecklist)
+      .where(eq(congViecChecklist.congViecId, id))
+      .orderBy(asc(congViecChecklist.stt));
+  }
+
+  private async buoc(tx: DbOrTx, ids: readonly string[]) {
+    return ids.length
+      ? tx
+          .select({
+            id: congViec.id,
+            code: congViec.code,
+            tieu_de: congViec.tieuDe,
+            trang_thai: congViec.trangThai,
+          })
+          .from(congViec)
+          .where(and(inArray(congViec.id, [...ids]), isNull(congViec.deletedAt)))
+          .orderBy(asc(congViec.code))
+      : [];
+  }
+
+  private async view(tx: DbOrTx, row: CongViec) {
+    const [tom] = await this.rows(tx, [row]);
+    const dauMuc = await this.checklist(tx, row.id);
+    const sau = await tx
+      .select({ id: congViec.id })
+      .from(congViec)
+      .where(and(sql`${row.id}::uuid = any(${congViec.choViec})`, isNull(congViec.deletedAt)));
+    const ten = await tenNguoiDung(tx, [
+      row.nguoiGiao,
+      row.nguoiGiamSat,
+      ...(row.nguoiPhoiHop ?? []),
+      ...dauMuc.map((d) => d.nguoiTick),
+    ]);
+    const truoc = await this.buoc(tx, row.choViec ?? []);
+    const api = raApi(row, SO);
+    return {
+      ...tom!,
+      ky: api.ky,
+      bat_dau: api.bat_dau,
+      ngay_hoan_thanh: api.ngay_hoan_thanh,
+      ghi_chu: api.ghi_chu,
+      file_dinh_kem: api.file_dinh_kem,
+      nguoi_giao: row.nguoiGiao,
+      ten_nguoi_giao: ten(row.nguoiGiao),
+      nguoi_giam_sat: row.nguoiGiamSat,
+      ten_nguoi_giam_sat: ten(row.nguoiGiamSat),
+      nguoi_phoi_hop: row.nguoiPhoiHop ?? [],
+      ten_nguoi_phoi_hop: (row.nguoiPhoiHop ?? []).map((u) => ten(u) ?? ''),
+      checklist: dauMuc.map((d) => ({
+        id: d.id,
+        stt: d.stt,
+        noi_dung: d.noiDung,
+        xong: d.xong,
+        nguoi_tick: d.nguoiTick,
+        ten_nguoi_tick: ten(d.nguoiTick),
+        luc: d.luc?.toISOString() ?? null,
+      })),
+      buoc_truoc: truoc,
+      buoc_sau: await this.buoc(
+        tx,
+        sau.map((s) => s.id),
+      ),
+      bi_khoa: truoc.some((t) => !cong_viec_da_dong(t.trang_thai)),
+    };
+  }
+
+  async get(actor: UserActor, id: string) {
+    return this.view(this.db, await this.find(actor, id, this.db));
+  }
+
+  private async nhanVienHoatDong(tx: DbOrTx, ids: readonly (string | null | undefined)[]) {
+    for (const id of new Set(ids.filter((x): x is string => !!x))) {
+      const [u] = await tx.select({ status: users.status }).from(users).where(eq(users.id, id));
+      if (u?.status !== 'hoat_dong' || !(await timNhanVien(tx, id))) {
+        throw invalid('Người được chọn không hợp lệ.');
+      }
+    }
+  }
+
+  /**
+   * Giao việc hoặc đổi hạn: CV_GIAO, hoặc quản lý dự án của việc đó. `nguoi` là người được giao
+   * mới (null khi chỉ đổi hạn): phải trong nhóm, hoặc là người của dự án mình quản lý.
+   */
+  private async kiemGiao(
+    tx: DbOrTx,
+    actor: UserActor,
+    nguoi: string | null,
+    duAnRow: DuAn | undefined,
+  ) {
+    if (duAnRow && (await this.projects.duocSua(tx, actor, duAnRow))) {
+      if (nguoi && nguoiDuAn(duAnRow).includes(nguoi)) return;
+    } else if (!can(actor, 'CV_GIAO')) {
+      throw new ProblemError(403, 'forbidden', 'Bạn không có quyền giao việc hoặc đổi hạn.');
+    }
+    if (
+      nguoi &&
+      nguoi !== actor.id &&
+      !(await this.scope.userIdsInScope(actor, tx)).includes(nguoi)
+    ) {
+      throw outOfScope('Chỉ giao việc cho nhân viên trong nhóm của bạn.');
+    }
+  }
+
+  /** Việc thêm vào dự án: phải là người của dự án; dự án đã hoàn thành thì chỉ quản lý, và mở lại. */
+  private async duAnNhanViec(tx: DbOrTx, actor: UserActor, id: string, ctx: RequestContext) {
+    const d = await this.projects.find(actor, id, tx, true);
+    const sua = await this.projects.duocSua(tx, actor, d);
+    if (!sua && !nguoiDuAn(d).includes(actor.id)) {
+      throw new ProblemError(403, 'forbidden', 'Bạn không phải thành viên dự án.');
+    }
+    if (d.trangThai === 'huy') throw invalid('Dự án đã hủy.');
+    if (d.trangThai !== 'hoan_thanh') return d;
+    if (!sua) throw invalid('Dự án đã hoàn thành, nhờ quản lý dự án thêm việc.');
+    const [row] = await tx
+      .update(duAn)
+      .set({
+        trangThai: 'dang_thuc_hien',
+        ngayKetThuc: null,
+        version: d.version + 1,
+        updatedAt: new Date(),
+        updatedBy: actor.id,
+      })
+      .where(eq(duAn.id, d.id))
+      .returning();
+    await this.audit.record(
+      {
+        actor,
+        action: 'du_an.mo_lai',
+        entity: 'ops.du_an',
+        entityId: d.id,
+        before: d,
+        after: row,
+        ctx,
+      },
+      tx,
+    );
+    return row!;
+  }
+
+  private async baoGiaoViec(
+    tx: DbOrTx,
+    actor: UserActor,
+    v: CongViec,
+    den: readonly (string | null)[],
+  ) {
+    await guiThongBao(tx, {
+      den,
+      nguoiGui: actor.id,
+      loai: 'cv',
+      tieuDe: `Công việc ${v.code}: ${v.tieuDe ?? ''}`,
+      noiDung: v.hanXuLy ? `Hạn ${v.hanXuLy.split('-').reverse().join('/')}` : null,
+      link: `tasks/${v.id}`,
+    });
+  }
+
+  async create(
+    tx: DbOrTx,
+    actor: UserActor,
+    input: z.infer<typeof TaskCreateBody>,
+    ctx: RequestContext,
+  ) {
+    chiNhanVien(actor);
+    const { checklist = [], du_an_id, khach_hang_id, ...rest } = input;
+    const d = du_an_id ? await this.duAnNhanViec(tx, actor, du_an_id, ctx) : undefined;
+    let khachId = d?.khachHangId ?? null;
+    if (d) {
+      if (khach_hang_id && khach_hang_id !== d.khachHangId) {
+        throw invalid('Khách hàng không khớp với dự án.');
+      }
+    } else {
+      if (!khach_hang_id) throw invalid('Chọn khách hàng hoặc dự án.');
+      const [kh] = await tx
+        .select({ id: khachHang.id })
+        .from(khachHang)
+        .where(and(eq(khachHang.id, khach_hang_id), khachTrongPhamVi(this.scope, actor)));
+      if (!kh) throw outOfScope('Bạn không có quyền với khách hàng này.');
+      khachId = kh.id;
+    }
+    const nguoi = rest.nguoi_thuc_hien ?? actor.id;
+    await this.nhanVienHoatDong(tx, [nguoi, rest.nguoi_giam_sat, ...(rest.nguoi_phoi_hop ?? [])]);
+    if (nguoi !== actor.id) await this.kiemGiao(tx, actor, nguoi, d);
+
+    const [row] = await tx
+      .insert(congViec)
+      .values({
+        ...vaoCot<typeof congViec.$inferInsert>(rest),
+        code: await nextCode(tx, 'ops.cong_viec'),
+        khachHangId: khachId,
+        duAnId: d?.id ?? null,
+        loai: 'su_vu',
+        nguoiThucHien: nguoi,
+        nguoiGiao: actor.id,
+        uuTien: rest.uu_tien ?? 'trung_binh',
+        trangThai: 'chua_bat_dau',
+        tienDo: '0',
+        createdBy: actor.id,
+        updatedBy: actor.id,
+      })
+      .returning();
+    if (checklist.length) {
+      await tx
+        .insert(congViecChecklist)
+        .values(checklist.map((noiDung, i) => ({ congViecId: row!.id, stt: i + 1, noiDung })));
+    }
+    await this.audit.record(
+      {
+        actor,
+        action: 'cong_viec.tao',
+        entity: 'ops.cong_viec',
+        entityId: row!.id,
+        after: row,
+        ctx,
+      },
+      tx,
+    );
+    await this.baoGiaoViec(tx, actor, row!, [
+      row!.nguoiThucHien,
+      row!.nguoiGiamSat,
+      ...(row!.nguoiPhoiHop ?? []),
+    ]);
+    return this.view(tx, row!);
+  }
+
+  private async ghi(
+    tx: DbOrTx,
+    actor: UserActor,
+    cur: CongViec,
+    patch: Partial<typeof congViec.$inferInsert>,
+    action: string,
+    ctx: RequestContext,
+  ): Promise<CongViec> {
+    const [row] = await tx
+      .update(congViec)
+      .set({ ...patch, version: cur.version + 1, updatedAt: new Date(), updatedBy: actor.id })
+      .where(eq(congViec.id, cur.id))
+      .returning();
+    await this.audit.record(
+      { actor, action, entity: 'ops.cong_viec', entityId: cur.id, before: cur, after: row, ctx },
+      tx,
+    );
+    return row!;
+  }
+
+  /** `cl_merge_`: giữ dấu tick của đầu mục trùng nội dung. */
+  private async thayChecklist(tx: DbOrTx, id: string, noiDung: readonly string[]) {
+    const cu = await this.checklist(tx, id);
+    await tx.delete(congViecChecklist).where(eq(congViecChecklist.congViecId, id));
+    if (!noiDung.length) return;
+    await tx.insert(congViecChecklist).values(
+      noiDung.map((nd, i) => {
+        const o = cu.find((c) => c.noiDung === nd);
+        return {
+          congViecId: id,
+          stt: i + 1,
+          noiDung: nd,
+          xong: o?.xong ?? false,
+          nguoiTick: o?.nguoiTick ?? null,
+          luc: o?.luc ?? null,
+        };
+      }),
+    );
+  }
+
+  async update(
+    actor: UserActor,
+    id: string,
+    version: number,
+    input: z.infer<typeof TaskPatchBody>,
+    ctx: RequestContext,
+  ) {
+    return this.db.transaction(async (tx) => {
+      const cur = await this.khoa(actor, id, version, tx);
+      const { checklist, ...rest } = input;
+      if (rest.nguoi_thuc_hien === null) throw invalid('Công việc phải có người thực hiện.');
+      const doiNguoi = !!rest.nguoi_thuc_hien && rest.nguoi_thuc_hien !== cur.nguoiThucHien;
+      const doiHan = rest.han_xu_ly !== undefined && rest.han_xu_ly !== cur.hanXuLy;
+      await this.nhanVienHoatDong(tx, [
+        doiNguoi ? rest.nguoi_thuc_hien : null,
+        rest.nguoi_giam_sat === cur.nguoiGiamSat ? null : rest.nguoi_giam_sat,
+        ...(rest.nguoi_phoi_hop ?? []).filter((u) => !(cur.nguoiPhoiHop ?? []).includes(u)),
+      ]);
+      if (doiNguoi || doiHan) {
+        const [d] = cur.duAnId ? await tx.select().from(duAn).where(eq(duAn.id, cur.duAnId)) : [];
+        await this.kiemGiao(tx, actor, doiNguoi ? rest.nguoi_thuc_hien! : null, d);
+      }
+      const patch = vaoCot<typeof congViec.$inferInsert>(rest);
+      if (checklist) {
+        await this.thayChecklist(tx, id, checklist);
+        const pt = tien_do_checklist(await this.checklist(tx, id));
+        if (pt !== null && cur.trangThai !== 'hoan_thanh') patch.tienDo = String(pt);
+      }
+      const row = await this.ghi(tx, actor, cur, patch, 'cong_viec.sua', ctx);
+      const nhanMoi = [
+        ...(doiNguoi || doiHan ? [row.nguoiThucHien] : []),
+        ...(rest.nguoi_phoi_hop ?? []).filter((u) => !(cur.nguoiPhoiHop ?? []).includes(u)),
+        ...(row.nguoiGiamSat !== cur.nguoiGiamSat ? [row.nguoiGiamSat] : []),
+      ];
+      await this.baoGiaoViec(tx, actor, row, nhanMoi);
+      return this.view(tx, row);
+    });
+  }
+
+  /** `wf_onTaskDone_`: mở các bước chờ việc vừa đóng, khi mọi bước trước của chúng đã đóng. */
+  private async moBuocSau(tx: DbOrTx, actor: UserActor, v: CongViec, ctx: RequestContext) {
+    if (!v.duAnId) return;
+    const sau = await tx
+      .select()
+      .from(congViec)
+      .where(
+        and(
+          eq(congViec.duAnId, v.duAnId),
+          isNull(congViec.deletedAt),
+          sql`${v.id}::uuid = any(${congViec.choViec})`,
+          CON_MO,
+        ),
+      )
+      .orderBy(asc(congViec.code))
+      .for('update');
+    if (!sau.length) return;
+    const [d] = await tx.select().from(duAn).where(eq(duAn.id, v.duAnId));
+    const le = await ngayLe(tx);
+    for (const x of sau) {
+      const truoc = await this.buoc(tx, x.choViec ?? []);
+      if (truoc.some((t) => !cong_viec_da_dong(t.trang_thai))) continue;
+      const lich = lich_buoc_vua_mo({
+        so_ngay_buoc: x.soNgayBuoc,
+        han_du_an: d?.hanHoanThanh ?? null,
+        hom_nay: ngay_viet_nam(),
+        ngay_le: le,
+      });
+      await this.ghi(
+        tx,
+        actor,
+        x,
+        { batDau: lich.bat_dau, ...(lich.han_xu_ly ? { hanXuLy: lich.han_xu_ly } : {}) },
+        'cong_viec.den_luot',
+        ctx,
+      );
+      await guiThongBao(tx, {
+        den: [x.nguoiThucHien],
+        nguoiGui: actor.id,
+        loai: 'buoc',
+        tieuDe: `Đến lượt bạn: ${x.tieuDe ?? x.code}`,
+        noiDung: `Bước trước "${v.tieuDe ?? v.code}" đã ${v.trangThai === 'huy' ? 'hủy' : 'xong'}.`,
+        link: `tasks/${x.id}`,
+      });
+    }
+  }
+
+  async moveStatus(
+    tx: DbOrTx,
+    actor: UserActor,
+    id: string,
+    version: number,
+    input: z.infer<typeof TaskStatusBody>,
+    ctx: RequestContext,
+  ) {
+    const cur = await this.khoa(actor, id, version, tx);
+    const moi = input.trang_thai;
+    if (moi === cur.trangThai) return this.view(tx, cur);
+    kiem_buoc_truoc(moi, await this.buoc(tx, cur.choViec ?? []));
+    const patch: Partial<typeof congViec.$inferInsert> = { trangThai: moi, ngayHoanThanh: null };
+    if (moi === 'hoan_thanh') {
+      kiem_hoan_thanh(await this.checklist(tx, id));
+      patch.ngayHoanThanh = ngay_viet_nam();
+      patch.tienDo = '100';
+    }
+    const row = await this.ghi(tx, actor, cur, patch, 'cong_viec.doi_trang_thai', ctx);
+    if (cong_viec_da_dong(moi)) await this.moBuocSau(tx, actor, row, ctx);
+    return this.view(tx, row);
+  }
+
+  /** `task_check_`. Không cần If-Match: hai người tick hai đầu mục khác nhau không đè nhau. */
+  async check(
+    tx: DbOrTx,
+    actor: UserActor,
+    id: string,
+    itemId: string,
+    input: z.infer<typeof CheckBody>,
+    ctx: RequestContext,
+  ) {
+    const cur = await this.find(actor, id, tx, true);
+    const moi = trang_thai_sau_tick(cur.trangThai, input.xong);
+    if (moi) kiem_buoc_truoc(moi, await this.buoc(tx, cur.choViec ?? []));
+    const [muc] = await tx
+      .update(congViecChecklist)
+      .set({
+        xong: input.xong,
+        nguoiTick: input.xong ? actor.id : null,
+        luc: input.xong ? new Date() : null,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(congViecChecklist.id, itemId), eq(congViecChecklist.congViecId, id)))
+      .returning({ id: congViecChecklist.id });
+    if (!muc) throw notFound('Đầu mục không tồn tại.');
+    const pt = tien_do_checklist(await this.checklist(tx, id));
+    const row = await this.ghi(
+      tx,
+      actor,
+      cur,
+      { ...(pt === null ? {} : { tienDo: String(pt) }), ...(moi ? { trangThai: moi } : {}) },
+      'cong_viec.tick',
+      ctx,
+    );
+    return this.view(tx, row);
+  }
+}

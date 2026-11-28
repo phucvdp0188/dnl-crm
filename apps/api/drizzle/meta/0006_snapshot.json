@@ -248,12 +248,8 @@
           "tableFrom": "cai_dat",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -262,12 +258,8 @@
           "tableFrom": "cai_dat",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -277,9 +269,7 @@
         "cai_dat_code_unique": {
           "name": "cai_dat_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -428,12 +418,8 @@
           "tableFrom": "danh_muc",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -442,12 +428,8 @@
           "tableFrom": "danh_muc",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -457,9 +439,7 @@
         "danh_muc_code_unique": {
           "name": "danh_muc_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -531,12 +511,8 @@
           "tableFrom": "idempotency_key",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -544,10 +520,7 @@
       "compositePrimaryKeys": {
         "idempotency_key_user_id_key_pk": {
           "name": "idempotency_key_user_id_key_pk",
-          "columns": [
-            "user_id",
-            "key"
-          ]
+          "columns": ["user_id", "key"]
         }
       },
       "uniqueConstraints": {},
@@ -664,12 +637,8 @@
           "tableFrom": "public_link",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -679,9 +648,7 @@
         "public_link_token_hash_unique": {
           "name": "public_link_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
+          "columns": ["token_hash"]
         }
       },
       "policies": {},
@@ -818,12 +785,8 @@
           "tableFrom": "refresh_tokens",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -832,12 +795,8 @@
           "tableFrom": "refresh_tokens",
           "tableTo": "refresh_tokens",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "replaced_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["replaced_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -847,9 +806,7 @@
         "refresh_tokens_token_hash_unique": {
           "name": "refresh_tokens_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
+          "columns": ["token_hash"]
         }
       },
       "policies": {},
@@ -880,12 +837,8 @@
           "tableFrom": "role_permissions",
           "tableTo": "roles",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "role_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["role_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -894,12 +847,8 @@
           "tableFrom": "role_permissions",
           "tableTo": "permissions",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "permission_code"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["permission_code"],
+          "columnsTo": ["code"],
           "onDelete": "cascade",
           "onUpdate": "cascade"
         }
@@ -907,10 +856,7 @@
       "compositePrimaryKeys": {
         "role_permissions_role_id_permission_code_pk": {
           "name": "role_permissions_role_id_permission_code_pk",
-          "columns": [
-            "role_id",
-            "permission_code"
-          ]
+          "columns": ["role_id", "permission_code"]
         }
       },
       "uniqueConstraints": {},
@@ -973,9 +919,7 @@
         "roles_code_unique": {
           "name": "roles_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -1105,12 +1049,8 @@
           "tableFrom": "thong_bao",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1119,12 +1059,8 @@
           "tableFrom": "thong_bao",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_gui"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_gui"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1134,9 +1070,7 @@
         "thong_bao_code_unique": {
           "name": "thong_bao_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -1326,12 +1260,8 @@
           "tableFrom": "users",
           "tableTo": "roles",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "role_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["role_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1340,12 +1270,8 @@
           "tableFrom": "users",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "quan_ly_truc_tiep"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["quan_ly_truc_tiep"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1354,12 +1280,8 @@
           "tableFrom": "users",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1368,12 +1290,8 @@
           "tableFrom": "users",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1382,12 +1300,8 @@
           "tableFrom": "users",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1397,16 +1311,12 @@
         "users_code_unique": {
           "name": "users_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         },
         "users_username_unique": {
           "name": "users_username_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "username"
-          ]
+          "columns": ["username"]
         }
       },
       "policies": {},
@@ -1623,12 +1533,8 @@
           "tableFrom": "co_hoi",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1637,12 +1543,8 @@
           "tableFrom": "co_hoi",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1651,12 +1553,8 @@
           "tableFrom": "co_hoi",
           "tableTo": "lien_he",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "lien_he_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["lien_he_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1665,12 +1563,8 @@
           "tableFrom": "co_hoi",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1679,12 +1573,8 @@
           "tableFrom": "co_hoi",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_phu_trach"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_phu_trach"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1693,12 +1583,8 @@
           "tableFrom": "co_hoi",
           "tableTo": "don_hang",
           "schemaTo": "sales",
-          "columnsFrom": [
-            "don_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["don_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1707,12 +1593,8 @@
           "tableFrom": "co_hoi",
           "tableTo": "du_an",
           "schemaTo": "ops",
-          "columnsFrom": [
-            "du_an_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["du_an_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1722,9 +1604,7 @@
         "co_hoi_code_unique": {
           "name": "co_hoi_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -1856,12 +1736,8 @@
           "tableFrom": "co_hoi_hoat_dong",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1870,12 +1746,8 @@
           "tableFrom": "co_hoi_hoat_dong",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1884,12 +1756,8 @@
           "tableFrom": "co_hoi_hoat_dong",
           "tableTo": "co_hoi",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "co_hoi_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["co_hoi_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1898,12 +1766,8 @@
           "tableFrom": "co_hoi_hoat_dong",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_thuc_hien"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_thuc_hien"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1913,9 +1777,7 @@
         "co_hoi_hoat_dong_code_unique": {
           "name": "co_hoi_hoat_dong_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -2067,12 +1929,8 @@
           "tableFrom": "kh_dich_vu",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2081,12 +1939,8 @@
           "tableFrom": "kh_dich_vu",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2095,12 +1949,8 @@
           "tableFrom": "kh_dich_vu",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2110,9 +1960,7 @@
         "kh_dich_vu_code_unique": {
           "name": "kh_dich_vu_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -2266,12 +2114,8 @@
           "tableFrom": "kh_lien_he",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2280,12 +2124,8 @@
           "tableFrom": "kh_lien_he",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2294,12 +2134,8 @@
           "tableFrom": "kh_lien_he",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2308,12 +2144,8 @@
           "tableFrom": "kh_lien_he",
           "tableTo": "lien_he",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "lien_he_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["lien_he_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2323,9 +2155,7 @@
         "kh_lien_he_code_unique": {
           "name": "kh_lien_he_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -2752,12 +2582,8 @@
           "tableFrom": "khach_hang",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2766,12 +2592,8 @@
           "tableFrom": "khach_hang",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2780,12 +2602,8 @@
           "tableFrom": "khach_hang",
           "tableTo": "lien_he",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "lien_he_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["lien_he_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2794,12 +2612,8 @@
           "tableFrom": "khach_hang",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nv_phu_trach"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nv_phu_trach"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2808,12 +2622,8 @@
           "tableFrom": "khach_hang",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "truong_nhom"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["truong_nhom"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2822,12 +2632,8 @@
           "tableFrom": "khach_hang",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nv_phap_ly"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nv_phap_ly"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2836,12 +2642,8 @@
           "tableFrom": "khach_hang",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "kh_gui_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["kh_gui_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2851,9 +2653,7 @@
         "khach_hang_code_unique": {
           "name": "khach_hang_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -3075,12 +2875,8 @@
           "tableFrom": "lien_he",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3089,12 +2885,8 @@
           "tableFrom": "lien_he",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3103,12 +2895,8 @@
           "tableFrom": "lien_he",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_phu_trach"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_phu_trach"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3118,9 +2906,7 @@
         "lien_he_code_unique": {
           "name": "lien_he_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -3462,12 +3248,8 @@
           "tableFrom": "bao_gia",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3476,12 +3258,8 @@
           "tableFrom": "bao_gia",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3490,12 +3268,8 @@
           "tableFrom": "bao_gia",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3504,12 +3278,8 @@
           "tableFrom": "bao_gia",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_lap"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_lap"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3518,12 +3288,8 @@
           "tableFrom": "bao_gia",
           "tableTo": "don_hang",
           "schemaTo": "sales",
-          "columnsFrom": [
-            "don_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["don_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3532,12 +3298,8 @@
           "tableFrom": "bao_gia",
           "tableTo": "co_hoi",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "co_hoi_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["co_hoi_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3547,9 +3309,7 @@
         "bao_gia_code_unique": {
           "name": "bao_gia_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -3780,12 +3540,8 @@
           "tableFrom": "bao_gia_dong",
           "tableTo": "bao_gia",
           "schemaTo": "sales",
-          "columnsFrom": [
-            "bao_gia_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["bao_gia_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3794,12 +3550,8 @@
           "tableFrom": "bao_gia_dong",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_cuoi_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_cuoi_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3809,10 +3561,7 @@
         "bao_gia_dong_bao_gia_stt_uq": {
           "name": "bao_gia_dong_bao_gia_stt_uq",
           "nullsNotDistinct": false,
-          "columns": [
-            "bao_gia_id",
-            "stt"
-          ]
+          "columns": ["bao_gia_id", "stt"]
         }
       },
       "policies": {},
@@ -4112,12 +3861,8 @@
           "tableFrom": "chi_tiet_don",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4126,12 +3871,8 @@
           "tableFrom": "chi_tiet_don",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4140,12 +3881,8 @@
           "tableFrom": "chi_tiet_don",
           "tableTo": "don_hang",
           "schemaTo": "sales",
-          "columnsFrom": [
-            "don_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["don_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4154,12 +3891,8 @@
           "tableFrom": "chi_tiet_don",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4168,12 +3901,8 @@
           "tableFrom": "chi_tiet_don",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_cuoi_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_cuoi_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4183,9 +3912,7 @@
         "chi_tiet_don_code_unique": {
           "name": "chi_tiet_don_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -4490,12 +4217,8 @@
           "tableFrom": "dich_vu",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4504,12 +4227,8 @@
           "tableFrom": "dich_vu",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4518,12 +4237,8 @@
           "tableFrom": "dich_vu",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4533,9 +4248,7 @@
         "dich_vu_code_unique": {
           "name": "dich_vu_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -4884,12 +4597,8 @@
           "tableFrom": "don_hang",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4898,12 +4607,8 @@
           "tableFrom": "don_hang",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4912,12 +4617,8 @@
           "tableFrom": "don_hang",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4926,12 +4627,8 @@
           "tableFrom": "don_hang",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_phu_trach"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_phu_trach"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4940,12 +4637,8 @@
           "tableFrom": "don_hang",
           "tableTo": "bao_gia",
           "schemaTo": "sales",
-          "columnsFrom": [
-            "bao_gia_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["bao_gia_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4954,12 +4647,8 @@
           "tableFrom": "don_hang",
           "tableTo": "hop_dong",
           "schemaTo": "sales",
-          "columnsFrom": [
-            "hop_dong_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["hop_dong_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4969,9 +4658,7 @@
         "don_hang_code_unique": {
           "name": "don_hang_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -5185,12 +4872,8 @@
           "tableFrom": "hop_dong",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5199,12 +4882,8 @@
           "tableFrom": "hop_dong",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5213,12 +4892,8 @@
           "tableFrom": "hop_dong",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5227,12 +4902,8 @@
           "tableFrom": "hop_dong",
           "tableTo": "bao_gia",
           "schemaTo": "sales",
-          "columnsFrom": [
-            "bao_gia_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["bao_gia_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5241,12 +4912,8 @@
           "tableFrom": "hop_dong",
           "tableTo": "don_hang",
           "schemaTo": "sales",
-          "columnsFrom": [
-            "don_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["don_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5256,9 +4923,7 @@
         "hop_dong_code_unique": {
           "name": "hop_dong_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -5351,12 +5016,8 @@
           "tableFrom": "phan_bo_thanh_toan",
           "tableTo": "thanh_toan",
           "schemaTo": "fin",
-          "columnsFrom": [
-            "thanh_toan_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["thanh_toan_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5366,10 +5027,7 @@
         "phan_bo_thanh_toan_thanh_toan_stt_uq": {
           "name": "phan_bo_thanh_toan_thanh_toan_stt_uq",
           "nullsNotDistinct": false,
-          "columns": [
-            "thanh_toan_id",
-            "stt"
-          ]
+          "columns": ["thanh_toan_id", "stt"]
         }
       },
       "policies": {},
@@ -5549,12 +5207,8 @@
           "tableFrom": "thanh_toan",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5563,12 +5217,8 @@
           "tableFrom": "thanh_toan",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5577,12 +5227,8 @@
           "tableFrom": "thanh_toan",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5591,12 +5237,8 @@
           "tableFrom": "thanh_toan",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_thu"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_thu"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5605,12 +5247,8 @@
           "tableFrom": "thanh_toan",
           "tableTo": "don_hang",
           "schemaTo": "sales",
-          "columnsFrom": [
-            "don_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["don_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5620,9 +5258,7 @@
         "thanh_toan_code_unique": {
           "name": "thanh_toan_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -5939,12 +5575,8 @@
           "tableFrom": "cong_viec",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5953,12 +5585,8 @@
           "tableFrom": "cong_viec",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5967,12 +5595,8 @@
           "tableFrom": "cong_viec",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5981,12 +5605,8 @@
           "tableFrom": "cong_viec",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_thuc_hien"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_thuc_hien"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5995,12 +5615,8 @@
           "tableFrom": "cong_viec",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_giam_sat"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_giam_sat"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6009,12 +5625,8 @@
           "tableFrom": "cong_viec",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_giao"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_giao"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6023,12 +5635,8 @@
           "tableFrom": "cong_viec",
           "tableTo": "du_an",
           "schemaTo": "ops",
-          "columnsFrom": [
-            "du_an_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["du_an_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6037,12 +5645,8 @@
           "tableFrom": "cong_viec",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_duyet"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_duyet"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6052,9 +5656,7 @@
         "cong_viec_code_unique": {
           "name": "cong_viec_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -6144,12 +5746,8 @@
           "tableFrom": "cong_viec_checklist",
           "tableTo": "cong_viec",
           "schemaTo": "ops",
-          "columnsFrom": [
-            "cong_viec_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cong_viec_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6158,12 +5756,8 @@
           "tableFrom": "cong_viec_checklist",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_tick"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_tick"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6173,10 +5767,7 @@
         "cong_viec_checklist_cong_viec_stt_uq": {
           "name": "cong_viec_checklist_cong_viec_stt_uq",
           "nullsNotDistinct": false,
-          "columns": [
-            "cong_viec_id",
-            "stt"
-          ]
+          "columns": ["cong_viec_id", "stt"]
         }
       },
       "policies": {},
@@ -6470,12 +6061,8 @@
           "tableFrom": "du_an",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6484,12 +6071,8 @@
           "tableFrom": "du_an",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6498,12 +6081,8 @@
           "tableFrom": "du_an",
           "tableTo": "khach_hang",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "khach_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["khach_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6512,12 +6091,8 @@
           "tableFrom": "du_an",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "quan_ly_da"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["quan_ly_da"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6526,12 +6101,8 @@
           "tableFrom": "du_an",
           "tableTo": "don_hang",
           "schemaTo": "sales",
-          "columnsFrom": [
-            "don_hang_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["don_hang_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6540,12 +6111,8 @@
           "tableFrom": "du_an",
           "tableTo": "co_hoi",
           "schemaTo": "crm",
-          "columnsFrom": [
-            "co_hoi_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["co_hoi_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6554,12 +6121,8 @@
           "tableFrom": "du_an",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "phu_trach_hs"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["phu_trach_hs"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6568,12 +6131,8 @@
           "tableFrom": "du_an",
           "tableTo": "bao_gia",
           "schemaTo": "sales",
-          "columnsFrom": [
-            "bao_gia_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["bao_gia_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6582,12 +6141,8 @@
           "tableFrom": "du_an",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "thanh_vien_ph"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["thanh_vien_ph"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6596,12 +6151,8 @@
           "tableFrom": "du_an",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "nguoi_chot"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["nguoi_chot"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6611,9 +6162,7 @@
         "du_an_code_unique": {
           "name": "du_an_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -6696,12 +6245,8 @@
           "tableFrom": "du_an_dong_don",
           "tableTo": "du_an",
           "schemaTo": "ops",
-          "columnsFrom": [
-            "du_an_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["du_an_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6710,12 +6255,8 @@
           "tableFrom": "du_an_dong_don",
           "tableTo": "chi_tiet_don",
           "schemaTo": "sales",
-          "columnsFrom": [
-            "chi_tiet_don_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["chi_tiet_don_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6725,10 +6266,7 @@
         "du_an_dong_don_du_an_stt_uq": {
           "name": "du_an_dong_don_du_an_stt_uq",
           "nullsNotDistinct": false,
-          "columns": [
-            "du_an_id",
-            "stt"
-          ]
+          "columns": ["du_an_id", "stt"]
         }
       },
       "policies": {},
@@ -6872,12 +6410,8 @@
           "tableFrom": "mau_du_an",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6886,12 +6420,8 @@
           "tableFrom": "mau_du_an",
           "tableTo": "users",
           "schemaTo": "sys",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6901,9 +6431,7 @@
         "mau_du_an_code_unique": {
           "name": "mau_du_an_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -6948,10 +6476,7 @@
       "compositePrimaryKeys": {
         "load_ledger_bang_code_pk": {
           "name": "load_ledger_bang_code_pk",
-          "columns": [
-            "bang",
-            "code"
-          ]
+          "columns": ["bang", "code"]
         }
       },
       "uniqueConstraints": {},
@@ -7054,12 +6579,8 @@
           "tableFrom": "migration_issue",
           "tableTo": "run",
           "schemaTo": "mig",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7138,65 +6659,37 @@
     "sys.actor_type": {
       "name": "actor_type",
       "schema": "sys",
-      "values": [
-        "staff",
-        "customer",
-        "supplier"
-      ]
+      "values": ["staff", "customer", "supplier"]
     },
     "sys.audit_actor_type": {
       "name": "audit_actor_type",
       "schema": "sys",
-      "values": [
-        "user",
-        "system",
-        "anonymous"
-      ]
+      "values": ["user", "system", "anonymous"]
     },
     "sys.client_kind": {
       "name": "client_kind",
       "schema": "sys",
-      "values": [
-        "web",
-        "mobile"
-      ]
+      "values": ["web", "mobile"]
     },
     "sys.mang": {
       "name": "mang",
       "schema": "sys",
-      "values": [
-        "tat_ca",
-        "ke_toan",
-        "phap_ly"
-      ]
+      "values": ["tat_ca", "ke_toan", "phap_ly"]
     },
     "sys.password_algo": {
       "name": "password_algo",
       "schema": "sys",
-      "values": [
-        "legacy_sha256",
-        "legacy_pbkdf2",
-        "argon2id"
-      ]
+      "values": ["legacy_sha256", "legacy_pbkdf2", "argon2id"]
     },
     "sys.pham_vi": {
       "name": "pham_vi",
       "schema": "sys",
-      "values": [
-        "tat_ca",
-        "cay_quan_ly",
-        "ban_than",
-        "khach_hang",
-        "khong"
-      ]
+      "values": ["tat_ca", "cay_quan_ly", "ban_than", "khach_hang", "khong"]
     },
     "sys.user_status": {
       "name": "user_status",
       "schema": "sys",
-      "values": [
-        "hoat_dong",
-        "khoa"
-      ]
+      "values": ["hoat_dong", "khoa"]
     }
   },
   "schemas": {

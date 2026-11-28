@@ -27,6 +27,7 @@ const TITLES: Record<number, string> = {
   403: 'Không có quyền',
   404: 'Không tìm thấy',
   409: 'Xung đột',
+  410: 'Không còn nữa',
   422: 'Không xử lý được',
   428: 'Thiếu điều kiện',
   429: 'Thử quá nhiều lần',

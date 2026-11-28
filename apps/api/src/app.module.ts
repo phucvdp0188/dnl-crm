@@ -6,6 +6,8 @@ import type { Env } from './config/env.js';
 import { CrmModule } from './crm/crm.module.js';
 import { HealthController } from './health/health.controller.js';
 import { InfraModule } from './infra/infra.module.js';
+import { OpsModule } from './ops/ops.module.js';
+import { SalesModule } from './sales/sales.module.js';
 import { StripSecretsInterceptor } from './serialize/strip-secrets.interceptor.js';
 
 @Module({})
@@ -14,7 +16,7 @@ export class AppModule {
   static register(env: Env, extra: Type[] = []): DynamicModule {
     return {
       module: AppModule,
-      imports: [InfraModule.register(env), AuthModule, CrmModule, ...extra],
+      imports: [InfraModule.register(env), AuthModule, CrmModule, SalesModule, OpsModule, ...extra],
       controllers: [HealthController],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },

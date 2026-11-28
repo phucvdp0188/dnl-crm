@@ -2,6 +2,7 @@
 import {
   chi_thuoc_mang,
   chuyen_giai_doan,
+  co_hoi_khi_gan,
   cong_ngay,
   DO_DAI_NOI_DUNG_HOAT_DONG,
   ENUM_NGHIEP_VU,
@@ -26,7 +27,15 @@ import type { UserActor } from '../auth/actor.js';
 import { nextCode } from '../common/code-sequence.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { baoGia, coHoi, coHoiHoatDong, khachHang, lienHe } from '../db/schema/index.js';
+import {
+  baoGia,
+  coHoi,
+  coHoiHoatDong,
+  donHang,
+  duAn,
+  khachHang,
+  lienHe,
+} from '../db/schema/index.js';
 import { ScopeService } from '../scope/scope.service.js';
 import {
   danhMucDichVu,
@@ -51,6 +60,7 @@ import {
 import { chuanLienLac, ContactsService, toContact } from './contacts.service.js';
 import { CustomersService } from './customers.service.js';
 import { leadViews } from './lead-view.js';
+import { apDungSuKien } from './su-kien-co-hoi.js';
 
 const E = ENUM_NGHIEP_VU;
 const GD = E.GD_CH.ma as readonly GiaiDoan[];
@@ -87,6 +97,10 @@ export const ActivityBody = z.strictObject({
   loai: z.enum(LOAI_HOAT_DONG_NHAP_TAY),
   noi_dung: z.string().trim().min(1).max(10_000),
   ngay_hen_tiep: ngay,
+});
+export const LinkBody = z.strictObject({
+  don_hang_id: z.uuid().optional(),
+  du_an_id: z.uuid().optional(),
 });
 export const ConvertBody = z.strictObject({
   ten_dn: text(300),
@@ -559,6 +573,64 @@ export class LeadsService {
       await this.ghi(tx, actor, cur, patch, 'co_hoi.hoat_dong', ctx);
     }
     return this.get(actor, id, tx);
+  }
+
+  /** `ch_link_`: gắn đơn hàng, dự án vào cơ hội (cơ hội thành Thắng). Hệ cũ không kiểm đích. */
+  async link(
+    tx: DbOrTx,
+    actor: UserActor,
+    id: string,
+    input: z.infer<typeof LinkBody>,
+    ctx: RequestContext,
+  ) {
+    if (!input.don_hang_id && !input.du_an_id) throw invalid('Không có gì để gắn.');
+    const cur = await this.find(actor, id, tx, true);
+    let maDon: string | null = null;
+    let maDuAn: string | null = null;
+    if (input.don_hang_id) {
+      const [don] = await tx
+        .select({ code: donHang.code })
+        .from(donHang)
+        .where(
+          and(
+            eq(donHang.id, input.don_hang_id),
+            isNull(donHang.deletedAt),
+            this.scope.khachCondition(actor, sql`sales.don_hang.khach_hang_id`),
+          ),
+        );
+      if (!don) throw outOfScope('Bạn không có quyền với đơn hàng này.');
+      maDon = don.code;
+    }
+    if (input.du_an_id) {
+      const [da] = await tx
+        .select({ code: duAn.code })
+        .from(duAn)
+        .where(
+          and(
+            eq(duAn.id, input.du_an_id),
+            isNull(duAn.deletedAt),
+            this.scope.projectCondition(actor),
+          ),
+        );
+      if (!da) throw outOfScope('Bạn không có quyền với dự án này.');
+      maDuAn = da.code;
+    }
+    await apDungSuKien(tx, this.audit, {
+      cur,
+      actor,
+      ctx,
+      them: {
+        ...(input.don_hang_id ? { donHangId: input.don_hang_id } : {}),
+        ...(input.du_an_id ? { duAnId: input.du_an_id } : {}),
+      },
+      suKien: co_hoi_khi_gan({
+        giai_doan: cur.giaiDoan,
+        ma_don: maDon,
+        ma_du_an: maDuAn,
+        hom_nay: ngay_viet_nam(),
+      }),
+    });
+    return this.view(tx, id);
   }
 
   /** `ch_convert_`: tạo hồ sơ khách từ cơ hội. Giai đoạn không đổi. */

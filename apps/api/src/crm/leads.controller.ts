@@ -14,6 +14,7 @@ import {
   LeadPatchBody,
   LeadQuery,
   LeadsService,
+  LinkBody,
   MoveStageBody,
 } from './leads.service.js';
 
@@ -118,6 +119,27 @@ export class LeadsController {
       status: 201,
       run: (tx) => this.leads.addActivity(tx, actor, leadId, input, requestContext(req)),
     });
+  }
+
+  @Post(':id([^:/]+)::link')
+  async link(
+    @CurrentActor() actor: UserActor,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const leadId = parseId(id);
+    const input = parseBody(LinkBody, body);
+    const out = await this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 200,
+      run: (tx) => this.leads.link(tx, actor, leadId, input, requestContext(req)),
+    });
+    setETag(reply, out.version);
+    return out;
   }
 
   @Post(':id([^:/]+)::convert')

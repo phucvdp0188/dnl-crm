@@ -1,7 +1,9 @@
-import { MA_TRAN_MAC_DINH, THUOC_TINH_VAI_TRO, type MaVaiTro } from '@dnl/domain';
+import { AN_COT_GIA_NHAP, MA_TRAN_MAC_DINH, THUOC_TINH_VAI_TRO, type MaVaiTro } from '@dnl/domain';
+import { getTableColumns } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import type { UserActor } from '../auth/actor.js';
 import { defineSystemActor } from '../auth/system-actor.js';
+import { baoGiaDong, chiTietDon, dichVu, donHang as bangDonHang } from '../db/schema/index.js';
 import { sanitize } from './sanitize.js';
 import { stripSecrets } from './strip-secrets.js';
 
@@ -65,6 +67,19 @@ describe('sanitize (Auth.js:sanitize_)', () => {
       nguoi_lap: 'u2',
       tong_tien: 1,
     });
+  });
+
+  it('mọi cột ẩn theo giá nhập đều có thật trong schema', () => {
+    const bang = {
+      dich_vu: dichVu,
+      don_hang: bangDonHang,
+      chi_tiet_don: chiTietDon,
+      bao_gia_dong: baoGiaDong,
+    };
+    for (const [ten, t] of Object.entries(bang)) {
+      const cot = Object.values(getTableColumns(t)).map((c) => c.name);
+      for (const an of AN_COT_GIA_NHAP[ten]!) expect(cot, `${ten}.${an}`).toContain(an);
+    }
   });
 
   it('cột bí mật luôn bị bỏ, kể cả với Admin và system actor', () => {

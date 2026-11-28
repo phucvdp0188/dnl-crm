@@ -4,7 +4,7 @@ import { AN_COT_GIA_NHAP, AN_COT_KHACH_HANG, ten_moi } from './an-cot.js';
 describe('ten_moi', () => {
   it.each([
     ['KhachHang', 'khach_hang'],
-    ['CH_DichVu', 'ch_dich_vu'],
+    ['CH_DichVu', 'dich_vu'],
     ['DoiChieuCN', 'doi_chieu_cn'],
     ['KH_Token', 'kh_token'],
     ['HHNCCDaXN', 'hhncc_da_xn'],

@@ -37,9 +37,9 @@ Trạng thái: ✓ xong · ◐ xong một phần · – chưa làm (ghi phiên d
 | `leadStage`       | `ch_stage_`                      | `POST /v1/leads/{id}:move-stage`  | CO_HOI          | ✓ |
 | `leadActivity`    | `ch_activity_`                   | `POST /v1/leads/{id}/activities`  | CO_HOI          | ✓ |
 | `leadConvert`     | `ch_convert_`                    | `POST /v1/leads/{id}:convert`     | CO_HOI + HD_SUA | ◐ không tạo thư mục Drive |
-| `leadLink`        | `ch_link_`                       | –                                 |                 | – S4b |
-| `leadQuote`       | `ch_quote_`, `ch_onQuote_`       | –                                 |                 | – S4b |
-| (trigger)         | `ch_daily_`                      | –                                 |                 | – S4b (thông báo) |
+| `leadLink`        | `ch_link_`                       | `POST /v1/leads/{id}:link`        | CO_HOI          | ✓ kiểm quyền với đơn, dự án được gắn |
+| `leadQuote`       | `ch_quote_`, `ch_onQuote_`       | `co_hoi_id` của `POST`/`PATCH /v1/quotes` | CO_HOI + HD_SUA | ◐ sự kiện chấp nhận làm ở phần B |
+| (trigger)         | `ch_daily_`                      | lệnh `jobs:daily`                 |                 | ✓ thông báo trong app, không email |
 | (website)         | `Web.js:web_lead_`               | –                                 |                 | – P7 (tích hợp) |
 
 ## Khách hàng (S4a)
@@ -52,6 +52,46 @@ Trạng thái: ✓ xong · ◐ xong một phần · – chưa làm (ghi phiên d
 | `save` bảng `KhachHang` (sửa)        | `kh_save_`   | `PATCH /v1/customers/{id}` | KH_SUA | ◐ không sửa `ngt_code`, giấy phép, Zalo, bộ chứng từ |
 | `khToDNInfo`, `khToDN`               | `kh_toDN_`   | –                          |        | – P7 |
 | `khHtdvList`, `khHtdvApply`          | `kh_htdv*`   | –                          |        | – P7 |
+
+## Báo giá, hợp đồng, dự án, công việc, thông báo (S4b)
+
+| Action cũ | Hàm cũ | Endpoint | Quyền | Trạng thái |
+| --------- | ------ | -------- | ----- | ---------- |
+| `list`/`get` BaoGia | `api_list_` | `GET /v1/quotes`, `GET /v1/quotes/{id}` | HD_XEM | ✓ |
+| `save` BaoGia | `quote_save_` | `POST /v1/quotes`, `PATCH /v1/quotes/{id}` | HD_SUA | ✓ |
+| `quotePrice` | `quote_price_` | `POST /v1/quotes:price` | HD_SUA | ◐ dịch vụ bậc thang chưa gợi ý giá (chưa chuyển `CH_BacThang`) |
+| `qoLink`, `qoSend` | `qo_linkApi_`, `qo_send_` | `POST /v1/quotes/{id}:send` | HD_SUA | ◐ không gửi email |
+| (nút Từ chối) | `quote_save_` | `POST /v1/quotes/{id}:reject` | HD_SUA | ✓ |
+| `publicQuote`, `publicQuoteDecide` | `qo_publicView_`, `qo_decideCore_` | `/v1/public/quotes/{token}`, `:decide` | token | ◐ đồng ý không tự chấp nhận |
+| `docView` (báo giá) | `doc_render_` | `GET /v1/quotes/{id}/pdf` | HD_XEM | ◐ một mẫu cố định |
+| `quoteAccept` | `quote_accept_` | – | | – S4b phần B |
+| `orders`, `orderSave`, `orderPay`, `orderRefund` | `Sales.js` | – | | – S4b phần B |
+| `list`/`get`/`save` HopDong | generic | `GET /v1/contracts…`, `PATCH` | HD_XEM / HD_SUA | ✓ không tạo tay |
+| (sửa trạng thái tay) | – | `POST /v1/contracts/{id}:activate` | HD_SUA | ✓ |
+| `contractLiquidate` | `link_liquidate_` | `POST /v1/contracts/{id}:liquidate` | HD_SUA | ✓ |
+| `projects`, `projectGet`, `projectSave` | `da_*` | `/v1/projects`, `:move-status` | DA_XEM / DA_TAO | ◐ không có trao đổi, thư mục Drive, đổi đơn/báo giá gắn sau khi tạo |
+| `projectTemplate` | `da_genTasks_` | `POST /v1/projects/{id}:generate-tasks` | quản lý dự án | ✓ |
+| `list`/`get`/`save` CongViec | `task_save_` | `/v1/tasks`, `:move-status` | KH_XEM / CV_SUA / CV_GIAO | ◐ không có duyệt, báo cáo gắn việc, khóa sổ |
+| `taskCheck` | `task_check_` | `POST /v1/tasks/{id}/checklist/{itemId}:check` | CV_SUA | ✓ |
+| `tbList`, `tbRead` | `Workflow.js` | `/v1/notifications` | đăng nhập | ✓ |
+| – | – | `GET /v1/services`, `/v1/users`, `/v1/project-templates` | | mới, cho form web |
+
+## Quy tắc khác hệ cũ (S4b)
+
+| Quy tắc | Hệ cũ | Hệ mới |
+| ------- | ----- | ------ |
+| Sửa báo giá | ghi đè cả bản ghi; client chèn được trạng thái, người lập | chỉ trường gửi lên; chỉ khi Nháp, Đã gửi, Yêu cầu sửa; trạng thái đổi bằng hành động riêng |
+| `quotePrice` | không kiểm quyền | HD_SUA |
+| Khách hàng cuối trên dòng báo giá | chỉ kiểm tồn tại | phải trong phạm vi |
+| Link duyệt | dùng lại token, gia hạn không áp vào link cũ | `:send` thu hồi link cũ, cấp link mới; quá hạn trả 410 |
+| Khách phản hồi | không biết báo giá có đổi sau khi mở trang | `:decide` gửi `version`, cũ thì 409 `bao_gia_da_thay_doi` |
+| Khách đồng ý | tự chấp nhận nếu `BG_TuChuyenDon` | không tự chấp nhận, báo nhân viên |
+| Số hợp đồng | quá 999 quay về 000 | số dài thêm |
+| Kích hoạt hợp đồng | không kiểm | đủ khách, số không trùng, ngày ký, từ/đến ngày, giá trị |
+| Sửa hợp đồng đã hiệu lực | mọi trường | chỉ ghi chú và đường dẫn file |
+| Sinh việc mẫu | chạy lại nhân đôi | từ chối nếu đã sinh |
+| Trạng thái việc | không kiểm | kiểm enum và bước trước; tick đầu mục đầu tiên cũng kiểm bước trước |
+| Báo giá, hợp đồng, dự án, việc | khách hàng đăng nhập xem được một phần | chỉ nhân viên (cổng khách ở P7) |
 
 ## Đổi tên trường
 

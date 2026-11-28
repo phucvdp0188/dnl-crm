@@ -8,12 +8,7 @@ import { cong_ngay } from './ky.js';
 import { ngay_lam_viec_ke_tiep } from './lich-lam-viec.js';
 
 export type TrangThaiCongViec =
-  | 'chua_bat_dau'
-  | 'dang_lam'
-  | 'cho_khach_bo_sung'
-  | 'cho_duyet'
-  | 'hoan_thanh'
-  | 'huy';
+  'chua_bat_dau' | 'dang_lam' | 'cho_khach_bo_sung' | 'cho_duyet' | 'hoan_thanh' | 'huy';
 
 /** `Workflow.js:WF_DONG`. */
 export const cong_viec_da_dong = (tt: string | null) => tt === 'hoan_thanh' || tt === 'huy';
@@ -83,10 +78,7 @@ export function lich_buoc_vua_mo(p: {
 }): { bat_dau: string; han_xu_ly?: string } {
   const out: { bat_dau: string; han_xu_ly?: string } = { bat_dau: p.hom_nay };
   if (!p.so_ngay_buoc) return out;
-  let han = ngay_lam_viec_ke_tiep(
-    cong_ngay(p.hom_nay, Math.max(0, p.so_ngay_buoc - 1)),
-    p.ngay_le,
-  );
+  let han = ngay_lam_viec_ke_tiep(cong_ngay(p.hom_nay, Math.max(0, p.so_ngay_buoc - 1)), p.ngay_le);
   if (p.han_du_an && han > p.han_du_an) {
     han = p.han_du_an < p.hom_nay ? p.hom_nay : p.han_du_an;
   }

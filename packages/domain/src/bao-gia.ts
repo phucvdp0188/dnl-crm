@@ -7,13 +7,7 @@ import { cong_ngay } from './ky.js';
 import { LoiNghiepVu } from './loi.js';
 
 export type TrangThaiBaoGia =
-  | 'nhap'
-  | 'da_gui'
-  | 'khach_dong_y'
-  | 'yeu_cau_sua'
-  | 'chap_nhan'
-  | 'tu_choi'
-  | 'het_hieu_luc';
+  'nhap' | 'da_gui' | 'khach_dong_y' | 'yeu_cau_sua' | 'chap_nhan' | 'tu_choi' | 'het_hieu_luc';
 
 /** `quote_save_`: hiệu lực mặc định kể từ ngày lập. */
 export const HIEU_LUC_BAO_GIA_NGAY = 30;
@@ -25,8 +19,7 @@ const thuoc = (ds: readonly TrangThaiBaoGia[], tt: string | null) =>
   (ds as readonly string[]).includes(tt ?? '');
 
 /** Được sửa nội dung. */
-export const bao_gia_sua_duoc = (tt: string | null) =>
-  thuoc(['nhap', 'da_gui', 'yeu_cau_sua'], tt);
+export const bao_gia_sua_duoc = (tt: string | null) => thuoc(['nhap', 'da_gui', 'yeu_cau_sua'], tt);
 
 /** Được tạo link gửi khách (`qo_linkApi_`). */
 export const bao_gia_gui_duoc = (tt: string | null) =>
@@ -57,7 +50,9 @@ export function chon_dong_gia<T extends Pick<DongGia, 'khach_hang_id' | 'linh_vu
 ): T[] {
   const rieng = dong.filter((r) => r.khach_hang_id && r.khach_hang_id === khach.id);
   if (rieng.length) return rieng;
-  const theoLv = dong.filter((r) => !r.khach_hang_id && r.linh_vuc && r.linh_vuc === khach.linh_vuc);
+  const theoLv = dong.filter(
+    (r) => !r.khach_hang_id && r.linh_vuc && r.linh_vuc === khach.linh_vuc,
+  );
   if (theoLv.length) return theoLv;
   return dong.filter((r) => !r.khach_hang_id && !r.linh_vuc);
 }
@@ -185,8 +180,7 @@ export function trang_thai_cong_khai(p: {
   hom_nay: string;
 }): { trang_thai: string | null; cho_phep_phan_hoi: boolean } {
   const mo = thuoc(['nhap', 'da_gui', 'yeu_cau_sua'], p.trang_thai);
-  const het =
-    mo && (p.han_link < p.hom_nay || (!!p.hieu_luc_den && p.hieu_luc_den < p.hom_nay));
+  const het = mo && (p.han_link < p.hom_nay || (!!p.hieu_luc_den && p.hieu_luc_den < p.hom_nay));
   return {
     trang_thai: het ? 'het_hieu_luc' : p.trang_thai,
     cho_phep_phan_hoi: !het && p.trang_thai === 'da_gui',

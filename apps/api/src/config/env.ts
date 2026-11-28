@@ -39,6 +39,8 @@ const schema = z.object({
         .filter(Boolean),
     ),
   COOKIE_SECURE: boolean.default(true),
+  /** Địa chỉ web, để dựng link công khai gửi khách (`<WEB_BASE_URL>/bao-gia/<token>`). */
+  WEB_BASE_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
   /** Số proxy tin cậy phía trước (0 = không tin X-Forwarded-For). */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   /** Ngưỡng khóa tạm theo IP (theo tên đăng nhập luôn là 5 như hệ cũ). */

@@ -1,0 +1,121 @@
+/**
+ * Việc hằng ngày của pilot, thay các bước tương ứng trong `Setup.js:chayHangNgay`: báo giá hết
+ * hiệu lực và trạng thái hợp đồng (`contract_refresh_`), nhắc hẹn cơ hội (`ch_daily_`, trong app
+ * thay email). Chạy lại trong ngày không đổi gì thêm.
+ */
+import { bao_gia_qua_han, ngay_viet_nam, trang_thai_theo_han } from '@dnl/domain';
+import { and, eq, inArray, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
+import { AuditService } from '../audit/audit.service.js';
+import { defineSystemActor } from '../auth/system-actor.js';
+import { khoaGhi } from '../common/chung.js';
+import { guiThongBao } from '../common/thong-bao.js';
+import type { Db } from '../db/client.js';
+import { baoGia, coHoi, hopDong, khachHang } from '../db/schema/index.js';
+
+const ACTOR = defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI']);
+
+export interface KetQuaHangNgay {
+  bao_gia_het_hieu_luc: number;
+  hop_dong_doi_trang_thai: number;
+  thong_bao_hen: number;
+}
+
+export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<KetQuaHangNgay> {
+  const audit = new AuditService(db);
+  return db.transaction(async (tx) => {
+    await khoaGhi(tx, 'jobs.daily');
+    const kq: KetQuaHangNgay = {
+      bao_gia_het_hieu_luc: 0,
+      hop_dong_doi_trang_thai: 0,
+      thong_bao_hen: 0,
+    };
+
+    const bg = await tx
+      .select()
+      .from(baoGia)
+      .where(and(isNull(baoGia.deletedAt), inArray(baoGia.trangThai, ['nhap', 'da_gui'])))
+      .for('update');
+    for (const b of bg) {
+      if (!bao_gia_qua_han(b.trangThai, b.hieuLucDen, homNay)) continue;
+      await tx
+        .update(baoGia)
+        .set({ trangThai: 'het_hieu_luc', version: b.version + 1, updatedAt: new Date() })
+        .where(eq(baoGia.id, b.id));
+      await audit.record(
+        {
+          actor: ACTOR,
+          action: 'bao_gia.het_hieu_luc',
+          entity: 'sales.bao_gia',
+          entityId: b.id,
+          before: { trang_thai: b.trangThai },
+          after: { trang_thai: 'het_hieu_luc' },
+        },
+        tx,
+      );
+      kq.bao_gia_het_hieu_luc++;
+    }
+
+    const hd = await tx
+      .select()
+      .from(hopDong)
+      .where(
+        and(isNull(hopDong.deletedAt), inArray(hopDong.trangThai, ['hieu_luc', 'sap_het_han'])),
+      )
+      .for('update');
+    for (const h of hd) {
+      const moi = trang_thai_theo_han(h.trangThai, h.denNgay, homNay);
+      if (!moi) continue;
+      await tx
+        .update(hopDong)
+        .set({ trangThai: moi, version: h.version + 1, updatedAt: new Date() })
+        .where(eq(hopDong.id, h.id));
+      await audit.record(
+        {
+          actor: ACTOR,
+          action: 'hop_dong.theo_han',
+          entity: 'sales.hop_dong',
+          entityId: h.id,
+          before: { trang_thai: h.trangThai },
+          after: { trang_thai: moi },
+        },
+        tx,
+      );
+      kq.hop_dong_doi_trang_thai++;
+      if (moi !== 'sap_het_han' || !h.khachHangId) continue;
+      const [kh] = await tx.select().from(khachHang).where(eq(khachHang.id, h.khachHangId));
+      await guiThongBao(tx, {
+        den: [kh?.nvPhuTrach, kh?.truongNhom],
+        nguoiGui: null,
+        loai: 'hd',
+        tieuDe: `Hợp đồng sắp hết hạn ${h.soHd ?? h.code}`,
+        noiDung: `${kh?.tenDn ?? ''} – hết hạn ${h.denNgay}`,
+        link: `contracts/${h.id}`,
+        khoaTrung: `hd-sap-het:${h.id}:${h.denNgay}`,
+      });
+    }
+
+    const hen = await tx
+      .select({ nguoi: coHoi.nguoiPhuTrach, so: sql<number>`count(*)::int` })
+      .from(coHoi)
+      .where(
+        and(
+          isNull(coHoi.deletedAt),
+          lte(coHoi.ngayHenTiep, homNay),
+          or(isNull(coHoi.giaiDoan), notInArray(coHoi.giaiDoan, ['thang', 'thua'])),
+        ),
+      )
+      .groupBy(coHoi.nguoiPhuTrach)
+      .orderBy(coHoi.nguoiPhuTrach);
+    for (const h of hen) {
+      kq.thong_bao_hen += await guiThongBao(tx, {
+        den: [h.nguoi],
+        nguoiGui: null,
+        loai: 'ch',
+        tieuDe: `Cơ hội cần liên hệ hôm nay: ${h.so}`,
+        link: 'leads',
+        khoaTrung: `ch-hen:${homNay}`,
+      });
+    }
+    return kq;
+  });
+}

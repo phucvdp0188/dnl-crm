@@ -109,16 +109,11 @@ export interface KetQuaSuKien {
   noi_dung: string;
 }
 
-function ket_qua(
-  cu: string | null,
-  thay_doi: ThayDoiTheoSuKien,
-  noi_dung: string,
-): KetQuaSuKien {
+function ket_qua(cu: string | null, thay_doi: ThayDoiTheoSuKien, noi_dung: string): KetQuaSuKien {
   return {
     thay_doi,
     loai: thay_doi.giai_doan ? 'doi_giai_doan' : 'bao_gia',
-    noi_dung:
-      noi_dung + (thay_doi.giai_doan ? `. ${nhan(cu)} → ${nhan(thay_doi.giai_doan)}` : ''),
+    noi_dung: noi_dung + (thay_doi.giai_doan ? `. ${nhan(cu)} → ${nhan(thay_doi.giai_doan)}` : ''),
   };
 }
 
