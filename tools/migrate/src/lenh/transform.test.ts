@@ -111,3 +111,23 @@ describe('transform trên dữ liệu lỗi có chủ đích', () => {
     expect(u.password_algo).toBeNull();
   });
 });
+
+describe('giá trị gặp trong dữ liệu thật', () => {
+  const bo = sinh_du_lieu_gia({ khach: 20, seed: 5 });
+  bo.sheet.get('CongViec')![0]!.NguoiGiao = 'HỆ THỐNG';
+  bo.sheet.get('CH_DichVu')![0]!.ChuKyThu = 'Gói';
+  bo.sheet.get('DuAn')![0]!.DongDon = '["CTD9999999"]';
+  const kq = transform(thanh_sheet(bo), new Map());
+
+  it('tác nhân hệ thống → null, mức thông tin', () => {
+    expect(kq.bang.get('ops.cong_viec')![0]!.nguoi_giao).toBeNull();
+    const i = kq.issues.ds.filter((x) => x.ma_loi === 'tac_nhan_he_thong');
+    expect(i.map((x) => x.muc_do)).toEqual(['thong_tin']);
+  });
+
+  it('enum bổ sung được giữ; DongDon mồ côi chỉ cảnh báo', () => {
+    expect(kq.bang.get('sales.dich_vu')![0]!.chu_ky_thu).toBe('goi');
+    expect(kq.issues.ds.find((x) => x.ma_loi === 'bo_phan_tu')?.muc_do).toBe('canh_bao');
+    expect(kq.issues.dem('loi')).toBe(0);
+  });
+});

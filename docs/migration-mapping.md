@@ -71,19 +71,21 @@ Dạng số mũ (`8.49E+10`) đã mất chữ số, không khôi phục được
 
 ### 2.5 Dòng mồ côi (chủ dự án chốt ở S3)
 
-- Quan hệ **bắt buộc** (dòng con không có cha): bỏ dòng, mức `loi` → verify FAIL. Gồm `KH_LienHe.MaKH`, `KH_LienHe.MaLH`, `KH_DichVu.MaKH`, `KH_DichVu.MaDV` (trống), `CoHoi_HoatDong.MaCH`, `ChiTietDon.MaDon`, phần tử `DuAn.DongDon`.
+- Quan hệ **bắt buộc** (dòng con không có cha): bỏ dòng, mức `loi` → verify FAIL. Gồm `KH_LienHe.MaKH`, `KH_LienHe.MaLH`, `KH_DichVu.MaKH`, `KH_DichVu.MaDV` (trống), `CoHoi_HoatDong.MaCH`, `ChiTietDon.MaDon`.
 - Quan hệ **tùy chọn**: để `null`, giữ mã cũ trong `migration_issue.gia_tri`, mức `canh_bao`.
+- Phần tử `DuAn.DongDon` trỏ tới dòng đơn đã xóa: bỏ phần tử, mức `canh_bao` (`bo_phan_tu`).
+- Cột người dùng ghi `HỆ THỐNG`, `WEBSITE`, `KHÁCH HÀNG` (hệ cũ tự ghi): để `null`, mức `thong_tin` (`tac_nhan_he_thong`).
 - Thiếu mã khóa hoặc trùng mã khóa trong sheet: bỏ dòng sau, mức `loi`.
 
 ## 3. Enum
 
-Mã không dấu (chủ dự án chốt ở S3), cột `text` + CHECK. Nhãn rỗng `''` (không chọn) → `null`. Nhãn để hiển thị lấy từ `nhan_enum()` trong `@dnl/domain`.
+Mã không dấu (chủ dự án chốt ở S3), cột `text` + CHECK. Nhãn rỗng `''` (không chọn) → `null`. Nhãn để hiển thị lấy từ `nhan_enum()` trong `@dnl/domain`. Nhãn có trong dữ liệu thật nhưng không có trong `Config.js:E` khai báo ở `NHAN_BO_SUNG`.
 
 <!-- sinh:enum -->
 | Enum | Mã ← nhãn hệ cũ |
 |---|---|
 | `LOAI_HINH` | `tnhh_1_tv` ← TNHH 1 TV · `tnhh_2_tv_tro_len` ← TNHH 2 TV trở lên · `co_phan` ← Cổ phần · `doanh_nghiep_tu_nhan` ← Doanh nghiệp tư nhân · `ho_kinh_doanh` ← Hộ kinh doanh · `khac` ← Khác |
-| `LINH_VUC` | `dich_vu` ← Dịch vụ · `thuong_mai_khong_xnk` ← Thương mại - Không XNK · `thuong_mai_co_xnk` ← Thương mại - Có XNK · `xay_dung` ← Xây dựng · `thi_cong` ← Thi công · `gia_cong` ← Gia công · `san_xuat` ← Sản xuất · `van_tai` ← Vận tải · `an_uong` ← Ăn uống · `khac` ← Khác |
+| `LINH_VUC` | `dich_vu` ← Dịch vụ · `thuong_mai_khong_xnk` ← Thương mại - Không XNK · `thuong_mai_co_xnk` ← Thương mại - Có XNK · `xay_dung` ← Xây dựng · `thi_cong` ← Thi công · `gia_cong` ← Gia công · `san_xuat` ← Sản xuất · `van_tai` ← Vận tải · `an_uong` ← Ăn uống · `khac` ← Khác · `thuong_mai` ← Thương mại |
 | `VAT` | `vat_0` ← 0% · `vat_5` ← 5% · `vat_8` ← 8% · `vat_10` ← 10% · `kct` ← KCT · `kkknt` ← KKKNT |
 | `KY_KE_KHAI` | `thang` ← Tháng · `quy` ← Quý |
 | `TINH_TRANG_DN` | `dang_hoat_dong` ← Đang hoạt động · `tam_ngung_kinh_doanh` ← Tạm ngừng kinh doanh · `giai_the` ← Giải thể · `khoa_mst` ← Khóa MST · `bo_ngang` ← Bỏ ngang |
@@ -101,8 +103,8 @@ Mã không dấu (chủ dự án chốt ở S3), cột `text` + CHECK. Nhãn r�
 | `TT_HD` | `nhap` ← Nháp · `hieu_luc` ← Hiệu lực · `sap_het_han` ← Sắp hết hạn · `het_han` ← Hết hạn · `thanh_ly` ← Thanh lý |
 | `NHOM_DV` | `ke_toan` ← Kế toán · `thue` ← Thuế · `bao_hiem` ← Bảo hiểm · `phap_ly` ← Pháp lý · `san_pham_so` ← Sản phẩm số · `khac` ← Khác |
 | `CACH_TINH` | `co_dinh` ← Cố định · `bac_thang` ← Bậc thang · `bang_phi_thang_12` ← Bằng phí tháng 12 |
-| `CHU_KY_THU` | `thang` ← Tháng · `quy` ← Quý · `nam` ← Năm · `mot_lan` ← 1 lần |
-| `LOAI_SP` | `chu_ky_so` ← Chữ ký số · `hoa_don_dien_tu` ← Hóa đơn điện tử · `co_thoi_han_khac` ← Có thời hạn khác |
+| `CHU_KY_THU` | `thang` ← Tháng · `quy` ← Quý · `nam` ← Năm · `mot_lan` ← 1 lần · `goi` ← Gói · `hai_lan` ← 2 lần · `ba_lan` ← 3 lần · `bon_lan` ← 4 lần · `nam_lan` ← 5 lần |
+| `LOAI_SP` | `chu_ky_so` ← Chữ ký số · `hoa_don_dien_tu` ← Hóa đơn điện tử · `co_thoi_han_khac` ← Có thời hạn khác · `chung_tu_khau_tru_thue` ← Chứng từ khấu trừ thuế |
 | `TG_DONVI` | `ngay_lam_viec` ← Ngày làm việc · `ngay` ← Ngày · `thang` ← Tháng |
 | `CACH_BAN` | `cong_ty_ban` ← Công ty bán & xuất HĐ · `gioi_thieu_ncc_thu` ← Giới thiệu – NCC thu trực tiếp |
 | `HINH_THUC_GIAO` | `truc_tiep` ← Trực tiếp · `chuyen_phat` ← Chuyển phát · `email` ← Email · `online` ← Online · `khac` ← Khác |
@@ -768,6 +770,8 @@ Khóa `ANON_KEY` (≥ 32 ký tự, không commit), HMAC-SHA256: cùng giá trị
 | Văn bản tự do của dữ liệu khách (GhiChu, NoiDung, MoTa, TieuDe…) | **thay toàn bộ** bằng câu giả độ dài tương đương (chủ dự án chốt ở S3) |
 | `KH_Token`, `ChiTietDon.KhoiPhuc` | xóa |
 | `MatKhauHash`, `Salt` | salt mới + hash của `ANON_TEST_PASSWORD`, giữ dạng pbkdf2 hoặc SHA-256 cũ |
+
+`gia_tri` trong `issues.jsonl` của extract là giá trị gốc nên bị xóa khi chép sang thư mục ẩn danh.
 
 Giá trị gốc mất số 0 đầu thì bản giả cũng mất số 0, để transform vẫn thấy lỗi định dạng như trên dữ liệu thật. Bảng `CH_*` giữ nguyên (D11). Danh sách cột đầy đủ: `tools/migrate/src/lenh/anonymize.ts` (`COT_AN_DANH`).
 

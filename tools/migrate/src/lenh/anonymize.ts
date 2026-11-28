@@ -438,7 +438,11 @@ export function lenh_anonymize(tc: TuyChonAnonymize) {
   if (tc.mat_khau_thu.length < 8) throw new Error('ANON_TEST_PASSWORD phải dài ít nhất 8 ký tự');
   const m = doc_manifest(tc.vao);
   const issues = new SoIssue('anonymize');
-  const truoc = doc_jsonl<Issue>(path.join(tc.vao, 'issues.jsonl'));
+  // Issue của extract mang giá trị gốc chưa ẩn danh: không chép giá trị sang thư mục ẩn danh.
+  const truoc = doc_jsonl<Issue>(path.join(tc.vao, 'issues.jsonl')).map((i) => ({
+    ...i,
+    gia_tri: null,
+  }));
   const kq = an_danh(doc_thu_muc_csv(tc.vao), tc.khoa, tc.mat_khau_thu, issues);
   tao_thu_muc(tc.ra);
   const manifest: Manifest = {

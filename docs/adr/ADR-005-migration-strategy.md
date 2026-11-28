@@ -87,3 +87,8 @@ Quyết định kỹ thuật:
 - **Người dùng**: nạp lại không ghi đè mật khẩu đã băm lại `argon2id` trên hệ mới. `users.deleted_at` khác null thì không đăng nhập được (`ActorLoader`). `users.khach_hang_id` có FK tới `crm.khach_hang`.
 - **Bộ đếm mã** `sys.code_sequence` = max(`seq_*`, mã lớn nhất) + 1, chỉ tăng.
 - `CongViec_LT` có trong export thì gộp vào `ops.cong_viec` với `luu_tru = true`. Các sheet `_LT` khác ngoài pilot.
+
+Điều chỉnh sau lần chạy đầu trên export ẩn danh (chủ dự án duyệt, 2026-11-28):
+- Phần tử `DuAn.DongDon` mồ côi hạ từ lỗi xuống cảnh báo.
+- Tác nhân hệ thống (`HỆ THỐNG`, `WEBSITE`, `KHÁCH HÀNG`) ở cột người dùng: `null`, mức thông tin.
+- Bổ sung enum: lĩnh vực `Thương mại`; chu kỳ thu `Gói`, `2 lần`–`5 lần`; loại sản phẩm `Chứng từ khấu trừ thuế`.

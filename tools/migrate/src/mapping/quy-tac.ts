@@ -78,6 +78,24 @@ export interface NguCanh {
   ma_dv: ReadonlySet<string>;
 }
 
+/** Giá trị hệ cũ ghi vào cột người dùng khi việc không do người nào làm (`Tasks.js`, `Web.js`, `Reports.js`). */
+const TAC_NHAN_HE_THONG = new Set(['HỆ THỐNG', 'WEBSITE', 'KHÁCH HÀNG']);
+
+/** Cột người dùng chứa tác nhân hệ thống: ghi nhận ở mức thông tin, giá trị để trống. */
+function la_tac_nhan_he_thong(ctx: NguCanh, bang: string, cot: string, ma: string): boolean {
+  if (bang !== 'sys.users' || !TAC_NHAN_HE_THONG.has(ma.normalize('NFC'))) return false;
+  ctx.issues.them({
+    muc_do: 'thong_tin',
+    bang: ctx.sheet,
+    code: ctx.code,
+    cot,
+    gia_tri: ma,
+    ma_loi: 'tac_nhan_he_thong',
+    thong_diep: 'Do hệ cũ tự ghi, không phải người dùng; để trống',
+  });
+  return true;
+}
+
 /** Kết quả: giá trị đã chuyển, hoặc `bo_dong` (lý do) khi dòng không nạp được. */
 export interface KetQuaCot {
   gia_tri: unknown;
@@ -185,6 +203,8 @@ export function chuyen_o(spec: CotSpec, raw: string, ctx: NguCanh): KetQuaCot {
       const ma = s.trim();
       const bang = qt.tham_so!;
       if (ctx.ma_hop_le(bang).has(ma)) return { gia_tri: id_cua_ma(bang, ma) };
+      if (!qt.bat_buoc && la_tac_nhan_he_thong(ctx, bang, nguon, s.trim()))
+        return { gia_tri: null };
       if (qt.bat_buoc) return { gia_tri: null, bo_dong: `${nguon}=${ma} không có trong ${bang}` };
       canh_bao(ctx, nguon, ma, 'mo_coi', `Không có ${ma} trong ${bang}, để trống`);
       return { gia_tri: null };
