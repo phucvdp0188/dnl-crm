@@ -11,7 +11,7 @@ import {
 } from '../src/db/schema/index.js';
 import { napDanhMuc } from './support/ban-hang.js';
 import { createCrmWorld, type CrmWorld, type Res } from './support/crm.js';
-import { createUser, DEFAULT_PASSWORD } from './support/factory.js';
+import { createKhachHang, createUser, DEFAULT_PASSWORD } from './support/factory.js';
 import { login } from './support/http.js';
 
 let w: CrmWorld;
@@ -453,5 +453,58 @@ describe('luồng đầu cuối', () => {
     });
     const lead = ok(await w.call('NV1', 'GET', `/v1/leads/${ch.id}`));
     expect(lead.co_hoi.giai_doan).toBe('thang');
+  });
+});
+
+describe('sửa sau review', () => {
+  it(':accept không nhận trưởng nhóm không phải nhân viên', async () => {
+    const bg = await baoGiaDaGui({ dong: [{ ma_dv: 'KT01', don_gia: 1_000_000 }] }, 'TN1');
+    const r = await accept('TN1', bg, { nv_phu_trach: w.id.NV2, truong_nhom: w.id.KHA });
+    expect(r.status).toBe(400);
+    const [kh] = await w.tdb.db.select().from(khachHang).where(eq(khachHang.id, w.kh.K1!));
+    expect(kh!.nvPhuTrach).toBe(w.id.NV1);
+  });
+
+  it('nhân viên mảng Pháp lý lập được hợp đồng kế toán từ đơn của mình', async () => {
+    const k4 = await createKhachHang(w.tdb.db, { code: 'KH9004', nvPhapLy: w.id.PL });
+    const don = ok(
+      await w.call('PL', 'POST', '/v1/orders', {
+        body: { khach_hang_id: k4, dong: [{ ma_dv: 'PL01' }, { ma_dv: 'KT01' }] },
+      }),
+      201,
+    );
+    const hd = ok(await w.call('PL', 'POST', `/v1/orders/${don.id}:create-contract`, { body: {} }));
+    expect(hd).toMatchObject({ loai_hd: 'dich_vu_ke_toan', da_co: false });
+  });
+
+  it('sửa dòng không gửi ngày hết hạn thì giữ ngày đang lưu', async () => {
+    const don = await donMoi([{ ma_dv: 'PL01', don_gia: 1000, ngay_het_han: '2027-06-30' }]);
+    const sua = ok(
+      await w.call('NV1', 'PATCH', `/v1/orders/${don.id}`, {
+        body: { dong: [{ id: don.dong[0].id, ma_dv: 'PL01', so_luong: 2 }] },
+        version: don.version,
+      }),
+    );
+    expect(sua.dong[0]).toMatchObject({ ngay_het_han: '2027-06-30', thanh_tien: 2000 });
+  });
+
+  it('đơn cũ mất khách: không ghi dòng, không thu tiền', async () => {
+    const [d] = await w.tdb.db
+      .insert(donHang)
+      .values({ code: 'DH-T1', trangThai: 'moi' })
+      .returning();
+    const sua = await w.call('AD', 'PATCH', `/v1/orders/${d!.id}`, {
+      body: { dong: [{ ma_dv: 'PL01' }] },
+      version: d!.version,
+    });
+    expect(sua.body.code).toBe('don_chua_co_khach');
+    expect((await thu('AD', d!.id, { so_tien: 1 })).status).toBeGreaterThanOrEqual(400);
+  });
+
+  it('báo giá không nhận mã dịch vụ ngoài danh mục', async () => {
+    const r = await w.call('NV1', 'POST', '/v1/quotes', {
+      body: { khach_hang_id: w.kh.K1, dong: [{ ma_dv: 'XYZ', don_gia: 1 }] },
+    });
+    expect(r.status).toBe(400);
   });
 });

@@ -23,7 +23,7 @@ Nhánh `s04b-api-ban-hang`, PR vào `main` (đường dẫn PR và kết quả C
   - Coverage đo bằng `@vitest/coverage-v8`, ngưỡng 85%, hiện khoảng 99% dòng.
 - **Hạ tầng**: migration `0006` (`sys.thong_bao`, `sys.public_link`); mã `BG`, `DH`, `CTD`, `HDG`, `PT`, `DA`, `CV`, `DVK`, `TB`; scope `bg`, `da`, `cv`, lọc mảng bằng SQL; PDF bằng `pdfmake` (font Roboto); env `WEB_BASE_URL`.
 - **Contracts**: `openapi.yaml` **1.0.0-pilot**, client đã sinh lại.
-- **Test**: unit domain 164; integration API 426, trong đó mới:
+- **Test**: unit domain 164; integration API 431, trong đó mới:
   - `quotes`, `ops`, `orders`, `sales-contract` (đúng quyền, sai quyền, sai phạm vi, idempotency, If-Match, response khớp OpenAPI);
   - hai người thu tiền cùng lúc, hai lần `:accept` cùng lúc;
   - rollback khi `:accept` lỗi giữa chừng (trùng MST);
@@ -58,7 +58,8 @@ Ghi ở ADR-004 "Bổ sung S4b" và `api-mapping.md` mục "Quy tắc khác hệ
 - **Thêm trong phiên, chưa nằm trong kế hoạch đã duyệt**:
   - `:decide` phải gửi `version`;
   - nhân viên sửa người phụ trách đơn sang người khác thì bị từ chối (hệ cũ âm thầm đổi về chính mình);
-  - dòng đơn bị bỏ thì xóa mềm.
+  - dòng đơn bị bỏ thì xóa mềm;
+  - sau review: báo giá không nhận mã dịch vụ ngoài danh mục; đơn mất khách (ETL) không ghi dòng, phiếu, hợp đồng (409 `don_chua_co_khach`); `:accept` kiểm trưởng nhóm như NV phụ trách.
 - **Thêm trong phiên (tiếp)**:
   - nhiều dự án cùng báo giá thì chia dòng đơn theo tên dịch vụ có trong tên dự án (hệ cũ chấm điểm gần đúng);
   - đơn mới có `version` 1 sau khi ghi tổng.
@@ -93,7 +94,9 @@ git checkout main; git pull; git tag contracts-v1-pilot; git push origin contrac
 4. **Rate limit trang công khai** theo IP (60/phút). Đứng sau proxy thì phải cấu hình đúng `TRUST_PROXY_HOPS`.
 5. **Tỷ lệ hoa hồng đơn mới = 0** đến khi chuyển bảng người giới thiệu: nếu pilot cần số lợi nhuận đúng, người có GIA_NHAP phải nhập tay.
 6. **Lập lịch `jobs:daily`** chưa có (cần cron ở hạ tầng, ADR-002).
-7. Còn mở từ trước:
+7. **Hủy đơn thanh lý hợp đồng gắn đơn** (như `link_afterOrder_`). Hợp đồng tạo từ `:accept` gồm cả dịch vụ định kỳ, nên hủy phần thu một lần cũng thanh lý hợp đồng của dịch vụ kế toán đang dùng. Giữ như hệ cũ; chủ dự án quyết có đổi không.
+8. **Số hợp đồng theo năm của ngày ký** (hệ cũ theo năm hiện tại): chấp nhận vào tháng 1 với ngày ký năm trước thì nối tiếp số của năm trước. Chủ dự án xác nhận quy tắc.
+9. Còn mở từ trước:
    - S4a: lọc `CH_MangNghiepVu` thật, dữ liệu cũ sai định dạng, `GET /v1/leads` không phân trang;
    - S0–S3: sao lưu `SECRET_KEY`, V1–V3, V8–V12, hosting, object storage.
 

@@ -178,6 +178,14 @@ export class OrdersService {
     return row;
   }
 
+  /** Đơn cũ từ ETL có thể mất khách (mồ côi): không ghi dòng, phiếu, hợp đồng cho đơn đó. */
+  private canKhach(d: DonHang): string {
+    if (!d.khachHangId) {
+      throw new ProblemError(409, 'don_chua_co_khach', 'Đơn chưa gắn khách hàng, không ghi được.');
+    }
+    return d.khachHangId;
+  }
+
   private async khoa(actor: UserActor, id: string, version: number, tx: DbOrTx) {
     const cur = await this.find(actor, id, tx, true);
     if (cur.version !== version) throw versionConflict();
@@ -417,7 +425,10 @@ export class OrdersService {
       this.kiemTyLe(actor, dau, cur.ngtCode);
       if (dong) {
         await this.kiemKhachCuoi(tx, actor, dong);
-        const [kh] = await tx.select().from(khachHang).where(eq(khachHang.id, cur.khachHangId!));
+        const [kh] = await tx
+          .select()
+          .from(khachHang)
+          .where(eq(khachHang.id, this.canKhach(cur)));
         await ghiDongDon(
           tx,
           {
@@ -507,7 +518,7 @@ export class OrdersService {
     const [kh] = await tx
       .select({ code: khachHang.code })
       .from(khachHang)
-      .where(eq(khachHang.id, cur.khachHangId!));
+      .where(eq(khachHang.id, this.canKhach(cur)));
     const [phieu] = await tx
       .insert(thanhToan)
       .values({
@@ -653,7 +664,7 @@ export class OrdersService {
     const hd = await taoHopDongNhap(tx, this.audit, {
       actor,
       ctx,
-      khachHangId: cur.khachHangId!,
+      khachHangId: this.canKhach(cur),
       baoGiaId: cur.baoGiaId,
       donHangId: cur.id,
       loai,

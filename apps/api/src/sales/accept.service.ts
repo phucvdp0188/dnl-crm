@@ -32,6 +32,7 @@ import { can, type UserActor } from '../auth/actor.js';
 import {
   invalid,
   khachTrongPhamVi,
+  layNhanVien,
   mangCuaActor,
   maEnum,
   notFound,
@@ -433,12 +434,19 @@ export class AcceptService {
       },
     );
     if (nv!.id === kh.nvPhuTrach) return kh;
-    if (
-      actor.phamVi !== 'tat_ca' &&
-      !can(actor, 'CV_GIAO') &&
-      !(await this.scope.userIdsInScope(actor, tx)).includes(nv!.id)
-    ) {
+    const trongNhom = async (id: string) =>
+      actor.phamVi === 'tat_ca' ||
+      can(actor, 'CV_GIAO') ||
+      (await this.scope.userIdsInScope(actor, tx)).includes(id);
+    if (!(await trongNhom(nv!.id))) {
       throw outOfScope('Chỉ giao khách cho nhân viên trong nhóm của bạn.');
+    }
+    // Trưởng nhóm quyết định ai thấy khách (`customerCondition`): cùng điều kiện như NV phụ trách.
+    if (input.truong_nhom) {
+      await layNhanVien(tx, input.truong_nhom, 'Trưởng nhóm');
+      if (!(await trongNhom(input.truong_nhom))) {
+        throw outOfScope('Chỉ chọn trưởng nhóm trong nhóm của bạn.');
+      }
     }
     const truongNhom = input.truong_nhom ?? truong_nhom_mac_dinh(nv!);
     const [sau] = await tx

@@ -164,7 +164,7 @@ export class PublicQuotesService {
         .set({
           trangThai: qd.trang_thai,
           khLuc: new Date(),
-          khTen: `${qd.ten} (qua link)`.trim(),
+          khTen: qd.ten ? `${qd.ten} (qua link)` : null,
           khYKien: qd.y_kien || null,
           version: row.version + 1,
           updatedAt: new Date(),

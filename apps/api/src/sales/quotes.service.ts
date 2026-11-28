@@ -321,6 +321,7 @@ export class QuotesService {
     nhap: readonly DongInput[],
     thueVat: string | null,
     cu: readonly DongDong[],
+    tuBody = true,
   ) {
     const catalog = await this.danhMuc(
       tx,
@@ -330,6 +331,9 @@ export class QuotesService {
     const chuanBi = [];
     for (const [i, d] of nhap.entries()) {
       const dv = catalog.get(d.ma_dv)?.[0];
+      // Dòng cũ từ ETL có thể mang mã đã bỏ; dòng mới phải có trong danh mục để chấp nhận được.
+      if (!dv && tuBody)
+        throw invalid(`Dòng ${i + 1}: không có dịch vụ ${d.ma_dv} trong danh mục.`);
       const ncc = d.cach_ban === 'gioi_thieu_ncc_thu';
       let doiTac: string | null = null;
       let hh: string | null = null;
@@ -580,6 +584,7 @@ export class QuotesService {
           nhap ?? this.thanhNhap(dongCu),
           rest.thue_vat === undefined ? cur.thueVat : rest.thue_vat,
           dongCu,
+          !!nhap,
         );
         // Không gửi `dong` thì giữ hoa hồng NCC đang lưu (không đi qua body).
         if (!nhap) tinh.dong.forEach((d, i) => (d.hhnccMuc = dongCu[i]?.hhnccMuc ?? null));

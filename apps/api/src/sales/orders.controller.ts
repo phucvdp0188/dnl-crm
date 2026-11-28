@@ -198,7 +198,7 @@ export class OrdersController {
       status: 200,
       run: async (tx) => {
         const r = await this.orders.createContract(tx, actor, orderId, input, requestContext(req));
-        return { ...(await this.contracts.get(actor, r.hop_dong_id, tx)), da_co: r.da_co };
+        return { ...(await this.contracts.vuaTao(tx, r.hop_dong_id)), da_co: r.da_co };
       },
     });
     setETag(reply, out.version);

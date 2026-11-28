@@ -96,6 +96,12 @@ export class ContractsService {
     return cur;
   }
 
+  /** Hợp đồng vừa tạo trong cùng transaction: người tạo đã được kiểm quyền với đơn. */
+  async vuaTao(tx: DbOrTx, id: string) {
+    const [row] = await tx.select().from(hopDong).where(eq(hopDong.id, id));
+    return this.view(tx, row!);
+  }
+
   private async view(tx: DbOrTx, row: HopDong) {
     const [kh] = row.khachHangId
       ? await tx

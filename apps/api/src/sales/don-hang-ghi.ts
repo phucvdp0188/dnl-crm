@@ -174,7 +174,16 @@ export async function ghiDongDon(
       thanhTienNhap: String(tinh.thanh_tien_nhap),
       thoiHanThang: thoiHan || null,
       ngayBatDau: (thoiHan ?? 0) > 0 || ln.ngay_bat_dau ? batDau : (o?.ngayBatDau ?? null),
-      ngayHetHan: ln.ngay_het_han || ngay_het_han(batDau, thoiHan) || null,
+      // Không gửi ngày hết hạn và không đổi thời hạn, ngày bắt đầu: giữ ngày đang lưu.
+      ngayHetHan:
+        ln.ngay_het_han ||
+        (ln.ngay_het_han === undefined &&
+        ln.thoi_han_thang === undefined &&
+        ln.ngay_bat_dau === undefined &&
+        o?.ngayHetHan
+          ? o.ngayHetHan
+          : ngay_het_han(batDau, thoiHan)) ||
+        null,
       soSerial: lay(ln.so_serial, o?.soSerial, null),
       nhaCungCap: lay(ln.nha_cung_cap, o?.nhaCungCap, svc.nhaCungCap),
       ghiChu: lay(ln.ghi_chu, o?.ghiChu, null),
