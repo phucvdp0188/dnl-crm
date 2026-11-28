@@ -1,13 +1,17 @@
 openapi: 3.1.0
 info:
   title: DNL CRM API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Hợp đồng API chung cho web và mobile. Chỉ sửa trong các phiên API.
 
     Xác thực (ADR-004): access token JWT 15 phút trong header `Authorization: Bearer`.
     Refresh token xoay vòng: web giữ trong cookie `dnl_rt` (httpOnly, SameSite=Lax, Path=/v1/auth),
     mobile nhận trong body và giữ trong SecureStore. Lỗi trả theo RFC 7807 (`application/problem+json`).
+
+    Liên hệ, cơ hội, khách hàng: POST bắt buộc `Idempotency-Key` (giữ 24 giờ); PATCH bắt buộc
+    `If-Match` với `version` (cũ thì 409 `version_conflict`). Bản ghi ngoài phạm vi trả 404;
+    tham chiếu ngoài phạm vi trong body trả 403 `out_of_scope`. Enum trả mã; nhãn ở `@dnl/domain`.
 servers:
   - url: http://localhost:3001
     description: dev
@@ -168,6 +172,495 @@ paths:
                 $ref: '#/components/schemas/Me'
         '401':
           $ref: '#/components/responses/Problem'
+  /v1/contacts:
+    get:
+      operationId: listContacts
+      summary: Danh bạ người liên hệ trong phạm vi (CO_HOI)
+      tags:
+        - contacts
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: nguoi_phu_trach
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactPage'
+        '400': &a1
+          $ref: '#/components/responses/Problem'
+        '401': *a1
+        '403': *a1
+    post:
+      operationId: createContact
+      summary: Thêm người liên hệ, chặn trùng SĐT (CO_HOI)
+      tags:
+        - contacts
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactInput'
+      responses:
+        '201':
+          description: Thành công (gửi lại cùng key trả đúng response này)
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        '400': *a1
+        '401': *a1
+        '403': *a1
+        '409': *a1
+        '422': *a1
+  /v1/contacts/{id}:
+    get:
+      operationId: getContact
+      summary: Người liên hệ, doanh nghiệp và cơ hội (CO_HOI)
+      tags:
+        - contacts
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          headers: &a3
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactDetail'
+        '401': &a2
+          $ref: '#/components/responses/Problem'
+        '403': *a2
+        '404': *a2
+    patch:
+      operationId: updateContact
+      summary: Sửa người liên hệ (CO_HOI)
+      tags:
+        - contacts
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactInput'
+      responses:
+        '200':
+          description: Đã sửa
+          headers: *a3
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        '400': *a2
+        '401': *a2
+        '403': *a2
+        '404': *a2
+        '409': *a2
+        '428': *a2
+  /v1/leads:
+    get:
+      operationId: listLeads
+      summary: Bảng kanban cơ hội trong phạm vi (CO_HOI)
+      tags:
+        - leads
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: &a4
+            type: string
+        - name: nguoi_phu_trach
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: ngt_code
+          in: query
+          required: false
+          schema: *a4
+        - name: cua_toi
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+        - name: dong_trong_ngay
+          in: query
+          required: false
+          description: Chỉ hiện cơ hội Thắng/Thua trong N ngày; -1 là tất cả.
+          schema:
+            type: integer
+            minimum: -1
+            maximum: 3650
+            default: 30
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadBoard'
+        '400': &a5
+          $ref: '#/components/responses/Problem'
+        '401': *a5
+        '403': *a5
+    post:
+      operationId: createLead
+      summary: Tạo cơ hội (CO_HOI)
+      tags:
+        - leads
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadCreate'
+      responses:
+        '201':
+          description: Thành công (gửi lại cùng key trả đúng response này)
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+        '400': *a5
+        '401': *a5
+        '403': *a5
+        '422': *a5
+  /v1/leads/{id}:
+    get:
+      operationId: getLead
+      summary: Chi tiết cơ hội (CO_HOI)
+      tags:
+        - leads
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          headers: &a7
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadDetail'
+        '401': &a6
+          $ref: '#/components/responses/Problem'
+        '403': *a6
+        '404': *a6
+    patch:
+      operationId: updateLead
+      summary: Sửa cơ hội (CO_HOI)
+      tags:
+        - leads
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadUpdate'
+      responses:
+        '200':
+          description: Đã sửa
+          headers: *a7
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+        '400': *a6
+        '401': *a6
+        '403': *a6
+        '404': *a6
+        '409': *a6
+        '428': *a6
+  /v1/leads/{id}:move-stage:
+    post:
+      operationId: moveLeadStage
+      summary: Đổi giai đoạn (CO_HOI)
+      description: Cùng giai đoạn thì không đổi gì. Thua bắt buộc lý do.
+      tags:
+        - leads
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveStage'
+      responses:
+        '200':
+          description: Thành công (gửi lại cùng key trả đúng response này)
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+        '400': &a8
+          $ref: '#/components/responses/Problem'
+        '401': *a8
+        '403': *a8
+        '404': *a8
+        '422': *a8
+  /v1/leads/{id}/activities:
+    post:
+      operationId: addLeadActivity
+      summary: Ghi lần chăm sóc (CO_HOI)
+      description: Cơ hội đang Mới và hình thức khác ghi chú thì chuyển sang Tư vấn.
+      tags:
+        - leads
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityCreate'
+      responses:
+        '201':
+          description: Thành công (gửi lại cùng key trả đúng response này)
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadDetail'
+        '400': &a9
+          $ref: '#/components/responses/Problem'
+        '401': *a9
+        '403': *a9
+        '404': *a9
+        '422': *a9
+  /v1/leads/{id}:convert:
+    post:
+      operationId: convertLead
+      summary: Tạo hồ sơ khách từ cơ hội (CO_HOI và HD_SUA)
+      description: Giai đoạn không đổi. Trùng MST trả 409 `trung_mst`.
+      tags:
+        - leads
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConvertLead'
+      responses:
+        '200':
+          description: Thành công (gửi lại cùng key trả đúng response này)
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConvertResult'
+        '400': &a10
+          $ref: '#/components/responses/Problem'
+        '401': *a10
+        '403': *a10
+        '404': *a10
+        '409': *a10
+        '422': *a10
+  /v1/customers:
+    get:
+      operationId: listCustomers
+      summary: Khách hàng trong phạm vi (KH_XEM)
+      tags:
+        - customers
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: &a11
+            type: string
+        - name: tinh_trang
+          in: query
+          required: false
+          description: Mã enum hoặc id; `_trong` = đang trống.
+          schema: *a11
+        - name: trang_thai
+          in: query
+          required: false
+          description: Mã enum hoặc id; `_trong` = đang trống.
+          schema: *a11
+        - name: linh_vuc
+          in: query
+          required: false
+          description: Mã enum hoặc id; `_trong` = đang trống.
+          schema: *a11
+        - name: ky_ke_khai_thue
+          in: query
+          required: false
+          description: Mã enum hoặc id; `_trong` = đang trống.
+          schema: *a11
+        - name: loai_kh
+          in: query
+          required: false
+          description: Mã enum hoặc id; `_trong` = đang trống.
+          schema: *a11
+        - name: nguon_khach
+          in: query
+          required: false
+          description: Mã enum hoặc id; `_trong` = đang trống.
+          schema: *a11
+        - name: nv_phu_trach
+          in: query
+          required: false
+          description: Mã enum hoặc id; `_trong` = đang trống.
+          schema: *a11
+        - name: truong_nhom
+          in: query
+          required: false
+          description: Mã enum hoặc id; `_trong` = đang trống.
+          schema: *a11
+        - name: nv_phap_ly
+          in: query
+          required: false
+          description: Mã enum hoặc id; `_trong` = đang trống.
+          schema: *a11
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerPage'
+        '400': &a12
+          $ref: '#/components/responses/Problem'
+        '401': *a12
+        '403': *a12
+    post:
+      operationId: createCustomer
+      summary: Thêm khách, chặn trùng MST (KH_SUA)
+      tags:
+        - customers
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerInput'
+      responses:
+        '201':
+          description: Thành công (gửi lại cùng key trả đúng response này)
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '400': *a12
+        '401': *a12
+        '403': *a12
+        '409': *a12
+        '422': *a12
+  /v1/customers/{id}:
+    get:
+      operationId: getCustomer
+      summary: Hồ sơ 360 rút gọn (KH_XEM)
+      tags:
+        - customers
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          headers: &a14
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer360'
+        '401': &a13
+          $ref: '#/components/responses/Problem'
+        '403': *a13
+        '404': *a13
+    patch:
+      operationId: updateCustomer
+      summary: Sửa khách (KH_SUA)
+      tags:
+        - customers
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerInput'
+      responses:
+        '200':
+          description: Đã sửa
+          headers: *a14
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '400': *a13
+        '401': *a13
+        '403': *a13
+        '404': *a13
+        '409': *a13
+        '428': *a13
 
 components:
   securitySchemes:
@@ -184,12 +677,58 @@ components:
       description: Refresh token của web (httpOnly).
       schema:
         type: string
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng.
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9._:-]{8,200}$
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: '`"<version>"` của bản ghi đang sửa.'
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: '`next_cursor` của trang trước.'
+      schema:
+        type: string
 
   headers:
     RetryAfter:
       description: Số giây phải chờ trước khi thử lại
       schema:
         type: integer
+    ETag:
+      description: '`"<version>"`'
+      schema:
+        type: string
+    IdempotencyReplayed:
+      description: '`true` khi đây là response lưu lại của lần gửi trước.'
+      schema:
+        type: string
 
   responses:
     Problem:
@@ -413,3 +952,1171 @@ components:
         must_change_password:
           type: boolean
           description: true thì client phải chuyển ngay sang màn hình đổi mật khẩu.
+    Contact:
+      type: object
+      required:
+        - id
+        - code
+        - version
+        - ho_ten
+        - sdt
+        - email
+        - chuc_danh
+        - dia_chi
+        - ngt_code
+        - nguoi_phu_trach
+        - ten_nguoi_phu_trach
+        - ghi_chu
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        ho_ten: &a15
+          type:
+            - string
+            - 'null'
+        sdt: *a15
+        email: *a15
+        chuc_danh: *a15
+        dia_chi: *a15
+        ngt_code: *a15
+        nguoi_phu_trach:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_nguoi_phu_trach: *a15
+        ghi_chu: *a15
+        created_at: &a16
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated_at: *a16
+    ContactRow:
+      allOf:
+        - $ref: '#/components/schemas/Contact'
+        - type: object
+          required:
+            - so_doanh_nghiep
+            - doanh_nghiep
+            - so_co_hoi
+            - co_hoi_mo
+          properties:
+            so_doanh_nghiep: &a17
+              type: integer
+            doanh_nghiep:
+              type:
+                - string
+                - 'null'
+            so_co_hoi: *a17
+            co_hoi_mo: *a17
+    ContactPage:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+        - next_cursor
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactRow'
+        next_cursor:
+          type:
+            - string
+            - 'null'
+    ContactDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - lien_he
+        - doanh_nghiep
+        - co_hoi
+      properties:
+        lien_he:
+          $ref: '#/components/schemas/Contact'
+        doanh_nghiep:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - code
+              - ten_dn
+              - mst
+              - vai_tro
+              - la_chinh
+              - trang_thai
+              - tinh_trang
+              - co_quyen
+            properties:
+              id:
+                type: string
+                format: uuid
+              code:
+                type: string
+              ten_dn: &a18
+                type:
+                  - string
+                  - 'null'
+              mst: *a18
+              vai_tro: *a18
+              la_chinh: &a19
+                type: boolean
+              trang_thai: *a18
+              tinh_trang: *a18
+              co_quyen: *a19
+        co_hoi:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lead'
+    ContactInput:
+      type: object
+      description: 'Tạo: bắt buộc `ho_ten`. Sửa: chỉ gửi trường muốn đổi.'
+      additionalProperties: false
+      properties:
+        ho_ten:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        sdt:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        email:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        chuc_danh:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        dia_chi:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
+        nguoi_phu_trach:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+    GiaiDoan:
+      type: string
+      enum:
+        - moi
+        - tu_van
+        - bao_gia
+        - dam_phan
+        - thang
+        - thua
+    Lead:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - version
+        - ten_ch
+        - lien_he_id
+        - ten_lien_he
+        - sdt_lien_he
+        - khach_hang_id
+        - ten_dn
+        - ten_dn_moi
+        - dich_vu
+        - ten_dich_vu
+        - gia_tri_du_kien
+        - giai_doan
+        - nguon_khach
+        - ngt_code
+        - nguoi_phu_trach
+        - ten_nguoi_phu_trach
+        - ngay_du_kien_chot
+        - ngay_hen_tiep
+        - ngay_chot
+        - ly_do_thua
+        - don_hang_id
+        - du_an_id
+        - ghi_chu
+        - qua_hen_tiep
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        code: &a22
+          type: string
+        version:
+          type: integer
+        ten_ch: &a20
+          type:
+            - string
+            - 'null'
+        lien_he_id: &a21
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_lien_he: *a20
+        sdt_lien_he: *a20
+        khach_hang_id: *a21
+        ten_dn: *a20
+        ten_dn_moi: *a20
+        dich_vu:
+          type: array
+          items: *a22
+        ten_dich_vu:
+          type: array
+          items: *a22
+        gia_tri_du_kien:
+          type:
+            - integer
+            - 'null'
+        giai_doan:
+          type:
+            - string
+            - 'null'
+          enum:
+            - moi
+            - tu_van
+            - bao_gia
+            - dam_phan
+            - thang
+            - thua
+            - null
+        nguon_khach: *a20
+        ngt_code: *a20
+        nguoi_phu_trach: *a21
+        ten_nguoi_phu_trach: *a20
+        ngay_du_kien_chot: &a23
+          type:
+            - string
+            - 'null'
+          format: date
+        ngay_hen_tiep: *a23
+        ngay_chot: *a23
+        ly_do_thua: *a20
+        don_hang_id: *a21
+        du_an_id: *a21
+        ghi_chu: *a20
+        qua_hen_tiep:
+          type: boolean
+        created_at: &a24
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated_at: *a24
+    LeadBoard:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+        - tong
+        - giai_doan
+        - total
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lead'
+        tong:
+          type: object
+          description: Số cơ hội và tổng giá trị theo giai đoạn.
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required:
+              - so
+              - gia_tri
+            properties:
+              so: &a25
+                type: integer
+              gia_tri: *a25
+        giai_doan:
+          type: array
+          items:
+            $ref: '#/components/schemas/GiaiDoan'
+        total: *a25
+    LeadActivity:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - thoi_gian
+        - nguoi_thuc_hien
+        - ten_nguoi_thuc_hien
+        - loai
+        - noi_dung
+        - ngay_hen_tiep
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        thoi_gian:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        nguoi_thuc_hien:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_nguoi_thuc_hien: &a26
+          type:
+            - string
+            - 'null'
+        loai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - goi_dien
+            - zalo
+            - gap_truc_tiep
+            - email
+            - ghi_chu
+            - doi_giai_doan
+            - bao_gia
+            - null
+        noi_dung: *a26
+        ngay_hen_tiep:
+          type:
+            - string
+            - 'null'
+          format: date
+    LeadDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - co_hoi
+        - lien_he
+        - hoat_dong
+        - bao_gia
+        - doanh_nghiep_cua_lien_he
+        - co_hoi_khac
+      properties:
+        co_hoi:
+          $ref: '#/components/schemas/Lead'
+        lien_he:
+          oneOf:
+            - $ref: '#/components/schemas/Contact'
+            - type: 'null'
+        hoat_dong:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeadActivity'
+        bao_gia:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteSummary'
+        doanh_nghiep_cua_lien_he:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - code
+              - ten_dn
+              - mst
+              - trang_thai
+            properties:
+              id:
+                type: string
+                format: uuid
+              code:
+                type: string
+              ten_dn: &a27
+                type:
+                  - string
+                  - 'null'
+              mst: *a27
+              trang_thai: *a27
+        co_hoi_khac:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lead'
+    QuoteSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - trang_thai
+        - tong_tien
+        - ngay_lap
+        - hieu_luc_den
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        trang_thai:
+          type:
+            - string
+            - 'null'
+        tong_tien:
+          type:
+            - integer
+            - 'null'
+        ngay_lap: &a28
+          type:
+            - string
+            - 'null'
+          format: date
+        hieu_luc_den: *a28
+    LeadCreate:
+      type: object
+      description: Cần `lien_he`, `lien_he_id` hoặc `khach_hang_id`.
+      additionalProperties: false
+      properties:
+        ten_ch:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        lien_he_id: &a29
+          type:
+            - string
+            - 'null'
+          format: uuid
+        khach_hang_id: *a29
+        ten_dn_moi:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        dich_vu:
+          type: array
+          maxItems: 30
+          items:
+            type: string
+            maxLength: 40
+        gia_tri_du_kien:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+        nguon_khach:
+          type:
+            - string
+            - 'null'
+          enum:
+            - tu_tim
+            - gioi_thieu
+            - facebook
+            - zalo
+            - website
+            - khach_cu
+            - khac
+            - null
+        nguoi_phu_trach: *a29
+        ngay_du_kien_chot: &a30
+          type:
+            - string
+            - 'null'
+          format: date
+        ngay_hen_tiep: *a30
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+        giai_doan:
+          $ref: '#/components/schemas/GiaiDoan'
+        lien_he:
+          type: object
+          additionalProperties: false
+          properties:
+            ho_ten:
+              type:
+                - string
+                - 'null'
+              maxLength: 200
+            sdt:
+              type:
+                - string
+                - 'null'
+              maxLength: 100
+            email:
+              type:
+                - string
+                - 'null'
+              maxLength: 300
+            chuc_danh:
+              type:
+                - string
+                - 'null'
+              maxLength: 100
+    LeadUpdate:
+      type: object
+      description: 'Không đổi được giai đoạn: dùng `:move-stage`.'
+      additionalProperties: false
+      properties:
+        ten_ch:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        lien_he_id: &a31
+          type:
+            - string
+            - 'null'
+          format: uuid
+        khach_hang_id: *a31
+        ten_dn_moi:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        dich_vu:
+          type: array
+          maxItems: 30
+          items:
+            type: string
+            maxLength: 40
+        gia_tri_du_kien:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+        nguon_khach:
+          type:
+            - string
+            - 'null'
+          enum:
+            - tu_tim
+            - gioi_thieu
+            - facebook
+            - zalo
+            - website
+            - khach_cu
+            - khac
+            - null
+        nguoi_phu_trach: *a31
+        ngay_du_kien_chot: &a32
+          type:
+            - string
+            - 'null'
+          format: date
+        ngay_hen_tiep: *a32
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+    MoveStage:
+      type: object
+      description: '`ly_do` bắt buộc khi `giai_doan = thua`.'
+      additionalProperties: false
+      required:
+        - giai_doan
+      properties:
+        giai_doan:
+          $ref: '#/components/schemas/GiaiDoan'
+        ly_do:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+    ActivityCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - loai
+        - noi_dung
+      properties:
+        loai:
+          type: string
+          enum:
+            - goi_dien
+            - zalo
+            - gap_truc_tiep
+            - email
+            - ghi_chu
+        noi_dung:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: Chỉ lưu 2000 ký tự đầu.
+        ngay_hen_tiep:
+          type:
+            - string
+            - 'null'
+          format: date
+          description: 'Không gửi: giữ nguyên. Rỗng hoặc null: xóa.'
+    ConvertLead:
+      type: object
+      additionalProperties: false
+      properties:
+        ten_dn:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        mst:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+        loai_kh:
+          type: string
+          enum:
+            - doanh_nghiep
+            - ho_kinh_doanh
+            - ca_nhan
+        dia_chi:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
+    ConvertResult:
+      type: object
+      additionalProperties: false
+      required:
+        - khach_hang_id
+        - code
+        - ten_dn
+        - da_co
+      properties:
+        khach_hang_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        ten_dn:
+          type:
+            - string
+            - 'null'
+        da_co:
+          type: boolean
+          description: 'true: cơ hội đã có khách từ trước, không tạo mới.'
+    Customer:
+      type: object
+      description: Tài khoản khách hàng không nhận các cột nội bộ.
+      required:
+        - id
+        - code
+        - version
+        - ten_dn
+        - mst
+        - ma_dinh_danh
+        - dia_chi
+        - nguoi_dai_dien
+        - chuc_vu_ndd
+        - sdt
+        - email
+        - loai_hinh
+        - linh_vuc
+        - co_xnk
+        - thue_vat
+        - ky_ke_khai_thue
+        - co_lao_dong
+        - ngay_bat_dau
+        - tinh_trang
+        - trang_thai
+        - loai_kh
+        - nguon_khach
+        - ngt_code
+        - lien_he_id
+        - nv_phu_trach
+        - truong_nhom
+        - nv_phap_ly
+        - cccd
+        - ngay_cap_cccd
+        - noi_cap_cccd
+        - ten_dn_du_kien
+        - ngay_doi_tt
+        - ly_do_tt
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        ten_dn: &a33
+          type:
+            - string
+            - 'null'
+        mst: *a33
+        ma_dinh_danh: *a33
+        dia_chi: *a33
+        nguoi_dai_dien: *a33
+        chuc_vu_ndd: *a33
+        sdt: *a33
+        email: *a33
+        loai_hinh: *a33
+        linh_vuc: *a33
+        co_xnk: &a34
+          type:
+            - boolean
+            - 'null'
+        phu_thu_xnk:
+          type:
+            - number
+            - 'null'
+        thue_vat: *a33
+        ky_ke_khai_thue: *a33
+        co_lao_dong: *a34
+        ngay_bat_dau: &a36
+          type:
+            - string
+            - 'null'
+          format: date
+        tinh_trang: *a33
+        trang_thai: *a33
+        loai_kh: *a33
+        nguon_khach: *a33
+        ngt_code: *a33
+        lien_he_id: &a35
+          type:
+            - string
+            - 'null'
+          format: uuid
+        nv_phu_trach: *a35
+        truong_nhom: *a35
+        nv_phap_ly: *a35
+        thu_muc_drive: *a33
+        ghi_chu: *a33
+        cccd: *a33
+        ngay_cap_cccd: *a36
+        noi_cap_cccd: *a33
+        ten_dn_du_kien: *a33
+        ngay_doi_tt: *a36
+        ly_do_tt: *a33
+        created_at: &a37
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated_at: *a37
+    CustomerRow:
+      allOf:
+        - $ref: '#/components/schemas/Customer'
+        - type: object
+          required:
+            - ten_nv_phu_trach
+            - ten_truong_nhom
+            - ten_nv_phap_ly
+            - viec_mo
+            - viec_qua_han
+          properties:
+            ten_nv_phu_trach: &a38
+              type:
+                - string
+                - 'null'
+            ten_truong_nhom: *a38
+            ten_nv_phap_ly: *a38
+            viec_mo: &a39
+              type: integer
+            viec_qua_han: *a39
+    CustomerPage:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+        - next_cursor
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerRow'
+        next_cursor:
+          type:
+            - string
+            - 'null'
+    Customer360:
+      type: object
+      additionalProperties: false
+      required:
+        - khach_hang
+        - nv_phu_trach
+        - truong_nhom
+        - nv_phap_ly
+        - tong_quan
+        - lien_he
+        - dich_vu
+        - co_hoi
+        - bao_gia
+        - hop_dong
+        - don_hang
+        - du_an
+      properties:
+        khach_hang:
+          $ref: '#/components/schemas/Customer'
+        nv_phu_trach: &a40
+          type:
+            - string
+            - 'null'
+        truong_nhom: *a40
+        nv_phap_ly: *a40
+        tong_quan:
+          type: object
+          additionalProperties: false
+          required:
+            - viec_mo
+            - viec_qua_han
+            - hop_dong_hieu_luc
+          properties:
+            viec_mo: &a41
+              type: integer
+            viec_qua_han: *a41
+            hop_dong_hieu_luc: *a41
+        lien_he:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - lien_he_id
+              - code
+              - ho_ten
+              - sdt
+              - email
+              - chuc_danh
+              - vai_tro
+              - nhan_tb
+              - la_chinh
+            properties:
+              lien_he_id: &a43
+                type: string
+                format: uuid
+              code: &a44
+                type: string
+              ho_ten: *a40
+              sdt: *a40
+              email: *a40
+              chuc_danh: *a40
+              vai_tro: *a40
+              nhan_tb: &a42
+                type: boolean
+              la_chinh: *a42
+        dich_vu:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - code
+              - ma_dv
+              - ten_dv
+              - muc_phi_rieng
+              - tu_ngay
+              - den_ngay
+              - trang_thai
+              - ky_thu_phi
+              - giam_gia
+            properties:
+              id: *a43
+              code: *a44
+              ma_dv: *a44
+              ten_dv: *a44
+              muc_phi_rieng: &a46
+                type:
+                  - integer
+                  - 'null'
+              tu_ngay: &a45
+                type:
+                  - string
+                  - 'null'
+                format: date
+              den_ngay: *a45
+              trang_thai: *a40
+              ky_thu_phi: *a40
+              giam_gia: *a40
+        co_hoi:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lead'
+        bao_gia:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteSummary'
+        hop_dong:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - code
+              - so_hd
+              - loai_hd
+              - trang_thai
+              - gia_tri
+              - ngay_ky
+              - tu_ngay
+              - den_ngay
+            properties:
+              id: *a43
+              code: *a44
+              so_hd: *a40
+              loai_hd: *a40
+              trang_thai: *a40
+              gia_tri: *a46
+              ngay_ky: *a45
+              tu_ngay: *a45
+              den_ngay: *a45
+        don_hang:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - code
+              - ngay_dang_ky
+              - trang_thai
+              - trang_thai_tt
+              - tong_tien
+              - da_thu
+              - con_lai
+            properties:
+              id: *a43
+              code: *a44
+              ngay_dang_ky: *a45
+              trang_thai: *a40
+              trang_thai_tt: *a40
+              tong_tien: *a46
+              da_thu: *a46
+              con_lai: *a46
+              loi_nhuan: *a46
+        du_an:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - code
+              - ten_da
+              - loai_da
+              - trang_thai
+              - ngay_bat_dau
+              - han_hoan_thanh
+            properties:
+              id: *a43
+              code: *a44
+              ten_da: *a40
+              loai_da: *a40
+              trang_thai: *a40
+              ngay_bat_dau: *a45
+              han_hoan_thanh: *a45
+    CustomerInput:
+      type: object
+      description: 'Tạo: bắt buộc `ten_dn`. Sửa: chỉ gửi trường muốn đổi.'
+      additionalProperties: false
+      properties:
+        ten_dn:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        mst:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+        ma_dinh_danh:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+        dia_chi:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
+        nguoi_dai_dien:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        chuc_vu_ndd:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        sdt:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        email:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        loai_hinh:
+          type:
+            - string
+            - 'null'
+          enum:
+            - tnhh_1_tv
+            - tnhh_2_tv_tro_len
+            - co_phan
+            - doanh_nghiep_tu_nhan
+            - ho_kinh_doanh
+            - khac
+            - null
+        linh_vuc:
+          type:
+            - string
+            - 'null'
+          enum:
+            - dich_vu
+            - thuong_mai_khong_xnk
+            - thuong_mai_co_xnk
+            - xay_dung
+            - thi_cong
+            - gia_cong
+            - san_xuat
+            - van_tai
+            - an_uong
+            - khac
+            - thuong_mai
+            - null
+        co_xnk: &a47
+          type:
+            - boolean
+            - 'null'
+        phu_thu_xnk:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+          maximum: 100
+        thue_vat:
+          type:
+            - string
+            - 'null'
+          enum:
+            - vat_0
+            - vat_5
+            - vat_8
+            - vat_10
+            - kct
+            - kkknt
+            - null
+        ky_ke_khai_thue:
+          type:
+            - string
+            - 'null'
+          enum:
+            - thang
+            - quy
+            - null
+        co_lao_dong: *a47
+        ngay_bat_dau: &a49
+          type:
+            - string
+            - 'null'
+          format: date
+        tinh_trang:
+          type:
+            - string
+            - 'null'
+          enum:
+            - dang_hoat_dong
+            - tam_ngung_kinh_doanh
+            - giai_the
+            - khoa_mst
+            - bo_ngang
+            - null
+        trang_thai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - dang_hop_tac
+            - tam_dung
+            - hoan_thanh_dich_vu
+            - da_thanh_ly
+            - ngung
+            - null
+        loai_kh:
+          type:
+            - string
+            - 'null'
+          enum:
+            - doanh_nghiep
+            - ho_kinh_doanh
+            - ca_nhan
+            - null
+        nguon_khach:
+          type:
+            - string
+            - 'null'
+          enum:
+            - tu_tim
+            - gioi_thieu
+            - facebook
+            - zalo
+            - website
+            - khach_cu
+            - khac
+            - null
+        lien_he_id: &a48
+          type:
+            - string
+            - 'null'
+          format: uuid
+        nv_phu_trach: *a48
+        truong_nhom: *a48
+        nv_phap_ly: *a48
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+        cccd:
+          type:
+            - string
+            - 'null'
+          maxLength: 20
+        ngay_cap_cccd: *a49
+        noi_cap_cccd:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        ten_dn_du_kien:
+          type:
+            - string
+            - 'null'
+          maxLength: 300

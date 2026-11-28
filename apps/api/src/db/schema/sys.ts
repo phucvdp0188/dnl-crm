@@ -227,6 +227,29 @@ export const caiDat = sys.table(
 );
 
 /**
+ * Chống ghi trùng khi client gửi lại POST (`Idempotency-Key`). Ghi cùng transaction với lệnh,
+ * nên chỉ lệnh thành công mới có dòng. Giữ 24 giờ.
+ */
+export const idempotencyKey = sys.table(
+  'idempotency_key',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    /** SHA-256 của phương thức, đường dẫn và body. */
+    requestHash: text('request_hash').notNull(),
+    status: integer('status'),
+    response: jsonb('response'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.key] }),
+    index('idempotency_key_created_idx').on(t.createdAt),
+  ],
+);
+
+/**
  * Bộ đếm mã nghiệp vụ, tiếp nối `seq_<bảng>` của hệ cũ (`Db.js:db_nextIds_`):
  * mã kế tiếp = tiền tố + `gia_tri_ke` đệm `do_dem` chữ số.
  */

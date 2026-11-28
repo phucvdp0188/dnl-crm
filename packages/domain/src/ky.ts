@@ -18,3 +18,14 @@ export function ky_cua_ngay(ngay: string): Ky {
   }
   return ngay.slice(0, 7) as Ky;
 }
+
+/** Ngày `yyyy-MM-dd` theo giờ `Asia/Ho_Chi_Minh` (UTC+7, không đổi giờ), như `Db.js:today_`. */
+export function ngay_viet_nam(luc: Date = new Date()): string {
+  return new Date(luc.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+}
+
+/** Cộng (trừ) số ngày vào chuỗi `yyyy-MM-dd` (`Db.js:addDays_`). */
+export function cong_ngay(ngay: string, so_ngay: number): string {
+  const ms = Date.parse(`${ngay}T00:00:00Z`) + so_ngay * 86_400_000;
+  return new Date(ms).toISOString().slice(0, 10);
+}

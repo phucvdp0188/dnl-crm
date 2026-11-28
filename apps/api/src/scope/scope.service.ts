@@ -3,7 +3,7 @@ import { and, eq, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { ProblemError } from '../common/problem.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { users } from '../db/schema/index.js';
+import { khachHang, users } from '../db/schema/index.js';
 import type { Actor } from '../auth/actor.js';
 
 /** Cột phụ trách của bảng khách hàng (`KhachHang.NV_PhuTrach`, `TruongNhom`, `NV_PhapLy`). */
@@ -82,6 +82,54 @@ export class ScopeService {
     if (rows.length === 0) {
       throw new ProblemError(403, 'out_of_scope', 'Bạn không có quyền với khách hàng này.');
     }
+  }
+
+  /**
+   * Cơ hội trong phạm vi (`TABLE_ACL.CoHoi = 'ch'`, `Auth.js:scopeFilterBase_`): người phụ trách
+   * trong cây của mình, hoặc do chính mình tạo. Khách và nhà cung cấp không thấy.
+   * Dùng trong truy vấn có `crm.co_hoi` (không đặt bí danh).
+   */
+  leadCondition(actor: Actor): SQL {
+    if (actor.kind === 'system' || actor.phamVi === 'tat_ca') return sql`true`;
+    if (actor.actorType !== 'staff') return sql`false`;
+    const sub = this.usersInScope(actor);
+    return sql`(crm.co_hoi.nguoi_phu_trach in (${sub}) or crm.co_hoi.created_by = ${actor.id}::uuid)`;
+  }
+
+  /**
+   * Người liên hệ trong phạm vi, viết lại `Leads.js:lh_scopeSet_` (scope `lh`): người chăm sóc
+   * trong cây của mình; đầu mối hoặc người liên hệ của khách trong phạm vi; liên hệ của cơ hội
+   * mình thấy; liên hệ của dự án mình tham gia. Dùng trong truy vấn có `crm.lien_he`.
+   */
+  contactCondition(actor: Actor): SQL {
+    if (actor.kind === 'system' || actor.phamVi === 'tat_ca') return sql`true`;
+    if (actor.actorType !== 'staff') return sql`false`;
+    const sub = this.usersInScope(actor);
+    const me = sql`${actor.id}::uuid`;
+    const kh = this.customerCondition(actor, {
+      id: khachHang.id,
+      nvPhuTrach: khachHang.nvPhuTrach,
+      truongNhom: khachHang.truongNhom,
+      nvPhapLy: khachHang.nvPhapLy,
+    });
+    return sql`(
+      crm.lien_he.nguoi_phu_trach in (${sub})
+      or exists (select 1 from crm.khach_hang
+        where crm.khach_hang.deleted_at is null
+          and crm.khach_hang.lien_he_id = crm.lien_he.id and ${kh})
+      or exists (select 1 from crm.kh_lien_he r
+        join crm.khach_hang on crm.khach_hang.id = r.khach_hang_id
+        where r.deleted_at is null and crm.khach_hang.deleted_at is null
+          and r.lien_he_id = crm.lien_he.id and ${kh})
+      or exists (select 1 from crm.co_hoi c
+        where c.deleted_at is null and c.lien_he_id = crm.lien_he.id
+          and (c.nguoi_phu_trach in (${sub}) or c.created_by = ${me}))
+      or exists (select 1 from ops.du_an d
+        left join crm.khach_hang k on k.id = d.khach_hang_id
+        left join crm.co_hoi c on c.id = d.co_hoi_id
+        where d.deleted_at is null and (d.quan_ly_da = ${me} or ${me} = any(d.thanh_vien))
+          and (k.lien_he_id = crm.lien_he.id or c.lien_he_id = crm.lien_he.id))
+    )`;
   }
 
   /**

@@ -3,6 +3,7 @@ import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { AuthModule } from './auth/auth.module.js';
 import { ProblemFilter } from './common/problem.js';
 import type { Env } from './config/env.js';
+import { CrmModule } from './crm/crm.module.js';
 import { HealthController } from './health/health.controller.js';
 import { InfraModule } from './infra/infra.module.js';
 import { StripSecretsInterceptor } from './serialize/strip-secrets.interceptor.js';
@@ -13,7 +14,7 @@ export class AppModule {
   static register(env: Env, extra: Type[] = []): DynamicModule {
     return {
       module: AppModule,
-      imports: [InfraModule.register(env), AuthModule, ...extra],
+      imports: [InfraModule.register(env), AuthModule, CrmModule, ...extra],
       controllers: [HealthController],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },

@@ -17,6 +17,7 @@ export interface NewUser {
   status?: 'hoat_dong' | 'khoa';
   khachHangId?: string | null;
   mustChangePassword?: boolean;
+  mang?: 'tat_ca' | 'ke_toan' | 'phap_ly';
 }
 
 export const DEFAULT_PASSWORD = 'matkhau-test-123';
@@ -52,6 +53,7 @@ export async function createUser(db: Db, u: NewUser): Promise<string> {
       status: u.status ?? 'hoat_dong',
       khachHangId: u.khachHangId ?? null,
       mustChangePassword: u.mustChangePassword ?? false,
+      mang: u.mang ?? 'tat_ca',
     })
     .returning({ id: users.id });
   return row!.id;

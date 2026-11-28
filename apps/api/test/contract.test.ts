@@ -41,9 +41,18 @@ const actor: UserActor = {
 
 /** Hợp đồng trong packages/contracts phải khớp hành vi thật của API và danh mục trong domain. */
 describe('OpenAPI khớp API', () => {
-  it('có đủ endpoint auth và me', () => {
+  it('có đủ endpoint', () => {
     expect(Object.keys(spec.paths).sort()).toEqual(
       [
+        '/v1/contacts',
+        '/v1/contacts/{id}',
+        '/v1/leads',
+        '/v1/leads/{id}',
+        '/v1/leads/{id}:convert',
+        '/v1/leads/{id}:move-stage',
+        '/v1/leads/{id}/activities',
+        '/v1/customers',
+        '/v1/customers/{id}',
         '/v1/auth/change-password',
         '/v1/auth/login',
         '/v1/auth/logout',

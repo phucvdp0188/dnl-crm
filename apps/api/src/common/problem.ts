@@ -5,6 +5,7 @@ import {
   type ArgumentsHost,
   type ExceptionFilter,
 } from '@nestjs/common';
+import { LoiNghiepVu } from '@dnl/domain';
 import type { FastifyReply } from 'fastify';
 import type { z } from 'zod';
 
@@ -26,6 +27,8 @@ const TITLES: Record<number, string> = {
   403: 'Không có quyền',
   404: 'Không tìm thấy',
   409: 'Xung đột',
+  422: 'Không xử lý được',
+  428: 'Thiếu điều kiện',
   429: 'Thử quá nhiều lần',
   500: 'Lỗi máy chủ',
 };
@@ -58,7 +61,10 @@ export class ProblemFilter implements ExceptionFilter {
     let payload: ProblemBody;
     let headers: Record<string, string> = {};
 
-    if (exception instanceof ProblemError) {
+    if (exception instanceof LoiNghiepVu) {
+      status = 400;
+      payload = body(status, exception.ma, exception.message);
+    } else if (exception instanceof ProblemError) {
       status = exception.status;
       headers = exception.headers;
       payload = body(status, exception.code, exception.detail);
