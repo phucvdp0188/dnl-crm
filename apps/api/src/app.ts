@@ -28,6 +28,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<NestFas
     origin: env.CORS_ORIGINS,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    exposedHeaders: ['ETag', 'Idempotency-Replayed', 'Retry-After'],
   });
   app.setGlobalPrefix('v1');
   app.enableShutdownHooks();

@@ -36,6 +36,13 @@
       "when": 1795870863631,
       "tag": "0004_enum_bo_sung",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795874362897,
+      "tag": "0005_idempotency_key",
+      "breakpoints": true
     }
   ]
 }

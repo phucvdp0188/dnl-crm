@@ -76,3 +76,14 @@ Mã: `apps/api/src/auth`, `src/scope`, `src/serialize`, `src/db`; danh mục quy
 - **Phạm vi**: lưu trong `roles.pham_vi` (`tat_ca`, `cay_quan_ly`, `ban_than`, `khach_hang`, `khong`), không viết cứng tên vai trò trong code. Nhân viên chỉ thấy chính mình kể cả khi có người báo cáo cho mình (như `scopeUsers_`).
 - **Khai báo route**: mọi handler phải có `@Public`, `@Authenticated` hoặc `@RequirePermission`; thiếu thì guard từ chối và test `routes-declared` fail trên CI. Nhà cung cấp bị chặn mặc định, chỉ mở bằng `@AllowSupplier`.
 - **Chưa làm**: scope theo bảng `cv`, `bc`, `bg`, `nv`, `da`, `da2`, `ch`, `ch2`, `lh` của `TABLE_ACL` và `mang_filter_` (cần các bảng nghiệp vụ, làm ở phiên tạo bảng tương ứng); khóa ngoại `users.khach_hang_id`, `doi_tac_id` (S3); trang công khai dùng token (S4b).
+
+## Bổ sung S4a (2026-11-28)
+
+Mã: `apps/api/src/crm`, `src/scope`, `src/common`; quy tắc thuần trong `packages/domain`.
+
+- **Phạm vi cơ hội** (`ScopeService.leadCondition`, scope `ch`/`ch2`) và **người liên hệ** (`contactCondition`, scope `lh`, viết lại `Leads.js:lh_scopeSet_`).
+- **Ngoài phạm vi**: bản ghi lấy theo id trả 404 (không lộ là có tồn tại); tham chiếu trong body trả 403 `out_of_scope`.
+- **Mảng nghiệp vụ**: dùng bảng gán mặc định `Auth.js:mang_macDinh_` viết trong `@dnl/domain` (chủ dự án chọn). Sheet `CH_MangNghiepVu` (12 dòng) chưa chuyển.
+- **Ghi**: mọi POST nghiệp vụ bắt buộc `Idempotency-Key`; key theo từng người, lưu ở `sys.idempotency_key` trong cùng transaction, giữ 24 giờ. PATCH bắt buộc `If-Match` với `version`; cũ thì 409 `version_conflict`.
+- **Kiểm trùng** MST, SĐT dưới advisory lock của Postgres, không dùng unique index vì dữ liệu cũ có thể đã trùng.
+- **Còn lại cho S4b**: scope `bg`, `da`, `da2`, `cv` và `mang_filter_` cho các endpoint của những bảng đó.

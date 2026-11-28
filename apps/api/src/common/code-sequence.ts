@@ -1,0 +1,27 @@
+import { sql } from 'drizzle-orm';
+import type { DbOrTx } from '../db/client.js';
+
+/** Tiền tố và độ đệm như `Config.js:SCHEMA`; trùng `tools/migrate/src/mapping/spec.ts`. */
+const BANG = {
+  'crm.lien_he': { tienTo: 'LH', doDem: 5 },
+  'crm.khach_hang': { tienTo: 'KH', doDem: 4 },
+  'crm.co_hoi': { tienTo: 'CH', doDem: 5 },
+  'crm.co_hoi_hoat_dong': { tienTo: 'HCH', doDem: 6 },
+} as const;
+
+export type BangCoMa = keyof typeof BANG;
+
+/**
+ * Cấp mã kế tiếp (`Db.js:db_nextIds_`) từ `sys.code_sequence`. Dòng đếm bị khóa đến hết
+ * transaction nên hai lệnh đồng thời không nhận cùng mã.
+ */
+export async function nextCode(tx: DbOrTx, bang: BangCoMa): Promise<string> {
+  const { tienTo, doDem } = BANG[bang];
+  const res = await tx.execute<{ so: string; tien_to: string; do_dem: number }>(sql`
+    insert into sys.code_sequence as t (bang, tien_to, do_dem, gia_tri_ke)
+    values (${bang}, ${tienTo}, ${doDem}, 2)
+    on conflict (bang) do update set gia_tri_ke = t.gia_tri_ke + 1, updated_at = now()
+    returning (gia_tri_ke - 1)::text as so, tien_to, do_dem`);
+  const row = res.rows[0]!;
+  return row.tien_to + row.so.padStart(row.do_dem, '0');
+}
