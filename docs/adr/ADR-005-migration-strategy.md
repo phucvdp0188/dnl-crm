@@ -88,7 +88,25 @@ Quyết định kỹ thuật:
 - **Bộ đếm mã** `sys.code_sequence` = max(`seq_*`, mã lớn nhất) + 1, chỉ tăng.
 - `CongViec_LT` có trong export thì gộp vào `ops.cong_viec` với `luu_tru = true`. Các sheet `_LT` khác ngoài pilot.
 
+- Quy tắc trùng mã với dòng tạo trên hệ mới: xem "Bổ sung S4a (ETL)".
+
 Điều chỉnh sau lần chạy đầu trên export ẩn danh (chủ dự án duyệt, 2026-11-28):
 - Phần tử `DuAn.DongDon` mồ côi hạ từ lỗi xuống cảnh báo.
 - Tác nhân hệ thống (`HỆ THỐNG`, `WEBSITE`, `KHÁCH HÀNG`) ở cột người dùng: `null`, mức thông tin.
 - Bổ sung enum: lĩnh vực `Thương mại`; chu kỳ thu `Gói`, `2 lần`–`5 lần`; loại sản phẩm `Chứng từ khấu trừ thuế`.
+
+## Bổ sung S4a (ETL) – trùng mã với dòng tạo trên hệ mới (2026-11-28)
+
+**Vấn đề**: hệ mới cấp mã tiếp theo `sys.code_sequence`, hệ cũ chạy song song cũng cấp đúng mã đó, còn `load` upsert theo `code`. Nạp lại có thể đè bản ghi của người dùng bằng dữ liệu của khách khác, gắn quan hệ của khách cũ vào bản ghi đó, xóa dòng con của nó, mà `verify` không thấy.
+
+**Chủ dự án chốt**: `load` dừng cả lần nạp khi nguồn có mã trùng với dòng không có trong `mig.load_ledger`.
+- Phạm vi: mọi bảng cha trong `BANG_CHA`, kể cả dòng đã xóa mềm.
+- Không bảng nghiệp vụ, staging hay sổ nạp nào bị đổi. Mỗi mã trùng ghi một `mig.migration_issue` (`buoc = load`, `muc_do = loi`, `ma_loi = trung_ma_he_moi`, không kèm giá trị); lần chạy ghi `ket_qua = loi`.
+- `verify` có mục `trung_ma`, kiểm trực tiếp trạng thái DB, nên FAIL khi còn trùng và hết FAIL khi đã xử lý.
+- `load` khóa `sys.code_sequence` (`exclusive`) tới khi commit, để hệ mới không cấp mã chen vào giữa lúc kiểm và lúc ghi. Thao tác tạo bản ghi trên hệ mới chờ trong lúc nạp; đọc và sửa không bị khóa này chặn.
+
+**Đã loại hoặc chưa làm**:
+- Bỏ qua dòng trùng và nạp phần còn lại: phải bỏ hoặc gỡ quan hệ mọi dòng phụ thuộc, dữ liệu nạp thiếu và dễ sai.
+- Dải mã riêng cho hệ mới: chưa làm. Cần đến khi muốn nạp lại thường xuyên vào database mà người dùng đang tạo bản ghi; khi đó vẫn giữ quy tắc chặn ở trên.
+
+**Khi bị chặn**: người vận hành xem các mã trong `mig.migration_issue`, rồi đổi `code` của **dòng trên hệ mới** sang dạng ngoài dãy số, ví dụ `KH0460` → `KH0460-M`, và chạy lại `load`, `verify`. Khóa ngoại dùng `id` nên đổi `code` không mất quan hệ. Không đổi sang một số khác: hệ cũ sẽ cấp tới số đó, và bộ đếm nhảy theo số lớn nhất. Nếu là dữ liệu thử thì có thể nạp vào database sạch.

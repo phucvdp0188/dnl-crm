@@ -7,7 +7,7 @@ import { bat_dau_run, ghi_issue, ket_thuc_run, tao_pool, ten_bang } from '../db.
 import { doc_jsonl, doc_thu_muc_csv, type Dong, type Sheet } from '../io.js';
 import { SoIssue, type Issue } from '../issue.js';
 import { BANG } from '../mapping/spec.js';
-import { BANG_CHA, BANG_CON } from './load.js';
+import { BANG_CHA, BANG_CON, tim_trung_ma } from './load.js';
 import {
   TEN_ISSUES,
   TEN_MA_TRAN,
@@ -77,6 +77,14 @@ async function kiem_so_dong(
     if (rows[0]!.n !== mong) loi.push(`${con}: DB ${rows[0]!.n} ≠ transform ${mong}`);
   }
   return { ten: 'so_dong', ket_qua: loi.length ? 'FAIL' : 'PASS', chi_tiet: loi };
+}
+
+/** Không mã nào của nguồn đang thuộc dòng tạo trên hệ mới (khi đó `load` sẽ dừng). */
+async function kiem_trung_ma(c: pg.ClientBase, tf: Map<string, BanGhi[]>): Promise<MucKiem> {
+  const loi = (await tim_trung_ma(c, tf)).map(
+    (t) => `${t.bang} ${t.code}: trùng mã với bản ghi tạo trên hệ mới`,
+  );
+  return { ten: 'trung_ma', ket_qua: loi.length ? 'FAIL' : 'PASS', chi_tiet: loi.slice(0, 50) };
 }
 
 type TongNhom = Map<string, bigint>;
@@ -525,6 +533,7 @@ export async function lenh_verify(tc: TuyChonVerify): Promise<KetQuaVerify> {
     const muc: MucKiem[] = [];
     try {
       await c.query(`set timezone = 'Asia/Ho_Chi_Minh'`);
+      muc.push(await kiem_trung_ma(c, tf));
       muc.push(await kiem_so_dong(c, nguon, tf, tk));
       muc.push(await kiem_tong_tien(c, nguon, tf));
       muc.push(await kiem_khoa_ngoai(c, issues));

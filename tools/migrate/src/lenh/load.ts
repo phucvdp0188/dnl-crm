@@ -80,6 +80,35 @@ function kieu_nhan(bang: string, cot: string, kieu: string): string {
   return kieu;
 }
 
+export interface TrungMa {
+  bang: string;
+  code: string;
+}
+
+/**
+ * Mã có trong nguồn và trong DB (kể cả đã xóa mềm) nhưng không do ETL nạp: dòng đó được tạo
+ * trên hệ mới, còn hệ cũ cấp cùng mã cho bản ghi khác (ADR-005, bổ sung S4a).
+ */
+export async function tim_trung_ma(
+  c: pg.ClientBase,
+  du_lieu: ReadonlyMap<string, readonly BanGhi[]>,
+): Promise<TrungMa[]> {
+  const kq: TrungMa[] = [];
+  for (const bang of BANG_CHA) {
+    const codes = (du_lieu.get(bang) ?? []).map((d) => String(d.code));
+    if (codes.length === 0) continue;
+    const { rows } = await c.query<{ code: string }>(
+      `select t.code from ${ten_bang(bang)} t
+        where t.code = any($1::text[])
+          and not exists (select 1 from mig.load_ledger l where l.bang = $2 and l.code = t.code)
+        order by t.code`,
+      [codes, bang],
+    );
+    for (const r of rows) kq.push({ bang, code: r.code });
+  }
+  return kq;
+}
+
 async function upsert_cha(
   c: pg.ClientBase,
   bang: string,
@@ -284,6 +313,7 @@ export interface KetQuaLoad {
 
 /**
  * Lệnh `load`: nạp kết quả transform trong một transaction, upsert theo `code`.
+ * Dừng nếu một mã trùng với dòng không do ETL nạp (`tim_trung_ma`).
  * Chạy lại trên cùng dữ liệu không đổi gì (không tăng version, không đổi updated_at).
  */
 export async function lenh_load(tc: TuyChonLoad): Promise<KetQuaLoad> {
@@ -308,12 +338,35 @@ export async function lenh_load(tc: TuyChonLoad): Promise<KetQuaLoad> {
       if (roles.rows[0].n === 0) {
         throw new Error('Chưa có vai trò. Chạy "pnpm --filter @dnl/api db:seed" trước khi load.');
       }
-      if (tc.nguon) await nap_staging(c, tc.nguon);
-
       const du_lieu = new Map<string, BanGhi[]>();
       for (const b of [...BANG_CHA, ...Object.keys(BANG_CON)]) {
         du_lieu.set(b, doc_jsonl<BanGhi>(path.join(tc.vao, `${b}.jsonl`)));
       }
+      // Hệ mới chờ cấp mã tới khi nạp xong, để không chen dòng mới vào giữa lúc kiểm và lúc ghi.
+      await c.query('lock table sys.code_sequence in exclusive mode');
+      const trung = await tim_trung_ma(c, du_lieu);
+      if (trung.length > 0) {
+        await ghi_issue(
+          pool,
+          run_id,
+          trung.map((t) => ({
+            buoc: 'load',
+            muc_do: 'loi',
+            bang: t.bang,
+            code: t.code,
+            ma_loi: 'trung_ma_he_moi',
+            thong_diep: 'Mã đã dùng cho bản ghi tạo trên hệ mới, không nạp đè',
+          })),
+        );
+        const vd = trung.slice(0, 10).map((t) => `${t.bang} ${t.code}`);
+        throw new Error(
+          `Dừng nạp, không đổi dữ liệu: ${trung.length} mã trùng với bản ghi tạo trên hệ mới ` +
+            `(${vd.join(', ')}${trung.length > vd.length ? ', …' : ''}). ` +
+            'Xem mig.migration_issue và ADR-005 "Bổ sung S4a (ETL)".',
+        );
+      }
+      if (tc.nguon) await nap_staging(c, tc.nguon);
+
       // Mã đã có trong DB với id khác khóa tất định → dùng id đang có.
       const doi = new Map<string, string>();
       for (const b of BANG_CHA) {

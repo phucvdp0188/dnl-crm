@@ -245,6 +245,122 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
   });
 });
 
+/** Hệ mới và hệ cũ chạy song song, cấp cùng một mã (ADR-005, bổ sung S4a). */
+describe('ETL khi hệ mới đã cấp mã mà export sau cũng dùng', () => {
+  let db: CsdlThu;
+  let d: (x: string) => string;
+  /** Mã khách cả hai hệ cùng cấp. */
+  let ma: string;
+  /** Mã một cơ hội ở export sau trỏ về khách mang mã đó. */
+  let ma_ch: string;
+
+  const khach_moi = async (code: string) =>
+    (await db.pool.query(`select to_jsonb(k) as j from crm.khach_hang k where k.code = $1`, [code]))
+      .rows[0]?.j as Record<string, unknown>;
+
+  /** Ảnh chụp bảng nghiệp vụ và sổ nạp, để chứng minh lần nạp bị chặn không đổi gì. */
+  const chup_ca_so = async () => ({
+    ...(await chup(db.pool)),
+    ledger: (await db.pool.query(`select bang, code from mig.load_ledger order by 1, 2`)).rows,
+  });
+
+  const nap = () => lenh_load({ vao: d('tf2'), nguon: d('anon2'), database_url: db.url });
+  const doi_soat = () => lenh_verify({ vao: d('tf2'), nguon: d('anon2'), database_url: db.url });
+
+  beforeAll(async () => {
+    db = await tao_csdl();
+    d = await chuan_bi('trung');
+    await lenh_load({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+
+    // Người dùng hệ mới tạo một khách: lấy mã từ bộ đếm như API, không ghi sổ nạp.
+    const { rows } = await db.pool.query<{ code: string }>(
+      `update sys.code_sequence set gia_tri_ke = gia_tri_ke + 1 where bang = 'crm.khach_hang'
+       returning tien_to || lpad((gia_tri_ke - 1)::text, do_dem, '0') as code`,
+    );
+    ma = rows[0]!.code;
+    await db.pool.query(
+      `insert into crm.khach_hang (code, ten_dn) values ($1, 'Khách tạo trên hệ mới')`,
+      [ma],
+    );
+
+    // Hệ cũ cấp đúng mã đó cho một khách khác, và gắn một cơ hội vào khách này.
+    lenh_anonymize({ vao: d('extract'), ra: d('anon2'), khoa: KHOA, mat_khau_thu: MAT_KHAU_THU });
+    const kh = doc_csv(path.join(d('anon2'), 'KhachHang.csv'));
+    kh.dong.push({ ...kh.dong[0]!, MaKH: ma, TenDN: 'Khách của hệ cũ', MST: '0999999999' });
+    ghi_csv(path.join(d('anon2'), 'KhachHang.csv'), kh.cot, kh.dong);
+    const ch = doc_csv(path.join(d('anon2'), 'CoHoi.csv'));
+    ch.dong[0]!.MaKH = ma;
+    ma_ch = ch.dong[0]!.MaCH!;
+    ghi_csv(path.join(d('anon2'), 'CoHoi.csv'), ch.cot, ch.dong);
+    lenh_transform({ vao: d('anon2'), ra: d('tf2') });
+  });
+  afterAll(async () => {
+    await db?.xoa();
+  });
+
+  it('load dừng, không đổi gì, ghi issue mức lỗi; chạy lại vẫn vậy', async () => {
+    const truoc = await chup_ca_so();
+    for (let lan = 0; lan < 2; lan++) {
+      await expect(nap()).rejects.toThrow(ma);
+      expect(await chup_ca_so()).toEqual(truoc);
+    }
+    const { rows } = await db.pool.query(
+      `select i.buoc, i.muc_do, i.bang, i.code, i.gia_tri, r.ket_qua
+         from mig.migration_issue i join mig.run r on r.id = i.run_id
+        where i.ma_loi = 'trung_ma_he_moi'`,
+    );
+    const mong = {
+      buoc: 'load',
+      muc_do: 'loi',
+      bang: 'crm.khach_hang',
+      code: ma,
+      gia_tri: null,
+      ket_qua: 'loi',
+    };
+    expect(rows).toEqual([mong, mong]);
+  });
+
+  it('verify FAIL ở mục trung_ma', async () => {
+    const v = await doi_soat();
+    expect(v.ket_qua).toBe('FAIL');
+    const muc = v.muc.find((m) => m.ten === 'trung_ma');
+    expect(muc?.ket_qua).toBe('FAIL');
+    expect(muc?.chi_tiet.join()).toContain(ma);
+  });
+
+  it('dòng hệ mới đã xóa mềm vẫn chặn, không bị hồi sinh', async () => {
+    await db.pool.query(`update crm.khach_hang set deleted_at = now() where code = $1`, [ma]);
+    const truoc = await khach_moi(ma);
+    await expect(nap()).rejects.toThrow(ma);
+    expect(await khach_moi(ma)).toEqual(truoc);
+    await db.pool.query(`update crm.khach_hang set deleted_at = null where code = $1`, [ma]);
+  });
+
+  it('đổi mã dòng hệ mới rồi nạp lại: hai khách tách bạch, chạy lại không đổi gì', async () => {
+    const ma_moi = `${ma}-M`;
+    await db.pool.query(`update crm.khach_hang set code = $2 where code = $1`, [ma, ma_moi]);
+    const truoc = await khach_moi(ma_moi);
+
+    const r = await nap();
+    expect(r.thong_ke['crm.khach_hang']).toEqual({ them: 1, sua: 0, xoa: 0 });
+    expect(await khach_moi(ma_moi)).toEqual(truoc);
+    expect((await khach_moi(ma)).ten_dn).toBe('Khách của hệ cũ');
+    const ch = await db.pool.query(
+      `select k.code from crm.co_hoi c join crm.khach_hang k on k.id = c.khach_hang_id
+        where c.code = $1`,
+      [ma_ch],
+    );
+    expect(ch.rows).toEqual([{ code: ma }]);
+
+    const anh = await chup_ca_so();
+    const lai = await nap();
+    expect(khong_doi(lai), JSON.stringify(lai.thong_ke)).toBe(true);
+    expect(await chup_ca_so()).toEqual(anh);
+    const v = await doi_soat();
+    expect(v.muc.filter((m) => m.ket_qua === 'FAIL')).toEqual([]);
+  });
+});
+
 describe('ETL trên dữ liệu có lỗi chủ đích', () => {
   let db: CsdlThu;
   let d: (x: string) => string;
