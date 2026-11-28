@@ -269,6 +269,11 @@ describe('ETL trên dữ liệu có lỗi chủ đích', () => {
     expect(co('salt_hong', 'NguoiDung')).toBe(true);
     expect(co('mo_coi', 'CoHoi')).toBe(true);
     expect(co('o_so_trong_cot_chuoi', 'KhachHang')).toBe(true);
+    // Giá trị gốc của issue extract không được đi theo sang dữ liệu đã ẩn danh.
+    const goc = await db.pool.query(
+      `select count(*)::int as n from mig.migration_issue where buoc = 'extract' and gia_tri is not null`,
+    );
+    expect(goc.rows[0].n).toBe(0);
     expect(co('mst_dem_so_0', 'KhachHang')).toBe(true);
 
     const v = await lenh_verify({ vao: d('tf'), nguon: d('anon'), database_url: db.url });

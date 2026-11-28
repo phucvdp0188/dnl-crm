@@ -319,7 +319,8 @@ function chuyen_con(con: BangConSpec, dong: Dong, id_cha: string, ctx: NguCanh):
     }
     if (bo) {
       ctx.issues.them({
-        muc_do: 'loi',
+        // Danh sách mã (DongDon): phần tử trỏ tới dòng đã xóa ở hệ cũ chỉ cảnh báo.
+        muc_do: con.dang === 'mang_ma' ? 'canh_bao' : 'loi',
         bang: con.dich,
         code: ctx.code,
         cot: con.nguon,

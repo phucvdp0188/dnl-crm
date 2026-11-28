@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   ENUM_NGHIEP_VU,
+  NHAN_BO_SUNG,
   ma_enum,
   ma_khong_dau,
   nhan_enum,
@@ -40,7 +41,9 @@ describe('ENUM_NGHIEP_VU', () => {
     const tai_lieu = nhan_trong_tai_lieu(ten);
     expect(tai_lieu, `không thấy E.${ten}`).toBeDefined();
     const khong_rong = (tai_lieu ?? []).filter((n) => n !== '');
-    expect(Object.values(ENUM_NGHIEP_VU[ten].nhan_cua_ma)).toEqual(khong_rong);
+    const bo_sung: readonly string[] =
+      (NHAN_BO_SUNG as Record<string, readonly string[]>)[ten] ?? [];
+    expect(Object.values(ENUM_NGHIEP_VU[ten].nhan_cua_ma)).toEqual([...khong_rong, ...bo_sung]);
   });
 
   it('mọi mã là snake_case và ổn định', () => {

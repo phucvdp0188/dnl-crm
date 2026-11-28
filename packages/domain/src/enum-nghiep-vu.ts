@@ -46,6 +46,16 @@ function tao_enum(nhan: readonly string[], ghi_de: Record<string, string> = {}):
   return { ma, nhan_cua_ma, ma_cua_nhan };
 }
 
+/**
+ * Nhãn có trong dữ liệu thật nhưng không có trong `Config.js:E` (nhập trực tiếp trên Sheet,
+ * thấy khi chạy ETL trên export ẩn danh). Nối vào cuối danh sách.
+ */
+export const NHAN_BO_SUNG = {
+  LINH_VUC: ['Thương mại'],
+  CHU_KY_THU: ['Gói', '2 lần', '3 lần', '4 lần', '5 lần'],
+  LOAI_SP: ['Chứng từ khấu trừ thuế'],
+} as const;
+
 export const ENUM_NGHIEP_VU = {
   // Config.js:E
   LOAI_HINH: tao_enum([
@@ -67,6 +77,7 @@ export const ENUM_NGHIEP_VU = {
     'Vận tải',
     'Ăn uống',
     'Khác',
+    ...NHAN_BO_SUNG.LINH_VUC,
   ]),
   VAT: tao_enum(['0%', '5%', '8%', '10%', 'KCT', 'KKKNT'], {
     '0%': 'vat_0',
@@ -112,8 +123,20 @@ export const ENUM_NGHIEP_VU = {
   TT_HD: tao_enum(['Nháp', 'Hiệu lực', 'Sắp hết hạn', 'Hết hạn', 'Thanh lý']),
   NHOM_DV: tao_enum(['Kế toán', 'Thuế', 'Bảo hiểm', 'Pháp lý', 'Sản phẩm số', 'Khác']),
   CACH_TINH: tao_enum(['Cố định', 'Bậc thang', 'Bằng phí tháng 12']),
-  CHU_KY_THU: tao_enum(['Tháng', 'Quý', 'Năm', '1 lần'], { '1 lần': 'mot_lan' }),
-  LOAI_SP: tao_enum(['', 'Chữ ký số', 'Hóa đơn điện tử', 'Có thời hạn khác']),
+  CHU_KY_THU: tao_enum(['Tháng', 'Quý', 'Năm', '1 lần', ...NHAN_BO_SUNG.CHU_KY_THU], {
+    '1 lần': 'mot_lan',
+    '2 lần': 'hai_lan',
+    '3 lần': 'ba_lan',
+    '4 lần': 'bon_lan',
+    '5 lần': 'nam_lan',
+  }),
+  LOAI_SP: tao_enum([
+    '',
+    'Chữ ký số',
+    'Hóa đơn điện tử',
+    'Có thời hạn khác',
+    ...NHAN_BO_SUNG.LOAI_SP,
+  ]),
   TG_DONVI: tao_enum(['', 'Ngày làm việc', 'Ngày', 'Tháng']),
   CACH_BAN: tao_enum(['Công ty bán & xuất HĐ', 'Giới thiệu – NCC thu trực tiếp'], {
     'Công ty bán & xuất HĐ': 'cong_ty_ban',
