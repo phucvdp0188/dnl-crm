@@ -8,3 +8,4 @@ tools/legacy/
 **/coverage/
 **/next-env.d.ts
 packages/contracts/src/generated/
+.claude/

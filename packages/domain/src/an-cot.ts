@@ -58,6 +58,14 @@ export const COT_BI_MAT = [
 /** Tên cũ mà quy tắc tự động cho kết quả không như mong muốn. */
 const DOI_TEN_RIENG: Record<string, string> = {
   BaoGia_Dong: 'bao_gia_dong',
+  CH_DichVu: 'dich_vu',
+};
+
+/** Cột đổi tên khi chuyển (`docs/migration-mapping.md`), theo bảng cũ. */
+const DOI_TEN_COT: Record<string, Record<string, string>> = {
+  CH_DichVu: { MaDT: 'doi_tac_code' },
+  ChiTietDon: { MaDT: 'doi_tac_code' },
+  CongViec: { MaMau: 'mau_cong_viec_code' },
 };
 
 /** `KhachHang` → `khach_hang`, `HHNCCDaXN` → `hhncc_da_xn`, `KH_Token` → `kh_token`. */
@@ -73,7 +81,10 @@ export function ten_moi(ten_cu: string): string {
 
 function doi_ten(nguon: Record<string, readonly string[]>): Record<string, readonly string[]> {
   return Object.fromEntries(
-    Object.entries(nguon).map(([bang, cot]) => [ten_moi(bang), cot.map(ten_moi)]),
+    Object.entries(nguon).map(([bang, cot]) => [
+      ten_moi(bang),
+      cot.map((c) => DOI_TEN_COT[bang]?.[c] ?? ten_moi(c)),
+    ]),
   );
 }
 

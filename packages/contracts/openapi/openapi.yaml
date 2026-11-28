@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DNL CRM API
-  version: 0.3.0
+  version: 1.0.0-pilot
   description: |
     Hợp đồng API chung cho web và mobile. Chỉ sửa trong các phiên API.
 
@@ -12,6 +12,11 @@ info:
     Liên hệ, cơ hội, khách hàng: POST bắt buộc `Idempotency-Key` (giữ 24 giờ); PATCH bắt buộc
     `If-Match` với `version` (cũ thì 409 `version_conflict`). Bản ghi ngoài phạm vi trả 404;
     tham chiếu ngoài phạm vi trong body trả 403 `out_of_scope`. Enum trả mã; nhãn ở `@dnl/domain`.
+
+    Báo giá, hợp đồng, dự án, công việc, thông báo (chỉ nhân viên): hành động đổi trạng thái
+    cần cả `Idempotency-Key` và `If-Match`. Thu tiền, hoàn tiền chỉ cần `Idempotency-Key`.
+
+    v1-pilot (S4b) đã đóng băng: thay đổi phá tương thích phải tăng phiên bản chính.
 servers:
   - url: http://localhost:3001
     description: dev
@@ -661,6 +666,1543 @@ paths:
         '404': *a13
         '409': *a13
         '428': *a13
+  /v1/services:
+    get:
+      operationId: listServices
+      summary: Danh mục dịch vụ (HD_XEM)
+      tags:
+        - catalog
+      parameters:
+        - name: nhom_dv
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ke_toan
+              - thue
+              - bao_hiem
+              - phap_ly
+              - san_pham_so
+              - khac
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/users:
+    get:
+      operationId: listStaffUsers
+      summary: Nhân viên đang hoạt động (đăng nhập)
+      tags:
+        - catalog
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffUserList'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/project-templates:
+    get:
+      operationId: listProjectTemplates
+      summary: Bước mẫu theo loại dự án (DA_XEM)
+      tags:
+        - catalog
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectTemplateList'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/quotes:
+    get:
+      operationId: listQuotes
+      summary: Danh sách báo giá (HD_XEM)
+      tags:
+        - quotes
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: trang_thai
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - nhap
+              - da_gui
+              - khach_dong_y
+              - yeu_cau_sua
+              - chap_nhan
+              - tu_choi
+              - het_hieu_luc
+        - name: khach_hang_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: co_hoi_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: nguoi_lap
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotePage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createQuote
+      summary: Soạn báo giá (HD_SUA)
+      description: Trường trống lấy từ khách. Có `co_hoi_id` thì cơ hội cập nhật giá trị dự kiến và giai đoạn (cần CO_HOI).
+      tags:
+        - quotes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteInput'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/quotes:price:
+    post:
+      operationId: priceQuote
+      summary: Giá gợi ý theo khách (HD_SUA)
+      description: Chỉ tính, không ghi. Dịch vụ bậc thang trả `don_gia` null.
+      tags:
+        - quotes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/quotes/{id}:
+    get:
+      operationId: getQuote
+      summary: Chi tiết báo giá (HD_XEM)
+      tags:
+        - quotes
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateQuote
+      summary: Sửa báo giá (HD_SUA)
+      description: Chỉ khi Nháp, Đã gửi, Yêu cầu sửa. Gửi `dong` thì thay toàn bộ dòng.
+      tags:
+        - quotes
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteInput'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/quotes/{id}/pdf:
+    get:
+      operationId: getQuotePdf
+      summary: PDF báo giá (HD_XEM)
+      tags:
+        - quotes
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/quotes/{id}:send:
+    post:
+      operationId: sendQuote
+      summary: Tạo link gửi khách (HD_SUA)
+      description: 'Thu hồi link cũ, cấp link mới. Không gửi email: trả link và nội dung mẫu.'
+      tags:
+        - quotes
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteSend'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/quotes/{id}:reject:
+    post:
+      operationId: rejectQuote
+      summary: Ghi nhận khách từ chối (HD_SUA)
+      tags:
+        - quotes
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteReject'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/public/quotes/{token}:
+    get:
+      operationId: getPublicQuote
+      summary: Khách xem báo giá (không đăng nhập)
+      tags:
+        - public
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicQuote'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '410':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+  /v1/public/quotes/{token}/pdf:
+    get:
+      operationId: getPublicQuotePdf
+      summary: Khách tải PDF (không đăng nhập)
+      tags:
+        - public
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/Problem'
+        '410':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+  /v1/public/quotes/{token}:decide:
+    post:
+      operationId: decideQuote
+      summary: Khách đồng ý, yêu cầu sửa hoặc từ chối
+      description: Chỉ khi Đã gửi và còn hiệu lực; gửi lại cùng quyết định không đổi gì. Không tự chấp nhận báo giá.
+      tags:
+        - public
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteDecision'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicQuote'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '410':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+  /v1/leads/{id}:link:
+    post:
+      operationId: linkLead
+      summary: Gắn đơn hàng, dự án vào cơ hội (CO_HOI)
+      description: Cơ hội chuyển Thắng.
+      tags:
+        - leads
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadLink'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/contracts:
+    get:
+      operationId: listContracts
+      summary: Danh sách hợp đồng (HD_XEM)
+      tags:
+        - contracts
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: trang_thai
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - nhap
+              - hieu_luc
+              - sap_het_han
+              - het_han
+              - thanh_ly
+        - name: khach_hang_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/contracts/{id}:
+    get:
+      operationId: getContract
+      summary: Chi tiết hợp đồng (HD_XEM)
+      tags:
+        - contracts
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateContract
+      summary: Sửa hợp đồng (HD_SUA)
+      description: Đã qua Nháp thì chỉ sửa `ghi_chu`, `link_file`, `link_ban_ky`.
+      tags:
+        - contracts
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractUpdate'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/contracts/{id}:activate:
+    post:
+      operationId: activateContract
+      summary: Nháp → Hiệu lực, có kiểm điều kiện (HD_SUA)
+      tags:
+        - contracts
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/contracts/{id}:liquidate:
+    post:
+      operationId: liquidateContract
+      summary: Thanh lý (HD_SUA)
+      tags:
+        - contracts
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractLiquidate'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/projects:
+    get:
+      operationId: listProjects
+      summary: Danh sách dự án (DA_XEM)
+      tags:
+        - projects
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: trang_thai
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - moi
+              - dang_thuc_hien
+              - cho_khach
+              - tam_dung
+              - hoan_thanh
+              - huy
+        - name: khach_hang_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: cua_toi
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createProject
+      summary: Mở dự án, sinh việc theo mẫu (DA_XEM + DA_TAO)
+      tags:
+        - projects
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreate'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/projects/{id}:
+    get:
+      operationId: getProject
+      summary: Chi tiết dự án (DA_XEM)
+      tags:
+        - projects
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateProject
+      summary: Sửa dự án (DA_XEM)
+      description: Không phải quản lý dự án thì chỉ sửa được `ket_luan`.
+      tags:
+        - projects
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectUpdate'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/projects/{id}:move-status:
+    post:
+      operationId: moveProjectStatus
+      summary: Đổi trạng thái dự án (quản lý dự án)
+      tags:
+        - projects
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectStatus'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/projects/{id}:generate-tasks:
+    post:
+      operationId: generateProjectTasks
+      summary: Sinh việc theo mẫu, một lần (quản lý dự án)
+      tags:
+        - projects
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/tasks:
+    get:
+      operationId: listTasks
+      summary: Danh sách công việc (KH_XEM)
+      description: Không lọc trạng thái thì chỉ trả việc chưa đóng.
+      tags:
+        - tasks
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: trang_thai
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - chua_bat_dau
+              - dang_lam
+              - cho_khach_bo_sung
+              - cho_duyet
+              - hoan_thanh
+              - huy
+        - name: mo
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+        - name: qua_han
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+        - name: cua_toi
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+        - name: nguoi_thuc_hien
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: khach_hang_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: du_an_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createTask
+      summary: Tạo công việc (CV_SUA)
+      description: Cần `khach_hang_id` hoặc `du_an_id`. Giao người khác cần CV_GIAO hoặc là quản lý dự án.
+      tags:
+        - tasks
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/tasks/{id}:
+    get:
+      operationId: getTask
+      summary: Chi tiết công việc (KH_XEM)
+      tags:
+        - tasks
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateTask
+      summary: Sửa công việc (CV_SUA)
+      tags:
+        - tasks
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/tasks/{id}:move-status:
+    post:
+      operationId: moveTaskStatus
+      summary: Đổi trạng thái việc (CV_SUA)
+      description: Bước chờ bị chặn khi bước trước chưa đóng; hoàn thành cần xong checklist.
+      tags:
+        - tasks
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskStatus'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/tasks/{id}/checklist/{itemId}:check:
+    post:
+      operationId: checkTaskItem
+      summary: Đánh dấu đầu mục (CV_SUA)
+      tags:
+        - tasks
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistCheck'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/notifications:
+    get:
+      operationId: listNotifications
+      summary: Thông báo của tôi (đăng nhập)
+      tags:
+        - notifications
+      parameters:
+        - name: chua_doc
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/notifications:read-all:
+    post:
+      operationId: readAllNotifications
+      summary: Đánh dấu đã đọc tất cả (đăng nhập)
+      tags:
+        - notifications
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadResult'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/notifications/{id}:read:
+    post:
+      operationId: readNotification
+      summary: Đánh dấu đã đọc (đăng nhập)
+      tags:
+        - notifications
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadResult'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/quotes/{id}:accept:
+    post:
+      operationId: acceptQuote
+      summary: Chấp nhận báo giá (HD_SUA)
+      description: 'Một transaction: tạo khách (báo giá chưa có khách), dịch vụ định kỳ, đơn hàng (dịch vụ thu một lần), hợp đồng Nháp, cơ hội Thắng, gắn dự án đã mở từ báo giá. Lỗi thì không ghi gì. Chỉ nhận báo giá Nháp, Đã gửi, Khách đồng ý; đã chấp nhận thì 409 `bao_gia_da_chap_nhan`.'
+      tags:
+        - quotes
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteAccept'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteAcceptResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/orders:
+    get:
+      operationId: listOrders
+      summary: Danh sách đơn hàng (DH_XEM)
+      tags:
+        - orders
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: trang_thai
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - moi
+              - dang_xu_ly
+              - cho_ho_so
+              - da_giao
+              - hoan_thanh
+              - huy
+        - name: trang_thai_tt
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - chua_thanh_toan
+              - thanh_toan_mot_phan
+              - da_thanh_toan
+              - ncc_thu_truc_tiep
+        - name: khach_hang_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: cua_toi
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createOrder
+      summary: Tạo đơn hàng (DH_SUA)
+      description: Nhân viên luôn tự phụ trách đơn mình tạo. Giá nhập, nhà cung cấp, hoa hồng NCC chỉ người có GIA_NHAP được ghi; còn lại lấy theo danh mục.
+      tags:
+        - orders
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/orders/{id}:
+    get:
+      operationId: getOrder
+      summary: Chi tiết đơn hàng, gồm dòng và phiếu thu chi (DH_XEM)
+      tags:
+        - orders
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateOrder
+      summary: Sửa đơn hàng (DH_SUA)
+      description: Gửi `dong` thì thay toàn bộ dòng. Trạng thái đổi bằng `:move-status`.
+      tags:
+        - orders
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderUpdate'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/orders/{id}:move-status:
+    post:
+      operationId: moveOrderStatus
+      summary: Đổi trạng thái đơn (DH_SUA)
+      description: Hủy đơn đã thu tiền thì phải hoàn tiền trước; hủy thì thanh lý hợp đồng gắn đơn. Mở lại đơn đã hủy cần GIA_NHAP.
+      tags:
+        - orders
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderStatus'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/orders/{id}/payments:
+    post:
+      operationId: payOrder
+      summary: Thu tiền đơn (DH_SUA + CN_THU)
+      description: Không vượt số còn phải thu; hai người thu cùng lúc không thu vượt. Gửi lại cùng Idempotency-Key không tạo phiếu thứ hai. Không cần If-Match.
+      tags:
+        - orders
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCreate'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/orders/{id}:refund:
+    post:
+      operationId: refundOrder
+      summary: Hoàn tiền cho khách (DT_QL, trong phạm vi khách)
+      tags:
+        - orders
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundCreate'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/orders/{id}:create-contract:
+    post:
+      operationId: createOrderContract
+      summary: Lập hợp đồng Nháp từ đơn (DH_XEM + HD_SUA)
+      description: 'Đơn đã có hợp đồng thì trả hợp đồng đó (`da_co: true`).'
+      tags:
+        - orders
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderContractRequest'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractCreated'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
 
 components:
   securitySchemes:
@@ -2120,3 +3662,3818 @@ components:
             - string
             - 'null'
           maxLength: 300
+
+    ServiceItem:
+      type: object
+      additionalProperties: false
+      required:
+        - ma_dv
+        - ten_dv
+        - nhom_dv
+        - cach_tinh_phi
+        - chu_ky_thu
+        - don_gia
+        - thue_vat_ban
+        - dvt
+        - mo_ta
+        - cach_ban
+      properties:
+        ma_dv:
+          type: string
+        ten_dv:
+          type:
+            - string
+            - 'null'
+        nhom_dv:
+          type:
+            - string
+            - 'null'
+          enum:
+            - ke_toan
+            - thue
+            - bao_hiem
+            - phap_ly
+            - san_pham_so
+            - khac
+            - null
+        cach_tinh_phi:
+          type:
+            - string
+            - 'null'
+          enum:
+            - co_dinh
+            - bac_thang
+            - bang_phi_thang_12
+            - null
+        chu_ky_thu:
+          type:
+            - string
+            - 'null'
+          enum:
+            - thang
+            - quy
+            - nam
+            - mot_lan
+            - goi
+            - hai_lan
+            - ba_lan
+            - bon_lan
+            - nam_lan
+            - null
+        don_gia:
+          type:
+            - integer
+            - 'null'
+        thue_vat_ban:
+          type:
+            - string
+            - 'null'
+          enum:
+            - vat_0
+            - vat_5
+            - vat_8
+            - vat_10
+            - kct
+            - kkknt
+            - null
+        dvt:
+          type:
+            - string
+            - 'null'
+        mo_ta:
+          type:
+            - string
+            - 'null'
+        cach_ban:
+          type:
+            - string
+            - 'null'
+          enum:
+            - cong_ty_ban
+            - gioi_thieu_ncc_thu
+            - null
+        don_gia_nhap:
+          type:
+            - integer
+            - 'null'
+        doi_tac_code:
+          type:
+            - string
+            - 'null'
+    ServiceList:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceItem'
+    StaffUser:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - ho_ten
+        - vai_tro
+        - mang
+        - quan_ly_truc_tiep
+      properties:
+        id:
+          type: string
+          format: uuid
+        ho_ten:
+          type: string
+        vai_tro:
+          type: string
+        mang:
+          type: string
+        quan_ly_truc_tiep:
+          type:
+            - string
+            - 'null'
+          format: uuid
+    StaffUserList:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffUser'
+    ProjectTemplateStep:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - loai_da
+        - thu_tu
+        - ten_viec
+        - danh_muc
+        - bat_dau_sau
+        - so_ngay
+        - sau_buoc
+        - giao_cho
+        - checklist
+      properties:
+        code:
+          type: string
+        loai_da:
+          type:
+            - string
+            - 'null'
+        thu_tu:
+          type:
+            - integer
+            - 'null'
+        ten_viec:
+          type:
+            - string
+            - 'null'
+        danh_muc:
+          type:
+            - string
+            - 'null'
+        bat_dau_sau:
+          type:
+            - integer
+            - 'null'
+        so_ngay:
+          type:
+            - integer
+            - 'null'
+        sau_buoc:
+          type:
+            - string
+            - 'null'
+        giao_cho:
+          type:
+            - string
+            - 'null'
+          enum:
+            - quan_ly_du_an
+            - thanh_vien_lan_luot
+            - nv_ke_toan_phu_trach_khach
+            - nv_phap_ly_phu_trach_khach
+            - null
+        checklist:
+          type:
+            - array
+            - 'null'
+          items:
+            type: string
+    ProjectTemplateList:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectTemplateStep'
+    QuoteLine:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - stt
+        - ma_dv
+        - ten_dv
+        - cach_tinh_phi
+        - chu_ky_thu
+        - don_gia
+        - so_luong
+        - thanh_tien
+        - ghi_chu
+        - thue_vat
+        - tien_vat
+        - tuy_chon
+        - khach_hang_cuoi_id
+        - nhan_ket_qua
+        - tg_set
+        - tg_tu
+        - tg_den
+        - tg_don_vi
+        - tg_hien_ngay
+        - tg_ghi_chu
+        - doi_tac_code
+        - gia_ncc
+        - cach_ban
+      properties:
+        id:
+          type: string
+          format: uuid
+        stt:
+          type: integer
+        ma_dv:
+          type:
+            - string
+            - 'null'
+        ten_dv:
+          type:
+            - string
+            - 'null'
+        cach_tinh_phi:
+          type:
+            - string
+            - 'null'
+          enum:
+            - co_dinh
+            - bac_thang
+            - bang_phi_thang_12
+            - null
+        chu_ky_thu:
+          type:
+            - string
+            - 'null'
+          enum:
+            - thang
+            - quy
+            - nam
+            - mot_lan
+            - goi
+            - hai_lan
+            - ba_lan
+            - bon_lan
+            - nam_lan
+            - null
+        don_gia:
+          type:
+            - integer
+            - 'null'
+        so_luong:
+          type:
+            - number
+            - 'null'
+        thanh_tien:
+          type:
+            - integer
+            - 'null'
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        thue_vat:
+          type:
+            - string
+            - 'null'
+          enum:
+            - vat_0
+            - vat_5
+            - vat_8
+            - vat_10
+            - kct
+            - kkknt
+            - null
+        tien_vat:
+          type:
+            - integer
+            - 'null'
+        tuy_chon:
+          type: boolean
+        khach_hang_cuoi_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        nhan_ket_qua:
+          type:
+            - string
+            - 'null'
+        tg_set:
+          type: boolean
+        tg_tu:
+          type:
+            - integer
+            - 'null'
+        tg_den:
+          type:
+            - integer
+            - 'null'
+        tg_don_vi:
+          type:
+            - string
+            - 'null'
+          enum:
+            - ngay_lam_viec
+            - ngay
+            - thang
+            - null
+        tg_hien_ngay:
+          type:
+            - string
+            - 'null'
+        tg_ghi_chu:
+          type:
+            - string
+            - 'null'
+        doi_tac_code:
+          type:
+            - string
+            - 'null'
+        hhncc_muc:
+          type:
+            - string
+            - 'null'
+        gia_ncc:
+          type:
+            - integer
+            - 'null'
+        cach_ban:
+          type:
+            - string
+            - 'null'
+          enum:
+            - cong_ty_ban
+            - gioi_thieu_ncc_thu
+            - null
+    Quote:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - version
+        - khach_hang_id
+        - ten_khach
+        - mst
+        - dia_chi
+        - nguoi_lien_he
+        - chuc_vu_ndd
+        - sdt
+        - email
+        - linh_vuc
+        - thue_vat
+        - ngay_lap
+        - hieu_luc_den
+        - tong_truoc_thue
+        - tien_vat
+        - tong_tien
+        - trang_thai
+        - link_file
+        - nguoi_lap
+        - ghi_chu
+        - don_hang_id
+        - gia_tri_gt
+        - kh_luc
+        - kh_ten
+        - kh_y_kien
+        - tg_cach
+        - tg_hien_ngay
+        - tg_moc_ngay
+        - loai_kh
+        - cccd
+        - ngay_cap_cccd
+        - noi_cap_cccd
+        - ten_dn_du_kien
+        - loi_mo_dau
+        - co_hoi_id
+        - mau_vb
+        - tv_vv
+        - tv_hien_trang
+        - tv_de_xuat
+        - tv_luu_y
+        - tv_cam_ket_hoan
+        - created_at
+        - updated_at
+        - ten_nguoi_lap
+        - dong
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_khach:
+          type:
+            - string
+            - 'null'
+        mst:
+          type:
+            - string
+            - 'null'
+        dia_chi:
+          type:
+            - string
+            - 'null'
+        nguoi_lien_he:
+          type:
+            - string
+            - 'null'
+        chuc_vu_ndd:
+          type:
+            - string
+            - 'null'
+        sdt:
+          type:
+            - string
+            - 'null'
+        email:
+          type:
+            - string
+            - 'null'
+        linh_vuc:
+          type:
+            - string
+            - 'null'
+          enum:
+            - dich_vu
+            - thuong_mai_khong_xnk
+            - thuong_mai_co_xnk
+            - xay_dung
+            - thi_cong
+            - gia_cong
+            - san_xuat
+            - van_tai
+            - an_uong
+            - khac
+            - thuong_mai
+            - null
+        thue_vat:
+          type:
+            - string
+            - 'null'
+          enum:
+            - vat_0
+            - vat_5
+            - vat_8
+            - vat_10
+            - kct
+            - kkknt
+            - null
+        ngay_lap:
+          type:
+            - string
+            - 'null'
+          format: date
+        hieu_luc_den:
+          type:
+            - string
+            - 'null'
+          format: date
+        tong_truoc_thue:
+          type:
+            - integer
+            - 'null'
+        tien_vat:
+          type:
+            - integer
+            - 'null'
+        tong_tien:
+          type:
+            - integer
+            - 'null'
+        trang_thai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - nhap
+            - da_gui
+            - khach_dong_y
+            - yeu_cau_sua
+            - chap_nhan
+            - tu_choi
+            - het_hieu_luc
+            - null
+        link_file:
+          type:
+            - string
+            - 'null'
+        nguoi_lap:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        don_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        gia_tri_gt:
+          type:
+            - integer
+            - 'null'
+        kh_luc:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        kh_ten:
+          type:
+            - string
+            - 'null'
+        kh_y_kien:
+          type:
+            - string
+            - 'null'
+        tg_cach:
+          type:
+            - string
+            - 'null'
+          enum:
+            - song_song
+            - lan_luot
+            - null
+        tg_hien_ngay:
+          type:
+            - string
+            - 'null'
+          enum:
+            - theo_tung_dich_vu
+            - hien_ngay_cu_the
+            - chi_ghi_thoi_gian
+            - null
+        tg_moc_ngay:
+          type:
+            - string
+            - 'null'
+          format: date
+        loai_kh:
+          type:
+            - string
+            - 'null'
+          enum:
+            - doanh_nghiep
+            - ho_kinh_doanh
+            - ca_nhan
+            - null
+        cccd:
+          type:
+            - string
+            - 'null'
+        ngay_cap_cccd:
+          type:
+            - string
+            - 'null'
+          format: date
+        noi_cap_cccd:
+          type:
+            - string
+            - 'null'
+        ten_dn_du_kien:
+          type:
+            - string
+            - 'null'
+        loi_mo_dau:
+          type:
+            - string
+            - 'null'
+        co_hoi_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        mau_vb:
+          type:
+            - string
+            - 'null'
+          enum:
+            - bao_gia_chuan
+            - thu_de_xuat_dich_vu
+            - bao_gia_thuong_hieu
+            - null
+        tv_vv:
+          type:
+            - string
+            - 'null'
+        tv_hien_trang:
+          type:
+            - string
+            - 'null'
+        tv_de_xuat:
+          type:
+            - string
+            - 'null'
+        tv_luu_y:
+          type:
+            - string
+            - 'null'
+        tv_cam_ket_hoan:
+          type:
+            - string
+            - 'null'
+          enum:
+            - hoan_tra_toan_bo_phi_dich_vu
+            - lam_lai_ho_so_mien_phi
+            - khong_ghi_cam_ket
+            - null
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        ten_nguoi_lap:
+          type:
+            - string
+            - 'null'
+        dong:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteLine'
+    QuoteListItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - version
+        - khach_hang_id
+        - ten_khach
+        - mst
+        - ngay_lap
+        - hieu_luc_den
+        - tong_tien
+        - trang_thai
+        - nguoi_lap
+        - ten_nguoi_lap
+        - co_hoi_id
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_khach:
+          type:
+            - string
+            - 'null'
+        mst:
+          type:
+            - string
+            - 'null'
+        ngay_lap:
+          type:
+            - string
+            - 'null'
+          format: date
+        hieu_luc_den:
+          type:
+            - string
+            - 'null'
+          format: date
+        tong_tien:
+          type:
+            - integer
+            - 'null'
+        trang_thai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - nhap
+            - da_gui
+            - khach_dong_y
+            - yeu_cau_sua
+            - chap_nhan
+            - tu_choi
+            - het_hieu_luc
+            - null
+        nguoi_lap:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_nguoi_lap:
+          type:
+            - string
+            - 'null'
+        co_hoi_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+    QuotePage:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+        - next_cursor
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteListItem'
+        next_cursor:
+          type:
+            - string
+            - 'null'
+    QuoteLineInput:
+      type: object
+      additionalProperties: false
+      required:
+        - ma_dv
+        - don_gia
+      properties:
+        ma_dv:
+          type: string
+          minLength: 1
+          maxLength: 40
+        ten_dv:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        don_gia:
+          type: integer
+          minimum: 0
+          maximum: 99999999999
+        so_luong:
+          type:
+            - number
+            - 'null'
+          exclusiveMinimum: 0
+          maximum: 100000
+          multipleOf: 0.01
+        tuy_chon:
+          type: boolean
+        cach_ban:
+          type:
+            - string
+            - 'null'
+          enum:
+            - cong_ty_ban
+            - gioi_thieu_ncc_thu
+            - null
+        thue_vat:
+          type:
+            - string
+            - 'null'
+          enum:
+            - vat_0
+            - vat_5
+            - vat_8
+            - vat_10
+            - kct
+            - kkknt
+            - null
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+        doi_tac_code:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+        hhncc_muc:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+        khach_hang_cuoi_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        nhan_ket_qua:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        tg_set:
+          type: boolean
+        tg_tu:
+          type:
+            - integer
+            - 'null'
+        tg_den:
+          type:
+            - integer
+            - 'null'
+        tg_don_vi:
+          type:
+            - string
+            - 'null'
+          enum:
+            - ngay_lam_viec
+            - ngay
+            - thang
+            - null
+        tg_hien_ngay:
+          type:
+            - string
+            - 'null'
+          enum:
+            - Có
+            - Không
+            - null
+        tg_ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+    QuoteInput:
+      type: object
+      additionalProperties: false
+      properties:
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_khach:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        mst:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+        dia_chi:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
+        nguoi_lien_he:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        chuc_vu_ndd:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        sdt:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        email:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        linh_vuc:
+          type:
+            - string
+            - 'null'
+          enum:
+            - dich_vu
+            - thuong_mai_khong_xnk
+            - thuong_mai_co_xnk
+            - xay_dung
+            - thi_cong
+            - gia_cong
+            - san_xuat
+            - van_tai
+            - an_uong
+            - khac
+            - thuong_mai
+            - null
+        loai_kh:
+          type:
+            - string
+            - 'null'
+          enum:
+            - doanh_nghiep
+            - ho_kinh_doanh
+            - ca_nhan
+            - null
+        cccd:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+        ngay_cap_cccd:
+          type:
+            - string
+            - 'null'
+          format: date
+        noi_cap_cccd:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        ten_dn_du_kien:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        thue_vat:
+          type:
+            - string
+            - 'null'
+          enum:
+            - vat_0
+            - vat_5
+            - vat_8
+            - vat_10
+            - kct
+            - kkknt
+            - null
+        hieu_luc_den:
+          type:
+            - string
+            - 'null'
+          format: date
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+        loi_mo_dau:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        mau_vb:
+          type:
+            - string
+            - 'null'
+          enum:
+            - bao_gia_chuan
+            - thu_de_xuat_dich_vu
+            - bao_gia_thuong_hieu
+            - null
+        tg_cach:
+          type:
+            - string
+            - 'null'
+          enum:
+            - song_song
+            - lan_luot
+            - null
+        tg_hien_ngay:
+          type:
+            - string
+            - 'null'
+          enum:
+            - theo_tung_dich_vu
+            - hien_ngay_cu_the
+            - chi_ghi_thoi_gian
+            - null
+        tg_moc_ngay:
+          type:
+            - string
+            - 'null'
+          format: date
+        tv_vv:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+        tv_hien_trang:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        tv_de_xuat:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        tv_luu_y:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        tv_cam_ket_hoan:
+          type:
+            - string
+            - 'null'
+          enum:
+            - hoan_tra_toan_bo_phi_dich_vu
+            - lam_lai_ho_so_mien_phi
+            - khong_ghi_cam_ket
+            - null
+        co_hoi_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        dong:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/QuoteLineInput'
+    PriceRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - ma_dv
+      properties:
+        ma_dv:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        linh_vuc:
+          type:
+            - string
+            - 'null'
+          enum:
+            - dich_vu
+            - thuong_mai_khong_xnk
+            - thuong_mai_co_xnk
+            - xay_dung
+            - thi_cong
+            - gia_cong
+            - san_xuat
+            - van_tai
+            - an_uong
+            - khac
+            - thuong_mai
+            - null
+    PriceItem:
+      type: object
+      additionalProperties: false
+      required:
+        - ma_dv
+        - ten_dv
+        - cach_tinh_phi
+        - chu_ky_thu
+        - don_gia
+        - thue_vat
+      properties:
+        ma_dv:
+          type: string
+        ten_dv:
+          type:
+            - string
+            - 'null'
+        cach_tinh_phi:
+          type:
+            - string
+            - 'null'
+          enum:
+            - co_dinh
+            - bac_thang
+            - bang_phi_thang_12
+            - null
+        chu_ky_thu:
+          type:
+            - string
+            - 'null'
+          enum:
+            - thang
+            - quy
+            - nam
+            - mot_lan
+            - goi
+            - hai_lan
+            - ba_lan
+            - bon_lan
+            - nam_lan
+            - null
+        don_gia:
+          type:
+            - integer
+            - 'null'
+        thue_vat:
+          type:
+            - string
+            - 'null'
+          enum:
+            - vat_0
+            - vat_5
+            - vat_8
+            - vat_10
+            - kct
+            - kkknt
+            - null
+    PriceResult:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceItem'
+    QuoteReject:
+      type: object
+      additionalProperties: false
+      properties:
+        ly_do:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+    QuoteSend:
+      type: object
+      additionalProperties: false
+      required:
+        - bao_gia
+        - han
+        - link
+        - email
+        - noi_dung_mau
+      properties:
+        bao_gia:
+          $ref: '#/components/schemas/Quote'
+        han:
+          type: string
+          format: date
+        link:
+          type: string
+        email:
+          type:
+            - string
+            - 'null'
+        noi_dung_mau:
+          type: string
+    PublicQuoteLine:
+      type: object
+      additionalProperties: false
+      required:
+        - stt
+        - ten_dv
+        - so_luong
+        - don_gia
+        - thanh_tien
+        - thue_vat
+        - tien_vat
+        - tuy_chon
+        - ncc_thu
+        - ghi_chu
+      properties:
+        stt:
+          type: integer
+        ten_dv:
+          type:
+            - string
+            - 'null'
+        so_luong:
+          type: number
+        don_gia:
+          type: integer
+        thanh_tien:
+          type: integer
+        thue_vat:
+          type:
+            - string
+            - 'null'
+          enum:
+            - vat_0
+            - vat_5
+            - vat_8
+            - vat_10
+            - kct
+            - kkknt
+            - null
+        tien_vat:
+          type: integer
+        tuy_chon:
+          type: boolean
+        ncc_thu:
+          type: boolean
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+    PublicQuote:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - version
+        - cong_ty
+        - ten_khach
+        - mst
+        - ngay_lap
+        - hieu_luc_den
+        - loi_mo_dau
+        - tong_truoc_thue
+        - tien_vat
+        - tong_tien
+        - gia_tri_gt
+        - trang_thai
+        - cho_phep_phan_hoi
+        - kh_luc
+        - kh_ten
+        - kh_y_kien
+        - dong
+      properties:
+        code:
+          type: string
+        version:
+          type: integer
+        cong_ty:
+          type: string
+        ten_khach:
+          type:
+            - string
+            - 'null'
+        mst:
+          type:
+            - string
+            - 'null'
+        ngay_lap:
+          type:
+            - string
+            - 'null'
+          format: date
+        hieu_luc_den:
+          type:
+            - string
+            - 'null'
+          format: date
+        loi_mo_dau:
+          type:
+            - string
+            - 'null'
+        tong_truoc_thue:
+          type: integer
+        tien_vat:
+          type: integer
+        tong_tien:
+          type: integer
+        gia_tri_gt:
+          type: integer
+        trang_thai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - nhap
+            - da_gui
+            - khach_dong_y
+            - yeu_cau_sua
+            - chap_nhan
+            - tu_choi
+            - het_hieu_luc
+            - null
+        cho_phep_phan_hoi:
+          type: boolean
+        kh_luc:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        kh_ten:
+          type:
+            - string
+            - 'null'
+        kh_y_kien:
+          type:
+            - string
+            - 'null'
+        dong:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicQuoteLine'
+    QuoteDecision:
+      type: object
+      additionalProperties: false
+      required:
+        - quyet_dinh
+        - version
+      properties:
+        version:
+          type: integer
+          description: '`version` của báo giá đang xem; cũ thì 409 `bao_gia_da_thay_doi`.'
+        quyet_dinh:
+          type: string
+          enum:
+            - dong_y
+            - yeu_cau_sua
+            - tu_choi
+        ten:
+          type: string
+          maxLength: 200
+        y_kien:
+          type: string
+          maxLength: 4000
+    Contract:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - version
+        - khach_hang_id
+        - bao_gia_id
+        - so_hd
+        - loai_hd
+        - mau_vb
+        - xet_rang
+        - ngay_ky
+        - tu_ngay
+        - den_ngay
+        - gia_tri
+        - trang_thai
+        - link_file
+        - link_ban_ky
+        - ghi_chu
+        - don_hang_id
+        - ngay_thanh_ly
+        - ly_do_thanh_ly
+        - created_at
+        - updated_at
+        - ma_khach_hang
+        - ten_khach_hang
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        bao_gia_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        so_hd:
+          type:
+            - string
+            - 'null'
+        loai_hd:
+          type:
+            - string
+            - 'null'
+          enum:
+            - dich_vu_ke_toan
+            - dich_vu_phap_ly_dkkd
+            - khac
+            - null
+        mau_vb:
+          type:
+            - string
+            - 'null'
+          enum:
+            - hop_dong_chuan
+            - hop_dong_kem_dieu_khoan_chung
+            - nguyen_tac_doi_tac
+            - dich_vu_doi_tac_tung_vu
+            - null
+        xet_rang:
+          type:
+            - string
+            - 'null'
+        ngay_ky:
+          type:
+            - string
+            - 'null'
+          format: date
+        tu_ngay:
+          type:
+            - string
+            - 'null'
+          format: date
+        den_ngay:
+          type:
+            - string
+            - 'null'
+          format: date
+        gia_tri:
+          type:
+            - integer
+            - 'null'
+        trang_thai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - nhap
+            - hieu_luc
+            - sap_het_han
+            - het_han
+            - thanh_ly
+            - null
+        link_file:
+          type:
+            - string
+            - 'null'
+        link_ban_ky:
+          type:
+            - string
+            - 'null'
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        don_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ngay_thanh_ly:
+          type:
+            - string
+            - 'null'
+          format: date
+        ly_do_thanh_ly:
+          type:
+            - string
+            - 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        ma_khach_hang:
+          type:
+            - string
+            - 'null'
+        ten_khach_hang:
+          type:
+            - string
+            - 'null'
+    ContractPage:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+        - next_cursor
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contract'
+        next_cursor:
+          type:
+            - string
+            - 'null'
+    ContractUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        so_hd:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        loai_hd:
+          type:
+            - string
+            - 'null'
+          enum:
+            - dich_vu_ke_toan
+            - dich_vu_phap_ly_dkkd
+            - khac
+            - null
+        mau_vb:
+          type:
+            - string
+            - 'null'
+          enum:
+            - hop_dong_chuan
+            - hop_dong_kem_dieu_khoan_chung
+            - nguyen_tac_doi_tac
+            - dich_vu_doi_tac_tung_vu
+            - null
+        xet_rang:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        ngay_ky:
+          type:
+            - string
+            - 'null'
+          format: date
+        tu_ngay:
+          type:
+            - string
+            - 'null'
+          format: date
+        den_ngay:
+          type:
+            - string
+            - 'null'
+          format: date
+        gia_tri:
+          type:
+            - integer
+            - 'null'
+        link_file:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+        link_ban_ky:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+    ContractLiquidate:
+      type: object
+      additionalProperties: false
+      required:
+        - ly_do
+      properties:
+        ngay_thanh_ly:
+          type: string
+          format: date
+        ly_do:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ProjectListItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - version
+        - ten_da
+        - khach_hang_id
+        - loai_da
+        - quan_ly_da
+        - thanh_vien
+        - ngay_bat_dau
+        - han_hoan_thanh
+        - ngay_ket_thuc
+        - trang_thai
+        - gia_tri
+        - don_hang_id
+        - co_hoi_id
+        - thu_muc
+        - mo_ta
+        - ket_luan
+        - nhom_hs
+        - ngay_nhan_hs
+        - ngay_thu_du
+        - ck_so
+        - ck_don_vi
+        - ck_nguon
+        - han_cam_ket
+        - bao_gia_id
+        - dt_ly_do
+        - created_at
+        - updated_at
+        - ten_thanh_vien
+        - ten_quan_ly
+        - ma_khach_hang
+        - ten_khach_hang
+        - so_viec
+        - viec_xong
+        - viec_qua_han
+        - tien_do
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        ten_da:
+          type:
+            - string
+            - 'null'
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        loai_da:
+          type:
+            - string
+            - 'null'
+        quan_ly_da:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        thanh_vien:
+          type: array
+          items:
+            type: string
+            format: uuid
+        ngay_bat_dau:
+          type:
+            - string
+            - 'null'
+          format: date
+        han_hoan_thanh:
+          type:
+            - string
+            - 'null'
+          format: date
+        ngay_ket_thuc:
+          type:
+            - string
+            - 'null'
+          format: date
+        trang_thai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - moi
+            - dang_thuc_hien
+            - cho_khach
+            - tam_dung
+            - hoan_thanh
+            - huy
+            - null
+        gia_tri:
+          type:
+            - integer
+            - 'null'
+        don_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        co_hoi_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        thu_muc:
+          type:
+            - string
+            - 'null'
+        mo_ta:
+          type:
+            - string
+            - 'null'
+        ket_luan:
+          type:
+            - string
+            - 'null'
+        nhom_hs:
+          type:
+            - string
+            - 'null'
+        ngay_nhan_hs:
+          type:
+            - string
+            - 'null'
+          format: date
+        ngay_thu_du:
+          type:
+            - string
+            - 'null'
+          format: date
+        ck_so:
+          type:
+            - integer
+            - 'null'
+        ck_don_vi:
+          type:
+            - string
+            - 'null'
+          enum:
+            - ngay_lam_viec
+            - ngay
+            - thang
+            - null
+        ck_nguon:
+          type:
+            - string
+            - 'null'
+        han_cam_ket:
+          type:
+            - string
+            - 'null'
+          format: date
+        bao_gia_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        dt_ly_do:
+          type:
+            - string
+            - 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        ten_thanh_vien:
+          type: array
+          items:
+            type: string
+        ten_quan_ly:
+          type:
+            - string
+            - 'null'
+        ma_khach_hang:
+          type:
+            - string
+            - 'null'
+        ten_khach_hang:
+          type:
+            - string
+            - 'null'
+        so_viec:
+          type: integer
+        viec_xong:
+          type: integer
+        viec_qua_han:
+          type: integer
+        tien_do:
+          type: integer
+    Project:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - version
+        - ten_da
+        - khach_hang_id
+        - loai_da
+        - quan_ly_da
+        - thanh_vien
+        - ngay_bat_dau
+        - han_hoan_thanh
+        - ngay_ket_thuc
+        - trang_thai
+        - gia_tri
+        - don_hang_id
+        - co_hoi_id
+        - thu_muc
+        - mo_ta
+        - ket_luan
+        - nhom_hs
+        - ngay_nhan_hs
+        - ngay_thu_du
+        - ck_so
+        - ck_don_vi
+        - ck_nguon
+        - han_cam_ket
+        - bao_gia_id
+        - dt_ly_do
+        - created_at
+        - updated_at
+        - ten_thanh_vien
+        - ten_quan_ly
+        - ma_khach_hang
+        - ten_khach_hang
+        - so_viec
+        - viec_xong
+        - viec_qua_han
+        - tien_do
+        - duoc_sua
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        ten_da:
+          type:
+            - string
+            - 'null'
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        loai_da:
+          type:
+            - string
+            - 'null'
+        quan_ly_da:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        thanh_vien:
+          type: array
+          items:
+            type: string
+            format: uuid
+        ngay_bat_dau:
+          type:
+            - string
+            - 'null'
+          format: date
+        han_hoan_thanh:
+          type:
+            - string
+            - 'null'
+          format: date
+        ngay_ket_thuc:
+          type:
+            - string
+            - 'null'
+          format: date
+        trang_thai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - moi
+            - dang_thuc_hien
+            - cho_khach
+            - tam_dung
+            - hoan_thanh
+            - huy
+            - null
+        gia_tri:
+          type:
+            - integer
+            - 'null'
+        don_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        co_hoi_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        thu_muc:
+          type:
+            - string
+            - 'null'
+        mo_ta:
+          type:
+            - string
+            - 'null'
+        ket_luan:
+          type:
+            - string
+            - 'null'
+        nhom_hs:
+          type:
+            - string
+            - 'null'
+        ngay_nhan_hs:
+          type:
+            - string
+            - 'null'
+          format: date
+        ngay_thu_du:
+          type:
+            - string
+            - 'null'
+          format: date
+        ck_so:
+          type:
+            - integer
+            - 'null'
+        ck_don_vi:
+          type:
+            - string
+            - 'null'
+          enum:
+            - ngay_lam_viec
+            - ngay
+            - thang
+            - null
+        ck_nguon:
+          type:
+            - string
+            - 'null'
+        han_cam_ket:
+          type:
+            - string
+            - 'null'
+          format: date
+        bao_gia_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        dt_ly_do:
+          type:
+            - string
+            - 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        ten_thanh_vien:
+          type: array
+          items:
+            type: string
+        ten_quan_ly:
+          type:
+            - string
+            - 'null'
+        ma_khach_hang:
+          type:
+            - string
+            - 'null'
+        ten_khach_hang:
+          type:
+            - string
+            - 'null'
+        so_viec:
+          type: integer
+        viec_xong:
+          type: integer
+        viec_qua_han:
+          type: integer
+        tien_do:
+          type: integer
+        duoc_sua:
+          type: boolean
+    ProjectPage:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+        - next_cursor
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectListItem'
+        next_cursor:
+          type:
+            - string
+            - 'null'
+    ProjectCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - khach_hang_id
+        - loai_da
+      properties:
+        ten_da:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        quan_ly_da:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        thanh_vien:
+          type: array
+          maxItems: 30
+          items:
+            type: string
+            format: uuid
+        ngay_bat_dau:
+          type:
+            - string
+            - 'null'
+          format: date
+        han_hoan_thanh:
+          type:
+            - string
+            - 'null'
+          format: date
+        gia_tri:
+          type:
+            - integer
+            - 'null'
+        dt_ly_do:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
+        mo_ta:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        khach_hang_id:
+          type: string
+          format: uuid
+        loai_da:
+          type: string
+          minLength: 1
+          maxLength: 100
+        ck_so:
+          type: integer
+          minimum: 1
+          maximum: 3650
+        ck_don_vi:
+          type:
+            - string
+            - 'null'
+          enum:
+            - ngay_lam_viec
+            - ngay
+            - thang
+            - null
+        co_hoi_id:
+          type: string
+          format: uuid
+        bao_gia_id:
+          type: string
+          format: uuid
+        don_hang_id:
+          type: string
+          format: uuid
+        sinh_viec:
+          type: boolean
+          default: true
+    ProjectUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        ten_da:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        quan_ly_da:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        thanh_vien:
+          type: array
+          maxItems: 30
+          items:
+            type: string
+            format: uuid
+        ngay_bat_dau:
+          type:
+            - string
+            - 'null'
+          format: date
+        han_hoan_thanh:
+          type:
+            - string
+            - 'null'
+          format: date
+        gia_tri:
+          type:
+            - integer
+            - 'null'
+        dt_ly_do:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
+        mo_ta:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        ket_luan:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+    ProjectStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - trang_thai
+      properties:
+        trang_thai:
+          type: string
+          enum:
+            - moi
+            - dang_thuc_hien
+            - cho_khach
+            - tam_dung
+            - hoan_thanh
+            - huy
+        bo_qua_viec_mo:
+          type: boolean
+          default: false
+    TaskListItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - version
+        - tieu_de
+        - danh_muc
+        - loai
+        - uu_tien
+        - trang_thai
+        - tien_do
+        - han_xu_ly
+        - qua_han
+        - nguoi_thuc_hien
+        - ten_nguoi_thuc_hien
+        - khach_hang_id
+        - ma_khach_hang
+        - ten_khach_hang
+        - du_an_id
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        tieu_de:
+          type:
+            - string
+            - 'null'
+        danh_muc:
+          type:
+            - string
+            - 'null'
+        loai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - dinh_ky
+            - su_vu
+            - null
+        uu_tien:
+          type:
+            - string
+            - 'null'
+          enum:
+            - thap
+            - trung_binh
+            - cao
+            - null
+        trang_thai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - chua_bat_dau
+            - dang_lam
+            - cho_khach_bo_sung
+            - cho_duyet
+            - hoan_thanh
+            - huy
+            - null
+        tien_do:
+          type:
+            - number
+            - 'null'
+        han_xu_ly:
+          type:
+            - string
+            - 'null'
+          format: date
+        qua_han:
+          type: boolean
+        nguoi_thuc_hien:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_nguoi_thuc_hien:
+          type:
+            - string
+            - 'null'
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ma_khach_hang:
+          type:
+            - string
+            - 'null'
+        ten_khach_hang:
+          type:
+            - string
+            - 'null'
+        du_an_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+    TaskPage:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+        - next_cursor
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskListItem'
+        next_cursor:
+          type:
+            - string
+            - 'null'
+    TaskStep:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - tieu_de
+        - trang_thai
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        tieu_de:
+          type:
+            - string
+            - 'null'
+        trang_thai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - chua_bat_dau
+            - dang_lam
+            - cho_khach_bo_sung
+            - cho_duyet
+            - hoan_thanh
+            - huy
+            - null
+    ChecklistItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - stt
+        - noi_dung
+        - xong
+        - nguoi_tick
+        - ten_nguoi_tick
+        - luc
+      properties:
+        id:
+          type: string
+          format: uuid
+        stt:
+          type: integer
+        noi_dung:
+          type: string
+        xong:
+          type: boolean
+        nguoi_tick:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_nguoi_tick:
+          type:
+            - string
+            - 'null'
+        luc:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    Task:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - version
+        - tieu_de
+        - danh_muc
+        - loai
+        - uu_tien
+        - trang_thai
+        - tien_do
+        - han_xu_ly
+        - qua_han
+        - nguoi_thuc_hien
+        - ten_nguoi_thuc_hien
+        - khach_hang_id
+        - ma_khach_hang
+        - ten_khach_hang
+        - du_an_id
+        - ky
+        - bat_dau
+        - ngay_hoan_thanh
+        - ghi_chu
+        - file_dinh_kem
+        - nguoi_giao
+        - ten_nguoi_giao
+        - nguoi_giam_sat
+        - ten_nguoi_giam_sat
+        - nguoi_phoi_hop
+        - ten_nguoi_phoi_hop
+        - checklist
+        - buoc_truoc
+        - buoc_sau
+        - bi_khoa
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        tieu_de:
+          type:
+            - string
+            - 'null'
+        danh_muc:
+          type:
+            - string
+            - 'null'
+        loai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - dinh_ky
+            - su_vu
+            - null
+        uu_tien:
+          type:
+            - string
+            - 'null'
+          enum:
+            - thap
+            - trung_binh
+            - cao
+            - null
+        trang_thai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - chua_bat_dau
+            - dang_lam
+            - cho_khach_bo_sung
+            - cho_duyet
+            - hoan_thanh
+            - huy
+            - null
+        tien_do:
+          type:
+            - number
+            - 'null'
+        han_xu_ly:
+          type:
+            - string
+            - 'null'
+          format: date
+        qua_han:
+          type: boolean
+        nguoi_thuc_hien:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_nguoi_thuc_hien:
+          type:
+            - string
+            - 'null'
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ma_khach_hang:
+          type:
+            - string
+            - 'null'
+        ten_khach_hang:
+          type:
+            - string
+            - 'null'
+        du_an_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ky:
+          type:
+            - string
+            - 'null'
+        bat_dau:
+          type:
+            - string
+            - 'null'
+          format: date
+        ngay_hoan_thanh:
+          type:
+            - string
+            - 'null'
+          format: date
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        file_dinh_kem:
+          type:
+            - string
+            - 'null'
+        nguoi_giao:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_nguoi_giao:
+          type:
+            - string
+            - 'null'
+        nguoi_giam_sat:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_nguoi_giam_sat:
+          type:
+            - string
+            - 'null'
+        nguoi_phoi_hop:
+          type: array
+          items:
+            type: string
+            format: uuid
+        ten_nguoi_phoi_hop:
+          type: array
+          items:
+            type: string
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistItem'
+        buoc_truoc:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskStep'
+        buoc_sau:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskStep'
+        bi_khoa:
+          type: boolean
+    TaskCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - tieu_de
+      properties:
+        danh_muc:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        uu_tien:
+          type:
+            - string
+            - 'null'
+          enum:
+            - thap
+            - trung_binh
+            - cao
+            - null
+        han_xu_ly:
+          type:
+            - string
+            - 'null'
+          format: date
+        nguoi_thuc_hien:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        nguoi_phoi_hop:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        nguoi_giam_sat:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        checklist:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+        tieu_de:
+          type: string
+          minLength: 1
+          maxLength: 300
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        du_an_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+    TaskUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        danh_muc:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        uu_tien:
+          type:
+            - string
+            - 'null'
+          enum:
+            - thap
+            - trung_binh
+            - cao
+            - null
+        han_xu_ly:
+          type:
+            - string
+            - 'null'
+          format: date
+        nguoi_thuc_hien:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        nguoi_phoi_hop:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        nguoi_giam_sat:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+        checklist:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+        tieu_de:
+          type: string
+          minLength: 1
+          maxLength: 300
+        file_dinh_kem:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+    TaskStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - trang_thai
+      properties:
+        trang_thai:
+          type: string
+          enum:
+            - chua_bat_dau
+            - dang_lam
+            - cho_khach_bo_sung
+            - cho_duyet
+            - hoan_thanh
+            - huy
+    ChecklistCheck:
+      type: object
+      additionalProperties: false
+      required:
+        - xong
+      properties:
+        xong:
+          type: boolean
+    Notification:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - loai
+        - tieu_de
+        - noi_dung
+        - link
+        - ten_nguoi_gui
+        - da_doc
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        loai:
+          type: string
+        tieu_de:
+          type: string
+        noi_dung:
+          type:
+            - string
+            - 'null'
+        link:
+          type:
+            - string
+            - 'null'
+        ten_nguoi_gui:
+          type:
+            - string
+            - 'null'
+        da_doc:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    NotificationPage:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+        - next_cursor
+        - chua_doc
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        next_cursor:
+          type:
+            - string
+            - 'null'
+        chua_doc:
+          type: integer
+    ReadResult:
+      type: object
+      additionalProperties: false
+      required:
+        - so_luong
+      properties:
+        so_luong:
+          type: integer
+    LeadLink:
+      type: object
+      additionalProperties: false
+      properties:
+        don_hang_id:
+          type: string
+          format: uuid
+        du_an_id:
+          type: string
+          format: uuid
+
+    OrderLine:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - khach_hang_id
+        - ma_dv
+        - ten_dv
+        - so_luong
+        - don_gia
+        - thanh_tien
+        - thue_vat
+        - tien_vat
+        - thoi_han_thang
+        - ngay_bat_dau
+        - ngay_het_han
+        - so_serial
+        - nha_cung_cap
+        - gia_han_tu
+        - ghi_chu
+        - trang_thai_ncc
+        - ghi_chu_ncc
+        - ngay_ncc_cap_nhat
+        - file_ncc
+        - cach_ban
+        - ncc_da_thu
+        - khach_hang_cuoi_id
+        - nhan_ket_qua
+        - ngay_htdv
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ma_dv:
+          type:
+            - string
+            - 'null'
+        ten_dv:
+          type:
+            - string
+            - 'null'
+        doi_tac_code:
+          type:
+            - string
+            - 'null'
+        so_luong:
+          type:
+            - number
+            - 'null'
+        don_gia:
+          type:
+            - integer
+            - 'null'
+        thanh_tien:
+          type:
+            - integer
+            - 'null'
+        thue_vat:
+          type:
+            - string
+            - 'null'
+          enum:
+            - vat_0
+            - vat_5
+            - vat_8
+            - vat_10
+            - kct
+            - kkknt
+            - null
+        tien_vat:
+          type:
+            - integer
+            - 'null'
+        don_gia_nhap:
+          type:
+            - integer
+            - 'null'
+        thanh_tien_nhap:
+          type:
+            - integer
+            - 'null'
+        thoi_han_thang:
+          type:
+            - integer
+            - 'null'
+        ngay_bat_dau:
+          type:
+            - string
+            - 'null'
+          format: date
+        ngay_het_han:
+          type:
+            - string
+            - 'null'
+          format: date
+        so_serial:
+          type:
+            - string
+            - 'null'
+        nha_cung_cap:
+          type:
+            - string
+            - 'null'
+        gia_han_tu:
+          type:
+            - string
+            - 'null'
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        trang_thai_ncc:
+          type:
+            - string
+            - 'null'
+          enum:
+            - cho_xu_ly
+            - dang_xu_ly
+            - da_hoan_thanh
+            - tu_choi
+            - null
+        ghi_chu_ncc:
+          type:
+            - string
+            - 'null'
+        ngay_ncc_cap_nhat:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        file_ncc:
+          type:
+            - string
+            - 'null'
+        cach_ban:
+          type:
+            - string
+            - 'null'
+          enum:
+            - cong_ty_ban
+            - gioi_thieu_ncc_thu
+            - null
+        hhncc_muc:
+          type:
+            - string
+            - 'null'
+        hhncc:
+          type:
+            - integer
+            - 'null'
+        ncc_da_thu:
+          type:
+            - string
+            - 'null'
+          format: date
+        khach_hang_cuoi_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        nhan_ket_qua:
+          type:
+            - string
+            - 'null'
+        ngay_htdv:
+          type:
+            - string
+            - 'null'
+          format: date
+        updated_at:
+          type: string
+          format: date-time
+    OrderPayment:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - loai
+        - ngay_tt
+        - so_tien
+        - hinh_thuc
+        - doi_tuong
+        - khoan_muc
+        - nguoi_thu
+        - ten_nguoi_thu
+        - link_chung_tu
+        - ghi_chu
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        loai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - thu
+            - chi
+            - null
+        ngay_tt:
+          type:
+            - string
+            - 'null'
+          format: date
+        so_tien:
+          type:
+            - integer
+            - 'null'
+        hinh_thuc:
+          type:
+            - string
+            - 'null'
+          enum:
+            - chuyen_khoan
+            - tien_mat
+            - null
+        doi_tuong:
+          type:
+            - string
+            - 'null'
+          enum:
+            - khach_hang
+            - doi_tac
+            - nguoi_gioi_thieu
+            - nhan_vien
+            - khac
+            - null
+        khoan_muc:
+          type:
+            - string
+            - 'null'
+        nguoi_thu:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_nguoi_thu:
+          type:
+            - string
+            - 'null'
+        link_chung_tu:
+          type:
+            - string
+            - 'null'
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        created_at:
+          type: string
+          format: date-time
+    Order:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - version
+        - ngay_dang_ky
+        - khach_hang_id
+        - nguoi_phu_trach
+        - ngt_code
+        - ngay_giao
+        - hinh_thuc_giao
+        - don_vi_vc
+        - ma_van_don
+        - tong_tien_hang
+        - tien_vat
+        - tong_tien
+        - da_thu
+        - con_lai
+        - trang_thai
+        - trang_thai_tt
+        - ghi_chu
+        - bao_gia_id
+        - hop_dong_id
+        - gia_tri_gt
+        - so_hd_xuat
+        - ngay_hd_xuat
+        - file_hd_xuat
+        - ben_thanh_toan
+        - cach_thanh_toan
+        - tam_ung_pt
+        - created_at
+        - updated_at
+        - ma_khach_hang
+        - ten_khach_hang
+        - ten_nguoi_phu_trach
+        - dong
+        - thanh_toan
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        ngay_dang_ky:
+          type:
+            - string
+            - 'null'
+          format: date
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        nguoi_phu_trach:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ngt_code:
+          type:
+            - string
+            - 'null'
+        ty_le_hh:
+          type:
+            - number
+            - 'null'
+        ngay_giao:
+          type:
+            - string
+            - 'null'
+          format: date
+        hinh_thuc_giao:
+          type:
+            - string
+            - 'null'
+          enum:
+            - truc_tiep
+            - chuyen_phat
+            - email
+            - online
+            - khac
+            - null
+        don_vi_vc:
+          type:
+            - string
+            - 'null'
+        ma_van_don:
+          type:
+            - string
+            - 'null'
+        tong_tien_hang:
+          type:
+            - integer
+            - 'null'
+        tien_vat:
+          type:
+            - integer
+            - 'null'
+        tong_tien:
+          type:
+            - integer
+            - 'null'
+        tong_gia_nhap:
+          type:
+            - integer
+            - 'null'
+        hoa_hong:
+          type:
+            - integer
+            - 'null'
+        loi_nhuan:
+          type:
+            - integer
+            - 'null'
+        da_thu:
+          type:
+            - integer
+            - 'null'
+        con_lai:
+          type:
+            - integer
+            - 'null'
+        trang_thai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - moi
+            - dang_xu_ly
+            - cho_ho_so
+            - da_giao
+            - hoan_thanh
+            - huy
+            - null
+        trang_thai_tt:
+          type:
+            - string
+            - 'null'
+          enum:
+            - chua_thanh_toan
+            - thanh_toan_mot_phan
+            - da_thanh_toan
+            - ncc_thu_truc_tiep
+            - null
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        bao_gia_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        hop_dong_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        gia_tri_gt:
+          type:
+            - integer
+            - 'null'
+        hoa_hong_ncc:
+          type:
+            - integer
+            - 'null'
+        hhncc_da_xn:
+          type:
+            - integer
+            - 'null'
+        hhncc_da_nhan:
+          type:
+            - integer
+            - 'null'
+        tt_hoa_hong_ncc:
+          type:
+            - string
+            - 'null'
+          enum:
+            - cho_ncc_xac_nhan
+            - cho_nhan_hoa_hong
+            - nhan_mot_phan
+            - da_nhan_du
+            - null
+        hhngt_gt:
+          type:
+            - integer
+            - 'null'
+        hhngt_gt_tay:
+          type:
+            - string
+            - 'null'
+        so_hd_xuat:
+          type:
+            - string
+            - 'null'
+        ngay_hd_xuat:
+          type:
+            - string
+            - 'null'
+          format: date
+        file_hd_xuat:
+          type:
+            - string
+            - 'null'
+        ben_thanh_toan:
+          type:
+            - string
+            - 'null'
+          enum:
+            - ben_a
+            - khach_cuoi
+            - null
+        cach_thanh_toan:
+          type:
+            - string
+            - 'null'
+          enum:
+            - tra_truoc_tung_vu
+            - doi_soat_cuoi_thang
+            - null
+        tam_ung_pt:
+          type:
+            - number
+            - 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        ma_khach_hang:
+          type:
+            - string
+            - 'null'
+        ten_khach_hang:
+          type:
+            - string
+            - 'null'
+        ten_nguoi_phu_trach:
+          type:
+            - string
+            - 'null'
+        dong:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        thanh_toan:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderPayment'
+      description: 'Các trường giá nhập, hoa hồng, lợi nhuận: chỉ có khi người xem có quyền gia_nhap.'
+    OrderListItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - version
+        - ngay_dang_ky
+        - khach_hang_id
+        - ma_khach_hang
+        - ten_khach_hang
+        - nguoi_phu_trach
+        - ten_nguoi_phu_trach
+        - tong_tien
+        - da_thu
+        - con_lai
+        - trang_thai
+        - trang_thai_tt
+        - bao_gia_id
+        - hop_dong_id
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        ngay_dang_ky:
+          type:
+            - string
+            - 'null'
+          format: date
+        khach_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ma_khach_hang:
+          type:
+            - string
+            - 'null'
+        ten_khach_hang:
+          type:
+            - string
+            - 'null'
+        nguoi_phu_trach:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_nguoi_phu_trach:
+          type:
+            - string
+            - 'null'
+        tong_tien:
+          type:
+            - integer
+            - 'null'
+        da_thu:
+          type:
+            - integer
+            - 'null'
+        con_lai:
+          type:
+            - integer
+            - 'null'
+        trang_thai:
+          type:
+            - string
+            - 'null'
+          enum:
+            - moi
+            - dang_xu_ly
+            - cho_ho_so
+            - da_giao
+            - hoan_thanh
+            - huy
+            - null
+        trang_thai_tt:
+          type:
+            - string
+            - 'null'
+          enum:
+            - chua_thanh_toan
+            - thanh_toan_mot_phan
+            - da_thanh_toan
+            - ncc_thu_truc_tiep
+            - null
+        bao_gia_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        hop_dong_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+    OrderPage:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+        - next_cursor
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderListItem'
+        next_cursor:
+          type:
+            - string
+            - 'null'
+    OrderLineInput:
+      type: object
+      additionalProperties: false
+      required:
+        - ma_dv
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Dòng đang có; không gửi là dòng mới. Dòng không gửi lên bị xóa.
+        ma_dv:
+          type: string
+          minLength: 1
+          maxLength: 40
+        ten_dv:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        so_luong:
+          type:
+            - number
+            - 'null'
+          exclusiveMinimum: 0
+          maximum: 100000
+          multipleOf: 0.01
+        don_gia:
+          type: integer
+          minimum: 0
+          maximum: 99999999999
+        thue_vat:
+          type:
+            - string
+            - 'null'
+          enum:
+            - vat_0
+            - vat_5
+            - vat_8
+            - vat_10
+            - kct
+            - kkknt
+            - null
+        don_gia_nhap:
+          type: integer
+          minimum: 0
+          maximum: 99999999999
+          description: Bỏ qua nếu không có GIA_NHAP.
+        doi_tac_code:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+          description: Bỏ qua nếu không có GIA_NHAP.
+        cach_ban:
+          type:
+            - string
+            - 'null'
+          enum:
+            - cong_ty_ban
+            - gioi_thieu_ncc_thu
+            - null
+        hhncc_muc:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+          description: '"10%" hoặc số tiền. Bỏ qua nếu không có GIA_NHAP.'
+        thoi_han_thang:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+          maximum: 600
+        ngay_bat_dau:
+          type:
+            - string
+            - 'null'
+          format: date
+        ngay_het_han:
+          type:
+            - string
+            - 'null'
+          format: date
+        so_serial:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        nha_cung_cap:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+        khach_hang_cuoi_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        nhan_ket_qua:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        ngay_htdv:
+          type:
+            - string
+            - 'null'
+          format: date
+    OrderCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - khach_hang_id
+        - dong
+      properties:
+        ngay_dang_ky:
+          type:
+            - string
+            - 'null'
+          format: date
+        nguoi_phu_trach:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ngay_giao:
+          type:
+            - string
+            - 'null'
+          format: date
+        hinh_thuc_giao:
+          type:
+            - string
+            - 'null'
+          enum:
+            - truc_tiep
+            - chuyen_phat
+            - email
+            - online
+            - khac
+            - null
+        don_vi_vc:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        ma_van_don:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+        ty_le_hh:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Cần GIA_NHAP hoặc HH_QL; đơn phải có người giới thiệu.
+        khach_hang_id:
+          type: string
+          format: uuid
+        dong:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/OrderLineInput'
+    OrderUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        ngay_dang_ky:
+          type:
+            - string
+            - 'null'
+          format: date
+        nguoi_phu_trach:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ngay_giao:
+          type:
+            - string
+            - 'null'
+          format: date
+        hinh_thuc_giao:
+          type:
+            - string
+            - 'null'
+          enum:
+            - truc_tiep
+            - chuyen_phat
+            - email
+            - online
+            - khac
+            - null
+        don_vi_vc:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        ma_van_don:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+        ty_le_hh:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Cần GIA_NHAP hoặc HH_QL; đơn phải có người giới thiệu.
+        dong:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/OrderLineInput'
+    OrderStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - trang_thai
+      properties:
+        trang_thai:
+          type: string
+          enum:
+            - moi
+            - dang_xu_ly
+            - cho_ho_so
+            - da_giao
+            - hoan_thanh
+            - huy
+        ngay_giao:
+          type:
+            - string
+            - 'null'
+          format: date
+    PaymentCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        so_tien:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 999999999999999
+          description: Không gửi thì thu hết phần còn lại.
+        ngay:
+          type: string
+          format: date
+          description: Mặc định hôm nay; không được sau hôm nay.
+        hinh_thuc:
+          type: string
+          enum:
+            - chuyen_khoan
+            - tien_mat
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+        link_chung_tu:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+    RefundCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - so_tien
+      properties:
+        so_tien:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 999999999999999
+        ngay:
+          type: string
+          format: date
+        hinh_thuc:
+          type: string
+          enum:
+            - chuyen_khoan
+            - tien_mat
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+    PaymentResult:
+      type: object
+      additionalProperties: false
+      required:
+        - phieu
+        - don_hang
+      properties:
+        phieu:
+          $ref: '#/components/schemas/OrderPayment'
+        don_hang:
+          $ref: '#/components/schemas/Order'
+    OrderContractRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        loai_hd:
+          type: string
+          enum:
+            - dich_vu_ke_toan
+            - dich_vu_phap_ly_dkkd
+            - khac
+        tu_ngay:
+          type: string
+          format: date
+        den_ngay:
+          type: string
+          format: date
+        ngay_ky:
+          type: string
+          format: date
+    ContractCreated:
+      allOf:
+        - $ref: '#/components/schemas/Contract'
+        - type: object
+          additionalProperties: false
+          required:
+            - da_co
+          properties:
+            da_co:
+              type: boolean
+              description: Đơn đã có hợp đồng từ trước.
+    QuoteAccept:
+      type: object
+      additionalProperties: false
+      properties:
+        nv_phu_trach:
+          type:
+            - string
+            - 'null'
+          format: uuid
+          description: NV kế toán; bắt buộc khi khách bắt đầu dùng dịch vụ kế toán.
+        truong_nhom:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        tu_ngay:
+          type: string
+          format: date
+        den_ngay:
+          type: string
+          format: date
+        ngay_ky:
+          type: string
+          format: date
+        loai_hd:
+          type: string
+          enum:
+            - dich_vu_ke_toan
+            - dich_vu_phap_ly_dkkd
+            - khac
+        ky_ke_khai_thue:
+          type:
+            - string
+            - 'null'
+          enum:
+            - thang
+            - quy
+            - null
+        co_lao_dong:
+          type: boolean
+        loai_hinh:
+          type:
+            - string
+            - 'null'
+          enum:
+            - tnhh_1_tv
+            - tnhh_2_tv_tro_len
+            - co_phan
+            - doanh_nghiep_tu_nhan
+            - ho_kinh_doanh
+            - khac
+            - null
+    QuoteAcceptResult:
+      type: object
+      additionalProperties: false
+      required:
+        - bao_gia
+        - khach_hang_id
+        - ma_khach_hang
+        - khach_moi
+        - don_hang_id
+        - ma_don_hang
+        - hop_dong_id
+        - so_hop_dong
+        - so_dich_vu_dinh_ky
+        - du_an_gan
+      properties:
+        bao_gia:
+          $ref: '#/components/schemas/Quote'
+        khach_hang_id:
+          type: string
+          format: uuid
+        ma_khach_hang:
+          type: string
+        khach_moi:
+          type: boolean
+        don_hang_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ma_don_hang:
+          type:
+            - string
+            - 'null'
+        hop_dong_id:
+          type: string
+          format: uuid
+        so_hop_dong:
+          type: string
+        so_dich_vu_dinh_ky:
+          type: integer
+        du_an_gan:
+          type: array
+          items:
+            type: string

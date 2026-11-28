@@ -13,7 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsc -p tsconfig.build.json && node dist/cli.js migrate",
     "db:seed": "tsc -p tsconfig.build.json && node dist/cli.js seed",
-    "create-admin": "tsc -p tsconfig.build.json && node dist/cli.js create-admin"
+    "create-admin": "tsc -p tsconfig.build.json && node dist/cli.js create-admin",
+    "jobs:daily": "tsc -p tsconfig.build.json && node dist/cli.js jobs:daily"
   },
   "dependencies": {
     "@dnl/contracts": "workspace:*",
@@ -28,6 +29,7 @@
     "fastify": "^5.12.8",
     "ioredis": "^6.1.0",
     "jose": "^6.2.18",
+    "pdfmake": "^0.3.15",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
@@ -35,6 +37,7 @@
   },
   "devDependencies": {
     "@swc/core": "^1.16.0",
+    "@types/pdfmake": "0.3.5",
     "@types/pg": "^8.23.1",
     "concurrently": "^9.2.0",
     "drizzle-kit": "^0.31.11",

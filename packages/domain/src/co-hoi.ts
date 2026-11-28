@@ -95,6 +95,96 @@ export function ten_co_hoi_mac_dinh(ten_dich_vu: readonly string[], doi_tuong: s
   return `${ten_dich_vu.length ? ten_dich_vu.join(' + ') : 'Tư vấn dịch vụ'} – ${doi_tuong}`;
 }
 
+export type SuKienBaoGia = 'gui' | 'dong_y' | 'yeu_cau_sua' | 'tu_choi' | 'chap_nhan';
+
+export interface ThayDoiTheoSuKien {
+  giai_doan?: GiaiDoan;
+  ngay_chot?: string;
+  ngay_hen_tiep?: null;
+}
+
+export interface KetQuaSuKien {
+  thay_doi: ThayDoiTheoSuKien;
+  loai: 'doi_giai_doan' | 'bao_gia';
+  noi_dung: string;
+}
+
+function ket_qua(cu: string | null, thay_doi: ThayDoiTheoSuKien, noi_dung: string): KetQuaSuKien {
+  return {
+    thay_doi,
+    loai: thay_doi.giai_doan ? 'doi_giai_doan' : 'bao_gia',
+    noi_dung: noi_dung + (thay_doi.giai_doan ? `. ${nhan(cu)} → ${nhan(thay_doi.giai_doan)}` : ''),
+  };
+}
+
+const sang_thang = (cu: string | null, hom_nay: string): ThayDoiTheoSuKien =>
+  cu === 'thang' ? {} : { giai_doan: 'thang', ngay_chot: hom_nay, ngay_hen_tiep: null };
+
+/** `Leads.js:ch_onQuote_`: báo giá đổi trạng thái thì cập nhật cơ hội. */
+export function co_hoi_theo_bao_gia(p: {
+  su_kien: SuKienBaoGia;
+  giai_doan: string | null;
+  ma_bao_gia: string;
+  hom_nay: string;
+  ten?: string;
+  y_kien?: string;
+  ma_don?: string | null;
+}): KetQuaSuKien {
+  const cu = p.giai_doan;
+  const duoi = p.y_kien ? `: ${p.y_kien}` : '';
+  switch (p.su_kien) {
+    case 'gui':
+      return ket_qua(
+        cu,
+        cu === 'moi' || cu === 'tu_van' ? { giai_doan: 'bao_gia' } : {},
+        `Gửi báo giá ${p.ma_bao_gia} cho khách duyệt online`,
+      );
+    case 'dong_y':
+      return ket_qua(
+        cu,
+        !la_giai_doan_dong(cu) && cu !== 'dam_phan' ? { giai_doan: 'dam_phan' } : {},
+        `Khách đồng ý báo giá ${p.ma_bao_gia}${p.ten ? ` (${p.ten})` : ''}`,
+      );
+    case 'yeu_cau_sua':
+      return ket_qua(cu, {}, `Khách yêu cầu điều chỉnh báo giá ${p.ma_bao_gia}${duoi}`);
+    case 'tu_choi':
+      return ket_qua(
+        cu,
+        {},
+        `Khách từ chối báo giá ${p.ma_bao_gia}${duoi} – xem xét chuyển Thua hoặc báo giá lại`,
+      );
+    case 'chap_nhan':
+      return ket_qua(
+        cu,
+        sang_thang(cu, p.hom_nay),
+        `Chấp nhận báo giá ${p.ma_bao_gia}${p.ma_don ? ` → đơn hàng ${p.ma_don}` : ''}`,
+      );
+  }
+}
+
+/** `Leads.js:ch_quote_`: gắn báo giá vào cơ hội đưa Mới, Tư vấn sang Báo giá. */
+export function giai_doan_khi_gan_bao_gia(hien_tai: string | null): GiaiDoan | null {
+  return hien_tai === 'moi' || hien_tai === 'tu_van' ? 'bao_gia' : null;
+}
+
+/** `Leads.js:ch_link_`: gắn đơn hàng hoặc dự án thì cơ hội Thắng (kể cả đang Thua). */
+export function co_hoi_khi_gan(p: {
+  giai_doan: string | null;
+  ma_don?: string | null;
+  ma_du_an?: string | null;
+  hom_nay: string;
+}): KetQuaSuKien {
+  const thay_doi = sang_thang(p.giai_doan, p.hom_nay);
+  const noi_dung = [
+    thay_doi.giai_doan ? `${nhan(p.giai_doan)} → ${nhan('thang')}.` : '',
+    p.ma_don ? `Đơn hàng ${p.ma_don}.` : '',
+    p.ma_du_an ? `Dự án ${p.ma_du_an}.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return { thay_doi, loai: 'doi_giai_doan', noi_dung };
+}
+
 /** Nguồn mặc định (`ch_save_`). */
 export function nguon_mac_dinh(p: {
   ngt_code: string | null;

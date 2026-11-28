@@ -21,7 +21,7 @@ import {
 } from '../db/schema/index.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { sanitize } from '../serialize/sanitize.js';
-import { danhMucDichVu, mangCuaActor, so, tenNguoiDung } from './chung.js';
+import { danhMucDichVu, mangCuaActor, so, tenNguoiDung } from '../common/chung.js';
 import { CustomersService, toCustomer } from './customers.service.js';
 import { leadViews } from './lead-view.js';
 import { demViec } from './tasks-count.js';

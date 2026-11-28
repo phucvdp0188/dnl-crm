@@ -4,7 +4,7 @@ import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { UserActor } from '../auth/actor.js';
-import { ProblemError } from '../common/problem.js';
+import { ProblemError } from './problem.js';
 import type { DbOrTx } from '../db/client.js';
 import { dichVu, khachHang, roles, users } from '../db/schema/index.js';
 import type { CustomerColumns, ScopeService } from '../scope/scope.service.js';
@@ -74,7 +74,9 @@ export function khoaSdtSql(col: AnyPgColumn): SQL {
 export const khoaSdtHopLe = (sdt: string | null | undefined) => khoa_sdt(sdt) || null;
 
 /** Khóa theo tên đến hết transaction: tuần tự hóa việc kiểm trùng rồi ghi (SĐT, MST). */
-export async function khoaGhi(tx: DbOrTx, ten: 'lien_he.sdt' | 'khach_hang.mst'): Promise<void> {
+export type TenKhoa = 'lien_he.sdt' | 'khach_hang.mst' | 'hop_dong.so' | 'jobs.daily';
+
+export async function khoaGhi(tx: DbOrTx, ten: TenKhoa): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${ten}))`);
 }
 

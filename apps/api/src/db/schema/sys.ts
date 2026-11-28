@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigserial,
   boolean,
+  date,
   check,
   foreignKey,
   index,
@@ -260,3 +261,47 @@ export const codeSequence = sys.table('code_sequence', {
   giaTriKe: bigint('gia_tri_ke', { mode: 'number' }).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Thông báo trong app (`Workflow.js:tb_push_`, sheet ThongBao). Không chuyển dữ liệu cũ. */
+export const thongBao = sys.table(
+  'thong_bao',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull().unique(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    loai: text('loai').notNull(),
+    tieuDe: text('tieu_de').notNull(),
+    noiDung: text('noi_dung'),
+    /** Đường dẫn tương đối của đối tượng, ví dụ `quotes/<id>`. */
+    link: text('link'),
+    /** Null = hệ thống. */
+    nguoiGui: uuid('nguoi_gui').references(() => users.id, { onDelete: 'set null' }),
+    daDocLuc: timestamp('da_doc_luc', { withTimezone: true }),
+    /** Chống tạo trùng khi job chạy lại, ví dụ `ch-hen:<ngày>`. */
+    khoaTrung: text('khoa_trung'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('thong_bao_user_idx').on(t.userId, t.code),
+    uniqueIndex('thong_bao_khoa_trung_uq').on(t.userId, t.khoaTrung),
+  ],
+);
+
+/** Link công khai (ADR-004 mục 6): chỉ lưu hash của token, gắn một mục đích và hạn dùng. */
+export const publicLink = sys.table(
+  'public_link',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    mucDich: text('muc_dich').notNull(),
+    doiTuongId: uuid('doi_tuong_id').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    /** Ngày cuối còn dùng được (giờ Việt Nam). */
+    hetHan: date('het_han').notNull(),
+    thuHoiLuc: timestamp('thu_hoi_luc', { withTimezone: true }),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('public_link_doi_tuong_idx').on(t.mucDich, t.doiTuongId)],
+);
