@@ -48,6 +48,15 @@ describe('BoAnDanh', () => {
     expect(gia.size).toBe(goc.length);
   });
 
+  it('không treo khi có hàng nghìn tên công ty cùng tiền tố', () => {
+    const bo = new BoAnDanh(KHOA);
+    const goc = Array.from({ length: 1500 }, (_, i) => `Công ty TNHH Số ${i}`);
+    bo.nap_truoc('ten_dn', goc);
+    const gia = goc.map((s) => bo.thay('ten_dn', s));
+    expect(new Set(gia).size).toBe(goc.length);
+    expect(gia.every((s) => s.startsWith('Công ty TNHH '))).toBe(true);
+  });
+
   it('ô trống giữ trống; khóa ngắn bị từ chối', () => {
     expect(new BoAnDanh(KHOA).thay('ten_nguoi', '')).toBe('');
     expect(() => new BoAnDanh('ngan')).toThrow();

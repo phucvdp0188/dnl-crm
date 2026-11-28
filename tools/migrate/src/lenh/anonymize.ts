@@ -160,6 +160,9 @@ export function chu_so_kiem_tra_mst(chin_so: string): number | null {
   return k === 10 ? null : k === 11 ? 0 : k;
 }
 
+/** Số lần sinh lại khi giá trị giả bị trùng. */
+const SO_LAN_THU = 50;
+
 export class BoAnDanh {
   private readonly f = new Faker({ locale: [vi, en, base] });
   private readonly nho = new Map<LoaiGiaTri, Map<string, string>>();
@@ -196,7 +199,8 @@ export class BoAnDanh {
         const tien_to = s.match(
           /^(Công ty (TNHH MTV|TNHH|CP|Cổ phần)|Hộ kinh doanh|Doanh nghiệp tư nhân)/i,
         );
-        return tien_to ? `${tien_to[0]} ${f.company.name()}` : f.person.fullName();
+        // Không dùng company.name(): faker chỉ có ~156 tên, dữ liệu nhiều hơn thì không còn tên chưa trùng.
+        return tien_to ? `${tien_to[0]} ${f.person.fullName()}` : f.person.fullName();
       }
       case 'dia_chi':
         return this.gieo(loai, s, lan).location.streetAddress({ useFullAddress: true });
@@ -279,6 +283,12 @@ export class BoAnDanh {
       for (let lan = 0; ; lan++) {
         gia = this.sinh(loai, k, lan);
         if (!CAN_DUY_NHAT.has(loai) || !dung.has(gia)) break;
+        if (lan >= SO_LAN_THU) {
+          // Hết giá trị chưa trùng: thêm số đuôi thay vì lặp vô hạn.
+          const goc = gia;
+          for (let n = 2; dung.has(gia); n++) gia = `${goc} ${n}`;
+          break;
+        }
       }
       dung.add(gia);
       nho.set(k, gia);
