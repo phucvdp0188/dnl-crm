@@ -67,3 +67,23 @@
 ## Mở
 - ⚠ Sheet `*_LT` ẩn hay không tồn tại (câu hỏi mở số 3).
 - ⚠ V7: nội dung các bảng cấu hình còn lại (V6 đã xong).
+
+## Bổ sung S3 (2026-11-28)
+
+Mã: `tools/migrate`, schema `apps/api/src/db/schema/{crm,sales,fin,ops,mig}.ts`, migration `0002_pilot_schema`, `0003_fk_deferrable`. Ánh xạ cột: `docs/migration-mapping.md` (bảng cột sinh từ `tools/migrate/src/mapping/spec.ts`).
+
+Chủ dự án chốt:
+- **Enum** lưu mã không dấu (`tu_van`, `dang_hop_tac`, `vat_10`), cột `text` + CHECK; bảng mã ↔ nhãn ở `packages/domain/src/enum-nghiep-vu.ts`.
+- **Ẩn danh văn bản tự do** của dữ liệu khách (ghi chú, nội dung hoạt động, mô tả, tiêu đề việc…): thay toàn bộ bằng câu giả.
+- **Mồ côi**: quan hệ bắt buộc (dòng con mất cha) → bỏ dòng, lỗi, verify FAIL; quan hệ tùy chọn → `null`, cảnh báo.
+
+Quyết định kỹ thuật:
+- **Khóa tất định**: `id = uuidv5("<schema.bang>:<mã cũ>")` khi tạo mới; mã đã có trong DB với id khác thì giữ id cũ. Nhờ đó transform chạy không cần DB và nạp lại ra cùng khóa.
+- **Idempotent**: upsert theo `code` với điều kiện `row(cột) is distinct from row(mới)`, nên chạy lại không tăng `version`, không đổi `updated_at`. Bảng con upsert theo `(cha, stt)`.
+- **Sổ nạp `mig.load_ledger`**: dòng ETL từng nạp mà export sau không còn thì xóa mềm; dòng tạo trên hệ mới không bị đụng. Nạp lại dòng đã xóa mềm thì sống lại.
+- **FK `DEFERRABLE INITIALLY IMMEDIATE`** (migration tay `0003`) cho mọi FK của bảng nghiệp vụ, để nạp một lượt dù có vòng CoHoi ↔ DonHang ↔ DuAn. Drizzle không theo dõi thuộc tính này: test `pilot-schema.int.test.ts` báo nếu migration sau làm mất.
+- **Staging**: `staging.<Sheet>` (cột text) được tạo lại mỗi lần `load --nguon`, chỉ để đối soát bằng SQL; transform làm trên file.
+- **Bảo vệ dữ liệu**: thư mục dữ liệu phải ngoài repo; `transform`/`load` từ chối nguồn `raw` (chưa ẩn danh) nếu không có `--cho-phep-du-lieu-that`.
+- **Người dùng**: nạp lại không ghi đè mật khẩu đã băm lại `argon2id` trên hệ mới. `users.deleted_at` khác null thì không đăng nhập được (`ActorLoader`). `users.khach_hang_id` có FK tới `crm.khach_hang`.
+- **Bộ đếm mã** `sys.code_sequence` = max(`seq_*`, mã lớn nhất) + 1, chỉ tăng.
+- `CongViec_LT` có trong export thì gộp vào `ops.cong_viec` với `luu_tru = true`. Các sheet `_LT` khác ngoài pilot.

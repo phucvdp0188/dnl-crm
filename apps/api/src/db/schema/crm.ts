@@ -1,0 +1,221 @@
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgSchema,
+  text,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
+import { cotChuan, enumText, kiemEnum, nguoiDung, phanTram, thoiDiem, tien } from './_chung.js';
+import { donHang } from './sales.js';
+import { duAn } from './ops.js';
+
+/**
+ * Khách hàng, liên hệ, cơ hội (KE_HOACH 3.2). Ánh xạ cột: `docs/migration-mapping.md`.
+ * Tham chiếu tới bảng ngoài pilot (người giới thiệu, đối tác…) giữ mã cũ ở cột `*_code`.
+ */
+export const crm = pgSchema('crm');
+
+/** LienHe – người liên hệ. */
+export const lienHe = crm.table(
+  'lien_he',
+  {
+    ...cotChuan(),
+    hoTen: text('ho_ten'),
+    sdt: text('sdt'),
+    email: text('email'),
+    chucDanh: text('chuc_danh'),
+    diaChi: text('dia_chi'),
+    ngtCode: text('ngt_code'),
+    nguoiPhuTrach: nguoiDung('nguoi_phu_trach'),
+    ghiChu: text('ghi_chu'),
+    zaloUid: text('zalo_uid'),
+    zaloTen: text('zalo_ten'),
+    zaloTuongTacCuoi: thoiDiem('zalo_tuong_tac_cuoi'),
+    zaloKhongPh: integer('zalo_khong_ph'),
+    zaloUuTienEmail: boolean('zalo_uu_tien_email'),
+    zaloNhacLuc: thoiDiem('zalo_nhac_luc'),
+    zaloMaMoi: text('zalo_ma_moi'),
+  },
+  (t) => [index('lien_he_nguoi_phu_trach_idx').on(t.nguoiPhuTrach)],
+);
+
+/** KhachHang – hồ sơ khách. Ba cột phụ trách dùng cho `ScopeService.customerCondition`. */
+export const khachHang = crm.table(
+  'khach_hang',
+  {
+    ...cotChuan(),
+    tenDn: text('ten_dn'),
+    mst: text('mst'),
+    maDinhDanh: text('ma_dinh_danh'),
+    diaChi: text('dia_chi'),
+    nguoiDaiDien: text('nguoi_dai_dien'),
+    chucVuNdd: text('chuc_vu_ndd'),
+    sdt: text('sdt'),
+    email: text('email'),
+    loaiHinh: enumText('loai_hinh'),
+    linhVuc: enumText('linh_vuc'),
+    coXnk: boolean('co_xnk'),
+    phuThuXnk: phanTram('phu_thu_xnk'),
+    thueVat: enumText('thue_vat'),
+    kyKeKhaiThue: enumText('ky_ke_khai_thue'),
+    coLaoDong: boolean('co_lao_dong'),
+    ngayBatDau: date('ngay_bat_dau'),
+    tinhTrang: enumText('tinh_trang'),
+    trangThai: enumText('trang_thai'),
+    loaiKh: enumText('loai_kh'),
+    nguonKhach: enumText('nguon_khach'),
+    ngtCode: text('ngt_code'),
+    lienHeId: uuid('lien_he_id').references((): AnyPgColumn => lienHe.id),
+    giayPhepKd: text('giay_phep_kd'),
+    nvPhuTrach: nguoiDung('nv_phu_trach'),
+    truongNhom: nguoiDung('truong_nhom'),
+    nvPhapLy: nguoiDung('nv_phap_ly'),
+    thuMucDrive: text('thu_muc_drive'),
+    ghiChu: text('ghi_chu'),
+    zaloUid: text('zalo_uid'),
+    zaloTen: text('zalo_ten'),
+    zaloTuongTacCuoi: thoiDiem('zalo_tuong_tac_cuoi'),
+    zaloNhacGiuLuc: thoiDiem('zalo_nhac_giu_luc'),
+    boChungTu: jsonb('bo_chung_tu'),
+    kyKetXuat: enumText('ky_ket_xuat'),
+    kyKiemKe: enumText('ky_kiem_ke'),
+    nhapLieuRieng: jsonb('nhap_lieu_rieng'),
+    tamNgungNo: date('tam_ngung_no'),
+    /** null = theo mặc định (có khi có lao động). */
+    dongKpcd: boolean('dong_kpcd'),
+    hanNopBh: enumText('han_nop_bh'),
+    cccd: text('cccd'),
+    ngayCapCccd: date('ngay_cap_cccd'),
+    noiCapCccd: text('noi_cap_cccd'),
+    tenDnDuKien: text('ten_dn_du_kien'),
+    chuyenTuCaNhan: jsonb('chuyen_tu_ca_nhan'),
+    ngayDoiTt: date('ngay_doi_tt'),
+    lyDoTt: text('ly_do_tt'),
+    laDoiTacGui: boolean('la_doi_tac_gui').notNull().default(false),
+    dauMoiDt: text('dau_moi_dt'),
+    khGuiId: uuid('kh_gui_id').references((): AnyPgColumn => khachHang.id),
+  },
+  (t) => [
+    kiemEnum('khach_hang', t.loaiHinh, 'LOAI_HINH'),
+    kiemEnum('khach_hang', t.linhVuc, 'LINH_VUC'),
+    kiemEnum('khach_hang', t.thueVat, 'VAT'),
+    kiemEnum('khach_hang', t.kyKeKhaiThue, 'KY_KE_KHAI'),
+    kiemEnum('khach_hang', t.tinhTrang, 'TINH_TRANG_DN'),
+    kiemEnum('khach_hang', t.trangThai, 'TT_KH'),
+    kiemEnum('khach_hang', t.loaiKh, 'LOAI_KH'),
+    kiemEnum('khach_hang', t.nguonKhach, 'NGUON_KH'),
+    kiemEnum('khach_hang', t.kyKetXuat, 'KY_KET_XUAT'),
+    kiemEnum('khach_hang', t.kyKiemKe, 'KY_KIEM_KE'),
+    kiemEnum('khach_hang', t.hanNopBh, 'HAN_NOP_BH'),
+    index('khach_hang_mst_idx').on(t.mst),
+    index('khach_hang_nv_phu_trach_idx').on(t.nvPhuTrach),
+    index('khach_hang_truong_nhom_idx').on(t.truongNhom),
+    index('khach_hang_nv_phap_ly_idx').on(t.nvPhapLy),
+  ],
+);
+
+/** KH_LienHe – người liên hệ của doanh nghiệp. */
+export const khLienHe = crm.table(
+  'kh_lien_he',
+  {
+    ...cotChuan(),
+    khachHangId: uuid('khach_hang_id')
+      .notNull()
+      .references((): AnyPgColumn => khachHang.id),
+    lienHeId: uuid('lien_he_id')
+      .notNull()
+      .references((): AnyPgColumn => lienHe.id),
+    vaiTro: text('vai_tro'),
+    nhanTb: boolean('nhan_tb').notNull().default(false),
+    ghiChu: text('ghi_chu'),
+    /** Khóa loại tin; rỗng = theo vai trò. */
+    loaiTin: text('loai_tin').array(),
+    kenhTin: text('kenh_tin'),
+  },
+  (t) => [
+    index('kh_lien_he_khach_hang_idx').on(t.khachHangId),
+    index('kh_lien_he_lien_he_idx').on(t.lienHeId),
+  ],
+);
+
+/** KH_DichVu – dịch vụ khách đang dùng. `ma_dv` trỏ `sales.dich_vu.ma_dv` (không duy nhất). */
+export const khDichVu = crm.table(
+  'kh_dich_vu',
+  {
+    ...cotChuan(),
+    khachHangId: uuid('khach_hang_id')
+      .notNull()
+      .references((): AnyPgColumn => khachHang.id),
+    maDv: text('ma_dv').notNull(),
+    mucPhiRieng: tien('muc_phi_rieng'),
+    tuNgay: date('tu_ngay'),
+    denNgay: date('den_ngay'),
+    trangThai: enumText('trang_thai'),
+    ghiChu: text('ghi_chu'),
+    kyThuPhi: enumText('ky_thu_phi'),
+    /** "5%" hoặc số tiền mỗi quý, giữ nguyên chuỗi như hệ cũ. */
+    giamGia: text('giam_gia'),
+    hanThuNgay: integer('han_thu_ngay'),
+  },
+  (t) => [
+    kiemEnum('kh_dich_vu', t.trangThai, 'TT_DV'),
+    kiemEnum('kh_dich_vu', t.kyThuPhi, 'KY_THU_KH'),
+    index('kh_dich_vu_khach_hang_idx').on(t.khachHangId),
+  ],
+);
+
+/** CoHoi – cơ hội bán hàng. */
+export const coHoi = crm.table(
+  'co_hoi',
+  {
+    ...cotChuan(),
+    tenCh: text('ten_ch'),
+    lienHeId: uuid('lien_he_id').references((): AnyPgColumn => lienHe.id),
+    khachHangId: uuid('khach_hang_id').references((): AnyPgColumn => khachHang.id),
+    tenDnMoi: text('ten_dn_moi'),
+    /** Danh sách MaDV quan tâm. */
+    dichVu: text('dich_vu').array(),
+    giaTriDuKien: tien('gia_tri_du_kien'),
+    giaiDoan: enumText('giai_doan'),
+    nguonKhach: enumText('nguon_khach'),
+    ngtCode: text('ngt_code'),
+    nguoiPhuTrach: nguoiDung('nguoi_phu_trach'),
+    ngayDuKienChot: date('ngay_du_kien_chot'),
+    ngayHenTiep: date('ngay_hen_tiep'),
+    ngayChot: date('ngay_chot'),
+    lyDoThua: text('ly_do_thua'),
+    donHangId: uuid('don_hang_id').references((): AnyPgColumn => donHang.id),
+    duAnId: uuid('du_an_id').references((): AnyPgColumn => duAn.id),
+    ghiChu: text('ghi_chu'),
+  },
+  (t) => [
+    kiemEnum('co_hoi', t.giaiDoan, 'GD_CH'),
+    kiemEnum('co_hoi', t.nguonKhach, 'NGUON_KH'),
+    index('co_hoi_nguoi_phu_trach_idx').on(t.nguoiPhuTrach),
+    index('co_hoi_khach_hang_idx').on(t.khachHangId),
+  ],
+);
+
+/** CoHoi_HoatDong – hoạt động chăm sóc cơ hội. */
+export const coHoiHoatDong = crm.table(
+  'co_hoi_hoat_dong',
+  {
+    ...cotChuan(),
+    coHoiId: uuid('co_hoi_id')
+      .notNull()
+      .references((): AnyPgColumn => coHoi.id),
+    thoiGian: thoiDiem('thoi_gian'),
+    nguoiThucHien: nguoiDung('nguoi_thuc_hien'),
+    loai: enumText('loai'),
+    noiDung: text('noi_dung'),
+    ngayHenTiep: date('ngay_hen_tiep'),
+  },
+  (t) => [
+    kiemEnum('co_hoi_hoat_dong', t.loai, 'LOAI_HDCH'),
+    index('co_hoi_hoat_dong_co_hoi_idx').on(t.coHoiId),
+  ],
+);

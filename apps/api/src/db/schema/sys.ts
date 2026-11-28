@@ -14,8 +14,11 @@ import {
   text,
   timestamp,
   uuid,
+  uniqueIndex,
+  bigint,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
+import { khachHang } from './crm.js';
 
 /**
  * Xác thực và phân quyền (ADR-004). Bảng dùng tên tiếng Anh; cột nghiệp vụ giữ tiếng Việt không dấu
@@ -91,8 +94,10 @@ export const users = sys.table(
       onDelete: 'set null',
     }),
     mang: mang('mang').notNull().default('tat_ca'),
-    /** Tài khoản khách (MaKH). Khóa ngoại thêm ở S3 khi có crm.khach_hang. */
-    khachHangId: uuid('khach_hang_id'),
+    /** Tài khoản khách (MaKH). */
+    khachHangId: uuid('khach_hang_id').references((): AnyPgColumn => khachHang.id, {
+      onDelete: 'set null',
+    }),
     /** Tài khoản nhà cung cấp (MaDT). Khóa ngoại thêm khi có bảng đối tác. */
     doiTacId: uuid('doi_tac_id'),
     status: userStatus('status').notNull().default('hoat_dong'),
@@ -100,8 +105,18 @@ export const users = sys.table(
     /** Tăng khi đổi/đặt lại mật khẩu hoặc khóa: access token cũ mất hiệu lực ngay. */
     sessionVersion: integer('session_version').notNull().default(1),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    /** Khóa lạc quan khi sửa hồ sơ (khác `session_version`). */
+    version: integer('version').notNull().default(1),
+    /** Xóa mềm: người dùng đã xóa không đăng nhập được. */
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid('created_by').references((): AnyPgColumn => users.id, {
+      onDelete: 'set null',
+    }),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, {
+      onDelete: 'set null',
+    }),
   },
   (t) => [
     check('users_username_lower', sql`${t.username} = lower(${t.username})`),
@@ -168,3 +183,57 @@ export const auditLog = sys.table(
     index('audit_log_actor_idx').on(t.actorId),
   ],
 );
+
+/** CH_DanhMuc (trừ nhóm CaiDat) – danh mục chung theo nhóm (`E.NHOM_DM`). */
+export const danhMuc = sys.table(
+  'danh_muc',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull().unique(),
+    nhom: text('nhom').notNull(),
+    giaTri: text('gia_tri').notNull(),
+    moTa: text('mo_ta'),
+    version: integer('version').notNull().default(1),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid('created_by').references((): AnyPgColumn => users.id),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id),
+  },
+  (t) => [index('danh_muc_nhom_idx').on(t.nhom)],
+);
+
+/** CH_DanhMuc nhóm CaiDat: `GiaTri = "Ten=giá trị"` (`Db.js:setting_`). */
+export const caiDat = sys.table(
+  'cai_dat',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull().unique(),
+    ten: text('ten').notNull(),
+    giaTri: text('gia_tri').notNull(),
+    moTa: text('mo_ta'),
+    version: integer('version').notNull().default(1),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid('created_by').references((): AnyPgColumn => users.id),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id),
+  },
+  (t) => [
+    uniqueIndex('cai_dat_ten_uq')
+      .on(t.ten)
+      .where(sql`${t.deletedAt} is null`),
+  ],
+);
+
+/**
+ * Bộ đếm mã nghiệp vụ, tiếp nối `seq_<bảng>` của hệ cũ (`Db.js:db_nextIds_`):
+ * mã kế tiếp = tiền tố + `gia_tri_ke` đệm `do_dem` chữ số.
+ */
+export const codeSequence = sys.table('code_sequence', {
+  bang: text('bang').primaryKey(),
+  tienTo: text('tien_to').notNull(),
+  doDem: integer('do_dem').notNull(),
+  giaTriKe: bigint('gia_tri_ke', { mode: 'number' }).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});

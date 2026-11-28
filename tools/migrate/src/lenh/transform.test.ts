@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import type { Sheet } from '../io.js';
+import { TIEU_DE_SHEET } from '../legacy/sheets.js';
+import { id_cua_ma } from '../uuid.js';
+import { sinh_du_lieu_gia } from './fake.js';
+import { transform, type BanGhi } from './transform.js';
+
+function thanh_sheet(bo: ReturnType<typeof sinh_du_lieu_gia>): Map<string, Sheet> {
+  return new Map(
+    [...bo.sheet].map(([ten, dong]) => [
+      ten,
+      { ten, cot: [...TIEU_DE_SHEET[ten === 'CongViec_LT' ? 'CongViec' : ten]!], dong },
+    ]),
+  );
+}
+
+describe('fake', () => {
+  it('tất định theo seed', () => {
+    const a = sinh_du_lieu_gia({ khach: 20, seed: 7 });
+    const b = sinh_du_lieu_gia({ khach: 20, seed: 7 });
+    expect([...a.sheet]).toEqual([...b.sheet]);
+    expect(sinh_du_lieu_gia({ khach: 20, seed: 8 }).sheet.get('KhachHang')).not.toEqual(
+      a.sheet.get('KhachHang'),
+    );
+  });
+
+  it('đủ sheet, tiêu đề đúng, có số 0 đầu', () => {
+    const bo = sinh_du_lieu_gia({ khach: 200, seed: 42 });
+    expect(bo.sheet.get('KhachHang')).toHaveLength(200);
+    for (const ten of Object.keys(TIEU_DE_SHEET)) {
+      expect(bo.sheet.get(ten)?.length, ten).toBeGreaterThan(0);
+      expect(Object.keys(bo.sheet.get(ten)![0]!).sort(), ten).toEqual(
+        [...TIEU_DE_SHEET[ten]!].sort(),
+      );
+    }
+    expect(bo.sheet.get('KhachHang')!.some((k) => k.MST?.startsWith('0'))).toBe(true);
+  });
+});
+
+describe('transform trên dữ liệu giả sạch', () => {
+  const kq = transform(thanh_sheet(sinh_du_lieu_gia({ khach: 40, seed: 3 })), new Map());
+  const ban_ghi = (b: string) => kq.bang.get(b) ?? [];
+  const theo_code = (b: string, code: string) => ban_ghi(b).find((d) => d.code === code) as BanGhi;
+
+  it('không có lỗi, không bỏ dòng', () => {
+    expect(kq.issues.ds.filter((i) => i.muc_do === 'loi')).toEqual([]);
+    for (const [sheet, tk] of Object.entries(kq.thong_ke)) expect(tk.so_bo, sheet).toBe(0);
+  });
+
+  it('khóa tất định, khóa ngoại trỏ đúng id', () => {
+    const kh = ban_ghi('crm.khach_hang')[0]!;
+    expect(kh.id).toBe(id_cua_ma('crm.khach_hang', String(kh.code)));
+    const nv = ban_ghi('sys.users').map((u) => u.id);
+    expect(nv).toContain(kh.nv_phu_trach);
+  });
+
+  it('enum → mã, MST giữ chuỗi, tiền là chuỗi số', () => {
+    for (const d of ban_ghi('crm.khach_hang')) {
+      expect(d.trang_thai).toMatch(/^[a-z_]+$/);
+      if (d.mst) expect(d.mst).toMatch(/^0\d{9}(-\d{3})?$/);
+    }
+    for (const d of ban_ghi('sales.don_hang')) expect(d.tong_tien).toMatch(/^\d+$/);
+  });
+
+  it('tách bảng con và gộp sheet lưu trữ', () => {
+    expect(ban_ghi('sales.bao_gia_dong').length).toBeGreaterThan(ban_ghi('sales.bao_gia').length);
+    expect(ban_ghi('ops.cong_viec_checklist').length).toBeGreaterThan(0);
+    expect(ban_ghi('ops.cong_viec').some((d) => d.luu_tru === true)).toBe(true);
+    expect(
+      ban_ghi('fin.phan_bo_thanh_toan').every((d) => /^CN\d{6}$/.test(String(d.cong_no_code))),
+    ).toBe(true);
+  });
+
+  it('CaiDat tách tên và giá trị; ma trận quyền như mặc định', () => {
+    const vat = ban_ghi('sys.cai_dat').find((d) => d.ten === 'VAT_MacDinh');
+    expect(vat?.gia_tri).toBe('8%');
+    expect(theo_code('sys.users', 'ND001').role_id).toBe('AD');
+    expect(kq.ma_tran_quyen?.vai_tro.KH).toContain('KH_XEM');
+    expect(kq.ma_tran_quyen?.vai_tro.KH).not.toContain('KH_SUA');
+    expect(kq.issues.ds.filter((i) => i.ma_loi === 'quyen_trung')).toHaveLength(6);
+  });
+});
+
+describe('transform trên dữ liệu lỗi có chủ đích', () => {
+  const kq = transform(thanh_sheet(sinh_du_lieu_gia({ khach: 40, seed: 3, loi: true })), new Map());
+  const co = (ma_loi: string, bang: string) =>
+    kq.issues.ds.some((i) => i.ma_loi === ma_loi && i.bang === bang);
+
+  it.each([
+    ['bo_dong', 'KH_LienHe'],
+    ['bo_dong', 'ChiTietDon'],
+    ['bo_dong', 'LienHe'],
+    ['salt_hong', 'NguoiDung'],
+    ['mo_coi', 'CoHoi'],
+    ['sai_dinh_dang', 'CoHoi'],
+    ['enum_la', 'DonHang'],
+    ['mst_dem_so_0', 'KhachHang'],
+    ['json_loi', 'BaoGia'],
+  ])('%s ở %s', (ma_loi, bang) => expect(co(ma_loi, bang)).toBe(true));
+
+  it('mỗi dòng bị bỏ có đúng một issue bo_dong', () => {
+    const bo = kq.issues.ds.filter((i) => i.ma_loi === 'bo_dong').length;
+    const tk = Object.values(kq.thong_ke).reduce((s, t) => s + t.so_bo, 0);
+    expect(bo).toBe(tk);
+    expect(tk).toBe(3);
+  });
+
+  it('người dùng có salt hỏng vẫn được chuyển nhưng không có mật khẩu', () => {
+    const u = kq.bang.get('sys.users')!.find((d) => d.code === 'ND006')!;
+    expect(u.password_hash).toBeNull();
+    expect(u.password_algo).toBeNull();
+  });
+});

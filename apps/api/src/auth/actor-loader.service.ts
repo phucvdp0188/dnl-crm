@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { la_ma_quyen, type MaQuyen, type MaVaiTro } from '@dnl/domain';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
 import { rolePermissions, roles, users } from '../db/schema/index.js';
 import type { UserActor } from './actor.js';
@@ -29,7 +29,7 @@ const userColumns = {
 
 export type UserRecord = NonNullable<Awaited<ReturnType<ActorLoader['findById']>>>;
 
-/** Nạp người dùng, vai trò và quyền từ DB. Quyền luôn lấy từ `role_permissions`, không có ngoại lệ cho Admin. */
+/** Nạp người dùng (bỏ qua người đã xóa mềm), vai trò và quyền từ DB. Quyền luôn lấy từ `role_permissions`, không có ngoại lệ cho Admin. */
 @Injectable()
 export class ActorLoader {
   constructor(@Inject(DB) private readonly db: Db) {}
@@ -39,7 +39,7 @@ export class ActorLoader {
       .select(userColumns)
       .from(users)
       .innerJoin(roles, eq(roles.id, users.roleId))
-      .where(eq(users.username, username));
+      .where(and(eq(users.username, username), isNull(users.deletedAt)));
     return row;
   }
 
@@ -48,7 +48,7 @@ export class ActorLoader {
       .select(userColumns)
       .from(users)
       .innerJoin(roles, eq(roles.id, users.roleId))
-      .where(eq(users.id, id));
+      .where(and(eq(users.id, id), isNull(users.deletedAt)));
     return row;
   }
 

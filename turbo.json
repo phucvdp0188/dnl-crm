@@ -1,6 +1,11 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalDependencies": ["tsconfig.base.json", "docs/input/CH_PhanQuyen.csv"],
+  "globalDependencies": [
+    "tsconfig.base.json",
+    "docs/input/CH_PhanQuyen.csv",
+    "docs/schema-legacy.md",
+    "docs/input/headers.csv"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

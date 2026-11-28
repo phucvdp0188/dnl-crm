@@ -1,0 +1,287 @@
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { doc_csv, ghi_csv } from '../src/io.js';
+import { lenh_anonymize } from '../src/lenh/anonymize.js';
+import { lenh_extract } from '../src/lenh/extract.js';
+import { lenh_fake } from '../src/lenh/fake.js';
+import { BANG_CHA, BANG_CON, lenh_load, type KetQuaLoad } from '../src/lenh/load.js';
+import { lenh_transform } from '../src/lenh/transform.js';
+import { lenh_verify } from '../src/lenh/verify.js';
+import { BANG } from '../src/mapping/spec.js';
+
+/**
+ * Toàn bộ chuỗi ETL trên dữ liệu giả, mỗi kịch bản một database riêng.
+ * Xong khi (S3): load 3 lần ra kết quả giống nhau, verify PASS trên dữ liệu giả.
+ */
+
+const ADMIN_URL =
+  process.env.TEST_DATABASE_URL ?? 'postgres://dnl:dnl_dev_only@127.0.0.1:5433/dnl_crm';
+const API_CLI = fileURLToPath(new URL('../../../apps/api/dist/cli.js', import.meta.url));
+const KHOA = 'khoa-kiem-thu-tich-hop-0123456789abcdef';
+const MAT_KHAU_THU = 'matkhau-thu-123';
+
+interface CsdlThu {
+  url: string;
+  pool: pg.Pool;
+  xoa(): Promise<void>;
+}
+
+async function admin(sql: string) {
+  const c = new pg.Client({ connectionString: ADMIN_URL });
+  await c.connect();
+  try {
+    await c.query(sql);
+  } finally {
+    await c.end();
+  }
+}
+
+/** Database mới, chạy migration và seed bằng CLI của @dnl/api (như người vận hành sẽ làm). */
+async function tao_csdl(): Promise<CsdlThu> {
+  const ten = `dnl_etl_${randomBytes(6).toString('hex')}`;
+  await admin(`create database ${ten}`);
+  const url = new URL(ADMIN_URL);
+  url.pathname = `/${ten}`;
+  for (const lenh of ['migrate', 'seed']) {
+    const r = spawnSync(process.execPath, [API_CLI, lenh], {
+      env: { ...process.env, DATABASE_URL: url.toString() },
+      encoding: 'utf8',
+    });
+    if (r.status !== 0) throw new Error(`api ${lenh}: ${r.stderr || r.stdout}`);
+  }
+  const pool = new pg.Pool({ connectionString: url.toString(), max: 2 });
+  return {
+    url: url.toString(),
+    pool,
+    async xoa() {
+      await pool.end();
+      await admin(`drop database if exists ${ten} with (force)`);
+    },
+  };
+}
+
+/** Ảnh chụp mọi bảng nghiệp vụ (gồm version, updated_at) để so giữa các lần nạp. */
+async function chup(pool: pg.Pool): Promise<Record<string, unknown>> {
+  const kq: Record<string, unknown> = {};
+  for (const b of BANG_CHA) {
+    const { rows } = await pool.query(
+      `select coalesce(jsonb_agg(to_jsonb(t) order by t.code), '[]') as j from ${b} t`,
+    );
+    kq[b] = rows[0].j;
+  }
+  for (const [b, [, cha]] of Object.entries(BANG_CON)) {
+    const { rows } = await pool.query(
+      `select coalesce(jsonb_agg(to_jsonb(t) order by t.${cha}, t.stt), '[]') as j from ${b} t`,
+    );
+    kq[b] = rows[0].j;
+  }
+  for (const b of ['sys.role_permissions', 'sys.code_sequence', 'sys.permissions']) {
+    const { rows } = await pool.query(
+      `select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text), '[]') as j from ${b} t`,
+    );
+    kq[b] = rows[0].j;
+  }
+  return kq;
+}
+
+const khong_doi = (r: KetQuaLoad) =>
+  Object.values(r.thong_ke).every((t) => t.them === 0 && t.sua === 0 && t.xoa === 0);
+
+let goc: string;
+beforeAll(() => {
+  // Thư mục tạm của hệ điều hành: ngoài repo, như yêu cầu của tools/migrate.
+  goc = mkdtempSync(path.join(tmpdir(), 'dnl-etl-'));
+});
+afterAll(() => {
+  rmSync(goc, { recursive: true, force: true });
+});
+
+async function chuan_bi(ten: string, loi = false) {
+  const d = (x: string) => path.join(goc, ten, x);
+  await lenh_fake({ ra: d('fake'), khach: 200, seed: 42, loi, dinh_dang: 'xlsx' });
+  await lenh_extract({ vao: d('fake/dnl-fake.xlsx'), ra: d('extract') });
+  lenh_anonymize({ vao: d('extract'), ra: d('anon'), khoa: KHOA, mat_khau_thu: MAT_KHAU_THU });
+  lenh_transform({ vao: d('anon'), ra: d('tf') });
+  return d;
+}
+
+describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
+  let db: CsdlThu;
+  let d: (x: string) => string;
+
+  beforeAll(async () => {
+    db = await tao_csdl();
+    d = await chuan_bi('sach');
+  });
+  afterAll(async () => {
+    await db?.xoa();
+  });
+
+  it('spec khớp schema: mọi cột đích tồn tại đúng kiểu', async () => {
+    const { rows } = await db.pool.query<{ bang: string; cot: string; kieu: string }>(
+      `select n.nspname || '.' || c.relname as bang, a.attname as cot,
+              format_type(a.atttypid, a.atttypmod) as kieu
+         from pg_attribute a join pg_class c on c.oid = a.attrelid
+         join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname in ('sys','crm','sales','fin','ops') and a.attnum > 0 and not a.attisdropped`,
+    );
+    const kieu = new Map(rows.map((r) => [`${r.bang}.${r.cot}`, r.kieu]));
+    const doi = (k: string) =>
+      k === 'timestamptz' ? 'timestamp with time zone' : k === 'text' ? 'text' : k;
+    const lech: string[] = [];
+    for (const b of BANG) {
+      for (const [bang, cot] of [
+        [b.dich, b.cot] as const,
+        ...(b.con ?? []).map((c) => [c.dich, c.cot] as const),
+      ]) {
+        for (const [n, dich, k] of cot) {
+          if (!dich || !k) continue;
+          const bang_dich = b.sheet === 'CH_DanhMuc' ? 'sys.danh_muc' : bang;
+          const that = kieu.get(`${bang_dich}.${dich}`);
+          const mong =
+            bang_dich === 'sys.users' && ['mang', 'status'].includes(dich) ? that : doi(k);
+          if (that !== mong)
+            lech.push(`${b.sheet}.${n} → ${bang_dich}.${dich}: spec ${k}, DB ${that}`);
+        }
+      }
+    }
+    expect(lech).toEqual([]);
+  });
+
+  it('load 3 lần ra kết quả giống hệt nhau', async () => {
+    const lan1 = await lenh_load({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+    expect(lan1.thong_ke['crm.khach_hang']).toEqual({ them: 200, sua: 0, xoa: 0 });
+    const anh1 = await chup(db.pool);
+
+    const lan2 = await lenh_load({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+    expect(khong_doi(lan2), JSON.stringify(lan2.thong_ke)).toBe(true);
+    expect(lan2.quyen_doi).toBe(0);
+    const anh2 = await chup(db.pool);
+
+    const lan3 = await lenh_load({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+    expect(khong_doi(lan3)).toBe(true);
+    const anh3 = await chup(db.pool);
+
+    expect(anh2).toEqual(anh1);
+    expect(anh3).toEqual(anh1);
+  });
+
+  it('verify PASS', async () => {
+    const r = await lenh_verify({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+    expect(r.muc.filter((m) => m.ket_qua === 'FAIL')).toEqual([]);
+    expect(r.ket_qua).toBe('PASS');
+    const run = await db.pool.query(
+      `select ket_qua from mig.run where lenh = 'verify' order by bat_dau desc limit 1`,
+    );
+    expect(run.rows[0].ket_qua).toBe('pass');
+  });
+
+  it('dữ liệu staging, bộ đếm mã và mật khẩu cũ được nạp', async () => {
+    const st = await db.pool.query(`select count(*)::int as n from staging."KhachHang"`);
+    expect(st.rows[0].n).toBe(200);
+    const seq = await db.pool.query(
+      `select gia_tri_ke from sys.code_sequence where bang = 'crm.khach_hang'`,
+    );
+    expect(Number(seq.rows[0].gia_tri_ke)).toBeGreaterThanOrEqual(201);
+    const u = await db.pool.query(
+      `select password_algo, length(password_salt) as l from sys.users where username = 'admin'`,
+    );
+    expect(u.rows[0]).toMatchObject({ l: 16 });
+    expect(['legacy_pbkdf2', 'legacy_sha256']).toContain(u.rows[0].password_algo);
+    const kh = await db.pool.query(
+      `select count(*)::int as n from sys.users u join crm.khach_hang k on k.id = u.khach_hang_id`,
+    );
+    expect(kh.rows[0].n).toBe(2);
+  });
+
+  it('export sau: dòng bị xóa ở nguồn → xóa mềm, dòng sửa → version 2; verify vẫn PASS', async () => {
+    const anon2 = d('anon2');
+    lenh_anonymize({ vao: d('extract'), ra: anon2, khoa: KHOA, mat_khau_thu: MAT_KHAU_THU });
+    const hd = doc_csv(path.join(anon2, 'CoHoi_HoatDong.csv'));
+    const bo = hd.dong.shift()!;
+    ghi_csv(path.join(anon2, 'CoHoi_HoatDong.csv'), hd.cot, hd.dong);
+    const dh = doc_csv(path.join(anon2, 'DonHang.csv'));
+    dh.dong[0]!.GhiChu = 'Đã sửa ở hệ cũ';
+    ghi_csv(path.join(anon2, 'DonHang.csv'), dh.cot, dh.dong);
+    lenh_transform({ vao: anon2, ra: d('tf2') });
+
+    // Người dùng đã đăng nhập hệ mới (argon2id) không bị ghi đè mật khẩu.
+    await db.pool.query(
+      `update sys.users set password_hash = '$argon2id$v=19$thu', password_algo = 'argon2id',
+              password_salt = null where username = 'admin'`,
+    );
+
+    const r = await lenh_load({ vao: d('tf2'), nguon: anon2, database_url: db.url });
+    expect(r.thong_ke['crm.co_hoi_hoat_dong']).toEqual({ them: 0, sua: 0, xoa: 1 });
+    expect(r.thong_ke['sales.don_hang']).toEqual({ them: 0, sua: 1, xoa: 0 });
+    const xoa = await db.pool.query(
+      `select deleted_at is not null as xoa, version from crm.co_hoi_hoat_dong where code = $1`,
+      [bo.ID],
+    );
+    expect(xoa.rows[0]).toEqual({ xoa: true, version: 2 });
+    const sua = await db.pool.query(`select ghi_chu, version from sales.don_hang where code = $1`, [
+      dh.dong[0]!.MaDon,
+    ]);
+    expect(sua.rows[0]).toEqual({ ghi_chu: 'Đã sửa ở hệ cũ', version: 2 });
+    const u = await db.pool.query(`select password_algo from sys.users where username = 'admin'`);
+    expect(u.rows[0].password_algo).toBe('argon2id');
+
+    const v = await lenh_verify({ vao: d('tf2'), nguon: anon2, database_url: db.url });
+    expect(v.muc.filter((m) => m.ket_qua === 'FAIL')).toEqual([]);
+
+    // Nạp lại bản cũ: dòng xóa mềm sống lại.
+    await lenh_load({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+    const lai = await db.pool.query(
+      `select deleted_at is null as con from crm.co_hoi_hoat_dong where code = $1`,
+      [bo.ID],
+    );
+    expect(lai.rows[0].con).toBe(true);
+  });
+});
+
+describe('ETL trên dữ liệu có lỗi chủ đích', () => {
+  let db: CsdlThu;
+  let d: (x: string) => string;
+
+  beforeAll(async () => {
+    db = await tao_csdl();
+    d = await chuan_bi('loi', true);
+  });
+  afterAll(async () => {
+    await db?.xoa();
+  });
+
+  it('load ghi migration_issue; verify FAIL vì còn lỗi', async () => {
+    const r = await lenh_load({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+    const { rows } = await db.pool.query<{ ma_loi: string; bang: string; muc_do: string }>(
+      `select ma_loi, bang, muc_do from mig.migration_issue where run_id = $1`,
+      [r.run_id],
+    );
+    const co = (ma: string, bang: string) => rows.some((x) => x.ma_loi === ma && x.bang === bang);
+    expect(co('bo_dong', 'KH_LienHe')).toBe(true);
+    expect(co('bo_dong', 'ChiTietDon')).toBe(true);
+    expect(co('salt_hong', 'NguoiDung')).toBe(true);
+    expect(co('mo_coi', 'CoHoi')).toBe(true);
+    expect(co('o_so_trong_cot_chuoi', 'KhachHang')).toBe(true);
+    expect(co('mst_dem_so_0', 'KhachHang')).toBe(true);
+
+    const v = await lenh_verify({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+    expect(v.ket_qua).toBe('FAIL');
+    expect(v.issue_loi).toBeGreaterThan(0);
+    // Ngoài issue đã biết, dữ liệu nạp vẫn đối soát khớp.
+    expect(v.muc.filter((m) => m.ket_qua === 'FAIL').map((m) => m.ten)).toEqual(['issue_muc_loi']);
+  });
+
+  it('MST bị Sheets mất số 0 được đệm lại', async () => {
+    const { rows } = await db.pool.query<{ mst: string }>(
+      `select mst from crm.khach_hang where mst is not null`,
+    );
+    expect(rows.every((r) => /^0\d{9}(-\d{3})?$/.test(r.mst))).toBe(true);
+  });
+});

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { MA_QUYEN, MA_TRAN_MAC_DINH, MA_VAI_TRO, type MaQuyen, type MaVaiTro } from '@dnl/domain';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { and, eq } from 'drizzle-orm';
@@ -7,7 +6,7 @@ import { can, type UserActor } from '../src/auth/actor.js';
 import { ActorLoader } from '../src/auth/actor-loader.service.js';
 import { roleIdByCode, seedRbac } from '../src/db/seed.js';
 import { permissions, rolePermissions } from '../src/db/schema/index.js';
-import { createUser, DEFAULT_PASSWORD } from './support/factory.js';
+import { createKhachHang, createUser, DEFAULT_PASSWORD } from './support/factory.js';
 import { get, login, startApp } from './support/http.js';
 import { createTestDatabase, type TestDatabase } from './support/test-db.js';
 import { testEnv } from './support/test-env.js';
@@ -25,7 +24,7 @@ beforeAll(async () => {
     const id = await createUser(tdb.db, {
       username: `u_${role.toLowerCase()}`,
       role,
-      khachHangId: role === 'KH' ? randomUUID() : null,
+      khachHangId: role === 'KH' ? await createKhachHang(tdb.db) : null,
     });
     actors.set(role, await loader.toActor((await loader.findById(id))!));
     const res = await login(app, `u_${role.toLowerCase()}`, DEFAULT_PASSWORD, {

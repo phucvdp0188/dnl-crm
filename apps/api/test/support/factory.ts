@@ -3,7 +3,7 @@ import type { MaVaiTro } from '@dnl/domain';
 import { hash } from '@node-rs/argon2';
 import type { Db } from '../../src/db/client.js';
 import { roleIdByCode } from '../../src/db/seed.js';
-import { users } from '../../src/db/schema/index.js';
+import { khachHang, users } from '../../src/db/schema/index.js';
 import { legacyPbkdf2, legacySha256 } from '../../src/auth/password/legacy-verifier.js';
 
 export interface NewUser {
@@ -54,5 +54,29 @@ export async function createUser(db: Db, u: NewUser): Promise<string> {
       mustChangePassword: u.mustChangePassword ?? false,
     })
     .returning({ id: users.id });
+  return row!.id;
+}
+
+export interface NewKhachHang {
+  id?: string;
+  code?: string;
+  nvPhuTrach?: string | null;
+  truongNhom?: string | null;
+  nvPhapLy?: string | null;
+}
+
+/** Tạo khách hàng giả tối thiểu trong crm.khach_hang. */
+export async function createKhachHang(db: Db, k: NewKhachHang = {}): Promise<string> {
+  const [row] = await db
+    .insert(khachHang)
+    .values({
+      ...(k.id ? { id: k.id } : {}),
+      code: k.code ?? `KH-${randomBytes(4).toString('hex')}`,
+      tenDn: 'Khách thử',
+      nvPhuTrach: k.nvPhuTrach ?? null,
+      truongNhom: k.truongNhom ?? null,
+      nvPhapLy: k.nvPhapLy ?? null,
+    })
+    .returning({ id: khachHang.id });
   return row!.id;
 }

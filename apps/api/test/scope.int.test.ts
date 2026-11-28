@@ -1,27 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { pgSchema, uuid } from 'drizzle-orm/pg-core';
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor, UserActor } from '../src/auth/actor.js';
 import { ActorLoader } from '../src/auth/actor-loader.service.js';
 import { defineSystemActor } from '../src/auth/system-actor.js';
 import { ProblemError } from '../src/common/problem.js';
-import { users } from '../src/db/schema/index.js';
+import { khachHang, users } from '../src/db/schema/index.js';
 import { ScopeService } from '../src/scope/scope.service.js';
-import { createUser, type NewUser } from './support/factory.js';
+import { createKhachHang, createUser, type NewUser } from './support/factory.js';
 import { createTestDatabase, type TestDatabase } from './support/test-db.js';
 
-/**
- * Bảng khách hàng thật (crm.khach_hang) thuộc S3. Ở đây dựng bảng tạm chỉ có các cột phụ trách
- * để kiểm ScopeService.customerCondition (viết lại Auth.js:scopeCustomers_).
- */
-const testScope = pgSchema('test_scope');
-const khachHang = testScope.table('khach_hang', {
-  id: uuid('id').primaryKey(),
-  nvPhuTrach: uuid('nv_phu_trach'),
-  truongNhom: uuid('truong_nhom'),
-  nvPhapLy: uuid('nv_phap_ly'),
-});
+/** Kiểm ScopeService.customerCondition (viết lại Auth.js:scopeCustomers_) trên crm.khach_hang. */
 const cols = {
   id: khachHang.id,
   nvPhuTrach: khachHang.nvPhuTrach,
@@ -67,23 +56,13 @@ beforeAll(async () => {
   await mk('VY', { role: 'TN', manager: id.VX });
   await tdb.db.update(users).set({ quanLyTrucTiep: id.VY }).where(eq(users.id, id.VX!));
 
-  for (const k of ['K1', 'K2', 'K3', 'K4', 'K5']) kh[k] = randomUUID();
+  kh.K1 = await createKhachHang(tdb.db, { nvPhuTrach: id.NV1 });
+  kh.K2 = await createKhachHang(tdb.db, { truongNhom: id.TN2 });
+  kh.K3 = await createKhachHang(tdb.db, { nvPhapLy: id.NV5 });
+  kh.K4 = await createKhachHang(tdb.db, { nvPhuTrach: id.NV6 });
+  kh.K5 = await createKhachHang(tdb.db);
   await mk('KHA', { role: 'KH', khachHangId: kh.K2 });
   await mk('KHB', { role: 'KH' });
-
-  await tdb.db.execute(sql`create schema test_scope`);
-  await tdb.db.execute(
-    sql`create table test_scope.khach_hang (id uuid primary key, nv_phu_trach uuid, truong_nhom uuid, nv_phap_ly uuid)`,
-  );
-  await tdb.db
-    .insert(khachHang)
-    .values([
-      { id: kh.K1!, nvPhuTrach: id.NV1 },
-      { id: kh.K2!, truongNhom: id.TN2 },
-      { id: kh.K3!, nvPhapLy: id.NV5 },
-      { id: kh.K4!, nvPhuTrach: id.NV6 },
-      { id: kh.K5! },
-    ]);
 
   const loader = new ActorLoader(tdb.db);
   for (const [name, uid] of Object.entries(id)) {
