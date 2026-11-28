@@ -58,15 +58,15 @@ API cần env (xem `.env.example`; `JWT_ACCESS_SECRET` tự sinh, không commit)
 
 Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-mapping.md`): `pnpm --filter @dnl/migrate build`, rồi `pnpm --filter @dnl/migrate start <lệnh>`. Thư mục dữ liệu phải ngoài repo (`E:\Home_PC\dnl-data\…`); công cụ từ chối thư mục trong repo và từ chối dữ liệu chưa ẩn danh nếu không có `--cho-phep-du-lieu-that` (chỉ dùng khi chuyển hẳn).
 
-| Lệnh        | Việc                                                                                                 |
-| ----------- | ---------------------------------------------------------------------------------------------------- |
-| `fake`      | Sinh dữ liệu giả 18 sheet pilot (`--khach 200 --seed 42 [--dinh-dang csv] [--loi]`)                  |
-| `extract`   | Đọc `.xlsx` hoặc thư mục CSV export (không gọi Google API) → CSV toàn chuỗi                          |
-| `anonymize` | Ẩn danh, giữ định dạng và tính duy nhất (env `ANON_KEY`, `ANON_TEST_PASSWORD`)                       |
-| `transform` | Áp `src/mapping/spec.ts` → JSONL theo bảng mới + `issues.jsonl`                                      |
-| `load`      | Nạp trong một transaction, upsert theo `code`, chạy lại không đổi gì (cần `db:migrate`, `db:seed`)   |
-| `verify`    | Số dòng, tổng tiền, FK, mẫu 1%, phạm vi khách, phân quyền; exit ≠ 0 khi FAIL                         |
-| `gen:docs`  | Script riêng (`pnpm --filter @dnl/migrate gen:docs`): sinh lại bảng cột trong `migration-mapping.md` |
+| Lệnh        | Việc                                                                                                                                           |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fake`      | Sinh dữ liệu giả 18 sheet pilot (`--khach 200 --seed 42 [--dinh-dang csv] [--loi]`)                                                            |
+| `extract`   | Đọc `.xlsx` hoặc thư mục CSV export (không gọi Google API) → CSV toàn chuỗi                                                                    |
+| `anonymize` | Ẩn danh, giữ định dạng và tính duy nhất (env `ANON_KEY`, `ANON_TEST_PASSWORD`)                                                                 |
+| `transform` | Áp `src/mapping/spec.ts` → JSONL theo bảng mới + `issues.jsonl`                                                                                |
+| `load`      | Nạp trong một transaction, upsert theo `code`, chạy lại không đổi gì (cần `db:migrate`, `db:seed`); dừng nếu trùng mã với dòng tạo trên hệ mới |
+| `verify`    | Số dòng, tổng tiền, FK, mẫu 1%, phạm vi khách, phân quyền; exit ≠ 0 khi FAIL                                                                   |
+| `gen:docs`  | Script riêng (`pnpm --filter @dnl/migrate gen:docs`): sinh lại bảng cột trong `migration-mapping.md`                                           |
 
 Xác thực và phân quyền: mọi route phải có `@Public`, `@Authenticated` hoặc `@RequirePermission` (`apps/api/src/auth/decorators.ts`); test `routes-declared` kiểm. Lọc phạm vi bằng `ScopeService`, ẩn cột bằng `sanitize` (ADR-004, bổ sung S2). Không có cơ chế "đóng vai Admin": job dùng `defineSystemActor`.
 
