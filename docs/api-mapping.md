@@ -64,8 +64,15 @@ Trạng thái: ✓ xong · ◐ xong một phần · – chưa làm (ghi phiên d
 | (nút Từ chối) | `quote_save_` | `POST /v1/quotes/{id}:reject` | HD_SUA | ✓ |
 | `publicQuote`, `publicQuoteDecide` | `qo_publicView_`, `qo_decideCore_` | `/v1/public/quotes/{token}`, `:decide` | token | ◐ đồng ý không tự chấp nhận |
 | `docView` (báo giá) | `doc_render_` | `GET /v1/quotes/{id}/pdf` | HD_XEM | ◐ một mẫu cố định |
-| `quoteAccept` | `quote_accept_` | – | | – S4b phần B |
-| `orders`, `orderSave`, `orderPay`, `orderRefund` | `Sales.js` | – | | – S4b phần B |
+| `quoteAccept` | `quote_accept_`, `link_orderFromQuote_`, `da_onQuoteAccept_` | `POST /v1/quotes/{id}:accept` | HD_SUA | ✓ một transaction |
+| `orders`, `orderGet` | `don_list_`, `don_get_` | `GET /v1/orders`, `GET /v1/orders/{id}` | DH_XEM | ✓ |
+| `orderSave` | `don_save_` | `POST /v1/orders`, `PATCH /v1/orders/{id}` | DH_SUA | ◐ không chặn đơn trùng, không theo dõi chữ ký số / hóa đơn điện tử, không đổi người giới thiệu |
+| `orderStatus` | `don_status_` | `POST /v1/orders/{id}:move-status` | DH_SUA | ✓ |
+| `orderPay` | `don_pay_` | `POST /v1/orders/{id}/payments` | DH_SUA + CN_THU | ◐ một đơn mỗi lần, không upload chứng từ (chỉ link) |
+| `orderRefund` | `don_refund_` | `POST /v1/orders/{id}:refund` | DT_QL | ✓ thêm kiểm phạm vi khách |
+| `orderContract` | `link_orderContract_` | `POST /v1/orders/{id}:create-contract` | DH_XEM + HD_SUA | ✓ |
+| (khi đóng dự án) | `da_onDoneDon_` | trong `POST /v1/projects/{id}:move-status` | | ✓ |
+| `orderDelete`, `gtConfirm`, `gtReceive`, sổ quỹ | `Sales.js` | – | | – P7 |
 | `list`/`get`/`save` HopDong | generic | `GET /v1/contracts…`, `PATCH` | HD_XEM / HD_SUA | ✓ không tạo tay |
 | (sửa trạng thái tay) | – | `POST /v1/contracts/{id}:activate` | HD_SUA | ✓ |
 | `contractLiquidate` | `link_liquidate_` | `POST /v1/contracts/{id}:liquidate` | HD_SUA | ✓ |
@@ -91,7 +98,15 @@ Trạng thái: ✓ xong · ◐ xong một phần · – chưa làm (ghi phiên d
 | Sửa hợp đồng đã hiệu lực | mọi trường | chỉ ghi chú và đường dẫn file |
 | Sinh việc mẫu | chạy lại nhân đôi | từ chối nếu đã sinh |
 | Trạng thái việc | không kiểm | kiểm enum và bước trước; tick đầu mục đầu tiên cũng kiểm bước trước |
-| Báo giá, hợp đồng, dự án, việc | khách hàng đăng nhập xem được một phần | chỉ nhân viên (cổng khách ở P7) |
+| Báo giá, hợp đồng, dự án, việc, đơn | khách hàng đăng nhập xem được một phần | chỉ nhân viên (cổng khách ở P7) |
+| Chấp nhận báo giá | mọi trạng thái trừ Chấp nhận; không kiểm phạm vi; ghi từng bước, lỗi giữa chừng để lại dữ liệu dở | chỉ Nháp, Đã gửi, Khách đồng ý; kiểm phạm vi báo giá và khách; một transaction |
+| Tạo đơn khi chấp nhận | tạm đóng vai Admin nếu thiếu DH_SUA, GIA_NHAP | quyền HD_SUA trên báo giá là đủ; giá nhập, NCC, hoa hồng NCC lấy đúng theo báo giá |
+| Hoàn tiền | DT_QL, không kiểm phạm vi khách, không kiểm ngày | DT_QL và khách trong phạm vi; ngày không sau hôm nay |
+| Hai người thu cùng lúc | khóa ghi chung của cả app | khóa dòng đơn; không thu vượt số còn lại |
+| Tỷ lệ hoa hồng người giới thiệu | mặc định theo bảng người giới thiệu | chưa có bảng: mặc định 0, GIA_NHAP hoặc HH_QL sửa tay |
+| Hoa hồng người giới thiệu trên phần NCC (`HHNGT_GT`) | tính lại theo cài đặt người giới thiệu | giữ giá trị đang lưu, không tính lại |
+| Đơn hoàn thành theo dự án | đóng vai Admin để lưu đơn | quy tắc của việc đóng dự án, ghi nhật ký theo người đóng |
+| Nhân viên giao đơn cho người khác | âm thầm đổi về chính mình | từ chối khi sửa; khi tạo vẫn tự phụ trách |
 
 ## Đổi tên trường
 

@@ -87,3 +87,18 @@ Mã: `apps/api/src/crm`, `src/scope`, `src/common`; quy tắc thuần trong `pac
 - **Ghi**: mọi POST nghiệp vụ bắt buộc `Idempotency-Key`; key theo từng người, lưu ở `sys.idempotency_key` trong cùng transaction, giữ 24 giờ. PATCH bắt buộc `If-Match` với `version`; cũ thì 409 `version_conflict`.
 - **Kiểm trùng** MST, SĐT dưới advisory lock của Postgres, không dùng unique index vì dữ liệu cũ có thể đã trùng.
 - **Còn lại cho S4b**: scope `bg`, `da`, `da2`, `cv` và `mang_filter_` cho các endpoint của những bảng đó.
+
+## Bổ sung S4b (2026-11-29)
+
+Mã: `apps/api/src/sales`, `src/ops`, `src/notifications`, `src/scope/mang-sql.ts`; quy tắc thuần trong `packages/domain`.
+
+- **Phạm vi mới** (`ScopeService`): `quoteCondition` (scope `bg`: người lập trong cây hoặc khách trong phạm vi), `projectCondition` (`da`: khách trong phạm vi hoặc là quản lý, thành viên), `taskCondition` (`cv`: khách trong phạm vi, người thực hiện trong cây, giám sát, phối hợp, hoặc việc của dự án mình tham gia), `khachCondition` (`kh` cho đơn, hợp đồng). Scope `da2` chưa dùng (chưa có trao đổi dự án).
+- **Mảng nghiệp vụ** lọc bằng SQL theo `mang_row_`, `mang_filter_` (`mang-sql.ts`): báo giá và đơn theo nhóm dịch vụ của dòng, hợp đồng theo loại, dự án theo loại, việc theo danh mục. Việc, đơn, dự án giao đích danh luôn hiện.
+- **Ẩn cột**: sửa lệch tên giữa `an-cot.ts` và schema (`dich_vu`, `doi_tac_code`, `mau_cong_viec_code`); test đối chiếu cột ẩn với schema thật.
+- **Chỉ nhân viên**: báo giá, hợp đồng, đơn, dự án, việc, thông báo trả 403 cho khách hàng và nhà cung cấp dù có mã quyền (cổng khách ở P7).
+- **Link công khai** (mục 6): token = HMAC của id dòng `sys.public_link` bằng khóa suy từ `JWT_ACCESS_SECRET`, DB chỉ lưu SHA-256; mục đích `bao_gia`, hạn theo ngày; `:send` thu hồi link cũ. Rate limit 60 yêu cầu/phút/IP bằng Redis. Đổi `JWT_ACCESS_SECRET` thì mọi link đã gửi mất hiệu lực.
+- **Khách phản hồi** không cần đăng nhập, nhật ký ghi `actor_type = anonymous`; không tự chấp nhận báo giá (chủ dự án chốt).
+- **Chấp nhận báo giá và đơn hoàn thành theo dự án** không đóng vai Admin: là quy tắc có chủ đích của thao tác gốc (HD_SUA trên báo giá; quyền sửa dự án), ghi nhật ký theo người thật.
+- **Tiền**: thu tiền cần DH_SUA + CN_THU và khách trong phạm vi; hoàn tiền cần DT_QL và khách trong phạm vi (hệ cũ thiếu). Thu, hoàn khóa dòng đơn (`FOR UPDATE`) rồi mới tính số còn lại từ phiếu.
+- **Job** `jobs:daily` chạy bằng `defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI'])`.
+
