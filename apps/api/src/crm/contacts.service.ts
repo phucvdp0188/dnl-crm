@@ -26,7 +26,7 @@ import {
   tenNguoiDung,
   text,
   uuidRef,
-} from './chung.js';
+} from '../common/chung.js';
 import { leadViews } from './lead-view.js';
 
 export const ContactBody = z.strictObject({

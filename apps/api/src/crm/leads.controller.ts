@@ -6,7 +6,7 @@ import { CurrentActor, RequirePermission } from '../auth/decorators.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
 import { parseBody } from '../common/problem.js';
 import { requireIfMatch, setETag } from '../common/version.js';
-import { parseId } from './chung.js';
+import { parseId } from '../common/chung.js';
 import {
   ActivityBody,
   ConvertBody,

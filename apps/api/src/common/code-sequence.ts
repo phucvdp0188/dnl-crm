@@ -7,6 +7,15 @@ const BANG = {
   'crm.khach_hang': { tienTo: 'KH', doDem: 4 },
   'crm.co_hoi': { tienTo: 'CH', doDem: 5 },
   'crm.co_hoi_hoat_dong': { tienTo: 'HCH', doDem: 6 },
+  'crm.kh_dich_vu': { tienTo: 'DVK', doDem: 5 },
+  'sales.bao_gia': { tienTo: 'BG', doDem: 5 },
+  'sales.don_hang': { tienTo: 'DH', doDem: 6 },
+  'sales.chi_tiet_don': { tienTo: 'CTD', doDem: 7 },
+  'sales.hop_dong': { tienTo: 'HDG', doDem: 5 },
+  'fin.thanh_toan': { tienTo: 'PT', doDem: 6 },
+  'ops.du_an': { tienTo: 'DA', doDem: 4 },
+  'ops.cong_viec': { tienTo: 'CV', doDem: 6 },
+  'sys.thong_bao': { tienTo: 'TB', doDem: 7 },
 } as const;
 
 export type BangCoMa = keyof typeof BANG;

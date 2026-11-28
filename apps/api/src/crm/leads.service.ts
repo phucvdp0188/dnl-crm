@@ -47,7 +47,7 @@ import {
   tienVnd,
   timNhanVien,
   uuidRef,
-} from './chung.js';
+} from '../common/chung.js';
 import { chuanLienLac, ContactsService, toContact } from './contacts.service.js';
 import { CustomersService } from './customers.service.js';
 import { leadViews } from './lead-view.js';

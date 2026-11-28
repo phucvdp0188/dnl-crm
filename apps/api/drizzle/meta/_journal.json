@@ -43,6 +43,13 @@
       "when": 1795874362897,
       "tag": "0005_idempotency_key",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795882762342,
+      "tag": "0006_thong_bao_public_link",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,7 @@ import { and, eq, inArray, isNull, notInArray, or } from 'drizzle-orm';
 import type { UserActor } from '../auth/actor.js';
 import type { DbOrTx } from '../db/client.js';
 import { congViec } from '../db/schema/index.js';
-import { mangCuaActor } from './chung.js';
+import { mangCuaActor } from '../common/chung.js';
 
 export async function demViec(
   tx: DbOrTx,

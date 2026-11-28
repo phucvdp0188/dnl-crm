@@ -7,7 +7,7 @@ import { IdempotencyService } from '../common/idempotency.service.js';
 import { parseBody } from '../common/problem.js';
 import { requireIfMatch, setETag } from '../common/version.js';
 import { sanitize } from '../serialize/sanitize.js';
-import { parseId } from './chung.js';
+import { parseId } from '../common/chung.js';
 import { Customer360Service } from './customer-360.service.js';
 import { CustomerBody, CustomerQuery, CustomersService, toCustomer } from './customers.service.js';
 

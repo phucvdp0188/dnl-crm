@@ -3,7 +3,7 @@ import { la_giai_doan_dong, ngay_viet_nam } from '@dnl/domain';
 import { and, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import type { DbOrTx } from '../db/client.js';
 import { coHoi, khachHang, lienHe } from '../db/schema/index.js';
-import { danhMucDichVu, iso, so, tenNguoiDung } from './chung.js';
+import { danhMucDichVu, iso, so, tenNguoiDung } from '../common/chung.js';
 
 export async function leadViews(
   tx: DbOrTx,

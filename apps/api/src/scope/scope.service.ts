@@ -133,6 +133,56 @@ export class ScopeService {
   }
 
   /**
+   * `TABLE_ACL.scope = 'kh'` trên bảng nghiệp vụ: cột `khach_hang_id` trỏ khách trong phạm vi.
+   * `col` là tên đầy đủ của cột, ví dụ `sales.hop_dong.khach_hang_id`.
+   */
+  khachCondition(actor: Actor, col: SQL): SQL {
+    if (actor.kind === 'system' || actor.phamVi === 'tat_ca') return sql`true`;
+    const kh = this.customerCondition(actor, {
+      id: khachHang.id,
+      nvPhuTrach: khachHang.nvPhuTrach,
+      truongNhom: khachHang.truongNhom,
+      nvPhapLy: khachHang.nvPhapLy,
+    });
+    return sql`${col} in (select crm.khach_hang.id from crm.khach_hang
+      where crm.khach_hang.deleted_at is null and ${kh})`;
+  }
+
+  /** `scopeFilterBase_` scope `bg`: người lập trong cây của mình, hoặc khách trong phạm vi. */
+  quoteCondition(actor: Actor): SQL {
+    if (actor.kind === 'system' || actor.phamVi === 'tat_ca') return sql`true`;
+    if (actor.actorType !== 'staff') return sql`false`;
+    return sql`(sales.bao_gia.nguoi_lap in (${this.usersInScope(actor)})
+      or ${this.khachCondition(actor, sql`sales.bao_gia.khach_hang_id`)})`;
+  }
+
+  /** Scope `da`: khách trong phạm vi, hoặc mình là quản lý hay thành viên (`da_mySet_`). */
+  projectCondition(actor: Actor): SQL {
+    if (actor.kind === 'system' || actor.phamVi === 'tat_ca') return sql`true`;
+    if (actor.actorType !== 'staff') return sql`false`;
+    const me = sql`${actor.id}::uuid`;
+    return sql`(ops.du_an.quan_ly_da = ${me} or ${me} = any(ops.du_an.thanh_vien)
+      or ${this.khachCondition(actor, sql`ops.du_an.khach_hang_id`)})`;
+  }
+
+  /**
+   * Scope `cv`: khách trong phạm vi; người thực hiện trong cây của mình; mình giám sát, phối hợp;
+   * hoặc việc của dự án mình tham gia.
+   */
+  taskCondition(actor: Actor): SQL {
+    if (actor.kind === 'system' || actor.phamVi === 'tat_ca') return sql`true`;
+    if (actor.actorType !== 'staff') return sql`false`;
+    const me = sql`${actor.id}::uuid`;
+    return sql`(ops.cong_viec.nguoi_thuc_hien in (${this.usersInScope(actor)})
+      or ops.cong_viec.nguoi_giam_sat = ${me}
+      or ${me} = any(ops.cong_viec.nguoi_phoi_hop)
+      or ${this.khachCondition(actor, sql`ops.cong_viec.khach_hang_id`)}
+      or exists (select 1 from ops.du_an d
+        where d.id = ops.cong_viec.du_an_id and d.deleted_at is null
+          and (d.quan_ly_da = ${me} or ${me} = any(d.thanh_vien))))`;
+  }
+
+  /**
    * Danh bạ người dùng (`TABLE_ACL.NguoiDung.scope = 'nd'`): nhân viên xem được mọi người,
    * khách chỉ thấy chính mình, nhà cung cấp không thấy ai (`scopeFilter_` trả rỗng).
    */
