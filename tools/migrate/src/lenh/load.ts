@@ -1,0 +1,357 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type pg from 'pg';
+import {
+  bat_dau_run,
+  dinh_danh,
+  ghi_issue,
+  ket_thuc_run,
+  kieu_cot,
+  tao_pool,
+  ten_bang,
+} from '../db.js';
+import { doc_jsonl, doc_manifest, doc_thu_muc_csv, kiem_tra_nguon } from '../io.js';
+import type { Issue } from '../issue.js';
+import { BANG } from '../mapping/spec.js';
+import {
+  TEN_ISSUES,
+  TEN_MA_TRAN,
+  TEN_SEQ_JSON,
+  type BanGhi,
+  type MaTranQuyen,
+  type SeqBang,
+} from './transform.js';
+
+/** Bảng cha (có `code`) theo thứ tự nạp. FK hoãn tới cuối transaction nên thứ tự chỉ để dễ đọc log. */
+export const BANG_CHA = [
+  'sys.users',
+  'sys.danh_muc',
+  'sys.cai_dat',
+  'sales.dich_vu',
+  'crm.lien_he',
+  'crm.khach_hang',
+  'crm.kh_lien_he',
+  'crm.kh_dich_vu',
+  'crm.co_hoi',
+  'crm.co_hoi_hoat_dong',
+  'sales.bao_gia',
+  'sales.don_hang',
+  'sales.chi_tiet_don',
+  'sales.hop_dong',
+  'fin.thanh_toan',
+  'ops.du_an',
+  'ops.cong_viec',
+  'ops.mau_du_an',
+] as const;
+
+/** Bảng con: tên → [bảng cha, cột khóa ngoại về cha]. */
+export const BANG_CON: Record<string, [string, string]> = Object.fromEntries(
+  BANG.flatMap((b) => (b.con ?? []).map((c) => [c.dich, [b.dich, c.cha] as [string, string]])),
+);
+
+export interface ThongKeNap {
+  them: number;
+  sua: number;
+  xoa: number;
+}
+
+/**
+ * Cột có biểu thức riêng khi chèn. `e` là dòng đang có trong DB (left join theo code).
+ * - created_at: nguồn trống thì giữ giá trị cũ, chưa có thì now().
+ * - users: không ghi đè mật khẩu đã băm lại argon2id trên hệ mới; lần đăng nhập lấy mốc mới hơn.
+ */
+function bieu_thuc(bang: string, cot: string): string | undefined {
+  if (cot === 'created_at') return 'coalesce(x.created_at, e.created_at, now())';
+  if (bang !== 'sys.users') return undefined;
+  if (cot === 'role_id') return '(select r.id from sys.roles r where r.code = x.role_id)';
+  if (['password_hash', 'password_salt', 'password_algo'].includes(cot)) {
+    return `case when e.password_algo = 'argon2id' then e.${cot} else x.${cot} end`;
+  }
+  if (cot === 'must_change_password') {
+    return `case when e.password_algo = 'argon2id' then e.must_change_password else x.must_change_password end`;
+  }
+  if (cot === 'last_login_at') return 'greatest(x.last_login_at, e.last_login_at)';
+  return undefined;
+}
+
+/** Kiểu dùng trong `jsonb_to_recordset` (cột có biểu thức riêng có thể khác kiểu đích). */
+function kieu_nhan(bang: string, cot: string, kieu: string): string {
+  if (bang === 'sys.users' && cot === 'role_id') return 'text';
+  return kieu;
+}
+
+async function upsert_cha(
+  c: pg.ClientBase,
+  bang: string,
+  ds: readonly BanGhi[],
+): Promise<ThongKeNap> {
+  const kq: ThongKeNap = { them: 0, sua: 0, xoa: 0 };
+  if (ds.length === 0) return kq;
+  const kieu = await kieu_cot(c, bang);
+  const cot = Object.keys(ds[0]!);
+  for (const k of new Set(ds.flatMap((d) => Object.keys(d)))) {
+    if (!kieu.has(k)) throw new Error(`Cột ${k} không có trong ${bang}: spec và schema lệch nhau`);
+    if (!cot.includes(k)) cot.push(k);
+  }
+  const du_lieu = cot.filter((k) => k !== 'id' && k !== 'code');
+  const rs = cot.map((k) => `${dinh_danh(k)} ${kieu_nhan(bang, k, kieu.get(k)!)}`).join(', ');
+  const chon = cot.map((k) => bieu_thuc(bang, k) ?? `x.${dinh_danh(k)}`).join(', ');
+  const dat = du_lieu.map((k) => `${dinh_danh(k)} = excluded.${dinh_danh(k)}`).join(', ');
+  const cu = du_lieu.map((k) => `t.${dinh_danh(k)}`).join(', ');
+  const moi = du_lieu.map((k) => `excluded.${dinh_danh(k)}`).join(', ');
+  const sql = `
+    insert into ${ten_bang(bang)} as t (${cot.map(dinh_danh).join(', ')})
+    select ${chon}
+      from jsonb_to_recordset($1::jsonb) as x(${rs})
+      left join ${ten_bang(bang)} e on e.code = x.code
+    on conflict (code) do update
+      set ${dat}, deleted_at = null, version = t.version + 1, updated_at = now()
+      where row(${cu}) is distinct from row(${moi}) or t.deleted_at is not null
+    returning (xmax = 0) as them`;
+  for (let i = 0; i < ds.length; i += 1000) {
+    const { rows } = await c.query<{ them: boolean }>(sql, [JSON.stringify(ds.slice(i, i + 1000))]);
+    for (const r of rows) {
+      if (r.them) kq.them++;
+      else kq.sua++;
+    }
+  }
+  // Ghi sổ dòng do ETL nạp; dòng trước đây ETL nạp mà nay không còn ở nguồn thì xóa mềm.
+  const codes = ds.map((d) => String(d.code));
+  await c.query(
+    `insert into mig.load_ledger (bang, code) select $1, unnest($2::text[]) on conflict do nothing`,
+    [bang, codes],
+  );
+  const xoa = await c.query(
+    `update ${ten_bang(bang)} t
+        set deleted_at = now(), version = t.version + 1, updated_at = now()
+       from mig.load_ledger l
+      where l.bang = $1 and l.code = t.code and t.deleted_at is null and t.code <> all($2::text[])`,
+    [bang, codes],
+  );
+  kq.xoa = xoa.rowCount ?? 0;
+  return kq;
+}
+
+async function upsert_con(
+  c: pg.ClientBase,
+  bang: string,
+  cha: string,
+  ds: readonly BanGhi[],
+  id_cha: readonly string[],
+): Promise<ThongKeNap> {
+  const kq: ThongKeNap = { them: 0, sua: 0, xoa: 0 };
+  const kieu = await kieu_cot(c, bang);
+  const cot = [...new Set(['id', cha, 'stt', ...ds.flatMap((d) => Object.keys(d))])];
+  for (const k of cot) {
+    if (!kieu.has(k)) throw new Error(`Cột ${k} không có trong ${bang}: spec và schema lệch nhau`);
+  }
+  const du_lieu = cot.filter((k) => k !== 'id' && k !== cha && k !== 'stt');
+  if (ds.length > 0) {
+    const rs = cot.map((k) => `${dinh_danh(k)} ${kieu.get(k)!}`).join(', ');
+    const dat = du_lieu.map((k) => `${dinh_danh(k)} = excluded.${dinh_danh(k)}`).join(', ');
+    const sql = `
+      insert into ${ten_bang(bang)} as t (${cot.map(dinh_danh).join(', ')})
+      select ${cot.map((k) => `x.${dinh_danh(k)}`).join(', ')}
+        from jsonb_to_recordset($1::jsonb) as x(${rs})
+      on conflict (${dinh_danh(cha)}, stt) do update
+        set ${dat}, updated_at = now()
+        where row(${du_lieu.map((k) => `t.${dinh_danh(k)}`).join(', ')})
+              is distinct from row(${du_lieu.map((k) => `excluded.${dinh_danh(k)}`).join(', ')})
+      returning (xmax = 0) as them`;
+    for (let i = 0; i < ds.length; i += 1000) {
+      const { rows } = await c.query<{ them: boolean }>(sql, [
+        JSON.stringify(ds.slice(i, i + 1000)),
+      ]);
+      for (const r of rows) {
+        if (r.them) kq.them++;
+        else kq.sua++;
+      }
+    }
+  }
+  // Phần tử không còn trong JSON nguồn của các dòng cha do ETL nạp.
+  const xoa = await c.query(
+    `delete from ${ten_bang(bang)} t
+      where t.${dinh_danh(cha)} = any($1::uuid[])
+        and not exists (
+          select 1 from jsonb_to_recordset($2::jsonb) as x(p uuid, stt integer)
+           where x.p = t.${dinh_danh(cha)} and x.stt = t.stt)`,
+    [id_cha, JSON.stringify(ds.map((d) => ({ p: d[cha], stt: d.stt })))],
+  );
+  kq.xoa = xoa.rowCount ?? 0;
+  return kq;
+}
+
+/** Thay khóa tất định bằng khóa đang có trong DB khi một mã đã tồn tại với id khác. */
+function doi_khoa(ds: BanGhi[], map: Map<string, string>): void {
+  if (map.size === 0) return;
+  const doi = (v: unknown): unknown =>
+    typeof v === 'string' && map.has(v) ? map.get(v) : Array.isArray(v) ? v.map(doi) : v;
+  for (const d of ds) for (const k of Object.keys(d)) d[k] = doi(d[k]);
+}
+
+async function nap_ma_tran(c: pg.ClientBase, mt: MaTranQuyen): Promise<number> {
+  let doi = 0;
+  for (const [vt, ds] of Object.entries(mt.vai_tro)) {
+    const xoa = await c.query(
+      `delete from sys.role_permissions rp using sys.roles r
+        where rp.role_id = r.id and r.code = $1 and rp.permission_code <> all($2::text[])`,
+      [vt, ds],
+    );
+    const them = await c.query(
+      `insert into sys.role_permissions (role_id, permission_code)
+       select r.id, p from sys.roles r, unnest($2::text[]) p where r.code = $1
+       on conflict do nothing`,
+      [vt, ds],
+    );
+    doi += (xoa.rowCount ?? 0) + (them.rowCount ?? 0);
+  }
+  // Admin có mọi quyền, nhà cung cấp không có quyền nào (Config.js:PERMISSIONS).
+  const ad = await c.query(
+    `insert into sys.role_permissions (role_id, permission_code)
+     select r.id, p.code from sys.roles r, sys.permissions p where r.code = 'AD'
+     on conflict do nothing`,
+  );
+  const ncc = await c.query(
+    `delete from sys.role_permissions rp using sys.roles r where rp.role_id = r.id and r.code = 'NCC'`,
+  );
+  for (const [ma, mo_ta] of Object.entries(mt.mo_ta)) {
+    if (mo_ta === '') continue;
+    const r = await c.query(
+      `update sys.permissions set mo_ta = $2 where code = $1 and mo_ta is distinct from $2`,
+      [ma, mo_ta],
+    );
+    doi += r.rowCount ?? 0;
+  }
+  return doi + (ad.rowCount ?? 0) + (ncc.rowCount ?? 0);
+}
+
+async function nap_seq(c: pg.ClientBase, ds: readonly SeqBang[]): Promise<void> {
+  for (const s of ds) {
+    const bang = [s.bang, ...(s.bang === 'sys.danh_muc' ? ['sys.cai_dat'] : [])];
+    const { rows } = await c.query<{ m: string | null }>(
+      `select max(n) as m from (${bang
+        .map(
+          (b) => `select substring(code from ${s.tien_to.length + 1})::bigint as n
+                    from ${ten_bang(b)} where code ~ ('^' || $1 || '[0-9]+$')`,
+        )
+        .join(' union all ')}) q`,
+      [s.tien_to],
+    );
+    const ke = Math.max(Number(rows[0]?.m ?? 0), s.seq ?? 0) + 1;
+    await c.query(
+      `insert into sys.code_sequence as t (bang, tien_to, do_dem, gia_tri_ke) values ($1, $2, $3, $4)
+       on conflict (bang) do update
+         set gia_tri_ke = greatest(t.gia_tri_ke, excluded.gia_tri_ke), tien_to = excluded.tien_to,
+             do_dem = excluded.do_dem, updated_at = now()
+       where greatest(t.gia_tri_ke, excluded.gia_tri_ke) <> t.gia_tri_ke
+          or t.tien_to <> excluded.tien_to or t.do_dem <> excluded.do_dem`,
+      [s.bang, s.tien_to, s.do_dem, ke],
+    );
+  }
+}
+
+/** Nạp nguyên văn CSV nguồn vào `staging.<Sheet>` (cột text) để đối soát bằng SQL. */
+async function nap_staging(c: pg.ClientBase, thu_muc: string): Promise<void> {
+  await c.query('create schema if not exists staging');
+  for (const [ten, s] of doc_thu_muc_csv(thu_muc)) {
+    if (!/^[A-Za-z_]+$/.test(ten)) continue;
+    const bang = `staging.${dinh_danh(ten)}`;
+    const cot = s.cot.filter((x) => x !== '');
+    await c.query(`drop table if exists ${bang}`);
+    await c.query(`create table ${bang} (${cot.map((x) => `${dinh_danh(x)} text`).join(', ')})`);
+    for (let i = 0; i < s.dong.length; i += 1000) {
+      await c.query(
+        `insert into ${bang} select * from jsonb_populate_recordset(null::${bang}, $1::jsonb)`,
+        [JSON.stringify(s.dong.slice(i, i + 1000))],
+      );
+    }
+  }
+}
+
+export interface TuyChonLoad {
+  vao: string;
+  nguon?: string;
+  cho_phep_du_lieu_that?: boolean;
+  database_url?: string;
+}
+
+export interface KetQuaLoad {
+  run_id: string;
+  thong_ke: Record<string, ThongKeNap>;
+  quyen_doi: number;
+  so_issue: number;
+}
+
+/**
+ * Lệnh `load`: nạp kết quả transform trong một transaction, upsert theo `code`.
+ * Chạy lại trên cùng dữ liệu không đổi gì (không tăng version, không đổi updated_at).
+ */
+export async function lenh_load(tc: TuyChonLoad): Promise<KetQuaLoad> {
+  const m = doc_manifest(tc.vao);
+  kiem_tra_nguon(m, !!tc.cho_phep_du_lieu_that);
+  const pool = tao_pool(tc.database_url ?? process.env.DATABASE_URL);
+  try {
+    const run_id = await bat_dau_run(pool, 'load', {
+      nguon: m.nguon,
+      thu_muc: path.basename(tc.vao),
+    });
+    const issues = doc_jsonl<Issue>(path.join(tc.vao, TEN_ISSUES));
+    await ghi_issue(pool, run_id, issues);
+    const thong_ke: Record<string, ThongKeNap> = {};
+    let quyen_doi = 0;
+    const c = await pool.connect();
+    try {
+      await c.query('begin');
+      await c.query(`set local timezone = 'Asia/Ho_Chi_Minh'`);
+      await c.query('set constraints all deferred');
+      const roles = await c.query(`select count(*)::int as n from sys.roles`);
+      if (roles.rows[0].n === 0) {
+        throw new Error('Chưa có vai trò. Chạy "pnpm --filter @dnl/api db:seed" trước khi load.');
+      }
+      if (tc.nguon) await nap_staging(c, tc.nguon);
+
+      const du_lieu = new Map<string, BanGhi[]>();
+      for (const b of [...BANG_CHA, ...Object.keys(BANG_CON)]) {
+        du_lieu.set(b, doc_jsonl<BanGhi>(path.join(tc.vao, `${b}.jsonl`)));
+      }
+      // Mã đã có trong DB với id khác khóa tất định → dùng id đang có.
+      const doi = new Map<string, string>();
+      for (const b of BANG_CHA) {
+        const ds = du_lieu.get(b)!;
+        if (ds.length === 0) continue;
+        const { rows } = await c.query<{ code: string; id: string }>(
+          `select code, id from ${ten_bang(b)} where code = any($1::text[])`,
+          [ds.map((d) => String(d.code))],
+        );
+        const id_cua = new Map(ds.map((d) => [String(d.code), String(d.id)]));
+        for (const r of rows) if (id_cua.get(r.code) !== r.id) doi.set(id_cua.get(r.code)!, r.id);
+      }
+      for (const ds of du_lieu.values()) doi_khoa(ds, doi);
+
+      for (const b of BANG_CHA) thong_ke[b] = await upsert_cha(c, b, du_lieu.get(b)!);
+      for (const [b, [cha, cot]] of Object.entries(BANG_CON)) {
+        const id_cha = du_lieu.get(cha)!.map((d) => String(d.id));
+        thong_ke[b] = await upsert_con(c, b, cot, du_lieu.get(b)!, id_cha);
+      }
+      const mt = JSON.parse(
+        readFileSync(path.join(tc.vao, TEN_MA_TRAN), 'utf8'),
+      ) as MaTranQuyen | null;
+      if (mt) quyen_doi = await nap_ma_tran(c, mt);
+      await nap_seq(
+        c,
+        JSON.parse(readFileSync(path.join(tc.vao, TEN_SEQ_JSON), 'utf8')) as SeqBang[],
+      );
+      await c.query('commit');
+    } catch (e) {
+      await c.query('rollback').catch(() => undefined);
+      await ket_thuc_run(pool, run_id, 'loi', { loi: String(e) });
+      throw e;
+    } finally {
+      c.release();
+    }
+    await ket_thuc_run(pool, run_id, 'xong', { thong_ke, quyen_doi });
+    return { run_id, thong_ke, quyen_doi, so_issue: issues.length };
+  } finally {
+    await pool.end();
+  }
+}

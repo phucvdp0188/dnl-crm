@@ -1,0 +1,451 @@
+import { Faker, base, en, vi } from '@faker-js/faker';
+import { createHmac } from 'node:crypto';
+import { copyFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { chuan_chuoi_so, type LoaiChuoiSo } from '../chuan-hoa.js';
+import {
+  doc_jsonl,
+  doc_manifest,
+  doc_thu_muc_csv,
+  ghi_csv,
+  ghi_jsonl,
+  ghi_manifest,
+  tao_thu_muc,
+  TEN_SEQ,
+  type Dong,
+  type Manifest,
+  type Sheet,
+} from '../io.js';
+import { SoIssue, type Issue } from '../issue.js';
+import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
+
+/**
+ * Ẩn danh (ADR-005 bước 2): thay tên người, tên doanh nghiệp, SĐT, email, MST, CCCD, địa chỉ,
+ * link, văn bản tự do bằng giá trị giả.
+ * - Tất định theo khóa `ANON_KEY` (HMAC-SHA256): cùng giá trị gốc → cùng giá trị giả ở mọi bảng.
+ * - Giữ định dạng (độ dài, số 0 đầu, dấu gạch MST, chữ số kiểm tra MST) và tính duy nhất.
+ * - Mật khẩu: thay bằng hash của `ANON_TEST_PASSWORD`, giữ định dạng (pbkdf2 hoặc SHA-256 cũ).
+ * - Bảng cấu hình `CH_*` giữ nguyên (D11).
+ */
+
+export type LoaiGiaTri =
+  | 'ten_nguoi'
+  | 'ten_dn'
+  | 'dia_chi'
+  | 'sdt'
+  | 'email'
+  | 'mst'
+  | 'cccd'
+  | 'ten_dang_nhap'
+  | 'zalo_uid'
+  | 'link'
+  | 'van_ban'
+  | 'chuoi_cung_dang'
+  | 'xoa'
+  | 'json_ca_nhan'
+  | 'json_lich_su'
+  | 'json_chi_tiet';
+
+/** Cột cần ẩn danh theo sheet. Cột không có ở đây giữ nguyên. */
+export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGiaTri>>>> = {
+  NguoiDung: { TenDangNhap: 'ten_dang_nhap', HoTen: 'ten_nguoi', SDT: 'sdt', Email: 'email' },
+  LienHe: {
+    HoTen: 'ten_nguoi',
+    SDT: 'sdt',
+    Email: 'email',
+    DiaChi: 'dia_chi',
+    GhiChu: 'van_ban',
+    ZaloUID: 'zalo_uid',
+    ZaloTen: 'ten_nguoi',
+  },
+  KhachHang: {
+    TenDN: 'ten_dn',
+    MST: 'mst',
+    MaDinhDanh: 'chuoi_cung_dang',
+    DiaChi: 'dia_chi',
+    NguoiDaiDien: 'ten_nguoi',
+    SDT: 'sdt',
+    Email: 'email',
+    GiayPhepKD: 'link',
+    ThuMucDrive: 'link',
+    GhiChu: 'van_ban',
+    ZaloUID: 'zalo_uid',
+    ZaloTen: 'ten_nguoi',
+    CCCD: 'cccd',
+    TenDNDuKien: 'ten_dn',
+    ChuyenTuCaNhan: 'json_ca_nhan',
+    LyDoTT: 'van_ban',
+    DauMoiDT: 'van_ban',
+  },
+  KH_LienHe: { GhiChu: 'van_ban' },
+  KH_DichVu: { GhiChu: 'van_ban' },
+  CoHoi: { TenCH: 'van_ban', TenDNMoi: 'ten_dn', LyDoThua: 'van_ban', GhiChu: 'van_ban' },
+  CoHoi_HoatDong: { NoiDung: 'van_ban' },
+  BaoGia: {
+    TenKhach: 'ten_dn',
+    MST: 'mst',
+    DiaChi: 'dia_chi',
+    NguoiLienHe: 'ten_nguoi',
+    SDT: 'sdt',
+    Email: 'email',
+    ChiTiet: 'json_chi_tiet',
+    LinkFile: 'link',
+    GhiChu: 'van_ban',
+    KH_Token: 'xoa',
+    KH_Ten: 'ten_nguoi',
+    KH_YKien: 'van_ban',
+    CCCD: 'cccd',
+    TenDNDuKien: 'ten_dn',
+    LoiMoDau: 'van_ban',
+    TV_VV: 'van_ban',
+    TV_HienTrang: 'van_ban',
+    TV_DeXuat: 'van_ban',
+    TV_LuuY: 'van_ban',
+  },
+  HopDong: {
+    XetRang: 'van_ban',
+    LinkFile: 'link',
+    LinkBanKy: 'link',
+    GhiChu: 'van_ban',
+    LyDoThanhLy: 'van_ban',
+  },
+  DonHang: { GhiChu: 'van_ban', FileHDXuat: 'link', MaVanDon: 'chuoi_cung_dang' },
+  ChiTietDon: {
+    SoSerial: 'chuoi_cung_dang',
+    TaiSan: 'van_ban',
+    KhoiPhuc: 'xoa',
+    GhiChu: 'van_ban',
+    GhiChuNCC: 'van_ban',
+    FileNCC: 'link',
+  },
+  ThanhToan: { GhiChu: 'van_ban', TenDoiTuong: 'ten_nguoi', LinkChungTu: 'link' },
+  DuAn: {
+    TenDA: 'van_ban',
+    ThuMuc: 'link',
+    MoTa: 'van_ban',
+    KetLuan: 'van_ban',
+    DT_LyDo: 'van_ban',
+  },
+  CongViec: {
+    TieuDe: 'van_ban',
+    FileDinhKem: 'link',
+    GhiChu: 'van_ban',
+    LichSuDuyet: 'json_lich_su',
+  },
+};
+// Sheet lưu trữ dùng cùng quy tắc với sheet chính.
+const QUY_TAC: Record<string, Readonly<Record<string, LoaiGiaTri>>> = {
+  ...COT_AN_DANH,
+  CongViec_LT: COT_AN_DANH.CongViec!,
+};
+
+/** Loại giá trị phải duy nhất (khác gốc → khác giả). */
+const CAN_DUY_NHAT = new Set<LoaiGiaTri>([
+  'ten_nguoi',
+  'ten_dn',
+  'sdt',
+  'email',
+  'mst',
+  'cccd',
+  'ten_dang_nhap',
+  'zalo_uid',
+  'chuoi_cung_dang',
+]);
+
+/** Trọng số chữ số kiểm tra MST 10 số (chữ số thứ 10). */
+const TRONG_SO_MST = [31, 29, 23, 19, 17, 13, 7, 5, 3];
+export function chu_so_kiem_tra_mst(chin_so: string): number | null {
+  const tong = [...chin_so].reduce((s, c, i) => s + Number(c) * TRONG_SO_MST[i]!, 0);
+  const k = 10 - (tong % 11);
+  return k === 10 ? null : k === 11 ? 0 : k;
+}
+
+export class BoAnDanh {
+  private readonly f = new Faker({ locale: [vi, en, base] });
+  private readonly nho = new Map<LoaiGiaTri, Map<string, string>>();
+  private readonly da_dung = new Map<LoaiGiaTri, Set<string>>();
+
+  constructor(private readonly khoa: string) {
+    if (khoa.length < 32) throw new Error('ANON_KEY phải dài ít nhất 32 ký tự');
+  }
+
+  private hmac(loai: string, s: string, lan: number): Buffer {
+    return createHmac('sha256', this.khoa).update(`${loai}\u0000${lan}\u0000${s}`).digest();
+  }
+
+  /** Chữ số giả lấy từ HMAC. */
+  private chu_so(h: Buffer, n: number, tu = 0): string {
+    let s = '';
+    for (let i = 0; s.length < n; i++) s += String(h[(tu + i) % h.length]! % 10);
+    return s;
+  }
+
+  private gieo(loai: string, s: string, lan: number): Faker {
+    this.f.seed(this.hmac(loai, s, lan).readUInt32BE(0));
+    return this.f;
+  }
+
+  /** Sinh giá trị giả cho giá trị chuẩn hóa `s`, lần thử `lan` (để tránh trùng). */
+  private sinh(loai: LoaiGiaTri, s: string, lan: number): string {
+    const h = this.hmac(loai, s, lan);
+    switch (loai) {
+      case 'ten_nguoi':
+        return this.gieo(loai, s, lan).person.fullName();
+      case 'ten_dn': {
+        const f = this.gieo(loai, s, lan);
+        const tien_to = s.match(
+          /^(Công ty (TNHH MTV|TNHH|CP|Cổ phần)|Hộ kinh doanh|Doanh nghiệp tư nhân)/i,
+        );
+        return tien_to ? `${tien_to[0]} ${f.company.name()}` : f.person.fullName();
+      }
+      case 'dia_chi':
+        return this.gieo(loai, s, lan).location.streetAddress({ useFullAddress: true });
+      case 'sdt':
+        // giữ 0 + 2 số đầu (nhà mạng), đổi 7 số cuối
+        return /^0\d{9}$/.test(s) ? s.slice(0, 3) + this.chu_so(h, 7) : this.chuoi_cung_dang(s, h);
+      case 'cccd':
+        // giữ 3 số mã tỉnh
+        return /^\d{12}$/.test(s) ? s.slice(0, 3) + this.chu_so(h, 9) : this.chuoi_cung_dang(s, h);
+      case 'mst': {
+        const m = s.match(/^(\d{10})(-\d{3})?$/);
+        if (!m) return this.chuoi_cung_dang(s, h);
+        for (let i = 0; ; i++) {
+          const chin = s.slice(0, 2) + this.chu_so(h, 7, i);
+          const k = chu_so_kiem_tra_mst(chin);
+          if (k !== null) return chin + k + (m[2] ? '-' + this.chu_so(h, 3, 20) : '');
+        }
+      }
+      case 'email': {
+        const f = this.gieo(loai, s, lan);
+        return `${f.internet
+          .username()
+          .toLowerCase()
+          .replace(/[^a-z0-9._]/g, '')}.${h.readUInt16BE(4) % 1000}@example.com`;
+      }
+      case 'ten_dang_nhap':
+        return s === 'admin' ? 'admin' : `user${this.chu_so(h, 4)}`;
+      case 'zalo_uid':
+      case 'chuoi_cung_dang':
+        return this.chuoi_cung_dang(s, h);
+      case 'link':
+        return `https://drive.google.com/drive/folders/anon-${h.toString('hex').slice(0, 24)}`;
+      case 'van_ban': {
+        const f = this.gieo(loai, s, lan);
+        const dich = Math.min(Math.max(s.length, 8), 500);
+        let kq = '';
+        while (kq.length < dich * 0.8) kq += (kq ? ' ' : '') + f.lorem.sentence();
+        return kq.slice(0, dich + 40);
+      }
+      default:
+        return '';
+    }
+  }
+
+  /** Giữ dạng: chữ số → chữ số, chữ → chữ (cùng hoa/thường), ký tự khác giữ nguyên. */
+  private chuoi_cung_dang(s: string, h: Buffer): string {
+    let i = 0;
+    return [...s]
+      .map((c) => {
+        const b = h[i++ % h.length]! + i;
+        if (/\d/.test(c)) return String(b % 10);
+        if (/[a-z]/.test(c)) return String.fromCharCode(97 + (b % 26));
+        if (/[A-Z]/.test(c)) return String.fromCharCode(65 + (b % 26));
+        return c;
+      })
+      .join('');
+  }
+
+  /** Dạng chuẩn để so trùng: MST/SĐT/CCCD bị Sheets làm mất số 0 vẫn trùng với bản đầy đủ. */
+  private chuan(loai: LoaiGiaTri, s: string): string {
+    const t = s.trim().normalize('NFC');
+    if (loai === 'mst' || loai === 'sdt' || loai === 'cccd') {
+      return chuan_chuoi_so(t, loai as LoaiChuoiSo).gia_tri ?? t;
+    }
+    if (loai === 'email' || loai === 'ten_dang_nhap') return t.toLowerCase();
+    return t;
+  }
+
+  /** Giá trị giả cho `s`. Ô trống giữ trống. */
+  thay(loai: LoaiGiaTri, s: string): string {
+    if (s.trim() === '') return s;
+    if (loai === 'xoa') return '';
+    const k = this.chuan(loai, s);
+    const nho = this.nho.get(loai) ?? new Map<string, string>();
+    this.nho.set(loai, nho);
+    let gia = nho.get(k);
+    if (gia === undefined) {
+      const dung = this.da_dung.get(loai) ?? new Set<string>();
+      this.da_dung.set(loai, dung);
+      for (let lan = 0; ; lan++) {
+        gia = this.sinh(loai, k, lan);
+        if (!CAN_DUY_NHAT.has(loai) || !dung.has(gia)) break;
+      }
+      dung.add(gia);
+      nho.set(k, gia);
+    }
+    // Gốc bị mất số 0 đầu thì bản giả cũng bỏ số 0 đầu, để lỗi định dạng vẫn còn cho transform thấy.
+    if (
+      (loai === 'mst' || loai === 'sdt' || loai === 'cccd') &&
+      !s.trim().startsWith('0') &&
+      gia.startsWith('0')
+    ) {
+      return gia.slice(1);
+    }
+    return gia;
+  }
+
+  /** Thứ tự xử lý: nạp trước mọi giá trị đã sắp, để kết quả tránh trùng không phụ thuộc thứ tự dòng. */
+  nap_truoc(loai: LoaiGiaTri, ds: Iterable<string>): void {
+    const k = [
+      ...new Set([...ds].filter((s) => s.trim() !== '').map((s) => this.chuan(loai, s))),
+    ].sort();
+    for (const s of k) this.thay(loai, s);
+  }
+
+  salt(s: string): string {
+    return this.hmac('salt', s, 0).toString('hex').slice(0, 16);
+  }
+}
+
+const KHOA_JSON_CA_NHAN: Record<string, LoaiGiaTri> = {
+  TenDN: 'ten_dn',
+  MST: 'mst',
+  DiaChi: 'dia_chi',
+  SDT: 'sdt',
+  Email: 'email',
+  NguoiDaiDien: 'ten_nguoi',
+  CCCD: 'cccd',
+  TenDNDuKien: 'ten_dn',
+};
+
+function an_json(
+  bo: BoAnDanh,
+  loai: LoaiGiaTri,
+  s: string,
+  bao_loi: (thong_diep: string) => void,
+): string {
+  if (s.trim() === '') return s;
+  let v: unknown;
+  try {
+    v = JSON.parse(s);
+  } catch {
+    bao_loi('JSON hỏng, đã xóa nội dung khi ẩn danh');
+    return '';
+  }
+  if (loai === 'json_ca_nhan' && v && typeof v === 'object' && !Array.isArray(v)) {
+    const o = v as Record<string, unknown>;
+    for (const [k, l] of Object.entries(KHOA_JSON_CA_NHAN)) {
+      if (typeof o[k] === 'string') o[k] = bo.thay(l, o[k]);
+    }
+    return JSON.stringify(o);
+  }
+  if (loai === 'json_lich_su' && Array.isArray(v)) {
+    for (const x of v as Array<Record<string, unknown>>) {
+      if (x && typeof x.ly === 'string') x.ly = bo.thay('van_ban', x.ly);
+    }
+    return JSON.stringify(v);
+  }
+  if (loai === 'json_chi_tiet' && Array.isArray(v)) {
+    for (const x of v as Array<Record<string, unknown>>) {
+      if (x && typeof x.GhiChu === 'string') x.GhiChu = bo.thay('van_ban', x.GhiChu);
+    }
+    return JSON.stringify(v);
+  }
+  return s;
+}
+
+/** Ẩn danh toàn bộ sheet. Trả sheet mới (không sửa đầu vào). */
+export function an_danh(
+  sheets: Map<string, Sheet>,
+  khoa: string,
+  mat_khau_thu: string,
+  issues: SoIssue,
+): Map<string, Sheet> {
+  const bo = new BoAnDanh(khoa);
+  // Nạp trước theo thứ tự sắp xếp → kết quả tất định.
+  const theo_loai = new Map<LoaiGiaTri, string[]>();
+  for (const [ten, s] of sheets) {
+    for (const [cot, loai] of Object.entries(QUY_TAC[ten] ?? {})) {
+      if (!CAN_DUY_NHAT.has(loai)) continue;
+      const ds = theo_loai.get(loai) ?? [];
+      for (const d of s.dong) ds.push(d[cot] ?? '');
+      theo_loai.set(loai, ds);
+    }
+  }
+  for (const [loai, ds] of [...theo_loai].sort(([a], [b]) => a.localeCompare(b))) {
+    bo.nap_truoc(loai, ds);
+  }
+
+  const kq = new Map<string, Sheet>();
+  for (const [ten, s] of sheets) {
+    const quy_tac = QUY_TAC[ten] ?? {};
+    const dong: Dong[] = s.dong.map((d, i) => {
+      const moi: Dong = { ...d };
+      for (const [cot, loai] of Object.entries(quy_tac)) {
+        const v = d[cot];
+        if (v === undefined) continue;
+        if (loai.startsWith('json_')) {
+          moi[cot] = an_json(bo, loai, v, (thong_diep) =>
+            issues.them({
+              muc_do: 'canh_bao',
+              bang: ten,
+              code: d[s.cot[0]!] || `#${i + 2}`,
+              cot,
+              ma_loi: 'json_loi',
+              thong_diep,
+            }),
+          );
+        } else moi[cot] = bo.thay(loai, v);
+      }
+      if (ten === 'NguoiDung') {
+        const hash = (d.MatKhauHash ?? '').trim();
+        if (hash !== '') {
+          const salt = bo.salt(d.MaND ?? String(i));
+          moi.Salt = salt;
+          moi.MatKhauHash = /^[0-9a-f]{64}$/i.test(hash)
+            ? hash_sha256_cu(salt, mat_khau_thu)
+            : hash_pbkdf2_cu(salt, mat_khau_thu);
+          // Salt hỏng ở bản gốc thì giữ dạng hỏng để transform vẫn báo lỗi như với dữ liệu thật.
+          if (!/^[0-9a-f]{16}$/i.test((d.Salt ?? '').trim())) moi.Salt = d.Salt ?? '';
+        }
+      }
+      return moi;
+    });
+    kq.set(ten, { ten, cot: s.cot, dong });
+  }
+  return kq;
+}
+
+export interface TuyChonAnonymize {
+  vao: string;
+  ra: string;
+  khoa: string;
+  mat_khau_thu: string;
+}
+
+/** Lệnh `anonymize --in <thư mục extract> --out <thư mục>` (env `ANON_KEY`, `ANON_TEST_PASSWORD`). */
+export function lenh_anonymize(tc: TuyChonAnonymize) {
+  if (tc.mat_khau_thu.length < 8) throw new Error('ANON_TEST_PASSWORD phải dài ít nhất 8 ký tự');
+  const m = doc_manifest(tc.vao);
+  const issues = new SoIssue('anonymize');
+  const truoc = doc_jsonl<Issue>(path.join(tc.vao, 'issues.jsonl'));
+  const kq = an_danh(doc_thu_muc_csv(tc.vao), tc.khoa, tc.mat_khau_thu, issues);
+  tao_thu_muc(tc.ra);
+  const manifest: Manifest = {
+    phien_ban: 1,
+    buoc: 'anonymize',
+    nguon: m.nguon === 'raw' ? 'anon' : m.nguon,
+    tao_luc: new Date().toISOString(),
+    sheet: {},
+  };
+  for (const [ten, s] of kq) {
+    const sha = ghi_csv(path.join(tc.ra, `${ten}.csv`), s.cot, s.dong);
+    manifest.sheet[ten] = { so_dong: s.dong.length, sha256: sha };
+  }
+  if (existsSync(path.join(tc.vao, TEN_SEQ))) {
+    copyFileSync(path.join(tc.vao, TEN_SEQ), path.join(tc.ra, TEN_SEQ));
+  }
+  ghi_jsonl(path.join(tc.ra, 'issues.jsonl'), [...truoc, ...issues.ds]);
+  ghi_manifest(tc.ra, manifest);
+  return { manifest, issues };
+}

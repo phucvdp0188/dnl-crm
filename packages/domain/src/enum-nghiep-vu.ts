@@ -1,0 +1,204 @@
+/**
+ * Enum nghiệp vụ của các bảng pilot. Hệ cũ lưu nhãn tiếng Việt (`Config.js:E` và các danh sách
+ * khai báo tại chỗ trong `Config.js:SCHEMA`); hệ mới lưu mã không dấu (ADR-005, bổ sung S3).
+ * Nhãn giữ nguyên để UI hiển thị và để ETL ánh xạ ngược.
+ *
+ * Quy tắc sinh mã: bỏ dấu (đ → d), chữ thường, ký tự khác [a-z0-9] thành `_`.
+ * Ghi đè khi mã sinh ra khó đọc hoặc bắt đầu bằng số. Nhãn rỗng (`''`) nghĩa là "không chọn" → null.
+ * Mã đã phát hành thì không đổi (dữ liệu trong DB phụ thuộc vào mã).
+ */
+
+export interface EnumNghiepVu {
+  /** Mã theo thứ tự trên giao diện cũ. */
+  readonly ma: readonly string[];
+  readonly nhan_cua_ma: Readonly<Record<string, string>>;
+  readonly ma_cua_nhan: Readonly<Record<string, string>>;
+}
+
+export function ma_khong_dau(nhan: string): string {
+  return nhan
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function tao_enum(nhan: readonly string[], ghi_de: Record<string, string> = {}): EnumNghiepVu {
+  const ma: string[] = [];
+  const nhan_cua_ma: Record<string, string> = {};
+  const ma_cua_nhan: Record<string, string> = {};
+  for (const n of nhan) {
+    if (n === '') continue;
+    const m = ghi_de[n] ?? ma_khong_dau(n);
+    if (!/^[a-z][a-z0-9_]*$/.test(m)) {
+      throw new Error(`Mã enum không hợp lệ "${m}" cho nhãn "${n}"`);
+    }
+    if (m in nhan_cua_ma) {
+      throw new Error(`Trùng mã enum "${m}"`);
+    }
+    ma.push(m);
+    nhan_cua_ma[m] = n;
+    ma_cua_nhan[n] = m;
+  }
+  return { ma, nhan_cua_ma, ma_cua_nhan };
+}
+
+export const ENUM_NGHIEP_VU = {
+  // Config.js:E
+  LOAI_HINH: tao_enum([
+    'TNHH 1 TV',
+    'TNHH 2 TV trở lên',
+    'Cổ phần',
+    'Doanh nghiệp tư nhân',
+    'Hộ kinh doanh',
+    'Khác',
+  ]),
+  LINH_VUC: tao_enum([
+    'Dịch vụ',
+    'Thương mại - Không XNK',
+    'Thương mại - Có XNK',
+    'Xây dựng',
+    'Thi công',
+    'Gia công',
+    'Sản xuất',
+    'Vận tải',
+    'Ăn uống',
+    'Khác',
+  ]),
+  VAT: tao_enum(['0%', '5%', '8%', '10%', 'KCT', 'KKKNT'], {
+    '0%': 'vat_0',
+    '5%': 'vat_5',
+    '8%': 'vat_8',
+    '10%': 'vat_10',
+  }),
+  KY_KE_KHAI: tao_enum(['Tháng', 'Quý']),
+  TINH_TRANG_DN: tao_enum([
+    'Đang hoạt động',
+    'Tạm ngừng kinh doanh',
+    'Giải thể',
+    'Khóa MST',
+    'Bỏ ngang',
+  ]),
+  TT_KH: tao_enum(['Đang hợp tác', 'Tạm dừng', 'Hoàn thành dịch vụ', 'Đã thanh lý', 'Ngừng']),
+  LOAI_KH: tao_enum(['Doanh nghiệp', 'Hộ kinh doanh', 'Cá nhân']),
+  NGUON_KH: tao_enum(['Tự tìm', 'Giới thiệu', 'Facebook', 'Zalo', 'Website', 'Khách cũ', 'Khác']),
+  TT_DV: tao_enum(['Đang dùng', 'Tạm dừng', 'Kết thúc']),
+  KY_THU_KH: tao_enum(['Tháng', 'Quý']),
+  GD_CH: tao_enum(['Mới', 'Tư vấn', 'Báo giá', 'Đàm phán', 'Thắng', 'Thua']),
+  LOAI_HDCH: tao_enum([
+    'Gọi điện',
+    'Zalo',
+    'Gặp trực tiếp',
+    'Email',
+    'Ghi chú',
+    'Đổi giai đoạn',
+    'Báo giá',
+  ]),
+  TT_BG: tao_enum([
+    'Nháp',
+    'Đã gửi',
+    'Khách đồng ý',
+    'Yêu cầu sửa',
+    'Chấp nhận',
+    'Từ chối',
+    'Hết hiệu lực',
+  ]),
+  TG_CACH: tao_enum(['Song song', 'Lần lượt']),
+  TG_HIEN: tao_enum(['Theo từng dịch vụ', 'Hiện ngày cụ thể', 'Chỉ ghi thời gian']),
+  LOAI_HD: tao_enum(['Dịch vụ kế toán', 'Dịch vụ pháp lý - ĐKKD', 'Khác']),
+  TT_HD: tao_enum(['Nháp', 'Hiệu lực', 'Sắp hết hạn', 'Hết hạn', 'Thanh lý']),
+  NHOM_DV: tao_enum(['Kế toán', 'Thuế', 'Bảo hiểm', 'Pháp lý', 'Sản phẩm số', 'Khác']),
+  CACH_TINH: tao_enum(['Cố định', 'Bậc thang', 'Bằng phí tháng 12']),
+  CHU_KY_THU: tao_enum(['Tháng', 'Quý', 'Năm', '1 lần'], { '1 lần': 'mot_lan' }),
+  LOAI_SP: tao_enum(['', 'Chữ ký số', 'Hóa đơn điện tử', 'Có thời hạn khác']),
+  TG_DONVI: tao_enum(['', 'Ngày làm việc', 'Ngày', 'Tháng']),
+  CACH_BAN: tao_enum(['Công ty bán & xuất HĐ', 'Giới thiệu – NCC thu trực tiếp'], {
+    'Công ty bán & xuất HĐ': 'cong_ty_ban',
+    'Giới thiệu – NCC thu trực tiếp': 'gioi_thieu_ncc_thu',
+  }),
+  HINH_THUC_GIAO: tao_enum(['Trực tiếp', 'Chuyển phát', 'Email', 'Online', 'Khác']),
+  TT_DON: tao_enum(['Mới', 'Đang xử lý', 'Chờ hồ sơ', 'Đã giao', 'Hoàn thành', 'Hủy']),
+  TT_TT_DON: tao_enum([
+    'Chưa thanh toán',
+    'Thanh toán một phần',
+    'Đã thanh toán',
+    'NCC thu trực tiếp',
+  ]),
+  TT_HHNCC: tao_enum(['Chờ NCC xác nhận', 'Chờ nhận hoa hồng', 'Nhận một phần', 'Đã nhận đủ']),
+  TT_NCC: tao_enum(['Chờ xử lý', 'Đang xử lý', 'Đã hoàn thành', 'Từ chối']),
+  LOAI_TC: tao_enum(['Thu', 'Chi']),
+  HINH_THUC_TT: tao_enum(['Chuyển khoản', 'Tiền mặt']),
+  DOI_TUONG_TC: tao_enum(['Khách hàng', 'Đối tác', 'Người giới thiệu', 'Nhân viên', 'Khác']),
+  TT_DA: tao_enum(['Mới', 'Đang thực hiện', 'Chờ khách', 'Tạm dừng', 'Hoàn thành', 'Hủy']),
+  LOAI_CV: tao_enum(['Định kỳ', 'Sự vụ']),
+  UU_TIEN: tao_enum(['Thấp', 'Trung bình', 'Cao']),
+  TT_CV: tao_enum([
+    'Chưa bắt đầu',
+    'Đang làm',
+    'Chờ khách bổ sung',
+    'Chờ duyệt',
+    'Hoàn thành',
+    'Hủy',
+  ]),
+  CONG_DOAN: tao_enum(['1', '2', '3'], { '1': 'soan', '2': 'nop_ra_gp', '3': 'ban_giao' }),
+  GIAO_CHO: tao_enum(
+    [
+      'Quản lý dự án',
+      'Thành viên (lần lượt)',
+      'NV kế toán phụ trách khách',
+      'NV pháp lý phụ trách khách',
+    ],
+    { 'Thành viên (lần lượt)': 'thanh_vien_lan_luot' },
+  ),
+
+  // Danh sách khai báo tại chỗ trong Config.js:SCHEMA
+  /** KhachHang.KyKetXuat */
+  KY_KET_XUAT: tao_enum(['', 'Tháng', 'Quý', 'Năm', 'Theo yêu cầu']),
+  /** KhachHang.KyKiemKe */
+  KY_KIEM_KE: tao_enum(['', 'Tháng', 'Quý', 'Năm']),
+  /** KhachHang.HanNopBH: ngày của tháng sau kỳ */
+  HAN_NOP_BH: tao_enum(['', '20', '30'], { '20': 'ngay_20', '30': 'ngay_30' }),
+  /** BaoGia.MauVB */
+  MAU_VB_BAO_GIA: tao_enum(['Báo giá chuẩn', 'Thư đề xuất dịch vụ', 'Báo giá thương hiệu']),
+  /** BaoGia.TV_CamKetHoan, CH_DichVu.TV_CamKetHoan */
+  CAM_KET_HOAN: tao_enum([
+    '',
+    'Hoàn trả toàn bộ phí dịch vụ',
+    'Làm lại hồ sơ miễn phí',
+    'Không ghi cam kết',
+  ]),
+  /** HopDong.MauVB */
+  MAU_VB_HOP_DONG: tao_enum(
+    [
+      '',
+      'Hợp đồng chuẩn',
+      'Hợp đồng kèm điều khoản chung',
+      'Hợp đồng nguyên tắc với đối tác',
+      'Hợp đồng dịch vụ với đối tác (từng vụ)',
+    ],
+    {
+      'Hợp đồng nguyên tắc với đối tác': 'nguyen_tac_doi_tac',
+      'Hợp đồng dịch vụ với đối tác (từng vụ)': 'dich_vu_doi_tac_tung_vu',
+    },
+  ),
+  /** DonHang.BenThanhToan */
+  BEN_THANH_TOAN: tao_enum(['', 'Bên A', 'Khách cuối']),
+  /** DonHang.CachThanhToan */
+  CACH_THANH_TOAN: tao_enum(['', 'Trả trước từng vụ', 'Đối soát cuối tháng']),
+} as const;
+
+export type TenEnum = keyof typeof ENUM_NGHIEP_VU;
+
+/** Nhãn cũ → mã. `''`/khoảng trắng → null. Nhãn lạ → undefined (người gọi ghi migration_issue). */
+export function ma_enum(ten: TenEnum, nhan: string): string | null | undefined {
+  const n = nhan.trim();
+  if (n === '') return null;
+  return ENUM_NGHIEP_VU[ten].ma_cua_nhan[n.normalize('NFC')];
+}
+
+export function nhan_enum(ten: TenEnum, ma: string): string | undefined {
+  return ENUM_NGHIEP_VU[ten].nhan_cua_ma[ma];
+}

@@ -5,5 +5,5 @@ export default defineConfig({
   dialect: 'postgresql',
   schema: './src/db/schema/index.ts',
   out: './drizzle',
-  schemaFilter: ['sys'],
+  schemaFilter: ['sys', 'crm', 'sales', 'fin', 'ops', 'mig'],
 });

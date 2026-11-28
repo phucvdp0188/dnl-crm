@@ -1,0 +1,591 @@
+import { MA_QUYEN, MA_TRAN_MAC_DINH, type MaQuyen } from '@dnl/domain';
+import path from 'node:path';
+import { chuan_mat_khau, chuan_mot_la_true, salt_hop_le, tach_danh_sach } from '../chuan-hoa.js';
+import {
+  doc_jsonl,
+  doc_manifest,
+  doc_seq,
+  doc_thu_muc_csv,
+  ghi_jsonl,
+  ghi_manifest,
+  kiem_tra_nguon,
+  tao_thu_muc,
+  type Dong,
+  type Sheet,
+} from '../io.js';
+import { BO_DONG, SoIssue, type Issue } from '../issue.js';
+import type { BangConSpec, BangSpec, CotSpec } from '../mapping/kieu.js';
+import { chuyen_o, phan_tich_quy_tac, type NguCanh } from '../mapping/quy-tac.js';
+import { BANG } from '../mapping/spec.js';
+import { id_cua_con, id_cua_ma } from '../uuid.js';
+import { writeFileSync } from 'node:fs';
+
+export type BanGhi = Record<string, unknown>;
+
+/** Vai trò có cột trong CH_PhanQuyen. AD có mọi quyền, NCC không có quyền nào (`Config.js`). */
+export const COT_VAI_TRO = {
+  NhanVien: 'NV',
+  TruongNhom: 'TN',
+  QuanLy: 'QL',
+  KhachHang: 'KH',
+} as const;
+export type VaiTroCoCot = (typeof COT_VAI_TRO)[keyof typeof COT_VAI_TRO];
+
+export interface MaTranQuyen {
+  /** Vai trò → mã quyền được cấp. */
+  vai_tro: Record<VaiTroCoCot, MaQuyen[]>;
+  /** Mã quyền → mô tả trên sheet. */
+  mo_ta: Record<string, string>;
+}
+
+export interface ThongKeSheet {
+  /** Số dòng nguồn (gồm cả sheet lưu trữ `_LT`). */
+  so_dong: number;
+  /** Số dòng bị bỏ (mỗi dòng có đúng một issue `bo_dong`). */
+  so_bo: number;
+}
+
+export interface SeqBang {
+  bang: string;
+  sheet: string;
+  tien_to: string;
+  do_dem: number;
+  /** Giá trị `seq_<Sheet>` xuất từ Script Properties, nếu có. */
+  seq: number | null;
+}
+
+export interface KetQuaTransform {
+  /** `schema.bang` → bản ghi, theo thứ tự nạp. */
+  bang: Map<string, BanGhi[]>;
+  ma_tran_quyen: MaTranQuyen | null;
+  thong_ke: Record<string, ThongKeSheet>;
+  seq: SeqBang[];
+  issues: SoIssue;
+}
+
+const MANG: Record<string, string> = {
+  'Tất cả': 'tat_ca',
+  'Kế toán': 'ke_toan',
+  'Pháp lý': 'phap_ly',
+};
+const TRANG_THAI_ND: Record<string, string> = { 'Hoạt động': 'hoat_dong', Khóa: 'khoa' };
+const VAI_TRO_ND: Record<string, string> = {
+  'Nhân viên': 'NV',
+  'Trưởng nhóm': 'TN',
+  'Quản lý': 'QL',
+  Admin: 'AD',
+  'Khách hàng': 'KH',
+  'Nhà cung cấp': 'NCC',
+};
+
+/** Sheet lưu trữ của hệ cũ (`Archive.js`). Trong các bảng pilot chỉ CongViec có. */
+const SHEET_LUU_TRU: Record<string, string> = { CongViec: 'CongViec_LT' };
+
+const nfc = (s: string) => s.normalize('NFC').trim();
+
+/** Mã hợp lệ của mỗi bảng đích: đầu tiên theo vòng 1 (mã không rỗng, không trùng), sau đó thay bằng tập cuối. */
+class SoMa {
+  private readonly ma = new Map<string, Set<string>>();
+  dat(bang: string, ds: Set<string>) {
+    this.ma.set(bang, ds);
+  }
+  lay(bang: string): ReadonlySet<string> {
+    return this.ma.get(bang) ?? new Set();
+  }
+}
+
+interface DongNguon {
+  code: string;
+  dong: Dong;
+  luu_tru: boolean;
+}
+
+/** Vòng 1: lấy các dòng có mã hợp lệ, bỏ dòng thiếu mã hoặc trùng mã. */
+function loc_dong(spec: BangSpec, sheets: Map<string, Sheet>, issues: SoIssue, tk: ThongKeSheet) {
+  const kq: DongNguon[] = [];
+  const da_co = new Set<string>();
+  const nguon: Array<[Sheet | undefined, boolean]> = [[sheets.get(spec.sheet), false]];
+  const lt = SHEET_LUU_TRU[spec.sheet];
+  if (lt) nguon.push([sheets.get(lt), true]);
+  for (const [sheet, luu_tru] of nguon) {
+    if (!sheet) continue;
+    sheet.dong.forEach((dong, i) => {
+      tk.so_dong++;
+      const code = (dong[spec.khoa] ?? '').trim();
+      const bo = (ly_do: string) => {
+        tk.so_bo++;
+        issues.them({
+          muc_do: 'loi',
+          bang: spec.sheet,
+          code: code || `#${i + 2}`,
+          cot: spec.khoa,
+          ma_loi: BO_DONG,
+          thong_diep: ly_do,
+        });
+      };
+      if (code === '') return bo(`Dòng ${i + 2}${luu_tru ? ' (lưu trữ)' : ''} thiếu ${spec.khoa}`);
+      if (da_co.has(code))
+        return bo(`Trùng mã ${code}${luu_tru ? ' giữa sheet chính và _LT' : ''}`);
+      da_co.add(code);
+      kq.push({ code, dong, luu_tru });
+    });
+  }
+  return kq;
+}
+
+function chuyen_nguoi_dung(dong: Dong, ban_ghi: BanGhi, ctx: NguCanh): string | undefined {
+  const mk = chuan_mat_khau(dong.MatKhauHash ?? '');
+  const salt = (dong.Salt ?? '').trim();
+  ban_ghi.password_hash = null;
+  ban_ghi.password_algo = null;
+  ban_ghi.password_salt = null;
+  if (mk === undefined) {
+    ctx.issues.them({
+      muc_do: 'loi',
+      bang: ctx.sheet,
+      code: ctx.code,
+      cot: 'MatKhauHash',
+      ma_loi: 'mat_khau_sai_dinh_dang',
+      thong_diep:
+        'Hash mật khẩu không đúng định dạng của Auth.js; người dùng phải đặt lại mật khẩu',
+    });
+  } else if (mk) {
+    if (!salt_hop_le(salt)) {
+      ctx.issues.them({
+        muc_do: 'loi',
+        bang: ctx.sheet,
+        code: ctx.code,
+        cot: 'Salt',
+        ma_loi: 'salt_hong',
+        thong_diep:
+          'Salt không phải 16 ký tự hex (Sheets có thể đã đổi thành số); người dùng phải đặt lại mật khẩu',
+      });
+    } else {
+      ban_ghi.password_hash = mk.hash;
+      ban_ghi.password_algo = mk.algo;
+      ban_ghi.password_salt = salt;
+    }
+  }
+
+  const vt = VAI_TRO_ND[nfc(dong.VaiTro ?? '')];
+  if (!vt) return `VaiTro không hợp lệ: "${dong.VaiTro ?? ''}"`;
+  ban_ghi.role_id = vt;
+
+  const mang = nfc(dong.Mang ?? '');
+  ban_ghi.mang = mang === '' ? 'tat_ca' : MANG[mang];
+  if (!ban_ghi.mang) {
+    ctx.issues.them({
+      muc_do: 'canh_bao',
+      bang: ctx.sheet,
+      code: ctx.code,
+      cot: 'Mang',
+      gia_tri: mang,
+      ma_loi: 'enum_la',
+      thong_diep: 'Mảng không hợp lệ, lấy "Tất cả"',
+    });
+    ban_ghi.mang = 'tat_ca';
+  }
+  const tt = nfc(dong.TrangThai ?? '');
+  ban_ghi.status = tt === '' ? 'hoat_dong' : (TRANG_THAI_ND[tt] ?? 'khoa');
+  if (tt !== '' && !TRANG_THAI_ND[tt]) {
+    ctx.issues.them({
+      muc_do: 'canh_bao',
+      bang: ctx.sheet,
+      code: ctx.code,
+      cot: 'TrangThai',
+      gia_tri: tt,
+      ma_loi: 'enum_la',
+      thong_diep: 'Trạng thái không hợp lệ, khóa tài khoản cho an toàn',
+    });
+  }
+  if ((dong.MaDT ?? '').trim() !== '') {
+    ctx.issues.them({
+      muc_do: 'thong_tin',
+      bang: ctx.sheet,
+      code: ctx.code,
+      cot: 'MaDT',
+      gia_tri: dong.MaDT,
+      ma_loi: 'chua_chuyen',
+      thong_diep: 'Tài khoản nhà cung cấp: MaDT chưa chuyển (bảng đối tác thuộc P7)',
+    });
+  }
+  return undefined;
+}
+
+/** Phần tử của cột nguồn bảng con, dạng object khóa → giá trị. */
+function tach_phan_tu(con: BangConSpec, raw: string, ctx: NguCanh): Array<Record<string, unknown>> {
+  const s = raw.trim();
+  if (s === '') return [];
+  const json_loi = () =>
+    ctx.issues.them({
+      muc_do: 'canh_bao',
+      bang: ctx.sheet,
+      code: ctx.code,
+      cot: con.nguon,
+      gia_tri: s,
+      ma_loi: 'json_loi',
+      thong_diep: `Không đọc được ${con.nguon}`,
+    });
+  switch (con.dang) {
+    case 'json_mang': {
+      try {
+        const v = JSON.parse(s) as unknown;
+        if (Array.isArray(v)) {
+          return v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object');
+        }
+      } catch {
+        // rơi xuống báo lỗi
+      }
+      json_loi();
+      return [];
+    }
+    case 'cap_ma_tien': {
+      const kq: Array<Record<string, unknown>> = [];
+      for (const cap of s.split(/[,;]/)) {
+        const t = cap.trim();
+        if (t === '') continue;
+        const m = t.match(/^([^:\s]+)\s*:\s*(-?[\d.]+)$/);
+        if (!m) {
+          ctx.issues.them({
+            muc_do: 'canh_bao',
+            bang: ctx.sheet,
+            code: ctx.code,
+            cot: con.nguon,
+            gia_tri: t,
+            ma_loi: 'phan_bo_sai',
+            thong_diep: 'Cặp MaCN:số tiền sai định dạng, bỏ qua',
+          });
+          continue;
+        }
+        kq.push({ MaCN: m[1], SoTien: m[2] });
+      }
+      return kq;
+    }
+    case 'mang_ma': {
+      let ds: unknown[];
+      try {
+        const v = JSON.parse(s) as unknown;
+        ds = Array.isArray(v) ? v : [v];
+      } catch {
+        ds = tach_danh_sach(s);
+      }
+      return ds.map((x) => ({ '*': String(x) }));
+    }
+    case 'checklist': {
+      try {
+        const v = JSON.parse(s) as unknown;
+        if (Array.isArray(v)) {
+          return v.map((x) => (typeof x === 'string' ? { t: x } : (x as Record<string, unknown>)));
+        }
+      } catch {
+        // `Tasks.js:cl_parse_`: không phải JSON thì mỗi dòng một mục
+      }
+      return s
+        .split(/\r?\n/)
+        .map((x) => x.replace(/^\s*[-•*+]\s*/, '').trim())
+        .filter((x) => x !== '')
+        .map((t) => ({ t }));
+    }
+  }
+}
+
+function chuyen_con(con: BangConSpec, dong: Dong, id_cha: string, ctx: NguCanh): BanGhi[] {
+  const kq: BanGhi[] = [];
+  const co_khoa = new Set(con.cot.map((c) => c[0]));
+  let stt = 0;
+  for (const pt of tach_phan_tu(con, dong[con.nguon] ?? '', ctx)) {
+    const ban_ghi: BanGhi = {};
+    let bo: string | undefined;
+    for (const spec of con.cot) {
+      const [khoa, dich, , qt] = spec;
+      if (!dich) continue;
+      if (khoa === '*' && con.dang === 'json_mang') {
+        const extra = Object.fromEntries(Object.entries(pt).filter(([k]) => !co_khoa.has(k)));
+        ban_ghi[dich] = Object.keys(extra).length ? extra : null;
+        continue;
+      }
+      const v = pt[khoa];
+      if (phan_tich_quy_tac(qt).ten === 'mot_la_true') {
+        ban_ghi[dich] = chuan_mot_la_true(v);
+        continue;
+      }
+      const raw = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+      const r = chuyen_o(spec, raw, ctx);
+      if (r.bo_dong) {
+        bo = r.bo_dong;
+        break;
+      }
+      ban_ghi[dich] = r.gia_tri;
+    }
+    if (bo) {
+      ctx.issues.them({
+        muc_do: 'loi',
+        bang: con.dich,
+        code: ctx.code,
+        cot: con.nguon,
+        ma_loi: 'bo_phan_tu',
+        thong_diep: `Bỏ phần tử của ${con.nguon}: ${bo}`,
+      });
+      continue;
+    }
+    if (con.dang === 'checklist' && !ban_ghi.noi_dung) continue;
+    stt++;
+    kq.push({ id: id_cua_con(con.dich, ctx.code, stt), [con.cha]: id_cha, stt, ...ban_ghi });
+  }
+  return kq;
+}
+
+function chuyen_ma_tran_quyen(sheet: Sheet | undefined, issues: SoIssue): MaTranQuyen | null {
+  if (!sheet) return null;
+  const vai_tro: Record<VaiTroCoCot, Set<MaQuyen>> = {
+    NV: new Set(),
+    TN: new Set(),
+    QL: new Set(),
+    KH: new Set(),
+  };
+  const mo_ta: Record<string, string> = {};
+  const da_co = new Map<string, string>();
+  for (const dong of sheet.dong) {
+    const ma = (dong.ChucNang ?? '').trim();
+    if (ma === '') continue;
+    if (!(MA_QUYEN as readonly string[]).includes(ma)) {
+      issues.them({
+        muc_do: 'loi',
+        bang: 'CH_PhanQuyen',
+        code: ma,
+        cot: 'ChucNang',
+        ma_loi: 'ma_quyen_la',
+        thong_diep: 'Mã quyền không có trong 42 mã của hệ cũ, bỏ qua',
+      });
+      continue;
+    }
+    const dau_vet = Object.keys(COT_VAI_TRO)
+      .map((c) => nfc(dong[c] ?? ''))
+      .join('|');
+    if (da_co.has(ma)) {
+      const khac = da_co.get(ma) !== dau_vet;
+      issues.them({
+        muc_do: khac ? 'loi' : 'canh_bao',
+        bang: 'CH_PhanQuyen',
+        code: ma,
+        ma_loi: 'quyen_trung',
+        thong_diep: khac
+          ? 'Mã quyền lặp lại với giá trị khác; giữ dòng đầu (như Auth.js đọc dòng đầu)'
+          : 'Mã quyền lặp lại, cùng giá trị',
+      });
+      continue;
+    }
+    da_co.set(ma, dau_vet);
+    mo_ta[ma] = (dong.MoTa ?? '').trim();
+    for (const [cot, vt] of Object.entries(COT_VAI_TRO) as Array<[string, VaiTroCoCot]>) {
+      if (nfc(dong[cot] ?? '') === 'Có') vai_tro[vt].add(ma as MaQuyen);
+    }
+  }
+  for (const ma of MA_QUYEN) {
+    if (da_co.has(ma)) continue;
+    issues.them({
+      muc_do: 'canh_bao',
+      bang: 'CH_PhanQuyen',
+      code: ma,
+      ma_loi: 'quyen_thieu',
+      thong_diep: 'Sheet thiếu mã quyền, dùng ma trận mặc định',
+    });
+    for (const vt of Object.values(COT_VAI_TRO)) {
+      if (MA_TRAN_MAC_DINH[vt].has(ma)) vai_tro[vt].add(ma);
+    }
+  }
+  const sap = (s: Set<MaQuyen>) => [...s].sort();
+  return {
+    vai_tro: { NV: sap(vai_tro.NV), TN: sap(vai_tro.TN), QL: sap(vai_tro.QL), KH: sap(vai_tro.KH) },
+    mo_ta,
+  };
+}
+
+/** Transform thuần: CSV đã extract → bản ghi theo schema mới. Không cần DB. */
+export function transform(
+  sheets: Map<string, Sheet>,
+  seq_cu: Map<string, number>,
+): KetQuaTransform {
+  const issues = new SoIssue('transform');
+  const so_ma = new SoMa();
+  const thong_ke: Record<string, ThongKeSheet> = {};
+  const loc = new Map<string, DongNguon[]>();
+
+  // Vòng 1: mã hợp lệ của mọi bảng (để kiểm khóa ngoại tùy chọn, kể cả quan hệ vòng).
+  for (const spec of BANG) {
+    const tk: ThongKeSheet = { so_dong: 0, so_bo: 0 };
+    thong_ke[spec.sheet] = tk;
+    const ds = loc_dong(spec, sheets, issues, tk);
+    loc.set(spec.sheet, ds);
+    if (spec.sheet === 'CH_DanhMuc') continue;
+    so_ma.dat(spec.dich, new Set(ds.map((d) => d.code)));
+  }
+  const ma_dv = new Set(
+    (loc.get('CH_DichVu') ?? []).map((d) => (d.dong.MaDV ?? '').trim()).filter((x) => x !== ''),
+  );
+
+  const bang = new Map<string, BanGhi[]>();
+  const them = (ten: string, b: BanGhi) => {
+    const ds = bang.get(ten) ?? [];
+    ds.push(b);
+    bang.set(ten, ds);
+  };
+
+  // Vòng 2: chuyển từng dòng theo thứ tự phụ thuộc của khóa ngoại bắt buộc.
+  for (const spec of BANG) {
+    const tk = thong_ke[spec.sheet]!;
+    const nhan = new Set<string>();
+    bang.set(spec.dich, bang.get(spec.dich) ?? []);
+    for (const { code, dong, luu_tru } of loc.get(spec.sheet)!) {
+      const ctx: NguCanh = {
+        sheet: spec.sheet,
+        code,
+        issues,
+        ma_hop_le: (b) => so_ma.lay(b),
+        ma_dv,
+      };
+      const id = id_cua_ma(spec.dich, code);
+      const ban_ghi: BanGhi = { id, code };
+      let bo: string | undefined;
+
+      for (const cot of spec.cot) {
+        const [nguon, dich, , qt_chuoi] = cot;
+        const qt = phan_tich_quy_tac(qt_chuoi);
+        if (nguon === spec.khoa || !dich || ['bo', 'tach', 'mat_khau', 'salt'].includes(qt.ten)) {
+          continue;
+        }
+        if (['vai_tro', 'mang', 'trang_thai_nd'].includes(qt.ten)) continue;
+        const r = chuyen_o(cot as CotSpec, dong[nguon] ?? '', ctx);
+        if (r.bo_dong) {
+          bo = r.bo_dong;
+          break;
+        }
+        ban_ghi[dich] = r.gia_tri;
+      }
+      if (!bo && spec.sheet === 'NguoiDung') bo = chuyen_nguoi_dung(dong, ban_ghi, ctx);
+      if (!bo && spec.sheet === 'NguoiDung' && !ban_ghi.ho_ten) {
+        ban_ghi.ho_ten = ban_ghi.username ?? code;
+      }
+      if (bo) {
+        tk.so_bo++;
+        issues.them({ muc_do: 'loi', bang: spec.sheet, code, ma_loi: BO_DONG, thong_diep: bo });
+        continue;
+      }
+      if (spec.sheet === 'CongViec') ban_ghi.luu_tru = luu_tru;
+
+      if (spec.sheet === 'CH_DanhMuc' && ban_ghi.nhom === 'CaiDat') {
+        const gt = String(ban_ghi.gia_tri ?? '');
+        const i = gt.indexOf('=');
+        const ten = (i < 0 ? gt : gt.slice(0, i)).trim();
+        if (ten === '' || nhan.has(`cai_dat:${ten}`)) {
+          tk.so_bo++;
+          issues.them({
+            muc_do: 'canh_bao',
+            bang: spec.sheet,
+            code,
+            cot: 'GiaTri',
+            gia_tri: gt,
+            ma_loi: BO_DONG,
+            thong_diep:
+              ten === '' ? 'Cài đặt không có tên' : `Cài đặt "${ten}" lặp lại, giữ dòng đầu`,
+          });
+          continue;
+        }
+        nhan.add(`cai_dat:${ten}`);
+        them('sys.cai_dat', {
+          id: id_cua_ma('sys.cai_dat', code),
+          code,
+          ten,
+          gia_tri: i < 0 ? '' : gt.slice(i + 1),
+          mo_ta: ban_ghi.mo_ta ?? null,
+        });
+        continue;
+      }
+      if (spec.sheet === 'CH_DanhMuc') ban_ghi.gia_tri = ban_ghi.gia_tri ?? '';
+
+      nhan.add(code);
+      them(spec.dich, ban_ghi);
+      for (const con of spec.con ?? []) {
+        bang.set(con.dich, bang.get(con.dich) ?? []);
+        for (const b of chuyen_con(con, dong, id, ctx)) them(con.dich, b);
+      }
+    }
+    if (spec.sheet !== 'CH_DanhMuc') so_ma.dat(spec.dich, nhan);
+    // Tên đăng nhập trùng sau khi đổi chữ thường: không nạp được (unique), bỏ dòng sau.
+    if (spec.sheet === 'NguoiDung') {
+      const ds = bang.get(spec.dich)!;
+      const gap = new Set<string>();
+      const giu: BanGhi[] = [];
+      for (const b of ds) {
+        const u = String(b.username ?? '');
+        if (u === '' || gap.has(u)) {
+          tk.so_bo++;
+          nhan.delete(String(b.code));
+          issues.them({
+            muc_do: 'loi',
+            bang: 'NguoiDung',
+            code: String(b.code),
+            cot: 'TenDangNhap',
+            gia_tri: u,
+            ma_loi: BO_DONG,
+            thong_diep: u === '' ? 'Thiếu tên đăng nhập' : 'Tên đăng nhập trùng',
+          });
+          continue;
+        }
+        gap.add(u);
+        giu.push(b);
+      }
+      bang.set(spec.dich, giu);
+    }
+  }
+
+  const seq: SeqBang[] = BANG.map((b) => ({
+    bang: b.dich,
+    sheet: b.sheet,
+    tien_to: b.tien_to,
+    do_dem: b.do_dem,
+    seq: seq_cu.get(b.sheet) ?? null,
+  }));
+
+  return {
+    bang,
+    ma_tran_quyen: chuyen_ma_tran_quyen(sheets.get('CH_PhanQuyen'), issues),
+    thong_ke,
+    seq,
+    issues,
+  };
+}
+
+export const TEN_MA_TRAN = 'sys.role_permissions.json';
+export const TEN_THONG_KE = 'thong-ke.json';
+export const TEN_SEQ_JSON = 'seq.json';
+export const TEN_ISSUES = 'issues.jsonl';
+
+export interface TuyChonTransform {
+  vao: string;
+  ra: string;
+  cho_phep_du_lieu_that?: boolean;
+}
+
+/** Lệnh `transform --in <thư mục extract/anon> --out <thư mục>`. */
+export function lenh_transform(tc: TuyChonTransform): KetQuaTransform {
+  const m = doc_manifest(tc.vao);
+  kiem_tra_nguon(m, !!tc.cho_phep_du_lieu_that);
+  const kq = transform(doc_thu_muc_csv(tc.vao), doc_seq(tc.vao));
+  // Giữ issue của các bước trước (extract, anonymize) để load ghi một lần.
+  kq.issues.ds.unshift(...doc_jsonl<Issue>(path.join(tc.vao, TEN_ISSUES)));
+  tao_thu_muc(tc.ra);
+  for (const [ten, ds] of kq.bang) ghi_jsonl(path.join(tc.ra, `${ten}.jsonl`), ds);
+  writeFileSync(path.join(tc.ra, TEN_MA_TRAN), JSON.stringify(kq.ma_tran_quyen, null, 2) + '\n');
+  writeFileSync(path.join(tc.ra, TEN_THONG_KE), JSON.stringify(kq.thong_ke, null, 2) + '\n');
+  writeFileSync(path.join(tc.ra, TEN_SEQ_JSON), JSON.stringify(kq.seq, null, 2) + '\n');
+  ghi_jsonl(path.join(tc.ra, TEN_ISSUES), kq.issues.ds);
+  ghi_manifest(tc.ra, {
+    phien_ban: 1,
+    buoc: 'transform',
+    nguon: m.nguon,
+    tao_luc: new Date().toISOString(),
+    sheet: m.sheet,
+  });
+  return kq;
+}

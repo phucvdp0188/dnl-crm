@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import type { Sheet } from '../io.js';
+import { SoIssue } from '../issue.js';
+import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
+import { an_danh, BoAnDanh, chu_so_kiem_tra_mst } from './anonymize.js';
+
+const KHOA = 'khoa-kiem-thu-an-danh-0123456789abcdef';
+
+function sheet(ten: string, dong: Array<Record<string, string>>): [string, Sheet] {
+  return [ten, { ten, cot: Object.keys(dong[0] ?? {}), dong }];
+}
+
+describe('BoAnDanh', () => {
+  it('giữ định dạng SĐT, CCCD, MST (kể cả chữ số kiểm tra)', () => {
+    const bo = new BoAnDanh(KHOA);
+    const sdt = bo.thay('sdt', '0912345678');
+    expect(sdt).toMatch(/^091\d{7}$/);
+    expect(sdt).not.toBe('0912345678');
+    expect(bo.thay('cccd', '001234567890')).toMatch(/^001\d{9}$/);
+    const mst = bo.thay('mst', '0101234567-001');
+    expect(mst).toMatch(/^01\d{8}-\d{3}$/);
+    expect(chu_so_kiem_tra_mst(mst.slice(0, 9))).toBe(Number(mst[9]));
+    expect(bo.thay('email', 'Ai@Cong-Ty.vn')).toMatch(/@example\.com$/);
+  });
+
+  it('cùng gốc → cùng giả, kể cả khi Sheets làm mất số 0 đầu', () => {
+    const bo = new BoAnDanh(KHOA);
+    const a = bo.thay('mst', '0101234567');
+    expect(bo.thay('mst', '0101234567')).toBe(a);
+    expect(bo.thay('mst', '101234567')).toBe(a.slice(1));
+    expect(bo.thay('sdt', '0912 345 678')).toBe(bo.thay('sdt', '0912345678'));
+  });
+
+  it('tất định theo khóa, khác khóa thì khác kết quả', () => {
+    expect(new BoAnDanh(KHOA).thay('ten_nguoi', 'Nguyễn Văn A')).toBe(
+      new BoAnDanh(KHOA).thay('ten_nguoi', 'Nguyễn Văn A'),
+    );
+    expect(new BoAnDanh(KHOA + 'x').thay('sdt', '0912345678')).not.toBe(
+      new BoAnDanh(KHOA).thay('sdt', '0912345678'),
+    );
+  });
+
+  it('giữ tính duy nhất', () => {
+    const bo = new BoAnDanh(KHOA);
+    const goc = Array.from({ length: 2000 }, (_, i) => '09' + String(i).padStart(8, '0'));
+    bo.nap_truoc('sdt', goc);
+    const gia = new Set(goc.map((s) => bo.thay('sdt', s)));
+    expect(gia.size).toBe(goc.length);
+  });
+
+  it('ô trống giữ trống; khóa ngắn bị từ chối', () => {
+    expect(new BoAnDanh(KHOA).thay('ten_nguoi', '')).toBe('');
+    expect(() => new BoAnDanh('ngan')).toThrow();
+  });
+});
+
+describe('an_danh', () => {
+  const sheets = new Map([
+    sheet('KhachHang', [
+      {
+        MaKH: 'KH0001',
+        TenDN: 'Công ty TNHH Thật',
+        MST: '0101234567',
+        SDT: '0912345678',
+        GhiChu: 'Gọi anh Tuấn 0912345678',
+        NV_PhuTrach: 'ND002',
+      },
+    ]),
+    sheet('BaoGia', [
+      {
+        MaBG: 'BG00001',
+        TenKhach: 'Công ty TNHH Thật',
+        MST: '0101234567',
+        KH_Token: 'bi-mat',
+        ChiTiet: '[{"MaDV":"KT01","GhiChu":"riêng tư"}]',
+      },
+    ]),
+    sheet('NguoiDung', [
+      {
+        MaND: 'ND001',
+        TenDangNhap: 'admin',
+        MatKhauHash: 'pbkdf2$3000$' + 'a'.repeat(64),
+        Salt: 'a1b2c3d4e5f60718',
+        HoTen: 'Trần B',
+      },
+      {
+        MaND: 'ND002',
+        TenDangNhap: 'tranc',
+        MatKhauHash: 'b'.repeat(64),
+        Salt: '1.23456789012346E+15',
+        HoTen: 'Trần C',
+      },
+    ]),
+    sheet('CH_DichVu', [{ ID: 'G0001', MaDV: 'KT01', TenDV: 'Kế toán trọn gói' }]),
+  ]);
+  const kq = an_danh(sheets, KHOA, 'matkhau-thu-123', new SoIssue('anonymize'));
+  const kh = kq.get('KhachHang')!.dong[0]!;
+  const bg = kq.get('BaoGia')!.dong[0]!;
+  const nd = kq.get('NguoiDung')!.dong;
+
+  it('thay giá trị cá nhân, giữ mã và tham chiếu', () => {
+    expect(kh.MaKH).toBe('KH0001');
+    expect(kh.NV_PhuTrach).toBe('ND002');
+    expect(kh.TenDN).not.toContain('Thật');
+    expect(kh.TenDN).toMatch(/^Công ty TNHH /);
+    expect(kh.GhiChu).not.toContain('0912345678');
+    expect(kh.GhiChu).not.toContain('Tuấn');
+  });
+
+  it('MST và tên khách khớp giữa KhachHang và BaoGia', () => {
+    expect(bg.MST).toBe(kh.MST);
+    expect(bg.TenKhach).toBe(kh.TenDN);
+  });
+
+  it('xóa token, ẩn ghi chú trong JSON, giữ cấu trúc JSON', () => {
+    expect(bg.KH_Token).toBe('');
+    const ct = JSON.parse(bg.ChiTiet!) as Array<Record<string, string>>;
+    expect(ct[0]!.MaDV).toBe('KT01');
+    expect(ct[0]!.GhiChu).not.toBe('riêng tư');
+  });
+
+  it('thay mật khẩu bằng mật khẩu thử, giữ dạng hash; salt hỏng vẫn hỏng', () => {
+    expect(nd[0]!.TenDangNhap).toBe('admin');
+    expect(nd[0]!.MatKhauHash).toBe(hash_pbkdf2_cu(nd[0]!.Salt!, 'matkhau-thu-123'));
+    expect(nd[1]!.TenDangNhap).toMatch(/^user\d{4}$/);
+    expect(nd[1]!.Salt).toBe('1.23456789012346E+15');
+    expect(nd[1]!.MatKhauHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(nd[1]!.MatKhauHash).not.toBe(hash_sha256_cu('x', 'y'));
+  });
+
+  it('bảng cấu hình CH_* giữ nguyên', () => {
+    expect(kq.get('CH_DichVu')!.dong[0]).toEqual(sheets.get('CH_DichVu')!.dong[0]);
+  });
+});
