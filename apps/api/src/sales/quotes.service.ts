@@ -221,7 +221,7 @@ export class QuotesService {
     };
   }
 
-  private async view(actor: UserActor, tx: DbOrTx, row: BaoGia) {
+  async view(actor: UserActor, tx: DbOrTx, row: BaoGia) {
     const dong = await docDong(tx, row.id);
     const ten = await tenNguoiDung(tx, [row.nguoiLap]);
     return {

@@ -20,5 +20,6 @@ import { LeadsService } from './leads.service.js';
     Customer360Service,
     IdempotencyService,
   ],
+  exports: [CustomersService],
 })
 export class CrmModule {}

@@ -219,7 +219,7 @@ describe('thông báo', () => {
 
 describe('hợp đồng', () => {
   it('xem theo phạm vi, kích hoạt có điều kiện, thanh lý', async () => {
-    const id = await taoHopDong(w, 'HDG00001', w.kh.K1!, {
+    const id = await taoHopDong(w, 'HDG-T1', w.kh.K1!, {
       loaiHd: 'dich_vu_ke_toan',
       giaTri: '1000000',
     });
@@ -242,7 +242,7 @@ describe('hợp đồng', () => {
       version: 1,
     });
     expect(sua.status, JSON.stringify(sua.body)).toBe(200);
-    const trung = await taoHopDong(w, 'HDG00002', w.kh.K1!, { soHd: '001/2026/HĐDV-DNL' });
+    const trung = await taoHopDong(w, 'HDG-T2', w.kh.K1!, { soHd: '001/2026/HĐDV-DNL' });
     const bi = await w.call('NV1', 'POST', `${url}:activate`, { version: 2 });
     expect(bi.body.detail).toContain('trùng');
     await w.tdb.db.delete(hopDong).where(eq(hopDong.id, trung));
@@ -263,7 +263,7 @@ describe('hợp đồng', () => {
 
 describe('job hằng ngày', () => {
   it('đổi trạng thái theo hạn, nhắc hẹn một lần mỗi ngày', async () => {
-    const hd = await taoHopDong(w, 'HDG00010', w.kh.K1!, {
+    const hd = await taoHopDong(w, 'HDG-T10', w.kh.K1!, {
       trangThai: 'hieu_luc',
       denNgay: homNay,
     });

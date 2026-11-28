@@ -65,3 +65,19 @@ export function mangCongViec(mang: MangRieng | null, userId: string): SQL | unde
     or ops.cong_viec.nguoi_thuc_hien = ${me} or ops.cong_viec.nguoi_giam_sat = ${me}
     or ${me} = any(ops.cong_viec.nguoi_phoi_hop))`;
 }
+
+/** `mang_don_`: đơn chưa có dòng, hoặc có dòng thuộc mảng; đơn mình phụ trách hay tạo luôn hiện. */
+export function mangDonHang(mang: MangRieng | null, userId: string): SQL | undefined {
+  if (!mang) return undefined;
+  const me = sql`${userId}::uuid`;
+  const nhom = sql`coalesce((select v.nhom_dv from sales.dich_vu v
+    where v.ma_dv = l.ma_dv and v.deleted_at is null
+    order by (v.khach_hang_id is null and v.linh_vuc is null) desc, length(v.code), v.code
+    limit 1), '')`;
+  return sql`(sales.don_hang.nguoi_phu_trach = ${me} or sales.don_hang.created_by = ${me}
+    or not exists (select 1 from sales.chi_tiet_don l
+      where l.don_hang_id = sales.don_hang.id and l.deleted_at is null)
+    or exists (select 1 from sales.chi_tiet_don l
+      where l.don_hang_id = sales.don_hang.id and l.deleted_at is null
+        and ${nhom} not in ${loaiTru(mang, 'NhomDV')}))`;
+}

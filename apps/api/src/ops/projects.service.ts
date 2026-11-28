@@ -58,6 +58,7 @@ import {
   users,
 } from '../db/schema/index.js';
 import { mangDuAn } from '../scope/mang-sql.js';
+import { hoanThanhDonTheoDuAn } from '../sales/hoan-thanh-theo-du-an.js';
 import { ScopeService } from '../scope/scope.service.js';
 
 const E = ENUM_NGHIEP_VU;
@@ -662,6 +663,9 @@ export class ProjectsService {
       'du_an.doi_trang_thai',
       ctx,
     );
+    if (row.trangThai === 'hoan_thanh') {
+      await hoanThanhDonTheoDuAn(tx, this.audit, actor, row, ctx);
+    }
     return this.view(tx, actor, row);
   }
 

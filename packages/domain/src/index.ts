@@ -13,3 +13,5 @@ export * from './bao-gia.js';
 export * from './hop-dong.js';
 export * from './cong-viec.js';
 export * from './du-an.js';
+export * from './don-hang.js';
+export * from './chap-nhan.js';

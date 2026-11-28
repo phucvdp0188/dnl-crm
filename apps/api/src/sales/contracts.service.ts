@@ -145,8 +145,8 @@ export class ContractsService {
     };
   }
 
-  async get(actor: UserActor, id: string) {
-    return this.view(this.db, await this.find(actor, id, this.db));
+  async get(actor: UserActor, id: string, tx: DbOrTx = this.db) {
+    return this.view(tx, await this.find(actor, id, tx));
   }
 
   private async ghi(

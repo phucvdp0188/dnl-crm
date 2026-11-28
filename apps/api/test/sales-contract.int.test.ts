@@ -67,7 +67,7 @@ describe('response khớp openapi.yaml', () => {
   });
 
   it('hợp đồng', async () => {
-    const id = await taoHopDong(w, 'HDG00001', w.kh.K1!, {
+    const id = await taoHopDong(w, 'HDG-T1', w.kh.K1!, {
       soHd: '001/2026/HĐDV-DNL',
       ngayKy: '2020-01-01',
       tuNgay: '2020-01-01',
@@ -169,5 +169,74 @@ describe('response khớp openapi.yaml', () => {
       200,
     );
     expectSchema('ReadResult', await w.call('NV2', 'POST', '/v1/notifications:read-all'), 200);
+  });
+
+  it('chấp nhận báo giá, đơn hàng, thu và hoàn tiền', async () => {
+    const bg = await w.call('NV1', 'POST', '/v1/quotes', {
+      body: {
+        khach_hang_id: w.kh.K1,
+        dong: [
+          { ma_dv: 'PL01', don_gia: 1000 },
+          { ma_dv: 'CKS01', don_gia: 1000, cach_ban: 'gioi_thieu_ncc_thu' },
+        ],
+      },
+    });
+    const kq = await w.call('NV1', 'POST', `/v1/quotes/${bg.body.id}:accept`, {
+      body: {},
+      version: bg.body.version,
+    });
+    expectSchema('QuoteAcceptResult', kq, 200);
+    const url = `/v1/orders/${kq.body.don_hang_id}`;
+    expectSchema('OrderPage', await w.call('NV1', 'GET', '/v1/orders'), 200);
+    expectSchema('Order', await w.call('NV1', 'GET', url), 200);
+    const ql = await w.call('QL', 'GET', url);
+    expectSchema('Order', ql, 200);
+    expectSchema(
+      'Order',
+      await w.call('QL', 'PATCH', url, {
+        body: {
+          ghi_chu: 'x',
+          dong: ql.body.dong.map((l: { id: string; ma_dv: string }) => ({
+            id: l.id,
+            ma_dv: l.ma_dv,
+          })),
+        },
+        version: ql.body.version,
+      }),
+      200,
+    );
+    expectSchema(
+      'PaymentResult',
+      await w.call('NV1', 'POST', `${url}/payments`, { body: { so_tien: 500 } }),
+      201,
+    );
+    expectSchema(
+      'PaymentResult',
+      await w.call('QL', 'POST', `${url}:refund`, { body: { so_tien: 500 } }),
+      201,
+    );
+    const xem = await w.call('NV1', 'GET', url);
+    expectSchema(
+      'Order',
+      await w.call('NV1', 'POST', `${url}:move-status`, {
+        body: { trang_thai: 'dang_xu_ly' },
+        version: xem.body.version,
+      }),
+      200,
+    );
+    expectSchema(
+      'ContractCreated',
+      await w.call('NV1', 'POST', `${url}:create-contract`, { body: {} }),
+      200,
+    );
+    const moi = await w.call('NV1', 'POST', '/v1/orders', {
+      body: { khach_hang_id: w.kh.K1, dong: [{ ma_dv: 'KT01' }] },
+    });
+    expectSchema('Order', moi, 201);
+    expectSchema(
+      'ContractCreated',
+      await w.call('NV1', 'POST', `/v1/orders/${moi.body.id}:create-contract`, { body: {} }),
+      200,
+    );
   });
 });
