@@ -1,11 +1,18 @@
 openapi: 3.1.0
 info:
   title: DNL CRM API
-  version: 0.1.0
-  description: Hợp đồng API chung cho web và mobile. Chỉ sửa trong các phiên API.
+  version: 0.2.0
+  description: |
+    Hợp đồng API chung cho web và mobile. Chỉ sửa trong các phiên API.
+
+    Xác thực (ADR-004): access token JWT 15 phút trong header `Authorization: Bearer`.
+    Refresh token xoay vòng: web giữ trong cookie `dnl_rt` (httpOnly, SameSite=Lax, Path=/v1/auth),
+    mobile nhận trong body và giữ trong SecureStore. Lỗi trả theo RFC 7807 (`application/problem+json`).
 servers:
   - url: http://localhost:3001
     description: dev
+security:
+  - bearerAuth: []
 paths:
   /v1/health:
     get:
@@ -19,7 +26,188 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+
+  /v1/auth/login:
+    post:
+      operationId: login
+      summary: Đăng nhập bằng tên đăng nhập và mật khẩu
+      description: |
+        Mật khẩu của hệ cũ vẫn dùng được và được băm lại bằng argon2id ở lần đăng nhập đúng đầu tiên.
+        Từ lần sai thứ 5 (theo tên đăng nhập) hoặc thứ 20 (theo IP), tài khoản bị khóa tạm 1, 2, 4, 8, 15 phút.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Đăng nhập thành công. Web nhận refresh token qua `Set-Cookie`.
+          headers:
+            Set-Cookie:
+              description: '`dnl_rt=<refresh>; HttpOnly; Secure; SameSite=Lax; Path=/v1/auth` (chỉ khi client = web)'
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          description: Sai tên đăng nhập hoặc mật khẩu (`invalid_credentials`), hoặc vừa bị khóa tạm (`login_locked`).
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/Locked'
+
+  /v1/auth/refresh:
+    post:
+      operationId: refresh
+      summary: Đổi refresh token lấy cặp token mới (xoay vòng)
+      description: |
+        Web gửi cookie `dnl_rt` và header `Origin` hợp lệ; mobile gửi `refresh_token` trong body.
+        Dùng lại một refresh token đã xoay sẽ thu hồi toàn bộ phiên đó.
+      tags: [auth]
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RefreshCookie'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: Cặp token mới
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          description: Dùng cookie nhưng `Origin` không thuộc danh sách cho phép (`origin_not_allowed`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Đăng xuất, thu hồi refresh token của phiên hiện tại
+      tags: [auth]
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RefreshCookie'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '204':
+          description: Đã đăng xuất (cũng trả 204 khi không có token)
+        '403':
+          $ref: '#/components/responses/Problem'
+
+  /v1/auth/change-password:
+    post:
+      operationId: changePassword
+      summary: Đổi mật khẩu
+      description: |
+        Mật khẩu mới tối thiểu 8 ký tự. Mọi phiên khác bị đăng xuất ngay; thiết bị đang dùng nhận cặp token mới.
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: Đã đổi mật khẩu, phiên mới cho thiết bị hiện tại
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          description: '`wrong_old_password`, `weak_password` hoặc `validation`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Locked'
+
+  /v1/me:
+    get:
+      operationId: getMe
+      summary: Thông tin người dùng hiện tại và danh sách mã quyền
+      tags: [auth]
+      responses:
+        '200':
+          description: Người dùng hiện tại
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Problem'
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    RefreshCookie:
+      name: dnl_rt
+      in: cookie
+      required: false
+      description: Refresh token của web (httpOnly).
+      schema:
+        type: string
+
+  headers:
+    RetryAfter:
+      description: Số giây phải chờ trước khi thử lại
+      schema:
+        type: integer
+
+  responses:
+    Problem:
+      description: Lỗi theo RFC 7807
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Locked:
+      description: Đang bị khóa tạm do đăng nhập sai nhiều lần (`login_locked`)
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
   schemas:
     Health:
       type: object
@@ -32,3 +220,196 @@ components:
         service:
           type: string
           const: api
+
+    Problem:
+      type: object
+      description: RFC 7807. `detail` là thông báo tiếng Việt để hiển thị.
+      required: [type, title, status, code, detail]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+          description: Mã lỗi ổn định để client xử lý, ví dụ `invalid_credentials`, `login_locked`, `forbidden`.
+        detail:
+          type: string
+
+    ClientKind:
+      type: string
+      enum: [web, mobile]
+      default: web
+
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 128
+        password:
+          type: string
+          maxLength: 256
+        client:
+          $ref: '#/components/schemas/ClientKind'
+
+    RefreshRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        refresh_token:
+          type: string
+          maxLength: 200
+          description: Chỉ mobile gửi; web dùng cookie.
+
+    ChangePasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [old_password, new_password]
+      properties:
+        old_password:
+          type: string
+          maxLength: 256
+        new_password:
+          type: string
+          minLength: 8
+          maxLength: 256
+        client:
+          $ref: '#/components/schemas/ClientKind'
+
+    Session:
+      type: object
+      additionalProperties: false
+      required: [access_token, token_type, expires_in, refresh_expires_at, user]
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          const: Bearer
+        expires_in:
+          type: integer
+          description: Số giây access token còn hiệu lực (900)
+        refresh_token:
+          type: string
+          description: Chỉ có khi client = mobile
+        refresh_expires_at:
+          type: string
+          format: date-time
+        user:
+          $ref: '#/components/schemas/Me'
+
+    VaiTro:
+      type: object
+      additionalProperties: false
+      required: [code, ten]
+      properties:
+        code:
+          type: string
+          enum: [NV, TN, QL, AD, KH, NCC]
+        ten:
+          type: string
+
+    MaQuyen:
+      type: string
+      description: Mã quyền giữ nguyên hệ cũ (`Config.js:PERMISSIONS`)
+      enum:
+        - KH_XEM
+        - KH_SUA
+        - CV_SUA
+        - CV_GIAO
+        - HS_SUA
+        - KH_UPLOAD
+        - BC_LAP
+        - BC_DUYET1
+        - BC_DUYET2
+        - BC_XACNHAN
+        - KH_DUYETBC
+        - CN_XEM
+        - CN_THU
+        - CN_LAP
+        - HD_XEM
+        - HD_SUA
+        - TK_XEM
+        - TK_SUA
+        - TD_GUI
+        - BCNV_LAP
+        - BCNV_XEM
+        - BG_NV
+        - BG_KH
+        - SAOLUU
+        - ND_QL
+        - CAIDAT
+        - DH_XEM
+        - DH_SUA
+        - GIA_NHAP
+        - DT_QL
+        - HH_QL
+        - GH_XEM
+        - CO_HOI
+        - DA_XEM
+        - DA_TAO
+        - DX_TAO
+        - DX_XEM
+        - DX_CHI
+        - HQ_XEM
+        - KPI_XEM
+        - KPI_CHOT
+        - LICH_SUA
+
+    Me:
+      type: object
+      description: Tương đương `Auth.js:auth_publicUser_`.
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - username
+        - ho_ten
+        - email
+        - vai_tro
+        - actor_type
+        - mang
+        - khach_hang_id
+        - doi_tac_id
+        - permissions
+        - must_change_password
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: Mã người dùng cũ (MaND)
+        username:
+          type: string
+        ho_ten:
+          type: string
+        email:
+          type: [string, 'null']
+        vai_tro:
+          $ref: '#/components/schemas/VaiTro'
+        actor_type:
+          type: string
+          enum: [staff, customer, supplier]
+        mang:
+          type: string
+          enum: [tat_ca, ke_toan, phap_ly]
+        khach_hang_id:
+          type: [string, 'null']
+          format: uuid
+        doi_tac_id:
+          type: [string, 'null']
+          format: uuid
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaQuyen'
+        must_change_password:
+          type: boolean
+          description: true thì client phải chuyển ngay sang màn hình đổi mật khẩu.

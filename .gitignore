@@ -24,3 +24,7 @@ dnl-data/
 
 # Đầu ra phụ của tools/legacy
 cite_ok.txt
+
+# Output tsc emits by mistake next to test sources
+apps/*/test/**/*.js
+apps/*/test/**/*.js.map

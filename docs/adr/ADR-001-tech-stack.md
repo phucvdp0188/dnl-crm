@@ -44,10 +44,10 @@
 Node 22 LTS, pnpm 10, Turborepo 2, TypeScript 6.0 (typescript-eslint chưa hỗ trợ 7), NestJS 12 (ESM), Next.js 16, Expo SDK 58, Vitest 5, ESLint 10.
 
 ### ORM và migration
-- Trạng thái: **Đề xuất, chờ chủ dự án duyệt** (merge PR S1 coi như duyệt).
+- Trạng thái: **Chấp nhận** (chủ dự án duyệt khi merge PR #1, 2026-11-27).
 - Đề xuất **Drizzle** (`drizzle-orm` + `drizzle-kit`):
   - phạm vi dữ liệu của ADR-004 cần recursive CTE và điều kiện SQL ghép động, viết được trong query builder;
   - cần nhiều schema (`crm`, `sales`, `fin`…) và tên bảng tiếng Việt không dấu, khai báo trực tiếp bằng TypeScript;
   - migration là file SQL, dễ review.
 - Phương án còn lại: Prisma (API cao cấp, công cụ chín hơn, nhưng truy vấn đệ quy phải viết raw SQL).
-- Chưa cài gói nào; S2 cài khi viết migration đầu tiên.
+- S2 đã cài trong `apps/api`: `drizzle-orm` + driver `pg` (node-postgres), `drizzle-kit` sinh migration SQL vào `apps/api/drizzle/`. Migration chạy bằng `drizzle-orm/node-postgres/migrator` (`pnpm --filter @dnl/api db:migrate`).

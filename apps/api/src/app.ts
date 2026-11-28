@@ -1,17 +1,34 @@
 import 'reflect-metadata';
-import type { NestApplicationOptions } from '@nestjs/common';
+import fastifyCookie from '@fastify/cookie';
+import type { NestApplicationOptions, Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module.js';
+import { loadEnv, type Env } from './config/env.js';
 
-export async function createApp(
-  options: NestApplicationOptions = {},
-): Promise<NestFastifyApplication> {
+export interface CreateAppOptions extends NestApplicationOptions {
+  env?: Env;
+  /** Module bổ sung cho test. */
+  extraModules?: Type[];
+}
+
+export async function createApp(options: CreateAppOptions = {}): Promise<NestFastifyApplication> {
+  const { env = loadEnv(), extraModules = [], ...nestOptions } = options;
   const app = await NestFactory.create<NestFastifyApplication>(
-    AppModule,
-    new FastifyAdapter(),
-    options,
+    AppModule.register(env, extraModules),
+    new FastifyAdapter({
+      // Tin đúng số proxy phía trước, để req.ip (dùng cho khóa tạm theo IP) không bị giả qua X-Forwarded-For.
+      trustProxy: (_addr: string, hop: number) => hop < env.TRUST_PROXY_HOPS,
+      bodyLimit: 64 * 1024,
+    }),
+    nestOptions,
   );
+  await app.register(fastifyCookie);
+  app.enableCors({
+    origin: env.CORS_ORIGINS,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  });
   app.setGlobalPrefix('v1');
   app.enableShutdownHooks();
   return app;

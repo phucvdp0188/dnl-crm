@@ -21,6 +21,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đăng nhập bằng tên đăng nhập và mật khẩu
+         * @description Mật khẩu của hệ cũ vẫn dùng được và được băm lại bằng argon2id ở lần đăng nhập đúng đầu tiên.
+         *     Từ lần sai thứ 5 (theo tên đăng nhập) hoặc thứ 20 (theo IP), tài khoản bị khóa tạm 1, 2, 4, 8, 15 phút.
+         */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đổi refresh token lấy cặp token mới (xoay vòng)
+         * @description Web gửi cookie `dnl_rt` và header `Origin` hợp lệ; mobile gửi `refresh_token` trong body.
+         *     Dùng lại một refresh token đã xoay sẽ thu hồi toàn bộ phiên đó.
+         */
+        post: operations["refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đăng xuất, thu hồi refresh token của phiên hiện tại */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đổi mật khẩu
+         * @description Mật khẩu mới tối thiểu 8 ký tự. Mọi phiên khác bị đăng xuất ngay; thiết bị đang dùng nhận cặp token mới.
+         */
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thông tin người dùng hiện tại và danh sách mã quyền */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -31,11 +127,109 @@ export interface components {
             /** @constant */
             service: "api";
         };
+        /** @description RFC 7807. `detail` là thông báo tiếng Việt để hiển thị. */
+        Problem: {
+            type: string;
+            title: string;
+            status: number;
+            /** @description Mã lỗi ổn định để client xử lý, ví dụ `invalid_credentials`, `login_locked`, `forbidden`. */
+            code: string;
+            detail: string;
+        };
+        /**
+         * @default web
+         * @enum {string}
+         */
+        ClientKind: "web" | "mobile";
+        LoginRequest: {
+            username: string;
+            password: string;
+            client?: components["schemas"]["ClientKind"];
+        };
+        RefreshRequest: {
+            /** @description Chỉ mobile gửi; web dùng cookie. */
+            refresh_token?: string;
+        };
+        ChangePasswordRequest: {
+            old_password: string;
+            new_password: string;
+            client?: components["schemas"]["ClientKind"];
+        };
+        Session: {
+            access_token: string;
+            /** @constant */
+            token_type: "Bearer";
+            /** @description Số giây access token còn hiệu lực (900) */
+            expires_in: number;
+            /** @description Chỉ có khi client = mobile */
+            refresh_token?: string;
+            /** Format: date-time */
+            refresh_expires_at: string;
+            user: components["schemas"]["Me"];
+        };
+        VaiTro: {
+            /** @enum {string} */
+            code: "NV" | "TN" | "QL" | "AD" | "KH" | "NCC";
+            ten: string;
+        };
+        /**
+         * @description Mã quyền giữ nguyên hệ cũ (`Config.js:PERMISSIONS`)
+         * @enum {string}
+         */
+        MaQuyen: "KH_XEM" | "KH_SUA" | "CV_SUA" | "CV_GIAO" | "HS_SUA" | "KH_UPLOAD" | "BC_LAP" | "BC_DUYET1" | "BC_DUYET2" | "BC_XACNHAN" | "KH_DUYETBC" | "CN_XEM" | "CN_THU" | "CN_LAP" | "HD_XEM" | "HD_SUA" | "TK_XEM" | "TK_SUA" | "TD_GUI" | "BCNV_LAP" | "BCNV_XEM" | "BG_NV" | "BG_KH" | "SAOLUU" | "ND_QL" | "CAIDAT" | "DH_XEM" | "DH_SUA" | "GIA_NHAP" | "DT_QL" | "HH_QL" | "GH_XEM" | "CO_HOI" | "DA_XEM" | "DA_TAO" | "DX_TAO" | "DX_XEM" | "DX_CHI" | "HQ_XEM" | "KPI_XEM" | "KPI_CHOT" | "LICH_SUA";
+        /** @description Tương đương `Auth.js:auth_publicUser_`. */
+        Me: {
+            /** Format: uuid */
+            id: string;
+            /** @description Mã người dùng cũ (MaND) */
+            code: string;
+            username: string;
+            ho_ten: string;
+            email: string | null;
+            vai_tro: components["schemas"]["VaiTro"];
+            /** @enum {string} */
+            actor_type: "staff" | "customer" | "supplier";
+            /** @enum {string} */
+            mang: "tat_ca" | "ke_toan" | "phap_ly";
+            /** Format: uuid */
+            khach_hang_id: string | null;
+            /** Format: uuid */
+            doi_tac_id: string | null;
+            permissions: components["schemas"]["MaQuyen"][];
+            /** @description true thì client phải chuyển ngay sang màn hình đổi mật khẩu. */
+            must_change_password: boolean;
+        };
     };
-    responses: never;
-    parameters: never;
+    responses: {
+        /** @description Lỗi theo RFC 7807 */
+        Problem: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Đang bị khóa tạm do đăng nhập sai nhiều lần (`login_locked`) */
+        Locked: {
+            headers: {
+                "Retry-After": components["headers"]["RetryAfter"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+    };
+    parameters: {
+        /** @description Refresh token của web (httpOnly). */
+        RefreshCookie: string;
+    };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description Số giây phải chờ trước khi thử lại */
+        RetryAfter: number;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -58,6 +252,164 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Đăng nhập thành công. Web nhận refresh token qua `Set-Cookie`. */
+            200: {
+                headers: {
+                    /** @description `dnl_rt=<refresh>; HttpOnly; Secure; SameSite=Lax; Path=/v1/auth` (chỉ khi client = web) */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            /** @description Sai tên đăng nhập hoặc mật khẩu (`invalid_credentials`), hoặc vừa bị khóa tạm (`login_locked`). */
+            401: {
+                headers: {
+                    "Retry-After": components["headers"]["RetryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["Locked"];
+        };
+    };
+    refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Refresh token của web (httpOnly). */
+                dnl_rt?: components["parameters"]["RefreshCookie"];
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Cặp token mới */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            /** @description Dùng cookie nhưng `Origin` không thuộc danh sách cho phép (`origin_not_allowed`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Refresh token của web (httpOnly). */
+                dnl_rt?: components["parameters"]["RefreshCookie"];
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Đã đăng xuất (cũng trả 204 khi không có token) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Đã đổi mật khẩu, phiên mới cho thiết bị hiện tại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description `wrong_old_password`, `weak_password` hoặc `validation` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            429: components["responses"]["Locked"];
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Người dùng hiện tại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            401: components["responses"]["Problem"];
         };
     };
 }
