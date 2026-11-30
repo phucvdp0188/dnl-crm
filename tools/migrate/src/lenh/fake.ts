@@ -1,4 +1,11 @@
-import { ENUM_NGHIEP_VU, MA_QUYEN, MA_TRAN_MAC_DINH, MO_TA_QUYEN, type TenEnum } from '@dnl/domain';
+import {
+  ENUM_NGHIEP_VU,
+  MA_QUYEN,
+  MA_TRAN_MAC_DINH,
+  MO_TA_QUYEN,
+  trang_thai_thanh_toan,
+  type TenEnum,
+} from '@dnl/domain';
 import { Faker, base, en, vi } from '@faker-js/faker';
 import path from 'node:path';
 import { ghi_csv, ghi_manifest, tao_thu_muc, type Dong, type Manifest } from '../io.js';
@@ -513,7 +520,6 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
       DaThu: '0',
       ConLai: String(hang + vat),
       TrangThai: chon(nhan('TT_DON')),
-      TrangThaiTT: chon(nhan('TT_TT_DON')),
       GhiChu: co(0.2) ? cau() : '',
       NguoiTao: ai(),
       NgayTao: luc(dk),
@@ -560,7 +566,9 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   let so_cn = 0;
   for (let i = 0; i < Math.round(so_kh * 4.95); i++) {
     const thu = co(0.9);
-    const d = co(0.6) ? chon(dh) : undefined;
+    // Như hệ mới và hệ cũ: không thu vào đơn đã hủy hoặc đã thu đủ.
+    const con_no = dh.filter((x) => x.TrangThai !== 'Hủy' && Number(x.ConLai) > 0);
+    const d = co(0.6) && con_no.length ? chon(con_no) : undefined;
     const so_tien = d
       ? Math.min(Number(d.ConLai), tien(200_000, 10_000_000))
       : tien(200_000, 5_000_000);
@@ -593,6 +601,14 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
       KhoanMuc: thu ? '' : chon(['Chi phí văn phòng', 'Trả NCC']),
       TenDoiTuong: !thu && co(0.3) ? ho_ten() : '',
     });
+  }
+
+  // `Sales.js:don_calc_`: còn lại và trạng thái thanh toán suy từ số đã thu.
+  for (const d of dh) {
+    const tong = Number(d.TongTien);
+    const thu = Number(d.DaThu);
+    d.ConLai = String(d.TrangThai === 'Hủy' ? 0 : tong - thu);
+    d.TrangThaiTT = ENUM_NGHIEP_VU.TT_TT_DON.nhan_cua_ma[trang_thai_thanh_toan(tong, thu)]!;
   }
 
   // ── Dự án, công việc, mẫu dự án ─────────────────────────────────────────────────────
