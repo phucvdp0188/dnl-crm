@@ -243,3 +243,23 @@ Rủi ro, nợ kỹ thuật:
 3. Cho e2e chạy được trỏ vào staging (hoặc kết luận rằng e2e chỉ chạy ở CI và staging chỉ
    kiểm bằng tay) để đóng tiêu chí của P4/P5.
 4. Theo dõi: Sentry + uptime check (ADR-002), nên làm trước khi pilot chạy thật.
+
+## Bổ sung sau khi chủ dự án cài thật (nhánh `s05c-runbook`)
+
+Chủ dự án chạy runbook trên VPS AZDIGI (Ubuntu 24.04). Ngày 2026-11-30 staging chạy ở
+`https://crm.mocongty.net`: chứng chỉ Let's Encrypt hợp lệ, `/v1/health` và trang chủ trả 200.
+**Chưa xác nhận** đăng nhập Admin, lịch job, sao lưu, nạp dữ liệu và khôi phục.
+
+Đã sửa trong `docs/runbook-staging.md`:
+
+- user `dnl` tạo không có mật khẩu nên không `sudo` được;
+- cấu hình SSH đặt tên `99-` bị `50-cloud-init.conf` đè, đổi thành `00-`;
+- đổi tên máy mà không thêm vào `/etc/hosts`;
+- repo private nên cần deploy key;
+- thiếu liên kết `.env` → `.env.staging`;
+- `curl.exe` trên Windows lỗi tra thu hồi chứng chỉ;
+- lệnh thử giải mã không khớp được `*` vì thư mục chỉ root đọc được;
+- `rclone` phải cấu hình bằng `sudo`;
+- khôi phục để lại file dump chưa mã hóa trong `/tmp`.
+
+Mục "Chưa chạy thật trên VPS" ở trên vì vậy chỉ còn đúng cho các phần chưa xác nhận.
