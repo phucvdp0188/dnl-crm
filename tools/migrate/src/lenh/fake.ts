@@ -520,6 +520,9 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
       DaThu: '0',
       ConLai: String(hang + vat),
       TrangThai: chon(nhan('TT_DON')),
+      // Ghi đè sau vòng phiếu thu. Vẫn rút ở đây để các sheet khác không đổi theo seed
+      // (e2e dựa vào mẫu dự án của seed 42).
+      TrangThaiTT: chon(nhan('TT_TT_DON')),
       GhiChu: co(0.2) ? cau() : '',
       NguoiTao: ai(),
       NgayTao: luc(dk),
