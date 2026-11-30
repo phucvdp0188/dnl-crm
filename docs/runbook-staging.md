@@ -43,7 +43,35 @@ Mục lục:
 
 ## 1. Cứng hóa máy
 
-Đăng nhập lần đầu bằng `root` (hoặc user mặc định của nhà cung cấp).
+### 1.0 Cài hệ điều hành và khóa SSH
+
+Cài **Ubuntu 24.04 LTS bản thuần**. Trên AZDIGI: _Thông tin máy chủ → Install → Ubuntu_, chọn
+`ubuntu-24.04-x86_64`, không chọn bản có hậu tố (panel web sẽ chiếm cổng 80/443).
+**Cài lại sẽ xóa toàn bộ đĩa.**
+
+Tạo khóa SSH trên **máy Windows** (đặt passphrase):
+
+```powershell
+New-Item -ItemType Directory -Force $HOME\.ssh
+```
+
+```powershell
+ssh-keygen -t ed25519 -f $HOME\.ssh\dnl_staging
+```
+
+```powershell
+Get-Content $HOME\.ssh\dnl_staging.pub | Set-Clipboard
+```
+
+Ở màn hình cài lại, chọn **Add SSH key** và dán (chỉ khóa `.pub`). Đăng nhập lần đầu bằng
+`root` **từ máy Windows**, không phải từ trong VPS:
+
+```powershell
+ssh -i $HOME\.ssh\dnl_staging root@180.93.16.131
+```
+
+Báo `REMOTE HOST IDENTIFICATION HAS CHANGED` sau khi cài lại thì chạy
+`ssh-keygen -R 180.93.16.131` trên máy Windows.
 
 ### 1.1 Cập nhật và đặt múi giờ
 
@@ -51,30 +79,46 @@ Mục lục:
 apt-get update && apt-get -y upgrade
 timedatectl set-timezone Asia/Ho_Chi_Minh
 hostnamectl set-hostname dnl-staging
+grep -q dnl-staging /etc/hosts || echo "127.0.1.1 dnl-staging" >> /etc/hosts
 ```
 
 ### 1.2 Tạo user sudo riêng
 
 ```bash
-adduser --disabled-password --gecos "" dnl
+adduser --gecos "" dnl
+```
+
+Lệnh hỏi mật khẩu: đặt mật khẩu mạnh và lưu vào trình quản lý mật khẩu. `sudo` cần đến nó;
+user không có mật khẩu sẽ không `sudo` được sau khi đã tắt đăng nhập root.
+
+```bash
 usermod -aG sudo dnl
 install -d -m 700 -o dnl -g dnl /home/dnl/.ssh
+install -m 600 -o dnl -g dnl /root/.ssh/authorized_keys /home/dnl/.ssh/authorized_keys
 ```
 
-Chép khóa công khai của bạn vào (dán nội dung file `.pub`, **không phải** khóa riêng):
+Nếu không có `/root/.ssh/authorized_keys` (chưa thêm khóa lúc cài), dán khóa công khai bằng
+`nano /home/dnl/.ssh/authorized_keys` rồi `chown dnl:dnl` và `chmod 600` file đó.
+
+**Giữ cửa sổ `root`**, mở cửa sổ PowerShell mới và thử cả hai:
+
+```powershell
+ssh -i $HOME\.ssh\dnl_staging dnl@180.93.16.131
+```
 
 ```bash
-nano /home/dnl/.ssh/authorized_keys
+sudo whoami
 ```
 
-```bash
-chown dnl:dnl /home/dnl/.ssh/authorized_keys && chmod 600 /home/dnl/.ssh/authorized_keys
-```
+Phải in ra `root`. Chưa được thì không làm bước 1.3.
 
 ### 1.3 SSH chỉ bằng khóa
 
+Chạy bằng `root` (cửa sổ đang giữ, hoặc `sudo -i`). Tên file phải bắt đầu bằng `00-`: sshd lấy
+giá trị đọc được **đầu tiên**, nên file đứng sau `50-cloud-init.conf` sẽ bị file đó đè.
+
 ```bash
-cat > /etc/ssh/sshd_config.d/99-dnl.conf <<'EOF'
+cat > /etc/ssh/sshd_config.d/00-dnl.conf <<'EOF'
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
@@ -88,6 +132,7 @@ ClientAliveCountMax 2
 AllowUsers dnl
 EOF
 sshd -t && echo "cấu hình hợp lệ"
+sshd -T | grep -E "^(permitrootlogin|passwordauthentication|allowusers)"
 ```
 
 > **Giữ nguyên phiên SSH hiện tại.** Mở một cửa sổ terminal **mới** và thử
@@ -177,7 +222,7 @@ sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyring
 sudo chmod a+r /etc/apt/keyrings/docker.asc
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" |
   sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-sudo apt-get update
+sudo apt-get update   # kết quả phải có dòng download.docker.com
 sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo systemctl enable --now docker
 ```
@@ -222,53 +267,71 @@ Kết quả phải đúng IP của VPS. Nếu dùng Cloudflare thì để bản 
 
 ## 4. Lấy mã nguồn và sinh bí mật
 
+Repo là **private**: VPS cần một deploy key **chỉ đọc**.
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/github_deploy -N "" && cat ~/.ssh/github_deploy.pub
+```
+
+Dán dòng vừa in vào GitHub → repo → _Settings → Deploy keys → Add deploy key_, **không tick**
+"Allow write access". Rồi:
+
 ```bash
 sudo install -d -o dnl -g dnl /opt/dnl-crm
-git clone https://github.com/phucvdp0188/dnl-crm.git /opt/dnl-crm
+git -c core.sshCommand="ssh -i ~/.ssh/github_deploy" clone git@github.com:phucvdp0188/dnl-crm.git /opt/dnl-crm
+```
+
+Vân tay ED25519 đúng của GitHub: `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`.
+
+```bash
+cd /opt/dnl-crm && git config core.sshCommand "ssh -i ~/.ssh/github_deploy"
+```
+
+Tạo `.env.staging` và tự điền bí mật (không in ra màn hình, **chỉ chạy một lần**):
+
+```bash
 cd /opt/dnl-crm
+cp -n .env.staging.example .env.staging && chmod 600 .env.staging
+PG=$(openssl rand -hex 24); RD=$(openssl rand -hex 24)
+sed -i \
+  -e "s|^POSTGRES_PASSWORD=$|POSTGRES_PASSWORD=$PG|" \
+  -e "s|MAT_KHAU_POSTGRES|$PG|" \
+  -e "s|^REDIS_PASSWORD=$|REDIS_PASSWORD=$RD|" \
+  -e "s|MAT_KHAU_REDIS|$RD|" \
+  -e "s|^JWT_ACCESS_SECRET=$|JWT_ACCESS_SECRET=$(openssl rand -hex 48)|" \
+  -e "s|^ANON_KEY=$|ANON_KEY=$(openssl rand -hex 32)|" \
+  -e "s|^ANON_TEST_PASSWORD=$|ANON_TEST_PASSWORD=$(openssl rand -hex 8)|" \
+  .env.staging
+unset PG RD
 ```
+
+Điền email nhận cảnh báo chứng chỉ (thay bằng email thật):
 
 ```bash
-cp .env.staging.example .env.staging
-chmod 600 .env.staging
+sed -i "s|^ACME_EMAIL=.*|ACME_EMAIL=email-cua-ban@tenmien.com|" .env.staging
 ```
 
-Sinh từng bí mật (chạy lần lượt, dán kết quả vào `.env.staging` bằng `nano .env.staging`):
+Compose chỉ tự đọc file tên `.env` để thay biến trong `compose.staging.yaml`, nên tạo liên kết.
+Thiếu bước này thì các lệnh `docker compose` và timer đều báo thiếu biến:
 
 ```bash
-echo "POSTGRES_PASSWORD=$(openssl rand -base64 36 | tr -d '\n/+=' | cut -c1-40)"
+ln -s .env.staging .env
 ```
+
+Kiểm tra (kết quả đúng là **chỉ có chữ `OK`**):
 
 ```bash
-echo "REDIS_PASSWORD=$(openssl rand -base64 36 | tr -d '\n/+=' | cut -c1-40)"
+grep -nE '^[A-Z_]+=$|MAT_KHAU|example\.com|email-cua-ban' .env.staging; docker compose -f compose.staging.yaml config -q && echo OK
 ```
 
-```bash
-echo "JWT_ACCESS_SECRET=$(openssl rand -base64 48 | tr -d '\n')"
-```
+`ANON_KEY` và `ANON_TEST_PASSWORD` phải **giống** giá trị dùng khi chạy `anonymize` ở máy dev
+(mục 7). Không dán hay chụp nội dung `.env.staging` cho người khác.
 
-```bash
-echo "ANON_KEY=$(openssl rand -base64 36 | tr -d '\n/+=' | cut -c1-43)"
-```
-
-Trong `.env.staging` còn phải sửa bằng tay:
-
-- `DATABASE_URL` và `REDIS_URL`: thay `MAT_KHAU_POSTGRES` / `MAT_KHAU_REDIS` bằng mật khẩu vừa sinh;
-- `ACME_EMAIL`: hộp thư thật, Let's Encrypt gửi thông báo hết hạn vào đây;
-- `ANON_TEST_PASSWORD`: mật khẩu chung cho mọi tài khoản trong dữ liệu ẩn danh (≥ 8 ký tự);
-  coi như bí mật của staging, **phải giống** giá trị dùng khi chạy `anonymize` ở máy dev.
-
-Kiểm tra lại quyền và chắc chắn file không vào git:
-
-```bash
-ls -l .env.staging && git check-ignore -v .env.staging
-```
-
-Passphrase sao lưu (dùng ở bước 9):
+Passphrase sao lưu (dùng ở bước 9; không ghi đè file đã có):
 
 ```bash
 sudo install -d -m 700 /etc/dnl
-openssl rand -base64 48 | sudo tee /etc/dnl/backup.pass > /dev/null
+sudo test -f /etc/dnl/backup.pass || openssl rand -base64 48 | sudo tee /etc/dnl/backup.pass > /dev/null
 sudo chmod 600 /etc/dnl/backup.pass
 sudo cat /etc/dnl/backup.pass
 ```
@@ -308,10 +371,14 @@ docker compose -f compose.staging.yaml logs caddy | grep -i "certificate obtaine
 Thử từ ngoài (máy dev):
 
 ```powershell
-curl.exe -i https://crm.mocongty.net/v1/health
+curl.exe -i --ssl-no-revoke https://crm.mocongty.net/v1/health
 ```
 
-Mong đợi `HTTP/2 200` và `{"status":"ok","service":"api"}`. Mở
+`--ssl-no-revoke`: curl của Windows có thể báo lỗi `0x80092012` khi không tra được danh sách
+thu hồi; cờ này bỏ bước tra đó, vẫn kiểm chuỗi chứng chỉ. `/v1/health` **không** kiểm database:
+bước 6 và đăng nhập được mới chứng minh database hoạt động.
+
+Mong đợi `200` và `{"status":"ok","service":"api"}`. Mở
 `https://crm.mocongty.net` trên trình duyệt phải thấy trang đăng nhập.
 
 ---
@@ -458,7 +525,6 @@ sudo systemctl start dnl-jobs-daily.service && journalctl -u dnl-jobs-daily -n 5
 ```bash
 sudo apt-get install -y gnupg
 sudo cp /opt/dnl-crm/ops/staging/dnl-backup.service /opt/dnl-crm/ops/staging/dnl-backup.timer /etc/systemd/system/
-sudo chmod +x /opt/dnl-crm/ops/staging/backup-postgres.sh
 sudo systemctl daemon-reload
 sudo systemctl enable --now dnl-backup.timer
 ```
@@ -476,10 +542,10 @@ sudo ls -lh /var/backups/dnl
 Thử **giải mã** bản vừa tạo — bản sao lưu chưa giải mã được thì coi như chưa có:
 
 ```bash
-sudo gpg --batch --quiet --passphrase-file /etc/dnl/backup.pass --decrypt /var/backups/dnl/dnl_crm-*.dump.gpg | head -c 5 | xxd
+sudo bash -c 'gpg --batch --quiet --passphrase-file /etc/dnl/backup.pass --decrypt "$(ls -1t /var/backups/dnl/*.dump.gpg | head -1)" | head -c 5; echo'
 ```
 
-Mong đợi 5 byte đầu là `PGDMP` (định dạng custom của `pg_dump`).
+Mong đợi in ra `PGDMP` (định dạng custom của `pg_dump`).
 
 **Số bản giữ:**
 
@@ -497,9 +563,10 @@ ADR-002 yêu cầu bản sao lưu nằm ở **vùng khác** với máy chạy. V
 
 ```bash
 sudo apt-get install -y rclone
-rclone config
+sudo rclone config
 ```
 
+Dùng `sudo` vì sao lưu chạy bằng root, không thấy cấu hình của user `dnl`.
 Trong `rclone config`: chọn `n` (new remote), tên `dnl-backup`, loại `s4`/`s3` tùy nhà cung
 cấp (Backblaze B2, Cloudflare R2, Wasabi, S3 của nhà cung cấp VPS…), rồi điền access key.
 Dùng khóa **chỉ ghi vào một bucket** (least privilege), không dùng khóa toàn quyền tài khoản.
@@ -507,7 +574,7 @@ Dùng khóa **chỉ ghi vào một bucket** (least privilege), không dùng khó
 Thử:
 
 ```bash
-rclone lsd dnl-backup:
+sudo rclone lsd dnl-backup:
 ```
 
 Bật trong `.env.staging`:
@@ -523,7 +590,7 @@ bucket bị lộ mà không có passphrase thì bản dump vẫn vô dụng (AES
 Bật lifecycle rule của bucket để xóa bản quá hạn (staging 7 ngày), hoặc chạy định kỳ:
 
 ```bash
-rclone delete dnl-backup:dnl-crm-staging --min-age 7d
+sudo rclone delete dnl-backup:dnl-crm-staging --min-age 7d
 ```
 
 ---
@@ -632,20 +699,18 @@ Dừng api và web để không có ai ghi trong lúc khôi phục (Postgres v�
 docker compose -f compose.staging.yaml stop api web
 ```
 
-Giải mã bản muốn khôi phục ra file tạm (chọn đúng tên file trong `/var/backups/dnl`):
-
-```bash
-sudo gpg --batch --quiet --passphrase-file /etc/dnl/backup.pass --output /tmp/khoi-phuc.dump --decrypt /var/backups/dnl/dnl_crm-20260101-0200.dump.gpg
-```
-
-Nạp vào database mới `dnl_crm_restore` để kiểm trước khi thay thế:
+Tạo database mới `dnl_crm_restore` để kiểm trước khi thay thế:
 
 ```bash
 docker compose -f compose.staging.yaml exec -T postgres psql -U dnl -d postgres -c 'CREATE DATABASE dnl_crm_restore OWNER dnl;'
 ```
 
+Chạy `sudo -v` trước (để mật khẩu không bị hỏi giữa đường ống), rồi giải mã và nạp thẳng, không
+để file dump chưa mã hóa trên đĩa. Chọn đúng tên file (xem bằng `sudo ls /var/backups/dnl`):
+
 ```bash
-docker compose -f compose.staging.yaml exec -T postgres pg_restore -U dnl -d dnl_crm_restore --no-owner --no-privileges < /tmp/khoi-phuc.dump
+sudo -v
+sudo gpg --batch --quiet --passphrase-file /etc/dnl/backup.pass --decrypt /var/backups/dnl/dnl_crm-20260101-0200.dump.gpg | docker compose -f compose.staging.yaml exec -T postgres pg_restore -U dnl -d dnl_crm_restore --no-owner --no-privileges
 ```
 
 Kiểm nhanh (ví dụ đếm khách hàng):
@@ -661,7 +726,7 @@ docker compose -f compose.staging.yaml exec -T postgres psql -U dnl -d postgres 
 ```
 
 ```bash
-docker compose -f compose.staging.yaml up -d --wait && rm -f /tmp/khoi-phuc.dump
+docker compose -f compose.staging.yaml up -d --wait
 ```
 
 Chạy migration (bản dump có thể cũ hơn mã nguồn hiện tại):
