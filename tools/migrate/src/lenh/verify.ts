@@ -1,3 +1,4 @@
+import { da_thu, tinh_don } from '@dnl/domain';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -239,6 +240,86 @@ async function kiem_tong_tien(
     so_sanh_tong('BaoGia.ChiTiet', a, b, loi);
   }
   return { ten: 'tong_tien', ket_qua: loi.length ? 'FAIL' : 'PASS', chi_tiet: loi.slice(0, 50) };
+}
+
+/**
+ * Số đã thu, còn lại, trạng thái thanh toán của đơn đã nạp có đúng công thức (`Sales.js:don_daThu_`,
+ * `don_calc_`) không. Lệch ở đây là lệch có sẵn trong nguồn (đối soát nguồn ↔ DB do các mục khác
+ * lo), nên chỉ cảnh báo, không làm verify FAIL.
+ */
+async function kiem_cong_thuc_don(
+  c: pg.ClientBase,
+  tf: Map<string, BanGhi[]>,
+  issues: SoIssue,
+): Promise<MucKiem> {
+  const codes = (tf.get('sales.don_hang') ?? []).map((d) => String(d.code));
+  const { rows: don } = await c.query<{
+    id: string;
+    code: string;
+    trang_thai: string | null;
+    tong_tien: string | null;
+    gia_tri_gt: string | null;
+    da_thu: string | null;
+    con_lai: string | null;
+    trang_thai_tt: string | null;
+  }>(
+    `select id, code, trang_thai, tong_tien, gia_tri_gt, da_thu, con_lai, trang_thai_tt
+       from sales.don_hang where code = any($1::text[]) order by code`,
+    [codes],
+  );
+  const { rows: phieu } = await c.query<{
+    don_hang_id: string;
+    loai: string | null;
+    so_tien: string | null;
+  }>(
+    `select don_hang_id, loai, so_tien from fin.thanh_toan
+      where deleted_at is null and don_hang_id is not null
+        and (doi_tuong = 'khach_hang' or doi_tuong is null)`,
+  );
+  const phieu_cua = new Map<string, Array<{ loai: string | null; so_tien: number }>>();
+  for (const p of phieu) {
+    const ds = phieu_cua.get(p.don_hang_id) ?? [];
+    ds.push({ loai: p.loai, so_tien: Number(p.so_tien) });
+    phieu_cua.set(p.don_hang_id, ds);
+  }
+
+  const dong_rong = { thanh_tien: 0, tien_vat: 0, thanh_tien_nhap: 0, hhncc: 0, ncc_da_thu: false };
+  const lech: string[] = [];
+  for (const d of don) {
+    // Công thức chạy trên tổng đang lưu: một dòng công ty bán, một dòng NCC thu trực tiếp.
+    const t = tinh_don({
+      trang_thai: d.trang_thai,
+      co_nguoi_gioi_thieu: false,
+      ty_le_hh: 0,
+      hhngt_gt: 0,
+      dong: [
+        { ...dong_rong, ncc_thu: false, thanh_tien: Number(d.tong_tien) },
+        { ...dong_rong, ncc_thu: true, thanh_tien: Number(d.gia_tri_gt) },
+      ],
+      da_thu: Number(d.da_thu),
+      hh_da_nhan: 0,
+    });
+    const sai = [
+      Number(d.da_thu) !== da_thu(phieu_cua.get(d.id) ?? []) && 'da_thu',
+      Number(d.con_lai) !== t.con_lai && 'con_lai',
+      d.trang_thai_tt !== t.trang_thai_tt && 'trang_thai_tt',
+    ].filter((x): x is string => x !== false);
+    if (sai.length === 0) continue;
+    lech.push(`${d.code}: ${sai.join(', ')}`);
+    issues.them({
+      muc_do: 'canh_bao',
+      bang: 'sales.don_hang',
+      code: d.code,
+      cot: sai.join(', '),
+      ma_loi: 'lech_cong_thuc_don',
+      thong_diep: 'Số thu, còn lại hoặc trạng thái thanh toán không khớp phiếu thu và công thức',
+    });
+  }
+  return {
+    ten: 'cong_thuc_don',
+    ket_qua: 'PASS',
+    chi_tiet: [`${don.length} đơn, ${lech.length} đơn lệch (cảnh báo)`, ...lech.slice(0, 50)],
+  };
 }
 
 /** Khóa ngoại dạng mảng (Postgres không ràng buộc) và mã tham chiếu không có FK. */
@@ -536,6 +617,7 @@ export async function lenh_verify(tc: TuyChonVerify): Promise<KetQuaVerify> {
       muc.push(await kiem_trung_ma(c, tf));
       muc.push(await kiem_so_dong(c, nguon, tf, tk));
       muc.push(await kiem_tong_tien(c, nguon, tf));
+      muc.push(await kiem_cong_thuc_don(c, tf, issues));
       muc.push(await kiem_khoa_ngoai(c, issues));
       muc.push(await kiem_mau(c, nguon, tf, tc.mau ?? 1));
       muc.push(await kiem_pham_vi(c, nguon, tf));

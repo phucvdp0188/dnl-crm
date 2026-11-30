@@ -182,6 +182,33 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
     expect(run.rows[0].ket_qua).toBe('pass');
   });
 
+  it('đơn lệch công thức thanh toán: verify nêu mã đơn và ghi cảnh báo', async () => {
+    const doi_soat = () => lenh_verify({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+    const muc = (r: Awaited<ReturnType<typeof doi_soat>>) =>
+      r.muc.find((m) => m.ten === 'cong_thuc_don')!;
+    expect(muc(await doi_soat()).chi_tiet).toEqual([expect.stringContaining(' 0 đơn lệch')]);
+
+    const { rows } = await db.pool.query<{ code: string; trang_thai_tt: string }>(
+      `select code, trang_thai_tt from sales.don_hang
+        where con_lai > 0 and trang_thai_tt <> 'da_thanh_toan' order by code limit 1`,
+    );
+    const { code, trang_thai_tt } = rows[0]!;
+    const dat = (tt: string) =>
+      db.pool.query(`update sales.don_hang set trang_thai_tt = $2 where code = $1`, [code, tt]);
+    await dat('da_thanh_toan');
+    try {
+      const r = await doi_soat();
+      expect(muc(r).ket_qua).toBe('PASS');
+      expect(muc(r).chi_tiet.slice(1)).toEqual([`${code}: trang_thai_tt`]);
+      const i = await db.pool.query(
+        `select muc_do, code from mig.migration_issue where ma_loi = 'lech_cong_thuc_don'`,
+      );
+      expect(i.rows).toEqual([{ muc_do: 'canh_bao', code }]);
+    } finally {
+      await dat(trang_thai_tt);
+    }
+  });
+
   it('dữ liệu staging, bộ đếm mã và mật khẩu cũ được nạp', async () => {
     const st = await db.pool.query(`select count(*)::int as n from staging."KhachHang"`);
     expect(st.rows[0].n).toBe(200);

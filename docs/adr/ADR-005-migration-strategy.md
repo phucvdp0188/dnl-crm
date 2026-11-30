@@ -89,6 +89,7 @@ Quyết định kỹ thuật:
 - `CongViec_LT` có trong export thì gộp vào `ops.cong_viec` với `luu_tru = true`. Các sheet `_LT` khác ngoài pilot.
 
 - Quy tắc trùng mã với dòng tạo trên hệ mới: xem "Bổ sung S4a (ETL)".
+- **Công thức đơn hàng** (S5): `load` chép nguyên `DaThu`, `ConLai`, `TrangThaiTT` của nguồn, không tính lại. `verify` mục `cong_thuc_don` đối chiếu ba cột này với phiếu thu và `tinh_don`; đơn lệch chỉ là cảnh báo (`lech_cong_thuc_don`), không làm FAIL.
 
 Điều chỉnh sau lần chạy đầu trên export ẩn danh (chủ dự án duyệt, 2026-11-28):
 - Phần tử `DuAn.DongDon` mồ côi hạ từ lỗi xuống cảnh báo.
