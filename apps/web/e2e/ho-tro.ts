@@ -4,7 +4,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export const TAI_KHOAN = { username: 'admin', password: 'matkhau-gia-123' };
 /** Dịch vụ pháp lý thu một lần trong bộ dữ liệu giả (seed 42). */
 export const DICH_VU = 'PL04';
-/** Dịch vụ thu theo năm: chấp nhận thì không có đơn hàng. */
+/** Dịch vụ thu theo năm: công ty bán thì chấp nhận không có đơn hàng. */
 export const DICH_VU_DINH_KY = 'KH02';
 export const LOAI_DU_AN = 'Thành lập doanh nghiệp';
 
@@ -28,9 +28,10 @@ export async function dangNhap(page: Page) {
 }
 
 /** Soạn báo giá một dòng dịch vụ trên form đang mở rồi lưu. */
-export async function dienBaoGia(page: Page, dichVu = DICH_VU) {
+export async function dienBaoGia(page: Page, dichVu = DICH_VU, cachBan?: string) {
   await chon(page, 'Dịch vụ').selectOption(dichVu);
   await expect(o(page, 'Đơn giá (₫)')).not.toHaveValue('0');
+  if (cachBan !== undefined) await chon(page, 'Cách bán').selectOption(cachBan);
   await nut(page, 'Lưu báo giá').click();
   await expect(page).toHaveURL(/\/quotes\/[0-9a-f-]{36}$/);
 }

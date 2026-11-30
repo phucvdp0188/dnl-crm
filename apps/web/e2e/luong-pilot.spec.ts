@@ -202,7 +202,8 @@ test('chỉ có dịch vụ định kỳ thì chấp nhận không tạo đơn v
   await dangNhap(page);
   await page.goto('/quotes/new');
   await o(page, 'Tên khách trên báo giá').fill(`Khách thử định kỳ ${Date.now()}`);
-  await dienBaoGia(page, DICH_VU_DINH_KY);
+  // Danh mục giả để mã này là NCC thu mà chưa có NCC: chọn công ty bán ('').
+  await dienBaoGia(page, DICH_VU_DINH_KY, '');
   await nut(page, 'Chấp nhận').click();
   await nut(hop(page, 'Chấp nhận báo giá'), 'Xác nhận chấp nhận').click();
   await expect(page.getByRole('note')).toContainText('không có đơn hàng đi kèm');
