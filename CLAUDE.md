@@ -76,6 +76,30 @@ CI (`.github/workflows/ci.yml`) chạy lint, format, typecheck, test, test:int (
 
 Web (`apps/web`): mọi lần gọi API đi qua `src/lib/api.ts` (phiên, refresh một lần một lúc); ghi bằng `useGhi` (Idempotency-Key), PATCH gửi `If-Match` và chỉ trường đã đổi. Lần đầu chạy e2e cần `pnpm --filter @dnl/web exec playwright install chromium`.
 
+## Triển khai staging (ADR-002)
+
+Staging là một VM nhỏ chạy Docker Compose, **dữ liệu ẩn danh hoặc giả, không bao giờ dữ liệu khách thật**. Từng bước cho người vận hành: `docs/runbook-staging.md`.
+
+| File                               | Nội dung                                                                            |
+| ---------------------------------- | ----------------------------------------------------------------------------------- |
+| `apps/api/Dockerfile`              | Multi-stage, Node 22, pnpm 10; `pnpm deploy --prod` nên image cuối không có devDeps |
+| `apps/web/Dockerfile`              | Như trên; `NEXT_PUBLIC_API_URL` là **build arg** (gắn vào bundle lúc build)         |
+| `tools/migrate/Dockerfile`         | Chạy `load`, `verify` trong mạng Compose vì Postgres không mở cổng ra ngoài         |
+| `compose.staging.yaml`             | `caddy`, `web`, `api`, `postgres:16`, `redis:7`, `migrate` (profile `etl`)          |
+| `ops/staging/Caddyfile`            | Một hostname: `/v1/*` sang api, còn lại sang web; TLS tự xin Let's Encrypt          |
+| `ops/staging/postgres.conf`        | Tham số cho 8 GB RAM dùng chung với hai tiến trình Node                             |
+| `ops/staging/backup-postgres.sh`   | `pg_dump -Fc` → GPG AES256; staging giữ 7 bản, production 30 ngày + 12 tháng        |
+| `ops/staging/dnl-*.service/.timer` | systemd timer: `jobs:daily` 06:00 và sao lưu 02:00 giờ `Asia/Ho_Chi_Minh`           |
+| `.env.staging.example`             | Mẫu biến môi trường; file thật `.env.staging` ngoài git, quyền 600                  |
+
+Quy ước khi sửa phần này:
+
+- **Chỉ `caddy` publish cổng** (80, 443). `postgres` và `redis` không có `ports` — đừng thêm.
+- **Một hostname duy nhất** cho web và API. Nhờ vậy cookie refresh `dnl_rt` (`SameSite=Lax`) vẫn cùng site và không cần CORS khác origin. Staging đặt `COOKIE_SECURE=true`, `TRUST_PROXY_HOPS=1` (đúng một proxy), `CORS_ORIGINS` và `WEB_BASE_URL` cùng là `https://<hostname>`.
+- Trong image production **gọi `node dist/cli.js <lệnh>`**, không dùng pnpm script (`db:migrate`, `jobs:daily`… chạy `tsc` trước, image không có TypeScript).
+- Mọi service có healthcheck, `restart: unless-stopped` và giới hạn log (5 × 10 MB).
+- Build image **trên VPS** (`docker compose -f compose.staging.yaml build`), không qua registry.
+
 ## Quy ước đặt tên
 
 - **Thuật ngữ nghiệp vụ giữ tiếng Việt không dấu** trong domain, database và API schema, để khớp `docs/legacy-map.md`. Không dịch sang tiếng Anh.

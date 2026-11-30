@@ -1,0 +1,16 @@
+[Unit]
+Description=DNL CRM - job hằng ngày (báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội)
+Documentation=file:///opt/dnl-crm/docs/runbook-staging.md
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/dnl-crm
+# Gọi CLI trực tiếp: image prod không có TypeScript nên pnpm script `jobs:daily` không chạy được.
+# Lệnh này chạy lại an toàn (idempotent), nên timer có Persistent=true là không sao.
+ExecStart=/usr/bin/docker compose -f /opt/dnl-crm/compose.staging.yaml exec -T api node dist/cli.js jobs:daily
+TimeoutStartSec=900
+# Log vào journald: journalctl -u dnl-jobs-daily
+StandardOutput=journal
+StandardError=journal

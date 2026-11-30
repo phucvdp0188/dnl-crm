@@ -1,0 +1,47 @@
+# Giữ build context nhỏ và chắc chắn không đưa bí mật hay dữ liệu vào image.
+
+node_modules
+**/node_modules
+dist
+**/dist
+**/.next
+**/.turbo
+**/.expo
+**/coverage
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+
+.git
+.github
+.claude
+.editorconfig
+.gitattributes
+.prettierignore
+.prettierrc.json
+eslint.config.mjs
+
+# Tài liệu và script phân tích mã cũ: không cần để build
+docs
+tools/legacy
+
+# Bí mật: chỉ cấp qua biến môi trường lúc chạy, không bao giờ vào image
+.env
+.env.*
+
+# Dữ liệu: không bao giờ vào image
+dnl-data
+etl-data
+*.xlsx
+*.xls
+*.dump
+*.dump.gpg
+*.sql.gz
+*.csv
+
+# Compose và runbook không ảnh hưởng image
+compose.yaml
+compose.staging.yaml
+ops
+Dockerfile
+**/Dockerfile

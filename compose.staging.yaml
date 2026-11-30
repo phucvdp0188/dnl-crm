@@ -1,0 +1,187 @@
+name: dnl-staging
+
+# Staging theo ADR-002: một VM nhỏ, Docker Compose, TLS bắt buộc.
+# Dữ liệu ẩn danh hoặc khách thử. TUYỆT ĐỐI KHÔNG nạp dữ liệu khách thật.
+#
+# Hướng dẫn từng bước: docs/runbook-staging.md
+#   docker compose -f compose.staging.yaml build
+#   docker compose -f compose.staging.yaml up -d --wait
+#
+# Một hostname duy nhất (${STAGING_HOST}): caddy chuyển /v1/* sang api, còn lại sang web.
+# Chỉ caddy publish cổng; postgres và redis không mở cổng nào ra ngoài.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '5'
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp' # HTTP/3
+    environment:
+      STAGING_HOST: ${STAGING_HOST:?thiếu STAGING_HOST}
+      ACME_EMAIL: ${ACME_EMAIL:?thiếu ACME_EMAIL}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ./ops/staging/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # chứng chỉ Let's Encrypt
+      - caddy-config:/config
+    healthcheck:
+      # API quản trị nội bộ của Caddy (chỉ nghe trên localhost của container).
+      test: ['CMD', 'wget', '--spider', '-q', 'http://127.0.0.1:2019/config/']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Gắn vào bundle lúc build: đổi hostname thì phải build lại web.
+        NEXT_PUBLIC_API_URL: https://${STAGING_HOST:?thiếu STAGING_HOST}
+    image: dnl-crm/web:staging
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: dnl-crm/api:staging
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env.staging
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3001'
+      TZ: Asia/Ho_Chi_Minh
+    healthcheck:
+      # /v1/health là route @Public (apps/api/src/health/health.controller.ts).
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    # Không có `ports`: chỉ các service trong mạng này gọi được.
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?thiếu POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?thiếu POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?thiếu POSTGRES_DB}
+      # scram-sha-256 cho cả kết nối trong mạng nội bộ.
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: '--auth-host=scram-sha-256'
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./ops/staging/postgres.conf:/etc/postgresql/postgresql.conf:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    # Không có `ports`. Vẫn đặt mật khẩu: một container bị chiếm thì không đọc được session.
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'yes',
+        '--requirepass',
+        '${REDIS_PASSWORD:?thiếu REDIS_PASSWORD}',
+        '--maxmemory',
+        '256mb',
+        '--maxmemory-policy',
+        'noeviction',
+      ]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?thiếu REDIS_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli --no-auth-warning -a "$$REDIS_PASSWORD" ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # Chỉ chạy khi cần nạp dữ liệu (profile `etl`), không chạy cùng `up -d`:
+  #   docker compose -f compose.staging.yaml --profile etl run --rm migrate load --in /data/transform
+  # /data là thư mục ./etl-data trên máy chủ, mount read-only, chỉ chứa dữ liệu ĐÃ ẩn danh.
+  migrate:
+    build:
+      context: .
+      dockerfile: tools/migrate/Dockerfile
+    image: dnl-crm/migrate:staging
+    profiles: ['etl']
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env.staging
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ./etl-data:/data:ro
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:
+  caddy-config:
