@@ -10,6 +10,7 @@
     "dev": "turbo run dev",
     "test": "turbo run test",
     "test:int": "turbo run test:int",
+    "e2e": "turbo run build && pnpm --filter @dnl/web e2e",
     "typecheck": "turbo run typecheck",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",

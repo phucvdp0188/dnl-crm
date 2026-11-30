@@ -8,7 +8,7 @@ import {
   useQueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { api, lay, LoiApi, phien } from './api';
 import { taoKhoaGhi } from './khoa-ghi';
 import type { Me, TrangThaiPhien } from './phien';
@@ -80,16 +80,6 @@ export function useTre<T>(v: T, ms = 300): T {
     return () => clearTimeout(t);
   }, [v, ms]);
   return tre;
-}
-
-/** Nạp form từ dữ liệu máy chủ đúng một lần cho mỗi phiên bản. */
-export function useNapMotLan(khoa: string | undefined, nap: () => void) {
-  const da = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (khoa === undefined || da.current === khoa) return;
-    da.current = khoa;
-    nap();
-  });
 }
 
 export function useNhanVien() {

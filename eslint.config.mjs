@@ -13,6 +13,8 @@ export default tseslint.config(
       '**/.turbo/**',
       '**/.expo/**',
       '**/coverage/**',
+      '**/test-results/**',
+      '**/playwright-report/**',
       '**/next-env.d.ts',
       'packages/contracts/src/generated/**',
       'docs/**',

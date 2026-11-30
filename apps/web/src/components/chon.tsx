@@ -40,6 +40,9 @@ function TimChon({
       <O
         ten={`Tìm ${ten.toLowerCase()}`}
         type="search"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.preventDefault();
+        }}
         placeholder="Gõ tên, mã, SĐT hoặc MST"
         value={q}
         onChange={(e) => datQ(e.target.value)}

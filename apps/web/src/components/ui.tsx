@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import {
   useEffect,
   useId,
@@ -376,8 +375,4 @@ export function NutHop({
       </HopThoai>
     </>
   );
-}
-
-export function LienKet({ href, children }: { href: string; children: ReactNode }) {
-  return <Link href={href}>{children}</Link>;
 }

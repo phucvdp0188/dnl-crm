@@ -55,7 +55,7 @@ export function Khung({ children }: { children: ReactNode }) {
 
   return (
     <div className="khung">
-      <a href="#noi-dung" className="an">
+      <a href="#noi-dung" className="bo-qua">
         Bỏ qua menu
       </a>
       <nav className={moMenu ? 'ben mo-menu' : 'ben'} id="menu" aria-label="Menu chính">

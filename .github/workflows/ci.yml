@@ -71,3 +71,54 @@ jobs:
           test -z "$(git status --porcelain -- apps/api/drizzle)"
       - name: Kiểm tra Docker Compose
         run: docker compose config --quiet
+
+  e2e:
+    name: e2e web trên API thật
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Dữ liệu giả do tools/migrate sinh ra trong lúc chạy (apps/web/e2e/api-server.mjs).
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: dnl
+          POSTGRES_PASSWORD: dnl_ci_only
+          POSTGRES_DB: dnl_crm
+          TZ: Asia/Ho_Chi_Minh
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dnl -d dnl_crm"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://dnl:dnl_ci_only@127.0.0.1:5432/dnl_crm
+      TEST_REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @dnl/web exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7

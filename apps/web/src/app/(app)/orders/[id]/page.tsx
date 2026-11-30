@@ -1,5 +1,6 @@
 import { ChiTietDon } from '../../../../features/orders';
 
 export default async function Trang({ params }: { params: Promise<{ id: string }> }) {
-  return <ChiTietDon id={(await params).id} />;
+  const { id } = await params;
+  return <ChiTietDon key={id} id={id} />;
 }

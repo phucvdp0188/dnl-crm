@@ -46,6 +46,19 @@ a {
   white-space: nowrap;
 }
 
+.bo-qua {
+  position: absolute;
+  left: -9999px;
+}
+
+.bo-qua:focus {
+  left: var(--s-sm);
+  top: var(--s-sm);
+  z-index: 20;
+  background: var(--card);
+  padding: var(--s-sm) var(--s-md);
+}
+
 .mo {
   opacity: 0.75;
 }
