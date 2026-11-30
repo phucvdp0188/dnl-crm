@@ -1,7 +1,18 @@
 /** Lead → Báo giá → Khách duyệt → Chấp nhận → Thu tiền → Dự án hoàn thành, trên API thật. */
 import { nhan_enum, type TenEnum } from '@dnl/domain';
 import { expect, test } from '@playwright/test';
-import { chon, dangNhap, dienBaoGia, guiKhach, hop, LOAI_DU_AN, nut, o, the } from './ho-tro';
+import {
+  chon,
+  dangNhap,
+  DICH_VU_DINH_KY,
+  dienBaoGia,
+  guiKhach,
+  hop,
+  LOAI_DU_AN,
+  nut,
+  o,
+  the,
+} from './ho-tro';
 
 const nhan = (ten: TenEnum, ma: string) => nhan_enum(ten, ma)!;
 /** Tên các bước mẫu theo đúng thứ tự phụ thuộc. */
@@ -53,13 +64,24 @@ test('từ cơ hội đến dự án hoàn thành', async ({ page, browser }) =>
   const baoGiaUrl = page.url();
 
   await test.step('xem PDF', async () => {
-    const [phanHoi] = await Promise.all([
-      page.context().waitForEvent('response', (r) => r.url().endsWith('/pdf')),
+    // `requestfinished`: web đã nhận hết nội dung, không chỉ là máy chủ đã trả lời.
+    const [yeuCau] = await Promise.all([
+      page.waitForEvent('requestfinished', (r) => r.url().endsWith('/pdf') && r.method() === 'GET'),
       nut(page, 'Xem PDF').click(),
     ]);
+    const phanHoi = (await yeuCau.response())!;
     expect(phanHoi.status()).toBe(200);
     expect(phanHoi.headers()['content-type']).toContain('application/pdf');
+    await expect(page.getByRole('alert').filter({ hasText: 'PDF' })).toHaveCount(0);
     for (const p of page.context().pages()) if (p !== page) await p.close();
+
+    // Bị ngắt giữa chừng (như trình tải file giành lấy): báo bằng tiếng Việt.
+    await page.route('**/pdf', (r) => r.abort());
+    await nut(page, 'Xem PDF').click();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Không nhận được file PDF' }),
+    ).toBeVisible();
+    await page.unroute('**/pdf');
   });
 
   await test.step('khách đồng ý trên trang công khai', async () => {
@@ -82,6 +104,15 @@ test('từ cơ hội đến dự án hoàn thành', async ({ page, browser }) =>
     await expect(page.getByRole('heading', { level: 1, name: /^Đơn hàng DH/ })).toBeVisible();
   });
   const donUrl = page.url();
+
+  await test.step('soạn báo giá cho khách đã có: thông tin điền sẵn', async () => {
+    await page.getByRole('link', { name: tenKhach }).click();
+    await page.getByRole('link', { name: 'Tạo báo giá' }).click();
+    await expect(chon(page, 'Khách hàng').locator('option:checked')).toContainText(tenKhach);
+    await expect(o(page, 'Tên khách trên báo giá')).toHaveValue(tenKhach);
+    await expect(o(page, 'Số điện thoại')).not.toHaveValue('');
+    await page.goto(donUrl);
+  });
 
   await test.step('thu đủ tiền', async () => {
     await nut(page, 'Ghi nhận thu tiền').click();
@@ -165,4 +196,16 @@ test('báo giá đổi sau khi khách mở trang thì khách phải xem lại', 
   await nut(trang, 'Gửi phản hồi').click();
   await expect(trang.getByText('Đã ghi nhận phản hồi')).toBeVisible();
   await khach.close();
+});
+
+test('chỉ có dịch vụ định kỳ thì chấp nhận không tạo đơn và web nói rõ', async ({ page }) => {
+  await dangNhap(page);
+  await page.goto('/quotes/new');
+  await o(page, 'Tên khách trên báo giá').fill(`Khách thử định kỳ ${Date.now()}`);
+  // Danh mục giả để mã này là NCC thu mà chưa có NCC: chọn công ty bán ('').
+  await dienBaoGia(page, DICH_VU_DINH_KY, '');
+  await nut(page, 'Chấp nhận').click();
+  await nut(hop(page, 'Chấp nhận báo giá'), 'Xác nhận chấp nhận').click();
+  await expect(page.getByRole('note')).toContainText('không có đơn hàng đi kèm');
+  await expect(page.getByRole('link', { name: /^Đơn hàng DH/ })).toHaveCount(0);
 });
