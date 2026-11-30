@@ -15,10 +15,13 @@ expo-env.d.ts
 .env
 .env.*
 !.env.example
+!.env.staging.example
 .clasp.json
 
 # Dữ liệu: không bao giờ commit file export từ hệ thống thật
 dnl-data/
+# Thư mục dữ liệu ETL đã ẩn danh, chép lên staging rồi mount vào /data
+etl-data/
 *.xlsx
 *.xls
 *.dump

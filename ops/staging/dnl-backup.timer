@@ -1,0 +1,11 @@
+[Unit]
+Description=DNL CRM - sao lưu Postgres hằng ngày lúc 02:00 giờ Việt Nam
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 Asia/Ho_Chi_Minh
+Persistent=true
+RandomizedDelaySec=300
+Unit=dnl-backup.service
+
+[Install]
+WantedBy=timers.target

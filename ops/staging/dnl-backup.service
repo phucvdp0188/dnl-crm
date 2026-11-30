@@ -1,0 +1,13 @@
+[Unit]
+Description=DNL CRM - sao lưu Postgres (pg_dump, mã hóa GPG)
+Documentation=file:///opt/dnl-crm/docs/runbook-staging.md
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/dnl-crm
+ExecStart=/opt/dnl-crm/ops/staging/backup-postgres.sh
+TimeoutStartSec=3600
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,40 @@
+# Reverse proxy cho staging. Một hostname duy nhất cho cả web và API:
+#   /v1/*  -> api:3001  (NestJS đặt global prefix `v1`, nên không strip gì)
+#   còn lại -> web:3000 (Next.js standalone)
+#
+# Nhờ cùng origin: không cần CORS khác origin, và cookie refresh `dnl_rt`
+# (SameSite=Lax) vẫn cùng site.
+#
+# Caddy tự xin và tự gia hạn chứng chỉ Let's Encrypt. Điều kiện:
+#   - bản ghi DNS A của {$STAGING_HOST} đã trỏ về IP máy này;
+#   - cổng 80 và 443 mở ra Internet (ufw allow 80,443).
+{
+	email {$ACME_EMAIL}
+	# admin API chỉ nghe trong container, dùng cho healthcheck của Compose.
+	admin 127.0.0.1:2019
+}
+
+{$STAGING_HOST} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	handle /v1/* {
+		reverse_proxy api:3001
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
