@@ -1,10 +1,12 @@
 'use client';
 
 import { tinh_bao_gia } from '@dnl/domain';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ChonKhach } from '../../components/chon';
 import { Form, LoiHop, O, OChon, OVan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
+import { dienTrong, goiYTuKhach } from '../../lib/dien-khach';
 import { docTien, hoacNull, luaChon, tien } from '../../lib/dinh-dang';
 import { useDichVu, useGhi } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
@@ -88,6 +90,21 @@ export function FormBaoGia({
   const [dong, setDong] = useState<Dong[]>(goc.dong);
   const [loiGia, setLoiGia] = useState<Error | null>(null);
 
+  // Hồ sơ của khách đang chọn: để hiện đúng tên và điền sẵn khi soạn mới.
+  const khach = useQuery({
+    queryKey: ['customers', v.khach_hang_id],
+    queryFn: () =>
+      lay(api.GET('/v1/customers/{id}', { params: { path: { id: v.khach_hang_id } } })),
+    enabled: !!v.khach_hang_id,
+  });
+  const hoSo = khach.data?.khach_hang.id === v.khach_hang_id ? khach.data : undefined;
+  const [daDien, setDaDien] = useState<{ id: string; gia: Partial<Dau> }>({ id: '', gia: {} });
+  // Sửa báo giá đã lưu thì không tự đổi chữ trên đó.
+  if (!baoGia && daDien.id !== v.khach_hang_id && (!v.khach_hang_id || hoSo)) {
+    const gia: Partial<Dau> = hoSo ? goiYTuKhach(hoSo) : {};
+    setDaDien({ id: v.khach_hang_id, gia });
+    setV((x) => dienTrong(x, daDien.gia, gia));
+  }
   const dat = (k: keyof Dau) => (e: { target: { value: string } }) =>
     setV((x) => ({ ...x, [k]: e.target.value }));
   const doiDong = (khoa: string, moi: Partial<Dong>) =>
@@ -174,7 +191,9 @@ export function FormBaoGia({
     <Form onGui={gui} nut="Lưu báo giá" dangGui={m.isPending} loi={m.error}>
       <ChonKhach
         giaTri={v.khach_hang_id}
-        nhanHienTai={baoGia?.ten_khach}
+        nhanHienTai={
+          hoSo ? `${hoSo.khach_hang.code} · ${hoSo.khach_hang.ten_dn ?? ''}` : baoGia?.ten_khach
+        }
         doi={(id) => setV((x) => ({ ...x, khach_hang_id: id }))}
       />
       <O

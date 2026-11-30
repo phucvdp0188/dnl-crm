@@ -22,11 +22,11 @@ import {
   TrangThai,
   Truong,
 } from '../../components/ui';
-import { api, API_URL, lay, phien, thanhLoi } from '../../lib/api';
+import { api, API_URL, lay, phien } from '../../lib/api';
 import { homNay, hoacNull, luaChon, ngay, nhan, thoiDiem, tien } from '../../lib/dinh-dang';
 import { useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
-import { moPdf } from '../../lib/tai-tep';
+import { docPdf, moPdf } from '../../lib/tai-tep';
 import { FormBaoGia } from './form';
 
 export function ChiTietBaoGia({ id }: { id: string }) {
@@ -64,11 +64,10 @@ export function ChiTietBaoGia({ id }: { id: string }) {
                 type="button"
                 onClick={() => {
                   setLoiPdf(null);
-                  void moPdf(async () => {
-                    const res = await phien.fetch(new Request(`${API_URL}/v1/quotes/${id}/pdf`));
-                    if (!res.ok) throw thanhLoi(await res.json().catch(() => null), res.status);
-                    return res.blob();
-                  }, `${b.code}.pdf`).catch((e: Error) => setLoiPdf(e));
+                  void moPdf(
+                    () => docPdf(() => phien.fetch(new Request(`${API_URL}/v1/quotes/${id}/pdf`))),
+                    `${b.code}.pdf`,
+                  ).catch((e: Error) => setLoiPdf(e));
                 }}
               >
                 Xem PDF
@@ -153,6 +152,12 @@ export function ChiTietBaoGia({ id }: { id: string }) {
                 ) : null}
                 <Truong ten="Ghi chú">{b.ghi_chu}</Truong>
               </CacTruong>
+              {b.trang_thai === 'chap_nhan' && !b.don_hang_id ? (
+                <p role="note">
+                  Báo giá này không có đơn hàng đi kèm. Đơn hàng chỉ được tạo cho dịch vụ thu một
+                  lần; dịch vụ định kỳ không có đơn và chưa thu tiền được trên web.
+                </p>
+              ) : null}
             </The>
             <The ten="Dịch vụ">
               <Bang
@@ -306,7 +311,7 @@ function FormChapNhan({ b, xong }: { b: S['Quote']; xong: (k: S['QuoteAcceptResu
     >
       <p className="rong">
         Hệ thống sẽ {khachMoi ? 'tạo hồ sơ khách, ' : ''}tạo đơn hàng cho dịch vụ thu một lần và hợp
-        đồng nháp.
+        đồng nháp. Báo giá chỉ có dịch vụ định kỳ thì không có đơn hàng.
       </p>
       <ChonNhanVien
         ten="NV kế toán phụ trách"
