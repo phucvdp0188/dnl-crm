@@ -32,18 +32,19 @@ Trước khi làm: đọc file này, handover mới nhất trong `docs/handover/
 
 Cần Node 22 LTS (`.nvmrc`), pnpm 10 (`npm i -g pnpm@10.34.9`), Docker.
 
-| Lệnh                                              | Việc                                                                 |
-| ------------------------------------------------- | -------------------------------------------------------------------- |
-| `pnpm i`                                          | Cài đặt                                                              |
-| `pnpm dev`                                        | Chạy API và web                                                      |
-| `pnpm --filter @dnl/mobile dev:mobile`            | Chạy Expo                                                            |
-| `pnpm test`                                       | Vitest unit cho mọi gói, không cần Docker                            |
-| `pnpm test:int`                                   | Test cần Postgres + Redis (`*.int.test.ts`); chạy `pnpm db:up` trước |
-| `pnpm typecheck`                                  | Kiểm tra kiểu                                                        |
-| `pnpm lint` / `pnpm format:check` / `pnpm format` | ESLint, Prettier                                                     |
-| `pnpm build`                                      | Build mọi gói (mobile chưa có bước build)                            |
-| `pnpm generate`                                   | Sinh lại client từ `openapi.yaml`; commit kết quả, CI kiểm tra khớp  |
-| `pnpm db:up` / `pnpm db:down`                     | Postgres 16 (`127.0.0.1:5433`) và Redis (`127.0.0.1:6379`)           |
+| Lệnh                                              | Việc                                                                                                                             |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm i`                                          | Cài đặt                                                                                                                          |
+| `pnpm dev`                                        | Chạy API và web                                                                                                                  |
+| `pnpm --filter @dnl/mobile dev:mobile`            | Chạy Expo                                                                                                                        |
+| `pnpm test`                                       | Vitest unit cho mọi gói, không cần Docker                                                                                        |
+| `pnpm test:int`                                   | Test cần Postgres + Redis (`*.int.test.ts`); chạy `pnpm db:up` trước                                                             |
+| `pnpm e2e`                                        | Playwright trên API thật (database `dnl_e2e` bị xóa tạo lại, dữ liệu giả); chạy `pnpm db:up` trước, cổng 3000 và 3001 phải trống |
+| `pnpm typecheck`                                  | Kiểm tra kiểu                                                                                                                    |
+| `pnpm lint` / `pnpm format:check` / `pnpm format` | ESLint, Prettier                                                                                                                 |
+| `pnpm build`                                      | Build mọi gói (mobile chưa có bước build)                                                                                        |
+| `pnpm generate`                                   | Sinh lại client từ `openapi.yaml`; commit kết quả, CI kiểm tra khớp                                                              |
+| `pnpm db:up` / `pnpm db:down`                     | Postgres 16 (`127.0.0.1:5433`) và Redis (`127.0.0.1:6379`)                                                                       |
 
 Một gói riêng: `pnpm turbo run test --filter=@dnl/domain` (turbo build trước các gói phụ thuộc).
 
@@ -72,6 +73,8 @@ Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-map
 Xác thực và phân quyền: mọi route phải có `@Public`, `@Authenticated` hoặc `@RequirePermission` (`apps/api/src/auth/decorators.ts`); test `routes-declared` kiểm. Lọc phạm vi bằng `ScopeService`, ẩn cột bằng `sanitize` (ADR-004, bổ sung S2). Không có cơ chế "đóng vai Admin": job dùng `defineSystemActor`.
 
 CI (`.github/workflows/ci.yml`) chạy lint, format, typecheck, test, test:int (service Postgres, Redis), build, kiểm client sinh và migration khớp schema trên mọi PR.
+
+Web (`apps/web`): mọi lần gọi API đi qua `src/lib/api.ts` (phiên, refresh một lần một lúc); ghi bằng `useGhi` (Idempotency-Key), PATCH gửi `If-Match` và chỉ trường đã đổi. Lần đầu chạy e2e cần `pnpm --filter @dnl/web exec playwright install chromium`.
 
 ## Quy ước đặt tên
 

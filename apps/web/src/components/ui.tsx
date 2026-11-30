@@ -1,0 +1,378 @@
+'use client';
+
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
+
+export function TieuDe({
+  ten,
+  phu,
+  children,
+}: {
+  ten: string;
+  phu?: string;
+  children?: ReactNode;
+}) {
+  useEffect(() => {
+    document.title = `${ten} · DNL CRM`;
+  }, [ten]);
+  return (
+    <header className="tieu-de">
+      <div>
+        <h1>{ten}</h1>
+        {phu ? <p className="mo">{phu}</p> : null}
+      </div>
+      {children ? <div className="nhom-nut">{children}</div> : null}
+    </header>
+  );
+}
+
+export function The({
+  ten,
+  children,
+  hanhDong,
+}: {
+  ten?: string;
+  children: ReactNode;
+  hanhDong?: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section className="the" aria-labelledby={ten ? id : undefined}>
+      {ten ? (
+        <div className="the-dau">
+          <h2 id={id}>{ten}</h2>
+          {hanhDong}
+        </div>
+      ) : null}
+      {children}
+    </section>
+  );
+}
+
+export function LoiHop({ loi }: { loi: Error | null | undefined }) {
+  return loi ? (
+    <p role="alert" className="bao loi">
+      {loi.message}
+    </p>
+  ) : null;
+}
+
+export function ThongBaoTot({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="bao tot">
+      {children}
+    </p>
+  );
+}
+
+/** Trạng thái tải của một truy vấn: đang tải, lỗi, hoặc nội dung. */
+export function Tai<T>({
+  q,
+  children,
+}: {
+  q: { data: T | undefined; error: Error | null; refetch: () => unknown };
+  children: (data: T) => ReactNode;
+}) {
+  if (q.data !== undefined) return <>{children(q.data)}</>;
+  if (q.error) {
+    return (
+      <div>
+        <LoiHop loi={q.error} />
+        <button type="button" onClick={() => void q.refetch()}>
+          Thử lại
+        </button>
+      </div>
+    );
+  }
+  return (
+    <p className="mo" role="status">
+      Đang tải…
+    </p>
+  );
+}
+
+export type MauNhan = 'thuong' | 'tot' | 'canh' | 'xau' | 'chinh';
+
+export function Nhan({ mau = 'thuong', children }: { mau?: MauNhan; children: ReactNode }) {
+  return <span className={`nhan ${mau}`}>{children}</span>;
+}
+
+const MAU_TRANG_THAI: Record<string, MauNhan> = {
+  hoan_thanh: 'tot',
+  thang: 'tot',
+  chap_nhan: 'tot',
+  khach_dong_y: 'tot',
+  da_thanh_toan: 'tot',
+  hieu_luc: 'tot',
+  yeu_cau_sua: 'canh',
+  cho_khach: 'canh',
+  cho_khach_bo_sung: 'canh',
+  cho_ho_so: 'canh',
+  tam_dung: 'canh',
+  thanh_toan_mot_phan: 'canh',
+  sap_het_han: 'canh',
+  thua: 'xau',
+  tu_choi: 'xau',
+  huy: 'xau',
+  het_hieu_luc: 'xau',
+  het_han: 'xau',
+  da_gui: 'chinh',
+  dang_lam: 'chinh',
+  dang_thuc_hien: 'chinh',
+  dang_xu_ly: 'chinh',
+};
+
+export function TrangThai({ ma, nhan }: { ma: string | null | undefined; nhan: string }) {
+  return <Nhan mau={MAU_TRANG_THAI[ma ?? '']}>{nhan}</Nhan>;
+}
+
+export interface Cot<T> {
+  ten: string;
+  o: (r: T) => ReactNode;
+  so?: boolean;
+}
+
+/** Bảng trên màn rộng; dưới 760px mỗi dòng thành một thẻ có nhãn cột. */
+export function Bang<T extends { id: string }>({
+  moTa,
+  cot,
+  rows,
+  rong = 'Chưa có dữ liệu.',
+}: {
+  moTa: string;
+  cot: Cot<T>[];
+  rows: T[];
+  rong?: string;
+}) {
+  if (!rows.length) return <p className="mo">{rong}</p>;
+  return (
+    <div className="bang-khung">
+      <table className="bang">
+        <caption className="an">{moTa}</caption>
+        <thead>
+          <tr>
+            {cot.map((c) => (
+              <th key={c.ten} scope="col" className={c.so ? 'so' : undefined}>
+                {c.ten}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              {cot.map((c) => (
+                <td key={c.ten} data-cot={c.ten} className={c.so ? 'so' : undefined}>
+                  {c.o(r)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function TaiThem({
+  q,
+}: {
+  q: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown };
+}) {
+  if (!q.hasNextPage) return null;
+  return (
+    <button type="button" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
+      {q.isFetchingNextPage ? 'Đang tải…' : 'Tải thêm'}
+    </button>
+  );
+}
+
+export function CacTruong({ children }: { children: ReactNode }) {
+  return <dl className="truong">{children}</dl>;
+}
+
+export function Truong({ ten, children }: { ten: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt>{ten}</dt>
+      <dd>{children === null || children === undefined || children === '' ? '—' : children}</dd>
+    </div>
+  );
+}
+
+type Chung = { ten: string; goiY?: string };
+
+export function O({ ten, goiY, ...p }: Chung & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  return (
+    <div className="o">
+      <label htmlFor={id}>
+        {ten}
+        {p.required ? <span aria-hidden="true"> *</span> : null}
+      </label>
+      <input id={id} aria-describedby={goiY ? `${id}-gy` : undefined} {...p} />
+      {goiY ? (
+        <small id={`${id}-gy`} className="mo">
+          {goiY}
+        </small>
+      ) : null}
+    </div>
+  );
+}
+
+export function OChon({
+  ten,
+  goiY,
+  luaChon,
+  trong,
+  ...p
+}: Chung &
+  SelectHTMLAttributes<HTMLSelectElement> & {
+    luaChon: { ma: string; nhan: string }[];
+    /** Nhãn của lựa chọn để trống; bỏ qua thì bắt buộc chọn. */
+    trong?: string;
+  }) {
+  const id = useId();
+  return (
+    <div className="o">
+      <label htmlFor={id}>
+        {ten}
+        {p.required ? <span aria-hidden="true"> *</span> : null}
+      </label>
+      <select id={id} {...p}>
+        {trong !== undefined ? <option value="">{trong}</option> : null}
+        {luaChon.map((l) => (
+          <option key={l.ma} value={l.ma}>
+            {l.nhan}
+          </option>
+        ))}
+      </select>
+      {goiY ? <small className="mo">{goiY}</small> : null}
+    </div>
+  );
+}
+
+export function OVan({ ten, goiY, ...p }: Chung & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId();
+  return (
+    <div className="o rong">
+      <label htmlFor={id}>
+        {ten}
+        {p.required ? <span aria-hidden="true"> *</span> : null}
+      </label>
+      <textarea id={id} rows={3} {...p} />
+      {goiY ? <small className="mo">{goiY}</small> : null}
+    </div>
+  );
+}
+
+export function Form({
+  onGui,
+  nut,
+  dangGui,
+  loi,
+  children,
+  phu,
+}: {
+  onGui: () => void;
+  nut: string;
+  dangGui?: boolean;
+  loi?: Error | null;
+  children: ReactNode;
+  phu?: ReactNode;
+}) {
+  return (
+    <form
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        onGui();
+      }}
+    >
+      <div className="luoi-o">{children}</div>
+      <LoiHop loi={loi} />
+      <div className="nhom-nut">
+        <button type="submit" className="chinh" disabled={dangGui}>
+          {dangGui ? 'Đang gửi…' : nut}
+        </button>
+        {phu}
+      </div>
+    </form>
+  );
+}
+
+/** Hộp thoại dùng `<dialog>`: giữ focus bên trong, phím Esc đóng. */
+export function HopThoai({
+  ten,
+  mo,
+  dong,
+  children,
+}: {
+  ten: string;
+  mo: boolean;
+  dong: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (mo && !d.open) d.showModal();
+    if (!mo && d.open) d.close();
+  }, [mo]);
+  return (
+    <dialog ref={ref} aria-labelledby={id} onClose={dong}>
+      {mo ? (
+        <>
+          <div className="the-dau">
+            <h2 id={id}>{ten}</h2>
+            <button type="button" onClick={dong} aria-label="Đóng">
+              ✕
+            </button>
+          </div>
+          {children}
+        </>
+      ) : null}
+    </dialog>
+  );
+}
+
+/** Nút mở hộp thoại; nội dung nhận hàm đóng. */
+export function NutHop({
+  nut,
+  ten = nut,
+  chinh,
+  nguyHiem,
+  children,
+}: {
+  nut: string;
+  ten?: string;
+  chinh?: boolean;
+  nguyHiem?: boolean;
+  children: (dong: () => void) => ReactNode;
+}) {
+  const [mo, setMo] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={chinh ? 'chinh' : nguyHiem ? 'nguy-hiem' : undefined}
+        onClick={() => setMo(true)}
+      >
+        {nut}
+      </button>
+      <HopThoai ten={ten} mo={mo} dong={() => setMo(false)}>
+        {children(() => setMo(false))}
+      </HopThoai>
+    </>
+  );
+}
