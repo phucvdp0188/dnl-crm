@@ -1,0 +1,243 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import {
+  Bang,
+  CacTruong,
+  Form,
+  LoiHop,
+  Nhan,
+  NutHop,
+  OChon,
+  Tai,
+  TaiThem,
+  The,
+  TieuDe,
+  TrangThai,
+  Truong,
+} from '../../components/ui';
+import { api, lay } from '../../lib/api';
+import { luaChon, ngay, nhan } from '../../lib/dinh-dang';
+import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
+import type { S } from '../../lib/kieu';
+import { BangViec } from '../tasks/bang';
+import { FormViec } from '../tasks/form';
+import { FormDuAn } from './form';
+
+type TtDa = S['ProjectStatus']['trang_thai'];
+
+export function DanhSachDuAn() {
+  const router = useRouter();
+  const coQuyen = useQuyen();
+  const [tt, setTt] = useState('');
+  const [cuaToi, setCuaToi] = useState(false);
+  const ds = useDanhSach(['projects', tt, cuaToi], (cursor) =>
+    lay(
+      api.GET('/v1/projects', {
+        params: {
+          query: {
+            trang_thai: (tt || undefined) as TtDa | undefined,
+            cua_toi: cuaToi ? 'true' : undefined,
+            cursor,
+          },
+        },
+      }),
+    ),
+  );
+  return (
+    <>
+      <TieuDe ten="Dự án">
+        {coQuyen('DA_TAO') ? (
+          <NutHop nut="Tạo dự án" chinh>
+            {(dong) => (
+              <FormDuAn
+                xong={(p) => {
+                  dong();
+                  router.push(`/projects/${p.id}`);
+                }}
+              />
+            )}
+          </NutHop>
+        ) : null}
+      </TieuDe>
+      <div className="loc">
+        <OChon
+          ten="Trạng thái"
+          trong="Tất cả"
+          luaChon={luaChon('TT_DA')}
+          value={tt}
+          onChange={(e) => setTt(e.target.value)}
+        />
+        <label>
+          <input type="checkbox" checked={cuaToi} onChange={(e) => setCuaToi(e.target.checked)} />
+          Dự án của tôi
+        </label>
+      </div>
+      <The>
+        <LoiHop loi={ds.error} />
+        {ds.isPending ? (
+          <p role="status">Đang tải…</p>
+        ) : (
+          <Bang
+            moTa="Danh sách dự án"
+            rows={ds.rows}
+            cot={[
+              {
+                ten: 'Dự án',
+                o: (r) => <Link href={`/projects/${r.id}`}>{r.ten_da ?? r.code}</Link>,
+              },
+              { ten: 'Khách', o: (r) => r.ten_khach_hang ?? '—' },
+              { ten: 'Quản lý', o: (r) => r.ten_quan_ly ?? '—' },
+              { ten: 'Hạn', o: (r) => ngay(r.han_hoan_thanh) },
+              {
+                ten: 'Trạng thái',
+                o: (r) => <TrangThai ma={r.trang_thai} nhan={nhan('TT_DA', r.trang_thai)} />,
+              },
+              {
+                ten: 'Tiến độ',
+                o: (r) => (
+                  <>
+                    {r.viec_xong}/{r.so_viec} việc ({r.tien_do}%)
+                    {r.viec_qua_han ? <Nhan mau="xau">{r.viec_qua_han} quá hạn</Nhan> : null}
+                  </>
+                ),
+              },
+            ]}
+          />
+        )}
+        <TaiThem q={ds} />
+      </The>
+    </>
+  );
+}
+
+export function ChiTietDuAn({ id }: { id: string }) {
+  const coQuyen = useQuyen();
+  const q = useQuery({
+    queryKey: ['projects', id],
+    queryFn: () => lay(api.GET('/v1/projects/{id}', { params: { path: { id } } })),
+  });
+  const viec = useDanhSach(['tasks', 'du_an', id], (cursor) =>
+    lay(api.GET('/v1/tasks', { params: { query: { du_an_id: id, limit: 200, cursor } } })),
+  );
+  const sinh = useGhi((version: number, khoa) =>
+    lay(
+      api.POST('/v1/projects/{id}:generate-tasks', {
+        params: { path: { id }, header: { 'Idempotency-Key': khoa, 'If-Match': `"${version}"` } },
+      }),
+    ),
+  );
+
+  return (
+    <Tai q={q}>
+      {(p) => (
+        <>
+          <TieuDe ten={p.ten_da ?? p.code} phu={p.code}>
+            {p.duoc_sua && p.so_viec === 0 ? (
+              <button
+                type="button"
+                disabled={sinh.isPending}
+                onClick={() => sinh.mutate(p.version)}
+              >
+                Sinh việc theo mẫu
+              </button>
+            ) : null}
+            {coQuyen('CV_SUA') && p.khach_hang_id ? (
+              <NutHop nut="Thêm việc">
+                {(dong) => <FormViec duAnId={p.id} khachHangId={p.khach_hang_id!} xong={dong} />}
+              </NutHop>
+            ) : null}
+          </TieuDe>
+          <LoiHop loi={sinh.error} />
+          <div className="hai-cot">
+            <The ten="Thông tin">
+              <p>
+                <TrangThai ma={p.trang_thai} nhan={nhan('TT_DA', p.trang_thai)} />{' '}
+                <Nhan>
+                  {p.viec_xong}/{p.so_viec} việc ({p.tien_do}%)
+                </Nhan>
+              </p>
+              <progress value={p.tien_do} max={100} aria-label="Tiến độ dự án" />
+              <CacTruong>
+                <Truong ten="Khách hàng">
+                  {p.khach_hang_id ? (
+                    <Link href={`/customers/${p.khach_hang_id}`}>{p.ten_khach_hang}</Link>
+                  ) : null}
+                </Truong>
+                <Truong ten="Loại">{p.loai_da}</Truong>
+                <Truong ten="Quản lý">{p.ten_quan_ly}</Truong>
+                <Truong ten="Thành viên">{p.ten_thanh_vien.join(', ')}</Truong>
+                <Truong ten="Bắt đầu">{ngay(p.ngay_bat_dau)}</Truong>
+                <Truong ten="Hạn">{ngay(p.han_hoan_thanh)}</Truong>
+                <Truong ten="Kết thúc">{ngay(p.ngay_ket_thuc)}</Truong>
+                {p.don_hang_id ? (
+                  <Truong ten="Đơn hàng">
+                    <Link href={`/orders/${p.don_hang_id}`}>Xem đơn hàng</Link>
+                  </Truong>
+                ) : null}
+                <Truong ten="Mô tả">{p.mo_ta}</Truong>
+              </CacTruong>
+            </The>
+            {p.duoc_sua ? <DoiTrangThai p={p} /> : null}
+          </div>
+          <The ten="Công việc">
+            <LoiHop loi={viec.error} />
+            <BangViec rows={viec.rows} />
+            <TaiThem q={viec} />
+          </The>
+        </>
+      )}
+    </Tai>
+  );
+}
+
+function DoiTrangThai({ p }: { p: S['Project'] }) {
+  const [tt, setTt] = useState('');
+  const [boQua, setBoQua] = useState(false);
+  const m = useGhi(
+    (v: { version: number; body: S['ProjectStatus'] }, khoa) =>
+      lay(
+        api.POST('/v1/projects/{id}:move-status', {
+          params: {
+            path: { id: p.id },
+            header: { 'Idempotency-Key': khoa, 'If-Match': `"${v.version}"` },
+          },
+          body: v.body,
+        }),
+      ),
+    () => setTt(''),
+  );
+  return (
+    <The ten="Đổi trạng thái dự án">
+      <Form
+        nut="Cập nhật trạng thái"
+        dangGui={m.isPending}
+        loi={m.error}
+        onGui={() =>
+          m.mutate({
+            version: p.version,
+            body: { trang_thai: tt as TtDa, bo_qua_viec_mo: boQua },
+          })
+        }
+      >
+        <OChon
+          ten="Trạng thái mới"
+          required
+          trong="— Chọn —"
+          luaChon={luaChon('TT_DA').filter((l) => l.ma !== p.trang_thai)}
+          value={tt}
+          onChange={(e) => setTt(e.target.value)}
+        />
+        {tt === 'hoan_thanh' && p.viec_xong < p.so_viec ? (
+          <label className="rong">
+            <input type="checkbox" checked={boQua} onChange={(e) => setBoQua(e.target.checked)} />
+            Vẫn hoàn thành dù còn việc đang mở
+          </label>
+        ) : null}
+      </Form>
+    </The>
+  );
+}

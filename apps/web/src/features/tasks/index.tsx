@@ -1,0 +1,246 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+import {
+  CacTruong,
+  Form,
+  LoiHop,
+  Nhan,
+  NutHop,
+  OChon,
+  Tai,
+  TaiThem,
+  The,
+  TieuDe,
+  TrangThai,
+  Truong,
+} from '../../components/ui';
+import { api, lay } from '../../lib/api';
+import { luaChon, ngay, nhan, thoiDiem } from '../../lib/dinh-dang';
+import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
+import type { S } from '../../lib/kieu';
+import { BangViec } from './bang';
+import { FormViec } from './form';
+
+type TtCv = S['TaskStatus']['trang_thai'];
+
+export function DanhSachViec() {
+  const router = useRouter();
+  const sp = useSearchParams();
+  const coQuyen = useQuyen();
+  const [cuaToi, setCuaToi] = useState(sp.get('cua_toi') !== 'false');
+  const [loc, setLoc] = useState(sp.get('loc') ?? 'mo');
+  const [tt, setTt] = useState('');
+  const ds = useDanhSach(['tasks', cuaToi, loc, tt], (cursor) =>
+    lay(
+      api.GET('/v1/tasks', {
+        params: {
+          query: {
+            cua_toi: cuaToi ? 'true' : undefined,
+            mo: loc === 'mo' && !tt ? 'true' : undefined,
+            qua_han: loc === 'qua_han' ? 'true' : undefined,
+            trang_thai: (tt || undefined) as TtCv | undefined,
+            cursor,
+          },
+        },
+      }),
+    ),
+  );
+  return (
+    <>
+      <TieuDe ten="Công việc">
+        {coQuyen('CV_SUA') ? (
+          <NutHop nut="Thêm việc" chinh>
+            {(dong) => (
+              <FormViec
+                xong={(v) => {
+                  dong();
+                  router.push(`/tasks/${v.id}`);
+                }}
+              />
+            )}
+          </NutHop>
+        ) : null}
+      </TieuDe>
+      <div className="loc">
+        <OChon
+          ten="Hiển thị"
+          luaChon={[
+            { ma: 'mo', nhan: 'Đang mở' },
+            { ma: 'qua_han', nhan: 'Quá hạn' },
+            { ma: 'tat_ca', nhan: 'Tất cả' },
+          ]}
+          value={loc}
+          onChange={(e) => setLoc(e.target.value)}
+        />
+        <OChon
+          ten="Trạng thái"
+          trong="Tất cả"
+          luaChon={luaChon('TT_CV')}
+          value={tt}
+          onChange={(e) => setTt(e.target.value)}
+        />
+        <label>
+          <input type="checkbox" checked={cuaToi} onChange={(e) => setCuaToi(e.target.checked)} />
+          Việc của tôi
+        </label>
+      </div>
+      <The>
+        <LoiHop loi={ds.error} />
+        {ds.isPending ? <p role="status">Đang tải…</p> : <BangViec rows={ds.rows} />}
+        <TaiThem q={ds} />
+      </The>
+    </>
+  );
+}
+
+export function ChiTietViec({ id }: { id: string }) {
+  const coQuyen = useQuyen();
+  const q = useQuery({
+    queryKey: ['tasks', id],
+    queryFn: () => lay(api.GET('/v1/tasks/{id}', { params: { path: { id } } })),
+  });
+  const tick = useGhi((v: { itemId: string; xong: boolean }, khoa) =>
+    lay(
+      api.POST('/v1/tasks/{id}/checklist/{itemId}:check', {
+        params: { path: { id, itemId: v.itemId }, header: { 'Idempotency-Key': khoa } },
+        body: { xong: v.xong },
+      }),
+    ),
+  );
+
+  return (
+    <Tai q={q}>
+      {(v) => (
+        <>
+          <TieuDe ten={v.tieu_de ?? v.code} phu={v.code}>
+            {v.du_an_id ? (
+              <Link className="nut" href={`/projects/${v.du_an_id}`}>
+                Về dự án
+              </Link>
+            ) : null}
+          </TieuDe>
+          {v.bi_khoa ? (
+            <p className="bao loi" role="status">
+              Chưa làm được: bước trước chưa hoàn thành.
+            </p>
+          ) : null}
+          <div className="hai-cot">
+            <The ten="Thông tin">
+              <p>
+                <TrangThai ma={v.trang_thai} nhan={nhan('TT_CV', v.trang_thai)} />{' '}
+                {v.qua_han ? <Nhan mau="xau">Quá hạn</Nhan> : null}
+              </p>
+              <CacTruong>
+                <Truong ten="Khách hàng">
+                  {v.khach_hang_id ? (
+                    <Link href={`/customers/${v.khach_hang_id}`}>{v.ten_khach_hang}</Link>
+                  ) : null}
+                </Truong>
+                <Truong ten="Người thực hiện">{v.ten_nguoi_thuc_hien}</Truong>
+                <Truong ten="Người giao">{v.ten_nguoi_giao}</Truong>
+                <Truong ten="Giám sát">{v.ten_nguoi_giam_sat}</Truong>
+                <Truong ten="Phối hợp">{v.ten_nguoi_phoi_hop.join(', ')}</Truong>
+                <Truong ten="Danh mục">{v.danh_muc}</Truong>
+                <Truong ten="Ưu tiên">{nhan('UU_TIEN', v.uu_tien)}</Truong>
+                <Truong ten="Hạn">{ngay(v.han_xu_ly)}</Truong>
+                <Truong ten="Hoàn thành">{ngay(v.ngay_hoan_thanh)}</Truong>
+                <Truong ten="Ghi chú">{v.ghi_chu}</Truong>
+              </CacTruong>
+            </The>
+            {coQuyen('CV_SUA') ? <DoiTrangThai v={v} /> : null}
+          </div>
+          {v.checklist.length ? (
+            <The ten="Đầu mục kiểm tra">
+              <LoiHop loi={tick.error} />
+              <ul className="ds">
+                {v.checklist.map((c) => (
+                  <li key={c.id}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={c.xong}
+                        disabled={tick.isPending || !coQuyen('CV_SUA')}
+                        onChange={(e) => tick.mutate({ itemId: c.id, xong: e.target.checked })}
+                      />
+                      {c.noi_dung}
+                    </label>
+                    {c.xong ? (
+                      <small className="mo">
+                        {' '}
+                        {c.ten_nguoi_tick} · {thoiDiem(c.luc)}
+                      </small>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </The>
+          ) : null}
+          {v.buoc_truoc.length || v.buoc_sau.length ? (
+            <The ten="Các bước liên quan">
+              {(
+                [
+                  ['Bước trước', v.buoc_truoc],
+                  ['Bước sau', v.buoc_sau],
+                ] as const
+              ).map(([ten, ds]) =>
+                ds.length ? (
+                  <div key={ten}>
+                    <h3>{ten}</h3>
+                    <ul>
+                      {ds.map((b) => (
+                        <li key={b.id}>
+                          <Link href={`/tasks/${b.id}`}>{b.tieu_de ?? b.code}</Link> ·{' '}
+                          {nhan('TT_CV', b.trang_thai)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null,
+              )}
+            </The>
+          ) : null}
+        </>
+      )}
+    </Tai>
+  );
+}
+
+function DoiTrangThai({ v }: { v: S['Task'] }) {
+  const [tt, setTt] = useState('');
+  const m = useGhi(
+    (x: { version: number; trang_thai: TtCv }, khoa) =>
+      lay(
+        api.POST('/v1/tasks/{id}:move-status', {
+          params: {
+            path: { id: v.id },
+            header: { 'Idempotency-Key': khoa, 'If-Match': `"${x.version}"` },
+          },
+          body: { trang_thai: x.trang_thai },
+        }),
+      ),
+    () => setTt(''),
+  );
+  return (
+    <The ten="Đổi trạng thái việc">
+      <Form
+        nut="Cập nhật trạng thái"
+        dangGui={m.isPending}
+        loi={m.error}
+        onGui={() => m.mutate({ version: v.version, trang_thai: tt as TtCv })}
+      >
+        <OChon
+          ten="Trạng thái mới"
+          required
+          trong="— Chọn —"
+          luaChon={luaChon('TT_CV').filter((l) => l.ma !== v.trang_thai)}
+          value={tt}
+          onChange={(e) => setTt(e.target.value)}
+        />
+      </Form>
+    </The>
+  );
+}
