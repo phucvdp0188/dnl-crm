@@ -50,13 +50,14 @@ Một gói riêng: `pnpm turbo run test --filter=@dnl/domain` (turbo build trư�
 
 API cần env (xem `.env.example`; `JWT_ACCESS_SECRET` tự sinh, không commit). Lệnh của `@dnl/api` (chạy bằng `pnpm --filter @dnl/api <lệnh>`, cần `DATABASE_URL`):
 
-| Lệnh                      | Việc                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------------------------- |
-| `db:generate`             | Sinh migration SQL từ `src/db/schema` vào `apps/api/drizzle/` (commit, CI kiểm tra khớp) |
-| `db:migrate`              | Chạy migration                                                                           |
-| `db:seed`                 | Seed vai trò, 42 mã quyền, ma trận mặc định (chạy lại an toàn)                           |
-| `create-admin <username>` | Tạo Admin, in mật khẩu ngẫu nhiên một lần, bắt buộc đổi khi đăng nhập                    |
-| `jobs:daily`              | Báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội (chạy mỗi sáng, chạy lại an toàn)  |
+| Lệnh                        | Việc                                                                                     |
+| --------------------------- | ---------------------------------------------------------------------------------------- |
+| `db:generate`               | Sinh migration SQL từ `src/db/schema` vào `apps/api/drizzle/` (commit, CI kiểm tra khớp) |
+| `db:migrate`                | Chạy migration                                                                           |
+| `db:seed`                   | Seed vai trò, 42 mã quyền, ma trận mặc định (chạy lại an toàn)                           |
+| `create-admin <username>`   | Tạo Admin, in mật khẩu ngẫu nhiên một lần, bắt buộc đổi khi đăng nhập                    |
+| `reset-password <username>` | Cứu hộ: đặt lại mật khẩu, in mật khẩu tạm một lần, đăng xuất mọi thiết bị                |
+| `jobs:daily`                | Báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội (chạy mỗi sáng, chạy lại an toàn)  |
 
 Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-mapping.md`): `pnpm --filter @dnl/migrate build`, rồi `pnpm --filter @dnl/migrate start <lệnh>`. Thư mục dữ liệu phải ngoài repo (`E:\Home_PC\dnl-data\…`); công cụ từ chối thư mục trong repo và từ chối dữ liệu chưa ẩn danh nếu không có `--cho-phep-du-lieu-that` (chỉ dùng khi chuyển hẳn).
 
@@ -70,7 +71,7 @@ Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-map
 | `verify`    | Số dòng, tổng tiền, FK, mẫu 1%, phạm vi khách, phân quyền; exit ≠ 0 khi FAIL                                                                   |
 | `gen:docs`  | Script riêng (`pnpm --filter @dnl/migrate gen:docs`): sinh lại bảng cột trong `migration-mapping.md`                                           |
 
-Xác thực và phân quyền: mọi route phải có `@Public`, `@Authenticated` hoặc `@RequirePermission` (`apps/api/src/auth/decorators.ts`); test `routes-declared` kiểm. Lọc phạm vi bằng `ScopeService`, ẩn cột bằng `sanitize` (ADR-004, bổ sung S2). Không có cơ chế "đóng vai Admin": job dùng `defineSystemActor`.
+Xác thực và phân quyền: mọi route phải có `@Public`, `@Authenticated` hoặc `@RequirePermission` (`apps/api/src/auth/decorators.ts`); test `routes-declared` kiểm. Tài khoản quản lý ở `/v1/user-accounts` (`ND_QL`, quy tắc trong `@dnl/domain` `nguoi-dung.ts`); mật khẩu tạm không bao giờ được lưu hay ghi nhật ký. Lọc phạm vi bằng `ScopeService`, ẩn cột bằng `sanitize` (ADR-004, bổ sung S2). Không có cơ chế "đóng vai Admin": job dùng `defineSystemActor`.
 
 CI (`.github/workflows/ci.yml`) chạy lint, format, typecheck, test, test:int (service Postgres, Redis), build, kiểm client sinh và migration khớp schema trên mọi PR.
 

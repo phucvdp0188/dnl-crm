@@ -24,6 +24,13 @@ import { TokenService } from './token.service.js';
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
   ],
-  exports: [ActorLoader, AuditService, PasswordService, ScopeService, TokenService],
+  exports: [
+    ActorLoader,
+    AuditService,
+    LoginThrottleService,
+    PasswordService,
+    ScopeService,
+    TokenService,
+  ],
 })
 export class AuthModule {}

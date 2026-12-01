@@ -3,6 +3,7 @@ import type { DbOrTx } from '../db/client.js';
 
 /** Tiền tố và độ đệm như `Config.js:SCHEMA`; trùng `tools/migrate/src/mapping/spec.ts`. */
 const BANG = {
+  'sys.users': { tienTo: 'ND', doDem: 3 },
   'crm.lien_he': { tienTo: 'LH', doDem: 5 },
   'crm.khach_hang': { tienTo: 'KH', doDem: 4 },
   'crm.co_hoi': { tienTo: 'CH', doDem: 5 },

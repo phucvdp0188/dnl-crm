@@ -15,3 +15,4 @@ export * from './cong-viec.js';
 export * from './du-an.js';
 export * from './don-hang.js';
 export * from './chap-nhan.js';
+export * from './nguoi-dung.js';

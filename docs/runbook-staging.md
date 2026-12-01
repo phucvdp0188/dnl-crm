@@ -407,9 +407,10 @@ mật khẩu.
 
 ### 6.1 Tài khoản cho người pilot
 
-Hệ mới **chưa có chức năng quản lý người dùng**: không tạo, sửa, khóa tài khoản và không đặt lại
-mật khẩu được, kể cả bằng Admin. Pilot dùng **tài khoản có sẵn trong dữ liệu ẩn danh**, nên làm
-bước này **sau khi nạp xong ở mục 7**.
+Từ bản có quản lý người dùng (S5e), Admin tạo, sửa, khóa và đặt lại mật khẩu tài khoản bằng API
+`/v1/user-accounts` (mã quyền `ND_QL`). **Màn hình web cho việc này làm ở phiên S5f**; trước khi
+có màn hình, dùng tài khoản có sẵn trong dữ liệu ẩn danh như dưới đây, nên làm bước này **sau khi
+nạp xong ở mục 7**.
 
 Liệt kê tài khoản dùng được (tên đăng nhập đã ẩn danh, dạng `user1234`):
 
@@ -418,18 +419,28 @@ cd /opt/dnl-crm && docker compose -f compose.staging.yaml exec -T postgres psql 
 ```
 
 1. Chọn 5 tài khoản đủ các vai trò NV, TN, QL để kiểm cả phần phân quyền.
-2. Giao mỗi người một tên đăng nhập. Mật khẩu ban đầu là `ANON_TEST_PASSWORD` đã dùng lúc
-   `anonymize` (mục 7.1), gửi qua kênh riêng.
-3. Mỗi người đăng nhập và **đổi mật khẩu ngay** (nút _Đổi mật khẩu_ trên giao diện). Đừng chờ
-   hệ thống bắt đổi: chỉ tài khoản được đánh dấu trong dữ liệu nguồn mới bị bắt.
+2. Với mỗi tài khoản, đặt lại mật khẩu (mục 6.2) để có mật khẩu tạm riêng, rồi gửi cho từng
+   người qua kênh riêng. Lần đăng nhập đầu hệ thống bắt đổi mật khẩu.
 
-Mọi tài khoản chưa đổi mật khẩu vẫn dùng chung `ANON_TEST_PASSWORD`, kể cả tài khoản quyền cao
-trong dữ liệu ẩn danh (`AD`, `QL`), và không khóa được từ ứng dụng. Coi giá trị này là bí mật,
-và đổi mật khẩu cả những tài khoản `AD` trong danh sách trên. Quên mật khẩu đã đổi thì hiện
-không có cách đặt lại: dùng tài khoản khác.
+Tài khoản chưa đặt lại hay đổi mật khẩu vẫn dùng chung `ANON_TEST_PASSWORD` đã dùng lúc
+`anonymize` (mục 7.1), kể cả tài khoản quyền cao (`AD`, `QL`). Coi giá trị này là bí mật;
+tài khoản không dùng đến thì khóa (`POST /v1/user-accounts/{id}:lock`) hoặc đặt lại mật khẩu.
 
-Nạp lại dữ liệu (mục 7.3) **không** ghi đè mật khẩu của tài khoản đã đăng nhập hoặc đã đổi mật
-khẩu trên hệ mới.
+Nạp lại dữ liệu (mục 7.3) **không** ghi đè mật khẩu của tài khoản đã đăng nhập, đã đổi hoặc đã
+đặt lại mật khẩu trên hệ mới, nhưng **ghi đè** vai trò, mảng, quản lý trực tiếp và trạng thái khóa
+của tài khoản có trong dữ liệu nguồn.
+
+### 6.2 Đặt lại mật khẩu bằng dòng lệnh
+
+Dùng khi không còn ai đặt lại được trong ứng dụng, ví dụ Admin duy nhất quên mật khẩu:
+
+```bash
+cd /opt/dnl-crm && docker compose -f compose.staging.yaml exec api node dist/cli.js reset-password <ten-dang-nhap>
+```
+
+Lệnh in mật khẩu tạm **một lần duy nhất**, bắt đổi ở lần đăng nhập đầu, đăng xuất mọi thiết bị
+đang mở và ghi nhật ký (`system:cli-reset-password`). Lệnh **không** mở khóa tài khoản và không
+xóa khóa tạm do nhập sai: chờ tối đa 15 phút rồi đăng nhập.
 
 ---
 
@@ -728,6 +739,7 @@ docker compose -f compose.staging.yaml logs -f --tail 200 api
 | api báo không kết nối được database                      | `DATABASE_URL` không khớp `POSTGRES_PASSWORD`, hoặc host sai | Host phải là `postgres`, không phải `127.0.0.1`. Sửa rồi `up -d` lại                    |
 | Đăng nhập được nhưng hết phiên liên tục                  | `COOKIE_SECURE`, `CORS_ORIGINS`, `WEB_BASE_URL` không khớp hostname | Cả ba phải là `https://crm.mocongty.net`; đổi xong `up -d` lại                   |
 | Mọi người dùng bị đăng xuất sau khi deploy               | `JWT_ACCESS_SECRET` đã đổi                                 | Bình thường: đăng nhập lại. Đừng đổi khóa này khi không cần                              |
+| Admin duy nhất quên mật khẩu                             | không còn ai có `ND_QL` đăng nhập được                     | `node dist/cli.js reset-password <ten-dang-nhap>` (mục 6.2)                              |
 | Khóa tạm theo IP sai đối tượng                           | `TRUST_PROXY_HOPS` sai                                     | Chỉ có caddy phía trước thì phải là `1`; thêm Cloudflare proxy thì là `2`                |
 | Build thất bại vì hết RAM (`Killed`)                     | swap chưa bật                                              | Xem bước 1.7, rồi build lại từng service: `build api`, `build web`                      |
 | Hết đĩa (`no space left`)                                | image và build cache cũ                                    | `docker system df`, rồi `docker image prune -f` và `docker builder prune -f`            |

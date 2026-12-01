@@ -14,6 +14,7 @@
     "db:migrate": "tsc -p tsconfig.build.json && node dist/cli.js migrate",
     "db:seed": "tsc -p tsconfig.build.json && node dist/cli.js seed",
     "create-admin": "tsc -p tsconfig.build.json && node dist/cli.js create-admin",
+    "reset-password": "tsc -p tsconfig.build.json && node dist/cli.js reset-password",
     "jobs:daily": "tsc -p tsconfig.build.json && node dist/cli.js jobs:daily"
   },
   "dependencies": {

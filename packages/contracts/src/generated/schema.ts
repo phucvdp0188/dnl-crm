@@ -319,6 +319,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/user-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mọi tài khoản, mã lớn trước (ND_QL) */
+        get: operations["listUserAccounts"];
+        put?: never;
+        /**
+         * Tạo tài khoản nhân viên với mật khẩu tạm (ND_QL)
+         * @description Mật khẩu tạm do máy chủ sinh, bắt đổi ở lần đăng nhập đầu. Chỉ trả ở response đầu tiên: gửi lại
+         *     cùng `Idempotency-Key` thì `mat_khau_tam` là null, cần thì đặt lại mật khẩu.
+         */
+        post: operations["createUserAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/user-accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một tài khoản (ND_QL) */
+        get: operations["getUserAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Sửa hồ sơ, vai trò, mảng, quản lý trực tiếp (ND_QL)
+         * @description Tài khoản khách và nhà cung cấp chỉ sửa được họ tên, SĐT, email. Vai trò Admin thì mảng luôn
+         *     là `tat_ca`.
+         */
+        patch: operations["updateUserAccount"];
+        trace?: never;
+    };
+    "/v1/user-accounts/{id}:lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Khóa tài khoản (ND_QL)
+         * @description Mọi phiên đang mở mất hiệu lực ngay.
+         */
+        post: operations["lockUserAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/user-accounts/{id}:unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mở khóa (ND_QL)
+         * @description Mật khẩu giữ nguyên; xóa bộ đếm đăng nhập sai.
+         */
+        post: operations["unlockUserAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/user-accounts/{id}:reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đặt lại mật khẩu (ND_QL)
+         * @description Mọi phiên mất hiệu lực, bắt đổi khi đăng nhập. Mật khẩu tạm chỉ trả ở response đầu tiên.
+         */
+        post: operations["resetUserPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/project-templates": {
         parameters: {
             query?: never;
@@ -1464,6 +1568,63 @@ export interface components {
         };
         ServiceList: {
             rows: components["schemas"]["ServiceItem"][];
+        };
+        /** @enum {string} */
+        UserStatus: "hoat_dong" | "khoa";
+        /** @enum {string} */
+        MangNguoiDung: "tat_ca" | "ke_toan" | "phap_ly";
+        /** @enum {string} */
+        VaiTroNhanVien: "NV" | "TN" | "QL" | "AD";
+        UserAccount: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            username: string;
+            ho_ten: string;
+            sdt: string | null;
+            email: string | null;
+            /** @enum {string} */
+            vai_tro: "NV" | "TN" | "QL" | "AD" | "KH" | "NCC";
+            mang: components["schemas"]["MangNguoiDung"];
+            /** Format: uuid */
+            quan_ly_truc_tiep: string | null;
+            ten_quan_ly: string | null;
+            status: components["schemas"]["UserStatus"];
+            must_change_password: boolean;
+            /** Format: date-time */
+            last_login_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        UserAccountPage: {
+            rows: components["schemas"]["UserAccount"][];
+            next_cursor: string | null;
+        };
+        UserAccountSecret: {
+            user: components["schemas"]["UserAccount"];
+            mat_khau_tam: string | null;
+        };
+        UserAccountCreate: {
+            username: string;
+            ho_ten: string;
+            sdt?: string | null;
+            email?: string | null;
+            vai_tro: components["schemas"]["VaiTroNhanVien"];
+            mang?: components["schemas"]["MangNguoiDung"];
+            /** Format: uuid */
+            quan_ly_truc_tiep?: string | null;
+        };
+        UserAccountUpdate: {
+            ho_ten?: string;
+            sdt?: string | null;
+            email?: string | null;
+            vai_tro?: components["schemas"]["VaiTroNhanVien"];
+            mang?: components["schemas"]["MangNguoiDung"];
+            /** Format: uuid */
+            quan_ly_truc_tiep?: string | null;
         };
         StaffUser: {
             /** Format: uuid */
@@ -3242,6 +3403,228 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    listUserAccounts: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: components["schemas"]["UserStatus"];
+                vai_tro?: "NV" | "TN" | "QL" | "AD" | "KH" | "NCC";
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccountPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createUserAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserAccountCreate"];
+            };
+        };
+        responses: {
+            /** @description Đã tạo */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccountSecret"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getUserAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccount"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateUserAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserAccountUpdate"];
+            };
+        };
+        responses: {
+            /** @description Đã sửa */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccount"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    lockUserAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccount"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    unlockUserAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccount"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    resetUserPassword: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccountSecret"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     listProjectTemplates: {

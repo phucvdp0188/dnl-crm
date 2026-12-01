@@ -102,3 +102,20 @@ Mã: `apps/api/src/sales`, `src/ops`, `src/notifications`, `src/scope/mang-sql.t
 - **Tiền**: thu tiền cần DH_SUA + CN_THU và khách trong phạm vi; hoàn tiền cần DT_QL và khách trong phạm vi (hệ cũ thiếu). Thu, hoàn khóa dòng đơn (`FOR UPDATE`) rồi mới tính số còn lại từ phiếu.
 - **Job** `jobs:daily` chạy bằng `defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI'])`.
 
+
+## Bổ sung S5e (2026-12-01)
+
+Mã: `apps/api/src/users`, `src/cli.ts`; quy tắc thuần trong `packages/domain/src/nguoi-dung.ts`.
+
+- **Quản lý tài khoản** dưới `/v1/user-accounts` (mã quyền `ND_QL`, chỉ nhân viên): danh sách, chi tiết, tạo, sửa, khóa, mở, đặt lại mật khẩu. `GET /v1/users` giữ nguyên làm danh bạ cho ô chọn. `ND_QL` thấy mọi tài khoản như hệ cũ (`TABLE_ACL.NguoiDung`), không lọc theo cây quản lý.
+- **Quy tắc** viết lại `Api.js:user_save_`, `api_resetPassword_`: chỉ Admin thao tác trên tài khoản Admin hoặc gán vai trò Admin; không phải Admin thì không tự đổi vai trò; luôn còn ít nhất một Admin đang hoạt động; Admin luôn mảng `tat_ca`; đổi sang mảng riêng bị chặn khi còn phụ trách khách đang hoạt động ở mảng kia; quản lý trực tiếp là nhân viên đang hoạt động và không tạo vòng. **Chặt hơn hệ cũ**: không tự khóa mình, không tự đặt lại mật khẩu của mình.
+- **Không leo thang quyền** (chủ dự án chốt 2026-12-01, chặt hơn `user_save_`): người không phải Admin chỉ tạo, gán, sửa, khóa, mở, đặt lại mật khẩu cho vai trò mà **mọi mã quyền của nó mình cũng có**, xét cả vai trò hiện tại và vai trò mới của tài khoản đích. Tính theo `role_permissions` đang dùng, không viết cứng tên vai trò. Với ma trận mặc định chỉ Admin có `ND_QL` nên chưa ai bị ảnh hưởng; quy tắc có tác dụng khi ma trận cấp `ND_QL` cho vai trò khác. Vai trò ngang hàng (cùng tập quyền) vẫn thao tác được với nhau. Vi phạm quy tắc phân quyền (`chi_admin`, `tu_doi_vai_tro`, `vuot_quyen`) trả **403**.
+- **Người làm được đọc lại dưới khóa**: trạng thái, `session_version` và quyền của người gọi được nạp lại trong transaction sau khi giữ khóa `nguoi_dung`, nên quyền vừa bị thu hay tài khoản vừa bị khóa bởi người khác không còn dùng được cho lệnh đang chờ.
+- Response có mật khẩu tạm gửi `Cache-Control: no-store`.
+- **Mật khẩu tạm** luôn do máy chủ sinh (120 bit), không cho người quản lý tự đặt (hệ cũ cho). Tạo và đặt lại đều bắt đổi ở lần đăng nhập đầu. Mật khẩu chỉ trả ở response đầu tiên: bản lưu cho `Idempotency-Key` không chứa nó (`IdempotencyService` thêm tùy chọn `stored`), không ghi vào nhật ký.
+- **Hiệu lực**: đặt lại và khóa tăng `session_version` và thu hồi mọi refresh token (mục 2); đặt lại và mở khóa xóa bộ đếm đăng nhập sai theo tên. Đổi vai trò, mảng, quản lý không đăng xuất vì quyền được nạp lại ở mỗi request.
+- **Đua với phiên đang mở**: đăng nhập, đổi mật khẩu chỉ ghi khi `session_version` và trạng thái chưa đổi kể từ lúc đọc; refresh khóa dòng người dùng (`for share`) trước dòng token và ký access token bằng `session_version` đọc trong cùng transaction.
+- **Đồng thời**: mọi lệnh ghi giữ advisory lock `nguoi_dung` đến hết transaction, nên hai lệnh khóa hai Admin cuối không cùng thành công và kiểm trùng tên đăng nhập không bị chen.
+- **Vai trò**: v1 chỉ tạo và gán NV, TN, QL, AD. Tài khoản KH, NCC đã chuyển sang chỉ sửa được họ tên, SĐT, email, và khóa, mở, đặt lại mật khẩu (cổng ở P7).
+- **Mã** `ND###` cấp bằng `sys.code_sequence` (ETL đặt bộ đếm theo mã lớn nhất); trùng mã do ETL nạp sau thì bỏ qua mã đó.
+- **Cứu hộ**: `node dist/cli.js reset-password <username>` khi không còn ai có `ND_QL` đăng nhập được; ghi nhật ký bằng `defineSystemActor('cli-reset-password', ['ND_QL'])`. Không cần Redis nên không xóa khóa tạm (tự hết sau tối đa 15 phút).

@@ -46,6 +46,11 @@ describe('OpenAPI khớp API', () => {
       [
         '/v1/services',
         '/v1/users',
+        '/v1/user-accounts',
+        '/v1/user-accounts/{id}',
+        '/v1/user-accounts/{id}:lock',
+        '/v1/user-accounts/{id}:unlock',
+        '/v1/user-accounts/{id}:reset-password',
         '/v1/project-templates',
         '/v1/quotes',
         '/v1/quotes:price',

@@ -4,7 +4,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { jwtVerify, SignJWT } from 'jose';
 import { ENV, type Env } from '../config/env.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { refreshTokens } from '../db/schema/index.js';
+import { refreshTokens, users } from '../db/schema/index.js';
 
 export type ClientKind = 'web' | 'mobile';
 
@@ -123,6 +123,19 @@ export class TokenService {
     isUserActive: (tx: DbOrTx, userId: string) => Promise<boolean>,
   ): Promise<RotateResult> {
     return this.db.transaction(async (tx) => {
+      // Khóa người dùng trước rồi mới khóa token, cùng thứ tự với khóa và đặt lại mật khẩu:
+      // lệnh đang chạy thì chờ nó xong rồi mới đọc, không sinh token sót và không deadlock.
+      const [owner] = await tx
+        .select({ userId: refreshTokens.userId })
+        .from(refreshTokens)
+        .where(eq(refreshTokens.tokenHash, hashToken(token)));
+      if (owner) {
+        await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.id, owner.userId))
+          .for('share');
+      }
       const [row] = await tx
         .select()
         .from(refreshTokens)
