@@ -403,8 +403,33 @@ docker compose -f compose.staging.yaml exec api node dist/cli.js create-admin qu
 ```
 
 Lệnh in mật khẩu ngẫu nhiên **một lần duy nhất**: chép ngay. Lần đăng nhập đầu bắt buộc đổi
-mật khẩu. Sau đó đăng nhập `https://crm.mocongty.net` và tạo tài khoản cho 5 người pilot
-với vai trò thật của họ (NV, TN, QL) để kiểm cả phần phân quyền.
+mật khẩu.
+
+### 6.1 Tài khoản cho người pilot
+
+Hệ mới **chưa có chức năng quản lý người dùng**: không tạo, sửa, khóa tài khoản và không đặt lại
+mật khẩu được, kể cả bằng Admin. Pilot dùng **tài khoản có sẵn trong dữ liệu ẩn danh**, nên làm
+bước này **sau khi nạp xong ở mục 7**.
+
+Liệt kê tài khoản dùng được (tên đăng nhập đã ẩn danh, dạng `user1234`):
+
+```bash
+cd /opt/dnl-crm && docker compose -f compose.staging.yaml exec -T postgres psql -U dnl -d dnl_crm -c "select u.username, r.code as vai_tro, u.ho_ten from sys.users u join sys.roles r on r.id = u.role_id where u.status = 'hoat_dong' and u.deleted_at is null and u.password_hash is not null and r.code in ('AD','QL','TN','NV') order by r.code, u.username;"
+```
+
+1. Chọn 5 tài khoản đủ các vai trò NV, TN, QL để kiểm cả phần phân quyền.
+2. Giao mỗi người một tên đăng nhập. Mật khẩu ban đầu là `ANON_TEST_PASSWORD` đã dùng lúc
+   `anonymize` (mục 7.1), gửi qua kênh riêng.
+3. Mỗi người đăng nhập và **đổi mật khẩu ngay** (nút _Đổi mật khẩu_ trên giao diện). Đừng chờ
+   hệ thống bắt đổi: chỉ tài khoản được đánh dấu trong dữ liệu nguồn mới bị bắt.
+
+Mọi tài khoản chưa đổi mật khẩu vẫn dùng chung `ANON_TEST_PASSWORD`, kể cả tài khoản quyền cao
+trong dữ liệu ẩn danh (`AD`, `QL`), và không khóa được từ ứng dụng. Coi giá trị này là bí mật,
+và đổi mật khẩu cả những tài khoản `AD` trong danh sách trên. Quên mật khẩu đã đổi thì hiện
+không có cách đặt lại: dùng tài khoản khác.
+
+Nạp lại dữ liệu (mục 7.3) **không** ghi đè mật khẩu của tài khoản đã đăng nhập hoặc đã đổi mật
+khẩu trên hệ mới.
 
 ---
 
@@ -420,10 +445,28 @@ Thư mục dữ liệu phải nằm **ngoài repo** — công cụ từ chối t
 pnpm --filter @dnl/migrate build
 ```
 
-Đặt khóa cho phiên làm việc (dùng **cùng** `ANON_KEY` và `ANON_TEST_PASSWORD` với `.env.staging`):
+Đặt khóa cho phiên làm việc, dùng **cùng** `ANON_KEY` và `ANON_TEST_PASSWORD` với `.env.staging`.
+Xem hai giá trị trên VPS rồi lưu vào trình quản lý mật khẩu:
 
 ```powershell
-$env:ANON_KEY = '<ANON_KEY giống .env.staging>'; $env:ANON_TEST_PASSWORD = '<ANON_TEST_PASSWORD giống .env.staging>'
+ssh -i $HOME\.ssh\dnl_staging dnl@<IP VPS> "grep '^ANON_' /opt/dnl-crm/.env.staging"
+```
+
+> **`ANON_TEST_PASSWORD` phải đúng là giá trị bạn biết.** Chuỗi đặt trong cửa sổ PowerShell lúc
+> chạy `anonymize` trở thành mật khẩu của **mọi tài khoản** trong dữ liệu nạp lên staging; giá
+> trị trong `.env.staging` trên VPS không tự áp vào dữ liệu đã ẩn danh. Gõ sai hoặc dán nhầm
+> (ví dụ dán nguyên chữ mẫu) thì không đăng nhập được bằng mật khẩu bạn tưởng; phải chạy lại
+> `anonymize`, `transform`, chép và nạp lại.
+
+Nhập bằng `Read-Host` để bí mật không hiện trên màn hình và không nằm trong lịch sử lệnh. Chạy
+**từng lệnh một**, dán giá trị khi được hỏi:
+
+```powershell
+$env:ANON_KEY = [Net.NetworkCredential]::new('', (Read-Host 'ANON_KEY' -AsSecureString)).Password
+```
+
+```powershell
+$env:ANON_TEST_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'ANON_TEST_PASSWORD' -AsSecureString)).Password
 ```
 
 Đọc file export Google Sheets (không gọi Google API):
@@ -451,9 +494,15 @@ Xem `E:\Home_PC\dnl-data\anon\transform\issues.jsonl` trước khi nạp.
 Chỉ chép thư mục `anon` và `transform` (đã ẩn danh). **Không** chép `extract`.
 
 ```powershell
-ssh dnl@<IP VPS> "mkdir -p /opt/dnl-crm/etl-data"
-scp -r E:\Home_PC\dnl-data\anon\anon dnl@<IP VPS>:/opt/dnl-crm/etl-data/anon
-scp -r E:\Home_PC\dnl-data\anon\transform dnl@<IP VPS>:/opt/dnl-crm/etl-data/transform
+ssh -i $HOME\.ssh\dnl_staging dnl@<IP VPS> "mkdir -p /opt/dnl-crm/etl-data"
+```
+
+```powershell
+scp -i $HOME\.ssh\dnl_staging -r E:\Home_PC\dnl-data\anon\anon dnl@<IP VPS>:/opt/dnl-crm/etl-data/anon
+```
+
+```powershell
+scp -i $HOME\.ssh\dnl_staging -r E:\Home_PC\dnl-data\anon\transform dnl@<IP VPS>:/opt/dnl-crm/etl-data/transform
 ```
 
 `etl-data/` đã nằm trong `.gitignore` và `.dockerignore`, mount read-only vào `/data`.
@@ -515,7 +564,7 @@ systemctl list-timers dnl-jobs-daily.timer --all
 Cột `NEXT` phải là 06:00 ngày mai theo giờ Việt Nam. Chạy thử ngay:
 
 ```bash
-sudo systemctl start dnl-jobs-daily.service && journalctl -u dnl-jobs-daily -n 50 --no-pager
+sudo systemctl start dnl-jobs-daily.service && sudo journalctl -u dnl-jobs-daily -n 50 --no-pager
 ```
 
 ---
@@ -532,7 +581,7 @@ sudo systemctl enable --now dnl-backup.timer
 Chạy thử ngay (đừng chờ đến 02:00):
 
 ```bash
-sudo systemctl start dnl-backup.service && journalctl -u dnl-backup -n 50 --no-pager
+sudo systemctl start dnl-backup.service && sudo journalctl -u dnl-backup -n 50 --no-pager
 ```
 
 ```bash
@@ -545,7 +594,17 @@ Thử **giải mã** bản vừa tạo — bản sao lưu chưa giải mã đư�
 sudo bash -c 'gpg --batch --quiet --passphrase-file /etc/dnl/backup.pass --decrypt "$(ls -1t /var/backups/dnl/*.dump.gpg | head -1)" | head -c 5; echo'
 ```
 
-Mong đợi in ra `PGDMP` (định dạng custom của `pg_dump`).
+Mong đợi in ra `PGDMP` (định dạng custom của `pg_dump`). Kèm theo có thể có thông báo
+`Broken pipe` của `gpg`: bình thường, vì `head` chỉ đọc 5 byte rồi đóng đường ống.
+
+Lệnh trên mới đọc phần đầu file. Giải mã **toàn bộ** (không ghi gì ra đĩa) để chắc file không
+hỏng giữa chừng:
+
+```bash
+sudo bash -c 'gpg --batch --quiet --passphrase-file /etc/dnl/backup.pass --decrypt "$(ls -1t /var/backups/dnl/*.dump.gpg | head -1)" > /dev/null && echo "giải mã trọn vẹn"'
+```
+
+Muốn chắc bản dump nạp lại được thì diễn tập khôi phục ở mục 13.4.
 
 **Số bản giữ:**
 
@@ -581,7 +640,7 @@ Bật trong `.env.staging`:
 
 ```bash
 echo 'BACKUP_RCLONE_REMOTE=dnl-backup:dnl-crm-staging' >> /opt/dnl-crm/.env.staging
-sudo systemctl start dnl-backup.service && journalctl -u dnl-backup -n 30 --no-pager
+sudo systemctl start dnl-backup.service && sudo journalctl -u dnl-backup -n 30 --no-pager
 ```
 
 Script tự `rclone copy` bản mới sau khi tạo. Giữ **passphrase ở nơi khác với bản dump**:
@@ -649,8 +708,8 @@ docker compose -f compose.staging.yaml logs -f --tail 200 api
 | Lỗi của API                 | `docker compose -f compose.staging.yaml logs api \| grep -i error` |
 | Truy cập HTTP, chứng chỉ    | `docker compose -f compose.staging.yaml logs caddy`      |
 | Truy vấn chậm (> 500ms)     | `docker compose -f compose.staging.yaml logs postgres \| grep duration` |
-| Job hằng ngày               | `journalctl -u dnl-jobs-daily -n 100 --no-pager`         |
-| Sao lưu                     | `journalctl -u dnl-backup -n 100 --no-pager`             |
+| Job hằng ngày               | `sudo journalctl -u dnl-jobs-daily -n 100 --no-pager`    |
+| Sao lưu                     | `sudo journalctl -u dnl-backup -n 100 --no-pager`        |
 | Lịch sắp chạy               | `systemctl list-timers --all \| grep dnl`                |
 | SSH bị chặn                 | `sudo fail2ban-client status sshd`                       |
 | RAM, đĩa                    | `free -h; df -h /; docker system df`                     |
@@ -741,7 +800,54 @@ Chạy ổn vài ngày rồi xóa database lỗi:
 docker compose -f compose.staging.yaml exec -T postgres psql -U dnl -d postgres -c 'DROP DATABASE dnl_crm_loi;'
 ```
 
-### 13.4 Dựng lại từ đầu
+### 13.4 Diễn tập khôi phục (không dừng ứng dụng)
+
+Nạp bản sao lưu vào database tạm `dnl_crm_restore`, so số dòng rồi xóa. api và web vẫn chạy trên
+`dnl_crm`. **Không** chạy lệnh `ALTER DATABASE` của mục 13.3 khi diễn tập.
+
+Tạo bản sao lưu mới để số liệu so được với hiện trạng:
+
+```bash
+cd /opt/dnl-crm && sudo systemctl start dnl-backup.service && sudo journalctl -u dnl-backup -n 10 --no-pager
+```
+
+Tạo database tạm. Báo `already exists` thì dừng lại: đó là phần còn lại của lần trước hoặc của
+một lần khôi phục dở, xem kỹ rồi mới xóa.
+
+```bash
+docker compose -f compose.staging.yaml exec -T postgres psql -U dnl -d postgres -c 'CREATE DATABASE dnl_crm_restore OWNER dnl;'
+```
+
+Giải mã bản mới nhất và nạp thẳng vào database tạm (chạy lần lượt từng lệnh):
+
+```bash
+sudo -v
+```
+
+```bash
+FILE=$(sudo bash -c 'ls -1t /var/backups/dnl/*.dump.gpg | head -1'); echo "$FILE"
+```
+
+```bash
+sudo gpg --batch --quiet --passphrase-file /etc/dnl/backup.pass --decrypt "$FILE" | docker compose -f compose.staging.yaml exec -T postgres pg_restore -U dnl -d dnl_crm_restore --no-owner --no-privileges --exit-on-error
+```
+
+So số dòng của hai database:
+
+```bash
+for db in dnl_crm dnl_crm_restore; do echo "== $db"; docker compose -f compose.staging.yaml exec -T postgres psql -U dnl -d "$db" -c 'select (select count(*) from crm.khach_hang) as khach, (select count(*) from sales.don_hang) as don, (select count(*) from fin.thanh_toan) as thanh_toan, (select count(*) from sys.users) as nguoi_dung;'; done
+```
+
+Hai bảng số phải giống nhau (chỉ được lệch nếu có người ghi sau lúc sao lưu). Xong thì xóa
+database tạm, **đúng tên `dnl_crm_restore`**:
+
+```bash
+docker compose -f compose.staging.yaml exec -T postgres psql -U dnl -d postgres -c 'DROP DATABASE dnl_crm_restore;'
+```
+
+Cách này kiểm được bản dump nạp lại được, chưa kiểm ứng dụng chạy trên bản khôi phục.
+
+### 13.5 Dựng lại từ đầu
 
 Staging dùng dữ liệu ẩn danh nên luôn có thể làm lại từ số 0: `down -v`, rồi chạy lại từ
 bước 5. Mất khoảng 30 phút. Đây cũng là lý do staging chỉ cần giữ 7 bản sao lưu.

@@ -262,4 +262,40 @@ Chủ dự án chạy runbook trên VPS AZDIGI (Ubuntu 24.04). Ngày 2026-11-30 
 - `rclone` phải cấu hình bằng `sudo`;
 - khôi phục để lại file dump chưa mã hóa trong `/tmp`.
 
-Mục "Chưa chạy thật trên VPS" ở trên vì vậy chỉ còn đúng cho các phần chưa xác nhận.
+Các phần "chưa xác nhận" này đã được xác nhận ngày 2026-12-01, xem mục dưới.
+
+## Bổ sung: kết quả kiểm trên staging (2026-12-01, nhánh `s05d-tai-lieu-staging`)
+
+Chủ dự án cài và kiểm xong staging `https://crm.mocongty.net`. Phiên ghi mục này không SSH vào
+VPS; các kết quả dưới đây là do chủ dự án xác nhận.
+
+Đã xác nhận:
+
+- đăng nhập Admin;
+- timer của job hằng ngày và của sao lưu;
+- sao lưu, và giải mã được bản sao lưu;
+- nạp dữ liệu ẩn danh, `verify` **PASS 9/9**: 560 khách, 410 đơn, 747 thanh toán;
+- thử khôi phục vào database tạm: số dòng khớp. **Chưa chạy ứng dụng trên bản khôi phục.**
+
+**HOÃN: đẩy bản sao lưu sang nơi khác** (runbook mục 10). Bản sao lưu hiện chỉ nằm trên chính
+VPS: mất máy là mất cả dữ liệu lẫn bản sao lưu. **Bắt buộc làm trước production** (ADR-002).
+
+Phát hiện:
+
+- **Hệ mới chưa có quản lý người dùng hay đặt lại mật khẩu.**
+- Pilot dùng **5 tài khoản có sẵn từ dữ liệu ẩn danh** (runbook mục 6.1); đây là cách tạm cho
+  câu hỏi 4 ở trên. Tài khoản chưa đổi mật khẩu vẫn dùng chung `ANON_TEST_PASSWORD`.
+
+Các câu "Chưa chạy thật trên VPS" và "Chưa diễn tập khôi phục" ở trên không còn đúng (trừ việc
+chạy ứng dụng trên bản khôi phục). Tiêu chí "e2e xanh trên API thật ở staging" **vẫn chưa đóng**.
+
+Đã sửa trong `docs/runbook-staging.md`:
+
+- mục 6: bỏ chỉ dẫn tạo tài khoản pilot trong ứng dụng, thay bằng dùng tài khoản đã nạp;
+- mục 7: cảnh báo về `ANON_TEST_PASSWORD`, nhập bí mật bằng `Read-Host`, `ssh`/`scp` thêm `-i`;
+- `journalctl` thêm `sudo`;
+- mục 9: giải thích `Broken pipe`, thêm lệnh giải mã toàn bộ;
+- mục 13.4 mới: diễn tập khôi phục không dừng ứng dụng.
+
+Việc còn lại: bật đẩy sao lưu trước production; chốt phiên nào làm quản lý người dùng và đặt lại
+mật khẩu.
