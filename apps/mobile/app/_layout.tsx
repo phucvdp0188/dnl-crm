@@ -1,11 +1,71 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { manHinhGoc } from '../src/lib/dieu-huong';
+import { phien } from '../src/lib/he-thong';
+import { usePhien } from '../src/lib/hooks';
+import { LoiApi } from '../src/lib/loi-api';
+import { useTheme } from '../src/ui/theme';
+
+function taoQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 30_000,
+        // 401/403/404 không tự thử lại; lỗi mạng và 5xx thử thêm một lần.
+        retry: (lan, loi) =>
+          !(loi instanceof LoiApi && loi.status >= 400 && loi.status < 500) && lan < 1,
+      },
+    },
+  });
+}
 
 export default function RootLayout() {
+  const [qc] = useState(taoQueryClient);
+  const { c } = useTheme();
+  const m = manHinhGoc(usePhien());
+
+  useEffect(() => {
+    void phien.khoiDong();
+    // Đăng xuất hay hết phiên thì bỏ hết dữ liệu đã tải, không để người sau thấy.
+    return phien.theoDoi(() => {
+      if (phien.doc().trang_thai === 'khach') qc.clear();
+    });
+  }, [qc]);
+
   return (
-    <>
+    <QueryClientProvider client={qc}>
       <StatusBar style="auto" />
-      <Stack />
-    </>
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: c.card },
+          headerTintColor: c.ink,
+          contentStyle: { backgroundColor: c.bg },
+        }}
+      >
+        <Stack.Protected guard={m === 'tai' || m === 'loi_khoi_dong'}>
+          <Stack.Screen name="khoi-dong" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={m === 'dang_nhap'}>
+          <Stack.Screen name="dang-nhap" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={m === 'doi_mat_khau'}>
+          <Stack.Screen
+            name="doi-mat-khau"
+            options={{ title: 'Đổi mật khẩu', headerBackVisible: false }}
+          />
+        </Stack.Protected>
+        <Stack.Protected guard={m === 'chi_nhan_vien'}>
+          <Stack.Screen name="chi-nhan-vien" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={m === 'tabs'}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="viec/[id]" options={{ title: 'Công việc' }} />
+          <Stack.Screen name="co-hoi/[id]" options={{ title: 'Cơ hội' }} />
+          <Stack.Screen name="khach/[id]" options={{ title: 'Khách hàng' }} />
+        </Stack.Protected>
+      </Stack>
+    </QueryClientProvider>
   );
 }

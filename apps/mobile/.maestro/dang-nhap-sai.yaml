@@ -1,0 +1,21 @@
+# Sai mật khẩu: phải báo lỗi tiếng Việt và ở lại màn hình đăng nhập.
+# Chạy: maestro test -e APP_ID=vn.dnl.crm -e MAESTRO_USER=<tên> .maestro/dang-nhap-sai.yaml
+# Lưu ý: nhập sai nhiều lần sẽ bị khóa tạm (ADR-004); chỉ chạy một lần với tài khoản giả.
+appId: ${APP_ID}
+env:
+  APP_ID: vn.dnl.crm
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: 'ten-dang-nhap'
+- inputText: ${MAESTRO_USER}
+- tapOn:
+    id: 'mat-khau'
+- inputText: 'mat-khau-sai-co-y'
+- hideKeyboard
+- tapOn:
+    id: 'nut-dang-nhap'
+- assertVisible:
+    id: 'loi-dang-nhap'
+- assertVisible: 'Đăng nhập bằng tài khoản nhân viên.'

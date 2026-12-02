@@ -1,0 +1,25 @@
+# Đăng nhập tài khoản nhân viên (dữ liệu giả) rồi đăng xuất.
+# Chạy: maestro test -e APP_ID=vn.dnl.crm -e MAESTRO_USER=<tên> -e MAESTRO_PASS=<mật khẩu> .maestro/dang-nhap.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: vn.dnl.crm
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'Đăng nhập bằng tài khoản nhân viên.'
+- tapOn:
+    id: 'ten-dang-nhap'
+- inputText: ${MAESTRO_USER}
+- tapOn:
+    id: 'mat-khau'
+- inputText: ${MAESTRO_PASS}
+- hideKeyboard
+- tapOn:
+    id: 'nut-dang-nhap'
+- assertVisible: 'Việc của tôi'
+- tapOn: 'Tôi'
+- assertVisible:
+    id: 'the-toi'
+- tapOn:
+    id: 'nut-dang-xuat'
+- assertVisible: 'Đăng nhập bằng tài khoản nhân viên.'
