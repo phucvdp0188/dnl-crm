@@ -407,10 +407,22 @@ mật khẩu.
 
 ### 6.1 Tài khoản cho người pilot
 
-Từ bản có quản lý người dùng (S5e), Admin tạo, sửa, khóa và đặt lại mật khẩu tài khoản bằng API
-`/v1/user-accounts` (mã quyền `ND_QL`). **Màn hình web cho việc này làm ở phiên S5f**; trước khi
-có màn hình, dùng tài khoản có sẵn trong dữ liệu ẩn danh như dưới đây, nên làm bước này **sau khi
-nạp xong ở mục 7**.
+Từ bản có màn hình quản lý người dùng (S5f), Admin làm việc này trên web, không cần SQL hay API
+tay. Đăng nhập bằng tài khoản Admin, mở menu **Người dùng** (chỉ hiện với mã quyền `ND_QL`):
+
+- **Thêm người dùng**: nhập tên đăng nhập, họ tên, vai trò, mảng, quản lý trực tiếp. Hệ thống sinh
+  mật khẩu tạm và **chỉ hiện một lần** trong hộp thoại: bấm "Chép", gửi cho người dùng qua kênh
+  riêng rồi mới đóng hộp. Đóng rồi là không xem lại được; mất thì đặt lại. Lần đăng nhập đầu hệ
+  thống bắt đổi mật khẩu.
+- **Đặt lại mật khẩu** (trang chi tiết của người đó): mật khẩu cũ mất hiệu lực, mọi phiên đang mở
+  bị đăng xuất, mật khẩu tạm mới cũng hiện một lần.
+- **Khóa / Mở khóa**: khóa thì đăng xuất ngay và không đăng nhập được. Không tự khóa hay tự đặt lại
+  mật khẩu của chính mình (dùng 6.2 nếu Admin duy nhất quên mật khẩu).
+- Người không phải Admin mà có `ND_QL` bị chặn khi thao tác trên Admin, trên vai trò có quyền rộng
+  hơn mình, hoặc ngoài mảng của mình; màn hình báo lý do bằng tiếng Việt.
+
+Với dữ liệu đã nạp từ nguồn ẩn danh, nên làm sau khi nạp xong ở mục 7. Tài khoản có sẵn trong dữ
+liệu ẩn danh thì liệt kê bằng SQL như dưới đây rồi đặt lại mật khẩu trên màn hình:
 
 Liệt kê tài khoản dùng được (tên đăng nhập đã ẩn danh, dạng `user1234`):
 
@@ -419,12 +431,12 @@ cd /opt/dnl-crm && docker compose -f compose.staging.yaml exec -T postgres psql 
 ```
 
 1. Chọn 5 tài khoản đủ các vai trò NV, TN, QL để kiểm cả phần phân quyền.
-2. Với mỗi tài khoản, đặt lại mật khẩu (mục 6.2) để có mật khẩu tạm riêng, rồi gửi cho từng
+2. Với mỗi tài khoản, đặt lại mật khẩu trên màn hình Người dùng (hoặc mục 6.2 bằng dòng lệnh) để có mật khẩu tạm riêng, rồi gửi cho từng
    người qua kênh riêng. Lần đăng nhập đầu hệ thống bắt đổi mật khẩu.
 
 Tài khoản chưa đặt lại hay đổi mật khẩu vẫn dùng chung `ANON_TEST_PASSWORD` đã dùng lúc
 `anonymize` (mục 7.1), kể cả tài khoản quyền cao (`AD`, `QL`). Coi giá trị này là bí mật;
-tài khoản không dùng đến thì khóa (`POST /v1/user-accounts/{id}:lock`) hoặc đặt lại mật khẩu.
+tài khoản không dùng đến thì khóa (nút Khóa trên màn hình Người dùng) hoặc đặt lại mật khẩu.
 
 Nạp lại dữ liệu (mục 7.3) **không** ghi đè mật khẩu của tài khoản đã đăng nhập, đã đổi hoặc đã
 đặt lại mật khẩu trên hệ mới, nhưng **ghi đè** vai trò, mảng, quản lý trực tiếp và trạng thái khóa

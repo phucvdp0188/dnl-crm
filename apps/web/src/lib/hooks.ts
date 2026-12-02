@@ -38,10 +38,13 @@ export function useQuyen() {
 export function useGhi<V = void, R = unknown>(
   viec: (bien: V, khoa: string) => Promise<R>,
   khiXong?: (kq: R, bien: V) => void,
+  /** `khongGiu`: kết quả (ví dụ mật khẩu tạm) bị bỏ khỏi bộ nhớ đệm ngay khi form đóng. */
+  tuyChon?: { khongGiu?: boolean },
 ) {
   const qc = useQueryClient();
   const [khoaGhi] = useState(() => taoKhoaGhi());
   return useMutation<R, LoiApi, V>({
+    gcTime: tuyChon?.khongGiu ? 0 : undefined,
     mutationFn: (bien) => viec(bien, khoaGhi.cho(bien)),
     onSuccess: async (kq, bien) => {
       khoaGhi.xong();

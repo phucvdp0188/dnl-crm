@@ -30,6 +30,7 @@ test.describe('màn hình điện thoại', () => {
       'Đơn hàng',
       'Dự án',
       'Công việc',
+      'Người dùng',
     ]) {
       await nut(page, '☰ Menu').click();
       await page
