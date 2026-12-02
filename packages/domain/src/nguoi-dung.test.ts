@@ -10,6 +10,7 @@ import {
   kiem_ten_dang_nhap,
   kiem_tu_doi_vai_tro,
   kiem_khong_vuot_quyen,
+  kiem_trong_mang,
   kiem_vong_quan_ly,
   mang_theo_vai_tro,
 } from './nguoi-dung.js';
@@ -79,5 +80,21 @@ describe('quản lý người dùng', () => {
     for (const v of Object.values(MA_TRAN_MAC_DINH)) {
       expect(() => kiem_khong_vuot_quyen(AD, v, 'x')).not.toThrow();
     }
+  });
+
+  it('người chỉ có một mảng thì không ra ngoài mảng', () => {
+    // Cùng mảng: được.
+    expect(() => kiem_trong_mang('QL', 'ke_toan', 'ke_toan', 'ke_toan')).not.toThrow();
+    expect(() => kiem_trong_mang('QL', 'ke_toan', null, 'ke_toan')).not.toThrow();
+    expect(() => kiem_trong_mang('QL', 'ke_toan', 'ke_toan')).not.toThrow();
+    // Tài khoản đích ở mảng khác hoặc tat_ca: chặn.
+    expect(() => kiem_trong_mang('QL', 'ke_toan', 'phap_ly')).toThrow(/cùng mảng/);
+    expect(() => kiem_trong_mang('QL', 'ke_toan', 'tat_ca')).toThrow(/cùng mảng/);
+    // Đưa sang mảng khác hay tat_ca (kể cả tự mở rộng mảng của mình): chặn.
+    expect(() => kiem_trong_mang('QL', 'ke_toan', 'ke_toan', 'tat_ca')).toThrow(/cùng mảng/);
+    expect(() => kiem_trong_mang('QL', 'ke_toan', null, 'phap_ly')).toThrow(/cùng mảng/);
+    // Mảng tat_ca và Admin: không giới hạn.
+    expect(() => kiem_trong_mang('QL', 'tat_ca', 'phap_ly', 'ke_toan')).not.toThrow();
+    expect(() => kiem_trong_mang('AD', 'ke_toan', 'phap_ly', 'tat_ca')).not.toThrow();
   });
 });

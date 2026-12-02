@@ -34,7 +34,7 @@ Nhánh `s05e-api-nguoi-dung`, PR vào `main`. Không sửa `apps/web`, `apps/mob
   khóa hay đặt lại có thể để lại phiên sống hoặc ghi đè mật khẩu tạm. Nay đăng nhập và đổi mật khẩu
   chỉ ghi khi `session_version` và trạng thái chưa đổi; refresh khóa dòng người dùng trước dòng token.
 - **CLI** `node dist/cli.js reset-password <username>` (và `pnpm --filter @dnl/api reset-password`).
-- **Test**: `apps/api/test/user-accounts.int.test.ts` (26 test), `contract.test.ts` thêm 5 đường dẫn.
+- **Test**: `apps/api/test/user-accounts.int.test.ts` (30 test), `contract.test.ts` thêm 5 đường dẫn.
 - **Tài liệu**: ADR-004 mục "Bổ sung S5e"; `docs/runbook-staging.md` mục 6.1 viết lại, 6.2 mới
   (CLI), thêm dòng vào bảng 13.1; `CLAUDE.md` thêm lệnh và một dòng về `/v1/user-accounts`.
 
@@ -65,7 +65,9 @@ Ghi vào ADR-004 mục "Bổ sung S5e". Các điểm khác hệ cũ:
    nhân viên được xem) và trang quản lý (`ND_QL`) không trộn quyền.
 4. **Không leo thang quyền** (chủ dự án chọn khi rà lại bằng Opus): người không phải Admin chỉ
    thao tác trên vai trò có tập quyền nằm trong tập quyền của mình, xét cả vai trò hiện tại lẫn
-   vai trò mới. Lỗi phân quyền (`chi_admin`, `tu_doi_vai_tro`, `vuot_quyen`) trả 403.
+   vai trò mới. Lỗi phân quyền (`chi_admin`, `tu_doi_vai_tro`, `vuot_quyen`, `ngoai_mang`) trả 403.
+   Thêm (chủ dự án chốt 2026-12-02, sau rà bảo mật): người chỉ có một mảng riêng chỉ thao tác trên
+   tài khoản cùng mảng và không tự mở rộng mảng của mình (`ngoai_mang`).
 5. Khóa, mở, đặt lại mật khẩu là hành động `:verb` cần `Idempotency-Key` nhưng không cần
    `If-Match` (người quản lý muốn khóa ngay dù hồ sơ vừa bị sửa).
 
@@ -79,7 +81,7 @@ pnpm i; pnpm db:up
 pnpm lint; pnpm format:check; pnpm typecheck; pnpm test; pnpm test:int; pnpm build
 ```
 
-Mong đợi: tất cả xanh; `user-accounts.int.test.ts` 26 passed. Client sinh khớp hợp đồng:
+Mong đợi: tất cả xanh; `user-accounts.int.test.ts` 30 passed. Client sinh khớp hợp đồng:
 `pnpm generate` rồi `git status` không đổi gì.
 
 Thử bằng tay trên dữ liệu giả (hai cửa sổ, tài khoản Admin trong `apps/web/e2e/ho-tro.ts`):
@@ -102,10 +104,10 @@ pnpm build; node apps/web/e2e/api-server.mjs
 - Mật khẩu tạm mất (đóng cửa sổ trước khi chép) thì đặt lại lần nữa; gửi lại cùng key không trả
   lại mật khẩu (có chủ đích).
 - Người có `ND_QL` nhưng không phải Admin chỉ có khi sửa ma trận (mặc định chỉ Admin có). Họ
-  không vượt được tập quyền của mình, nhưng **vẫn thao tác được trên vai trò ngang hàng**: một
-  Quản lý có `ND_QL` đặt lại được mật khẩu của Quản lý khác rồi xem khách thuộc cây của người đó;
-  và đổi được `quan_ly_truc_tiep` của người khác về mình để mở rộng phạm vi. Coi `ND_QL` là quyền
-  gần bằng Admin.
+  không vượt được tập quyền của mình và, nếu chỉ có một mảng, không ra ngoài mảng đó, nhưng
+  **vẫn thao tác được trên vai trò ngang hàng cùng mảng**: một Quản lý có `ND_QL` đặt lại được mật
+  khẩu của Quản lý khác rồi xem khách thuộc cây của người đó; và đổi được `quan_ly_truc_tiep` của
+  người khác về mình để mở rộng phạm vi. Coi `ND_QL` là quyền gần bằng Admin.
 - Drizzle sinh `FOR UPDATE OF "sys"."users"` cho câu có join và Postgres từ chối; service khóa dòng
   bằng câu riêng. Ai viết `for('update', { of })` trên bảng có schema sẽ gặp lại lỗi này.
 

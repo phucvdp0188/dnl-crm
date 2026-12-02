@@ -584,6 +584,103 @@ describe('không leo thang quyền (ma trận cấp ND_QL cho Trưởng nhóm)',
   });
 });
 
+describe('người chỉ có một mảng không mở rộng mảng (ma trận cấp ND_QL cho Nhân viên)', () => {
+  beforeAll(async () => {
+    await w.tdb.db
+      .insert(rolePermissions)
+      .values({ roleId: await roleIdByCode(w.tdb.db, 'NV'), permissionCode: 'ND_QL' });
+  });
+
+  afterAll(async () => {
+    await w.tdb.db
+      .delete(rolePermissions)
+      .where(
+        and(
+          eq(rolePermissions.roleId, await roleIdByCode(w.tdb.db, 'NV')),
+          eq(rolePermissions.permissionCode, 'ND_QL'),
+        ),
+      );
+  });
+
+  const xem = async (id: string) => (await w.call('AD', 'GET', `/v1/user-accounts/${id}`)).body;
+
+  it('không tự đổi mảng của mình sang tat_ca hay mảng khác', async () => {
+    const ke = await xem(w.id.KE!);
+    for (const mang of ['tat_ca', 'phap_ly']) {
+      loi(
+        await w.call('KE', 'PATCH', `/v1/user-accounts/${w.id.KE}`, {
+          body: { mang },
+          version: ke.version,
+        }),
+        403,
+        'ngoai_mang',
+      );
+    }
+    expect((await xem(w.id.KE!)).mang).toBe('ke_toan');
+    // Sửa cái khác trên chính mình (cùng mảng) vẫn được.
+    const ok = await w.call('KE', 'PATCH', `/v1/user-accounts/${w.id.KE}`, {
+      body: { ho_ten: 'KE sửa mình', mang: 'ke_toan' },
+      version: ke.version,
+    });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+  });
+
+  it('tạo tài khoản chỉ trong mảng của mình', async () => {
+    const nv = { username: 'ke.moi', ho_ten: 'Kế toán mới', vai_tro: 'NV' };
+    // Không nêu mảng thì mặc định tat_ca: chặn.
+    loi(await tao('KE', nv), 403, 'ngoai_mang');
+    loi(await tao('KE', { ...nv, mang: 'tat_ca' }), 403, 'ngoai_mang');
+    loi(await tao('KE', { ...nv, mang: 'phap_ly' }), 403, 'ngoai_mang');
+    const ok = await tao('KE', { ...nv, mang: 'ke_toan' });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(201);
+    expect(ok.body.user.mang).toBe('ke_toan');
+  });
+
+  it('không đụng tới tài khoản mảng khác hoặc tat_ca', async () => {
+    for (const id of [w.id.PL!, w.id.NV3!]) {
+      loi(await w.call('KE', 'POST', `/v1/user-accounts/${id}:lock`), 403, 'ngoai_mang');
+      loi(await w.call('KE', 'POST', `/v1/user-accounts/${id}:unlock`), 403, 'ngoai_mang');
+      loi(await w.call('KE', 'POST', `/v1/user-accounts/${id}:reset-password`), 403, 'ngoai_mang');
+      loi(
+        await w.call('KE', 'PATCH', `/v1/user-accounts/${id}`, {
+          body: { ho_ten: 'X' },
+          version: (await xem(id)).version,
+        }),
+        403,
+        'ngoai_mang',
+      );
+    }
+    const u = await tao('KE', {
+      username: 'ke.cungmang',
+      ho_ten: 'Cùng mảng',
+      vai_tro: 'NV',
+      mang: 'ke_toan',
+    });
+    expect(u.status).toBe(201);
+    const id = u.body.user.id as string;
+    expect((await w.call('KE', 'POST', `/v1/user-accounts/${id}:lock`)).status).toBe(200);
+    expect((await w.call('KE', 'POST', `/v1/user-accounts/${id}:unlock`)).status).toBe(200);
+    // Không kéo tài khoản cùng mảng sang mảng khác.
+    loi(
+      await w.call('KE', 'PATCH', `/v1/user-accounts/${id}`, {
+        body: { mang: 'phap_ly' },
+        version: (await xem(id)).version,
+      }),
+      403,
+      'ngoai_mang',
+    );
+  });
+
+  it('Admin vẫn đổi được mảng của bất kỳ ai', async () => {
+    const pl = await xem(w.id.PL!);
+    const res = await w.call('AD', 'PATCH', `/v1/user-accounts/${w.id.PL}`, {
+      body: { mang: 'tat_ca' },
+      version: pl.version,
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+  });
+});
+
 describe('response có mật khẩu tạm', () => {
   it('không cho lưu đệm', async () => {
     const res = await tao('AD', { username: 'no.store', ho_ten: 'X', vai_tro: 'NV' });

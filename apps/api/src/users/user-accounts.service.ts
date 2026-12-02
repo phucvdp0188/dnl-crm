@@ -5,7 +5,8 @@
  *
  * Phân quyền trên tài khoản đích (403): người làm được đọc lại dưới khóa (quyền có thể vừa bị đổi
  * sau khi guard nạp actor); chỉ Admin đụng tới Admin; không vượt tập quyền của mình, xét cả vai trò
- * hiện tại và vai trò mới của tài khoản đích (chống leo thang, ADR-004 bổ sung S5e).
+ * hiện tại và vai trò mới của tài khoản đích (chống leo thang, ADR-004 bổ sung S5e); người chỉ có
+ * một mảng riêng chỉ thao tác trên tài khoản cùng mảng và không đưa ai sang mảng khác hay tat_ca.
  */
 import {
   chuan_email,
@@ -17,6 +18,7 @@ import {
   kiem_khong_vuot_quyen,
   kiem_tai_khoan_admin,
   kiem_ten_dang_nhap,
+  kiem_trong_mang,
   kiem_tu_doi_vai_tro,
   kiem_vong_quan_ly,
   LOI_PHAN_QUYEN_NGUOI_DUNG,
@@ -155,6 +157,7 @@ function phanQuyen(fn: () => void): void {
 interface NguoiLam {
   id: string;
   vaiTro: MaVaiTro;
+  mang: MangNguoiDung;
   quyen: ReadonlySet<MaQuyen>;
 }
 
@@ -186,7 +189,7 @@ export class UserAccountsService {
     if (!quyen.has('ND_QL')) {
       throw new ProblemError(403, 'forbidden', 'Bạn không có quyền: ND_QL.');
     }
-    return { id: u.id, vaiTro: u.roleCode as MaVaiTro, quyen };
+    return { id: u.id, vaiTro: u.roleCode as MaVaiTro, mang: u.mang, quyen };
   }
 
   /** Người làm có được thao tác trên tài khoản vai trò `hienTai` (và chuyển sang `moi`) không. */
@@ -202,6 +205,15 @@ export class UserAccountsService {
       const quyen = await this.loader.permissionsOfRole(v.roleId, tx);
       phanQuyen(() => kiem_khong_vuot_quyen(nl.quyen, quyen, VAI_TRO[v.code] ?? v.code));
     }
+  }
+
+  /** Mảng của tài khoản đích (null khi tạo mới) trước và sau thao tác. */
+  private kiemMang(
+    nl: NguoiLam,
+    hienTai: MangNguoiDung | null,
+    moi: MangNguoiDung | null = null,
+  ): void {
+    phanQuyen(() => kiem_trong_mang(nl.vaiTro, nl.mang, hienTai, moi));
   }
 
   private dich(cur: Dong): VaiTroDich {
@@ -356,6 +368,8 @@ export class UserAccountsService {
     const nl = await this.nguoiLam(tx, actor);
     const roleId = await this.roleId(tx, input.vai_tro);
     await this.kiemVaiTroDich(tx, nl, null, { code: input.vai_tro, roleId });
+    const mangMoi = mang_theo_vai_tro(input.vai_tro, input.mang ?? 'tat_ca');
+    this.kiemMang(nl, null, mangMoi);
     const [trung] = await tx
       .select({ id: users.id })
       .from(users)
@@ -373,7 +387,7 @@ export class UserAccountsService {
         sdt: input.sdt ?? null,
         email: input.email ?? null,
         roleId,
-        mang: mang_theo_vai_tro(input.vai_tro, input.mang ?? 'tat_ca'),
+        mang: mangMoi,
         quanLyTrucTiep: input.quan_ly_truc_tiep ?? null,
         passwordHash: await this.passwords.hashNew(matKhau),
         passwordAlgo: 'argon2id',
@@ -428,6 +442,7 @@ export class UserAccountsService {
       const mangCu = mang_theo_vai_tro(vaiTroCu, cur.mang);
       const mangMoi =
         cur.actorType === 'staff' ? mang_theo_vai_tro(vaiTroMoi, input.mang ?? cur.mang) : cur.mang;
+      this.kiemMang(nl, mangCu, mangMoi);
       if (cur.actorType === 'staff') await this.kiemDoiMang(tx, cur, mangCu, mangMoi);
       if (input.quan_ly_truc_tiep && input.quan_ly_truc_tiep !== cur.quanLy) {
         await this.kiemQuanLy(tx, input.quan_ly_truc_tiep, id);
@@ -465,6 +480,7 @@ export class UserAccountsService {
     const cur = await this.find(tx, id, true);
     kiem_khong_tu_thao_tac(cur.id === actor.id, 'khoa');
     await this.kiemVaiTroDich(tx, nl, this.dich(cur));
+    this.kiemMang(nl, cur.mang);
     if (cur.status === 'khoa') return this.get(id, tx);
     if (cur.vaiTro === 'AD') kiem_con_admin(await this.adminKhac(tx, id));
     await tx
@@ -486,6 +502,7 @@ export class UserAccountsService {
     const nl = await this.nguoiLam(tx, actor);
     const cur = await this.find(tx, id, true);
     await this.kiemVaiTroDich(tx, nl, this.dich(cur));
+    this.kiemMang(nl, cur.mang);
     if (cur.status === 'hoat_dong') return this.get(id, tx);
     await tx
       .update(users)
@@ -511,6 +528,7 @@ export class UserAccountsService {
     const cur = await this.find(tx, id, true);
     kiem_khong_tu_thao_tac(cur.id === actor.id, 'dat_lai');
     await this.kiemVaiTroDich(tx, nl, this.dich(cur));
+    this.kiemMang(nl, cur.mang);
     const matKhau = randomPassword();
     await tx
       .update(users)

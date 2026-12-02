@@ -131,9 +131,34 @@ export function kiem_khong_vuot_quyen(
   }
 }
 
+/**
+ * Chống mở rộng mảng (chủ dự án chốt ở S5e): người không phải Admin mà chỉ có một mảng riêng thì
+ * chỉ thao tác trên tài khoản cùng mảng, và không đưa tài khoản nào (kể cả của mình) sang mảng
+ * khác hay `tat_ca`. `mang_hien_tai` là mảng đang có của tài khoản đích (null khi tạo mới),
+ * `mang_moi` là mảng sau thao tác (null khi chỉ khóa, mở, đặt lại mật khẩu). Người có mảng
+ * `tat_ca` và Admin không bị giới hạn.
+ */
+export function kiem_trong_mang(
+  nguoi_lam: MaVaiTro,
+  mang_nguoi_lam: MangNguoiDung,
+  mang_hien_tai: MangNguoiDung | null,
+  mang_moi: MangNguoiDung | null = null,
+): void {
+  if (nguoi_lam === 'AD' || mang_nguoi_lam === 'tat_ca') return;
+  for (const m of [mang_hien_tai, mang_moi]) {
+    if (m !== null && m !== mang_nguoi_lam) {
+      throw new LoiNghiepVu(
+        'ngoai_mang',
+        'Bạn chỉ quản lý được tài khoản cùng mảng với mình. Nhờ Admin thực hiện.',
+      );
+    }
+  }
+}
+
 /** Mã lỗi là quyết định phân quyền (API trả 403), không phải dữ liệu sai. */
 export const LOI_PHAN_QUYEN_NGUOI_DUNG: ReadonlySet<string> = new Set([
   'chi_admin',
   'tu_doi_vai_tro',
   'vuot_quyen',
+  'ngoai_mang',
 ]);
