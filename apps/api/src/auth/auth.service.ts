@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DO_DAI_MAT_KHAU_TOI_THIEU } from '@dnl/domain';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import { ProblemError } from '../common/problem.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
@@ -29,6 +29,10 @@ const INVALID_REFRESH = () =>
 export function normalizeUsername(username: string): string {
   return username.trim().toLowerCase();
 }
+
+/** Tài khoản còn hoạt động và chưa bị đổi phiên kể từ lúc đọc. */
+const unchanged = (id: string, sessionVersion: number) =>
+  and(eq(users.id, id), eq(users.sessionVersion, sessionVersion), eq(users.status, 'hoat_dong'));
 
 @Injectable()
 export class AuthService {
@@ -101,7 +105,16 @@ export class AuthService {
           updatedAt: new Date(),
         });
       }
-      await tx.update(users).set(patch).where(eq(users.id, user.id));
+      // Chỉ ghi khi tài khoản vẫn như lúc kiểm mật khẩu: khóa hay đặt lại xen vào thì không mở
+      // phiên, và không ghi đè mật khẩu tạm bằng bản băm lại của mật khẩu cũ.
+      const [still] = await tx
+        .update(users)
+        .set(patch)
+        .where(unchanged(user.id, user.sessionVersion))
+        .returning({ id: users.id });
+      if (!still) {
+        throw new ProblemError(401, 'invalid_credentials', 'Sai tên đăng nhập hoặc mật khẩu.');
+      }
       const actor = await this.loader.toActor(user, tx);
       if (newHash) {
         await this.audit.record(
@@ -134,8 +147,10 @@ export class AuthService {
   }
 
   async refresh(token: string, ctx: RequestContext): Promise<Session> {
+    let sessionVersion = 0;
     const result = await this.tokens.rotate(token, ctx, async (tx, userId) => {
       const u = await this.loader.findById(userId, tx);
+      sessionVersion = u?.sessionVersion ?? 0;
       return !!u && u.status === 'hoat_dong';
     });
     if (!result.ok) {
@@ -153,7 +168,8 @@ export class AuthService {
     const user = await this.loader.findById(result.userId);
     if (!user) throw INVALID_REFRESH();
     const actor = await this.loader.toActor(user);
-    const access = await this.tokens.signAccess({ sub: actor.id, sv: actor.sessionVersion });
+    // Không lấy từ `actor`: khóa hay đặt lại ngay sau khi xoay thì token này phải chết theo.
+    const access = await this.tokens.signAccess({ sub: actor.id, sv: sessionVersion });
     return {
       accessToken: access.token,
       expiresIn: access.expiresIn,
@@ -234,7 +250,7 @@ export class AuthService {
           sessionVersion: sql`${users.sessionVersion} + 1`,
           updatedAt: new Date(),
         })
-        .where(eq(users.id, actor.id))
+        .where(unchanged(actor.id, actor.sessionVersion))
         .returning({ id: users.id });
       if (!updated)
         throw new ProblemError(401, 'unauthenticated', 'Tài khoản không còn hoạt động.');

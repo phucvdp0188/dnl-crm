@@ -26,6 +26,11 @@ export interface Command<T> {
   /** Mã trạng thái khi thành công. */
   status: 200 | 201;
   run: (tx: DbOrTx) => Promise<T>;
+  /**
+   * Bản lưu lại để trả khi gửi lại cùng key; mặc định là chính body.
+   * Dùng để không lưu bí mật chỉ được trả một lần (mật khẩu tạm).
+   */
+  stored?: (body: T) => T;
 }
 
 /**
@@ -77,7 +82,10 @@ export class IdempotencyService {
       }
 
       const body = await cmd.run(tx);
-      await tx.update(idempotencyKey).set({ status: cmd.status, response: body }).where(mine);
+      await tx
+        .update(idempotencyKey)
+        .set({ status: cmd.status, response: cmd.stored ? cmd.stored(body) : body })
+        .where(mine);
       return { status: cmd.status, body, replayed: false };
     });
 

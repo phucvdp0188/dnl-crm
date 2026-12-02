@@ -74,7 +74,8 @@ export function khoaSdtSql(col: AnyPgColumn): SQL {
 export const khoaSdtHopLe = (sdt: string | null | undefined) => khoa_sdt(sdt) || null;
 
 /** Khóa theo tên đến hết transaction: tuần tự hóa việc kiểm trùng rồi ghi (SĐT, MST). */
-export type TenKhoa = 'lien_he.sdt' | 'khach_hang.mst' | 'hop_dong.so' | 'jobs.daily';
+export type TenKhoa =
+  'lien_he.sdt' | 'khach_hang.mst' | 'hop_dong.so' | 'jobs.daily' | 'nguoi_dung';
 
 export async function khoaGhi(tx: DbOrTx, ten: TenKhoa): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${ten}))`);

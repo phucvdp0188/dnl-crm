@@ -715,6 +715,237 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+  /v1/user-accounts:
+    get:
+      operationId: listUserAccounts
+      summary: Mọi tài khoản, mã lớn trước (ND_QL)
+      tags: [user-accounts]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/UserStatus'
+        - name: vai_tro
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [NV, TN, QL, AD, KH, NCC]
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccountPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createUserAccount
+      summary: Tạo tài khoản nhân viên với mật khẩu tạm (ND_QL)
+      description: |
+        Mật khẩu tạm do máy chủ sinh, bắt đổi ở lần đăng nhập đầu. Chỉ trả ở response đầu tiên: gửi lại
+        cùng `Idempotency-Key` thì `mat_khau_tam` là null, cần thì đặt lại mật khẩu.
+      tags: [user-accounts]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserAccountCreate'
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccountSecret'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/user-accounts/{id}:
+    get:
+      operationId: getUserAccount
+      summary: Một tài khoản (ND_QL)
+      tags: [user-accounts]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateUserAccount
+      summary: Sửa hồ sơ, vai trò, mảng, quản lý trực tiếp (ND_QL)
+      description: |
+        Tài khoản khách và nhà cung cấp chỉ sửa được họ tên, SĐT, email. Vai trò Admin thì mảng luôn
+        là `tat_ca`.
+      tags: [user-accounts]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserAccountUpdate'
+      responses:
+        '200':
+          description: Đã sửa
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/user-accounts/{id}:lock:
+    post:
+      operationId: lockUserAccount
+      summary: Khóa tài khoản (ND_QL)
+      description: |
+        Mọi phiên đang mở mất hiệu lực ngay.
+      tags: [user-accounts]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/user-accounts/{id}:unlock:
+    post:
+      operationId: unlockUserAccount
+      summary: Mở khóa (ND_QL)
+      description: |
+        Mật khẩu giữ nguyên; xóa bộ đếm đăng nhập sai.
+      tags: [user-accounts]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccount'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/user-accounts/{id}:reset-password:
+    post:
+      operationId: resetUserPassword
+      summary: Đặt lại mật khẩu (ND_QL)
+      description: |
+        Mọi phiên mất hiệu lực, bắt đổi khi đăng nhập. Mật khẩu tạm chỉ trả ở response đầu tiên.
+      tags: [user-accounts]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccountSecret'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
   /v1/project-templates:
     get:
       operationId: listProjectTemplates
@@ -3770,6 +4001,174 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ServiceItem'
+    UserStatus:
+      type: string
+      enum: [hoat_dong, khoa]
+    MangNguoiDung:
+      type: string
+      enum: [tat_ca, ke_toan, phap_ly]
+    VaiTroNhanVien:
+      type: string
+      enum: [NV, TN, QL, AD]
+    UserAccount:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - version
+        - username
+        - ho_ten
+        - sdt
+        - email
+        - vai_tro
+        - mang
+        - quan_ly_truc_tiep
+        - ten_quan_ly
+        - status
+        - must_change_password
+        - last_login_at
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        username:
+          type: string
+        ho_ten:
+          type: string
+        sdt:
+          type:
+            - string
+            - 'null'
+        email:
+          type:
+            - string
+            - 'null'
+        vai_tro:
+          type: string
+          enum: [NV, TN, QL, AD, KH, NCC]
+        mang:
+          $ref: '#/components/schemas/MangNguoiDung'
+        quan_ly_truc_tiep:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_quan_ly:
+          type:
+            - string
+            - 'null'
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        must_change_password:
+          type: boolean
+        last_login_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        created_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    UserAccountPage:
+      type: object
+      additionalProperties: false
+      required:
+        - rows
+        - next_cursor
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserAccount'
+        next_cursor:
+          type:
+            - string
+            - 'null'
+    UserAccountSecret:
+      type: object
+      additionalProperties: false
+      required:
+        - user
+        - mat_khau_tam
+      properties:
+        user:
+          $ref: '#/components/schemas/UserAccount'
+        mat_khau_tam:
+          type:
+            - string
+            - 'null'
+    UserAccountCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - username
+        - ho_ten
+        - vai_tro
+      properties:
+        username:
+          type: string
+        ho_ten:
+          type: string
+          maxLength: 200
+        sdt:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        email:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        vai_tro:
+          $ref: '#/components/schemas/VaiTroNhanVien'
+        mang:
+          $ref: '#/components/schemas/MangNguoiDung'
+        quan_ly_truc_tiep:
+          type:
+            - string
+            - 'null'
+          format: uuid
+    UserAccountUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        ho_ten:
+          type: string
+          maxLength: 200
+        sdt:
+          type:
+            - string
+            - 'null'
+          maxLength: 100
+        email:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+        vai_tro:
+          $ref: '#/components/schemas/VaiTroNhanVien'
+        mang:
+          $ref: '#/components/schemas/MangNguoiDung'
+        quan_ly_truc_tiep:
+          type:
+            - string
+            - 'null'
+          format: uuid
     StaffUser:
       type: object
       additionalProperties: false

@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { hash } from '@node-rs/argon2';
 import { z } from 'zod';
 import { createDb, createPool } from './db/client.js';
@@ -7,16 +6,20 @@ import { roleIdByCode, seedRbac } from './db/seed.js';
 import { auditLog, users } from './db/schema/index.js';
 import { chayHangNgay } from './jobs/daily.js';
 import { defineSystemActor } from './auth/system-actor.js';
+import { randomPassword } from './auth/password/random-password.js';
+import { datLaiMatKhauCli } from './users/reset-password-cli.js';
 
 /**
  * Lệnh quản trị:
  *   node dist/cli.js migrate
  *   node dist/cli.js seed
  *   node dist/cli.js create-admin <username> [--ho-ten "Họ tên"] [--code AD001]
+ *   node dist/cli.js reset-password <username>   (cứu hộ khi không còn ai đặt lại được trong app)
  *   node dist/cli.js jobs:daily      (chạy mỗi sáng; lập lịch do hạ tầng)
  * Chỉ cần DATABASE_URL.
  */
 const CLI_ACTOR = defineSystemActor('cli-create-admin', ['ND_QL']);
+const ARGON2 = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
 
 function databaseUrl(): string {
   const url = z.url({ protocol: /^postgres(ql)?$/ }).safeParse(process.env.DATABASE_URL);
@@ -27,11 +30,6 @@ function databaseUrl(): string {
 function option(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
-}
-
-/** Mật khẩu ngẫu nhiên 20 ký tự base64url (120 bit). */
-export function randomPassword(): string {
-  return randomBytes(15).toString('base64url');
 }
 
 async function createAdmin(args: string[]): Promise<void> {
@@ -47,7 +45,7 @@ async function createAdmin(args: string[]): Promise<void> {
     await seedRbac(db);
     const roleId = await roleIdByCode(db, 'AD');
     const password = randomPassword();
-    const passwordHash = await hash(password, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
+    const passwordHash = await hash(password, ARGON2);
     await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(users)
@@ -79,6 +77,24 @@ async function createAdmin(args: string[]): Promise<void> {
   }
 }
 
+async function resetPassword(args: string[]): Promise<void> {
+  const username = (args[0] ?? '').trim().toLowerCase();
+  if (!username) throw new Error('Cú pháp: reset-password <username>');
+  const pool = createPool(databaseUrl());
+  try {
+    const r = await datLaiMatKhauCli(createDb(pool), username);
+    // In một lần duy nhất; không ghi vào log hay file.
+    process.stdout.write(
+      `Đã đặt lại mật khẩu "${username}". Mật khẩu tạm (bắt buộc đổi ở lần đăng nhập đầu): ${r.password}\n`,
+    );
+    if (r.status === 'khoa') {
+      process.stdout.write('Lưu ý: tài khoản đang bị khóa, cần mở khóa mới đăng nhập được.\n');
+    }
+  } finally {
+    await pool.end();
+  }
+}
+
 async function main(argv: string[]): Promise<void> {
   const [command, ...args] = argv;
   switch (command) {
@@ -101,6 +117,9 @@ async function main(argv: string[]): Promise<void> {
     case 'create-admin':
       await createAdmin(args);
       return;
+    case 'reset-password':
+      await resetPassword(args);
+      return;
     case 'jobs:daily': {
       const pool = createPool(databaseUrl());
       try {
@@ -112,7 +131,9 @@ async function main(argv: string[]): Promise<void> {
       return;
     }
     default:
-      throw new Error('Lệnh: migrate | seed | create-admin <username> | jobs:daily');
+      throw new Error(
+        'Lệnh: migrate | seed | create-admin <username> | reset-password <username> | jobs:daily',
+      );
   }
 }
 
