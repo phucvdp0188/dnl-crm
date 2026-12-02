@@ -1,0 +1,49 @@
+# Đăng nhập, xem Cơ hội và Khách, mở một chi tiết, kéo để làm mới.
+# Cần tài khoản đã đổi mật khẩu và có dữ liệu giả (pnpm --filter @dnl/migrate start fake + load).
+# Chạy: maestro test -e APP_ID=vn.dnl.crm -e MAESTRO_USER=<tên> -e MAESTRO_PASS=<mật khẩu> .maestro/xem-danh-sach.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: vn.dnl.crm
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: 'ten-dang-nhap'
+- inputText: ${MAESTRO_USER}
+- tapOn:
+    id: 'mat-khau'
+- inputText: ${MAESTRO_PASS}
+- hideKeyboard
+- tapOn:
+    id: 'nut-dang-nhap'
+- assertVisible: 'Việc của tôi'
+
+# Việc của tôi: danh sách hoặc trạng thái rỗng, đều hợp lệ.
+- scroll
+- swipe:
+    direction: DOWN
+    duration: 500
+
+# Cơ hội: tắt "chỉ của tôi" để chắc có dữ liệu, mở một cơ hội.
+- tapOn: 'Cơ hội'
+- tapOn:
+    id: 'chi-cua-toi'
+- tapOn:
+    id: 'the-co-hoi'
+    index: 0
+- assertVisible:
+    id: 'chi-tiet-co-hoi'
+- back
+
+# Khách: mở một khách hàng.
+- tapOn: 'Khách'
+- tapOn:
+    id: 'the-khach'
+    index: 0
+- assertVisible:
+    id: 'chi-tiet-khach'
+- back
+
+# Thông báo.
+- tapOn: 'Thông báo'
+- assertVisible: 'Thông báo'

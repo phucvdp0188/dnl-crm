@@ -3,9 +3,16 @@
     "name": "DNL CRM",
     "slug": "dnl-crm",
     "scheme": "dnlcrm",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "plugins": ["expo-router"]
+    "android": {
+      "package": "vn.dnl.crm"
+    },
+    "ios": {
+      "bundleIdentifier": "vn.dnl.crm",
+      "supportsTablet": false
+    },
+    "plugins": ["expo-router", "expo-secure-store"]
   }
 }
