@@ -47,6 +47,10 @@ const schema = z.object({
   LOGIN_IP_THRESHOLD: z.coerce.number().int().min(5).default(20),
   ARGON2_MEMORY_KIB: z.coerce.number().int().min(8192).default(19456),
   ARGON2_TIME_COST: z.coerce.number().int().min(1).default(2),
+  /** Sentry (tùy chọn): có DSN thì bật, không có thì tắt hẳn. Không gửi dữ liệu cá nhân (ADR-002). */
+  SENTRY_DSN: z.preprocess((v) => (v === '' ? undefined : v), z.url().optional()),
+  SENTRY_ENVIRONMENT: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  SENTRY_RELEASE: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
 });
 
 export type Env = z.infer<typeof schema>;

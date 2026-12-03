@@ -8,6 +8,7 @@ import {
 import { LoiNghiepVu } from '@dnl/domain';
 import type { FastifyReply } from 'fastify';
 import type { z } from 'zod';
+import { baoLoi } from '../observability/sentry.js';
 
 /** Lỗi theo RFC 7807. `detail` là thông báo tiếng Việt cho người dùng. */
 export class ProblemError extends Error {
@@ -76,6 +77,7 @@ export class ProblemFilter implements ExceptionFilter {
       payload = body(status, code, detail);
     } else {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+      baoLoi(exception);
       payload = body(500, 'internal', 'Đã có lỗi xảy ra, vui lòng thử lại sau.');
     }
 

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 
 const goc = path.join(import.meta.dirname, '../..');
@@ -12,4 +13,10 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: goc,
 };
 
-export default nextConfig;
+// Sentry chỉ chạy khi có DSN (instrumentation*.ts). Ở đây tắt upload source map và telemetry của plugin:
+// build không cần SENTRY_AUTH_TOKEN và không gọi mạng ngoài. Stack trace phía client sẽ bị nén (chấp nhận ở pilot).
+export default withSentryConfig(nextConfig, {
+  silent: true,
+  telemetry: false,
+  sourcemaps: { disable: true },
+});

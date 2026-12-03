@@ -1,0 +1,76 @@
+/**
+ * Lọc dữ liệu cá nhân khỏi sự kiện lỗi trước khi gửi ra ngoài (Sentry; dùng chung cho api, web, mobile).
+ * Lớp bảo vệ chính là KHÔNG gửi header, cookie, body, query; phần quét chuỗi bên dưới chỉ là lớp phụ
+ * (không nhận ra được tên khách hay địa chỉ).
+ */
+
+const DA_AN = '[đã ẩn]';
+
+/** Tên khóa có giá trị là bí mật: bỏ nguyên giá trị. */
+const KHOA_BI_MAT = /pass|mat_khau|token|authorization|cookie|secret|api[_-]?key|dsn|otp/i;
+
+// Thứ tự quan trọng: dài trước ngắn để không cắt dở.
+const MAU: readonly RegExp[] = [
+  /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, // email
+  /(?<![\d])(?:\+84|0084|0)\d{9}(?![\d])/g, // SĐT VN (10 số bắt đầu 0, hoặc +84 + 9 số)
+  /(?<![\d])\d{13}(?![\d])/g, // MST chi nhánh
+  /(?<![\d])\d{12}(?![\d])/g, // CCCD
+  /(?<![\d])\d{10}(?![\d])/g, // MST
+];
+
+export function an_chuoi(s: string): string {
+  let r = s;
+  for (const m of MAU) r = r.replace(m, DA_AN);
+  return r;
+}
+
+function an_gia_tri(v: unknown, sau: number): unknown {
+  if (typeof v === 'string') return an_chuoi(v);
+  if (sau > 8 || v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.map((x) => an_gia_tri(x, sau + 1));
+  const ra: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v)) {
+    ra[k] = KHOA_BI_MAT.test(k) ? DA_AN : an_gia_tri(x, sau + 1);
+  }
+  return ra;
+}
+
+/** Sự kiện Sentry (hình dạng rộng rãi, để không phụ thuộc kiểu của SDK). */
+export type SuKienLoi = Record<string, unknown>;
+
+/**
+ * Xóa header, cookie, body, query, thông tin người dùng (chỉ giữ `id`) và quét mọi chuỗi còn lại.
+ * Dùng làm `beforeSend` / `beforeSendTransaction`; trả sự kiện mới, không sửa bản gốc.
+ */
+export function an_du_lieu_su_kien<T extends SuKienLoi>(su_kien: T): T {
+  const ra = an_gia_tri(su_kien, 0) as SuKienLoi;
+  const req = ra['request'];
+  if (req && typeof req === 'object') {
+    const { url, method } = req as Record<string, unknown>;
+    // URL có thể chứa token báo giá công khai: bỏ query và đoạn sau /bao-gia/.
+    const sach =
+      typeof url === 'string'
+        ? url.replace(/[?#].*$/, '').replace(/(\/bao-gia\/)[^/]+/, '$1:token')
+        : undefined;
+    ra['request'] = { ...(sach ? { url: sach } : {}), ...(method ? { method } : {}) };
+  }
+  const user = (su_kien as SuKienLoi)['user'];
+  if (user && typeof user === 'object') {
+    const id = (user as Record<string, unknown>)['id'];
+    if (id === undefined) delete ra['user'];
+    else ra['user'] = { id: String(id) };
+  }
+  return ra as T;
+}
+
+/**
+ * Giá trị `dataCollection` của Sentry SDK v11: mặc định SDK thu header, cookie, body, query và thông tin
+ * người dùng, nên phải tắt tường minh. Dùng cho mọi `Sentry.init` (api, web, mobile).
+ */
+export const SENTRY_DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: false,
+  httpBodies: [] as never[],
+  urlQueryParams: false,
+} as const;

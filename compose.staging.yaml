@@ -53,11 +53,17 @@ services:
       args:
         # Gắn vào bundle lúc build: đổi hostname thì phải build lại web.
         NEXT_PUBLIC_API_URL: https://${STAGING_HOST:?thiếu STAGING_HOST}
+        # Sentry phía trình duyệt, cũng gắn lúc build; bỏ trống = tắt. Đổi giá trị thì build lại web.
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
     image: dnl-crm/web:staging
     restart: unless-stopped
     logging: *logging
     environment:
       TZ: Asia/Ho_Chi_Minh
+      # Sentry phía server của Next (runtime); bỏ trống = tắt.
+      SENTRY_DSN: ${SENTRY_DSN_WEB:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-staging}
+      SENTRY_RELEASE: ${SENTRY_RELEASE:-}
     healthcheck:
       test:
         [
@@ -91,15 +97,15 @@ services:
       PORT: '3001'
       TZ: Asia/Ho_Chi_Minh
     healthcheck:
-      # /v1/health/ready (@Public) chạy `select 1` tới Postgres và PING Redis, trả 503 khi lỗi.
-      # Docker không restart container vì `unhealthy`, nên DB tạm lỗi chỉ hiện trạng thái, không gây vòng lặp restart.
-      # Liveness thuần là /v1/health (apps/api/src/health/health.controller.ts).
+      # Liveness thuần (/v1/health): caddy phụ thuộc `api: service_healthy`, nên nếu dùng readiness thì
+      # `up -d` đúng lúc DB lỗi sẽ làm cả site không lên. Việc phát hiện DB/Redis hỏng nằm ở monitor
+      # bên ngoài gọi /v1/health/ready (runbook mục 14), vì Docker không tự khắc phục được lỗi đó.
       test:
         [
           'CMD',
           'node',
           '-e',
-          "fetch('http://127.0.0.1:3001/v1/health/ready').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+          "fetch('http://127.0.0.1:3001/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
         ]
       interval: 30s
       timeout: 5s

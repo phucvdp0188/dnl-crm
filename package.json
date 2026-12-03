@@ -16,6 +16,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "generate": "pnpm --filter @dnl/contracts generate",
+    "smoke:staging": "node tools/smoke/staging-smoke.mjs",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down"
   },
