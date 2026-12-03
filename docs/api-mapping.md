@@ -30,7 +30,7 @@ Trạng thái: ✓ xong · ◐ xong một phần · – chưa làm (ghi phiên d
 
 | Action cũ         | Hàm cũ                           | Endpoint                          | Quyền           | Trạng thái |
 | ----------------- | -------------------------------- | --------------------------------- | --------------- | ---------- |
-| `leads`           | `ch_list_`                       | `GET /v1/leads`                   | CO_HOI          | ✓ |
+| `leads`           | `ch_list_`                       | `GET /v1/leads`                   | CO_HOI          | ✓ thêm `limit`, `cursor`, `giai_doan` (S6b-api); không `limit` thì trả cả bảng |
 | `leadGet`         | `ch_get_`                        | `GET /v1/leads/{id}`              | CO_HOI          | ✓ |
 | `leadSave` (tạo)  | `ch_save_`                       | `POST /v1/leads`                  | CO_HOI          | ✓ |
 | `leadSave` (sửa)  | `ch_save_`                       | `PATCH /v1/leads/{id}`            | CO_HOI          | ◐ không nhận `lien_he` nhập trực tiếp khi sửa |
@@ -82,6 +82,8 @@ Trạng thái: ✓ xong · ◐ xong một phần · – chưa làm (ghi phiên d
 | `taskCheck` | `task_check_` | `POST /v1/tasks/{id}/checklist/{itemId}:check` | CV_SUA | ✓ |
 | `tbList`, `tbRead` | `Workflow.js` | `/v1/notifications` | đăng nhập | ✓ |
 | – | – | `GET /v1/services`, `/v1/users`, `/v1/project-templates` | | mới, cho form web |
+| – | – | `GET /v1/health/ready` | công khai | mới (S6b-api): kiểm Postgres và Redis, 503 khi lỗi |
+| – | – | `POST`, `DELETE /v1/me/push-tokens` | nhân viên đăng nhập | mới (S6b-api): lưu token Expo, chưa gửi push |
 
 ## Quy tắc khác hệ cũ (S4b)
 

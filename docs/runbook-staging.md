@@ -371,14 +371,18 @@ docker compose -f compose.staging.yaml logs caddy | grep -i "certificate obtaine
 Thử từ ngoài (máy dev):
 
 ```powershell
-curl.exe -i --ssl-no-revoke https://crm.mocongty.net/v1/health
+curl.exe -i --ssl-no-revoke https://crm.mocongty.net/v1/health/ready
 ```
 
 `--ssl-no-revoke`: curl của Windows có thể báo lỗi `0x80092012` khi không tra được danh sách
-thu hồi; cờ này bỏ bước tra đó, vẫn kiểm chuỗi chứng chỉ. `/v1/health` **không** kiểm database:
-bước 6 và đăng nhập được mới chứng minh database hoạt động.
+thu hồi; cờ này bỏ bước tra đó, vẫn kiểm chuỗi chứng chỉ. `/v1/health/ready` chạy `select 1` tới
+Postgres và `PING` tới Redis (mỗi lệnh tối đa 2 giây). `/v1/health` chỉ là liveness, **không** kiểm
+database; healthcheck của container `api` dùng `/v1/health/ready`. Docker không restart container vì
+`unhealthy`, nên database tạm lỗi chỉ làm `api` hiện `unhealthy` (và `caddy` không khởi động nếu `up -d`
+đúng lúc đó), không gây vòng lặp restart. `DATABASE_URL` sai mật khẩu thì `api` không bao giờ `healthy`.
 
-Mong đợi `200` và `{"status":"ok","service":"api"}`. Mở
+Mong đợi `200` và `{"status":"ok","checks":{"database":"ok","redis":"ok"}}`. Lỗi: `503` với
+`"fail"` ở phụ thuộc hỏng (chi tiết lỗi chỉ có trong log `api`). Mở
 `https://crm.mocongty.net` trên trình duyệt phải thấy trang đăng nhập.
 
 ---

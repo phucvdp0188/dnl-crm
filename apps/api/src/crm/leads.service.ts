@@ -116,7 +116,20 @@ export const LeadQuery = z.object({
   cua_toi: z.enum(['true', 'false']).optional(),
   /** Chỉ hiện cơ hội đã Thắng/Thua trong N ngày; -1 là tất cả. */
   dong_trong_ngay: z.coerce.number().int().min(-1).max(3650).default(30),
+  /** Chỉ lấy một giai đoạn; `tong` vẫn tính trên mọi giai đoạn. */
+  giai_doan: z.enum(GD as [GiaiDoan, ...GiaiDoan[]]).optional(),
+  /** Có `limit` thì phân trang; không có thì trả cả bảng như trước (web, mobile hiện tại). */
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+  cursor: z.string().max(100).optional(),
 });
+
+/** Cursor mờ = vị trí (offset) trong danh sách đã sắp xếp. */
+function giaiMaCursor(cursor: string | undefined): number {
+  if (!cursor) return 0;
+  const s = Buffer.from(cursor, 'base64url').toString('utf8');
+  if (!/^\d{1,9}$/.test(s)) throw invalid('Dữ liệu không hợp lệ: cursor.');
+  return Number(s);
+}
 
 type CoHoi = typeof coHoi.$inferSelect;
 type Insert = typeof coHoi.$inferInsert;
@@ -203,7 +216,20 @@ export class LeadsService {
       t.so++;
       t.gia_tri += r.gia_tri_du_kien ?? 0;
     }
-    return { rows, tong, giai_doan: [...GD], total: rows.length };
+    const loc = query.giai_doan ? rows.filter((r) => r.giai_doan === query.giai_doan) : rows;
+    const batDau = giaiMaCursor(query.cursor);
+    const trang = query.limit === undefined ? loc : loc.slice(batDau, batDau + query.limit);
+    const tiep = batDau + (query.limit ?? 0);
+    return {
+      rows: trang,
+      tong,
+      giai_doan: [...GD],
+      total: loc.length,
+      next_cursor:
+        query.limit !== undefined && tiep < loc.length
+          ? Buffer.from(String(tiep)).toString('base64url')
+          : null,
+    };
   }
 
   /** Cơ hội trong phạm vi (`ch_get0_`); `lock` để sửa. */

@@ -98,7 +98,9 @@ describe('OpenAPI khớp API', () => {
         '/v1/auth/logout',
         '/v1/auth/refresh',
         '/v1/health',
+        '/v1/health/ready',
         '/v1/me',
+        '/v1/me/push-tokens',
       ].sort(),
     );
   });
