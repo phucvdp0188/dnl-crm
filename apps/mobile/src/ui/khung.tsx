@@ -225,7 +225,13 @@ export function DanhSach<T>({
   const { c, s } = useTheme();
   if (q.isPending) return <TrangThaiTai />;
   if (q.isError && rows.length === 0) {
-    return <TrangThaiLoi loi={q.error} thuLai={() => void q.refetch()} />;
+    // Giữ phần đầu (ví dụ ô tìm kiếm) để người dùng vẫn sửa được điều kiện.
+    return (
+      <View style={{ padding: s.lg }}>
+        {dau}
+        <TrangThaiLoi loi={q.error} thuLai={() => void q.refetch()} />
+      </View>
+    );
   }
   return (
     <FlatList
@@ -234,7 +240,17 @@ export function DanhSach<T>({
       keyExtractor={keyOf}
       renderItem={({ item }) => renderItem(item)}
       contentContainerStyle={{ padding: s.lg, gap: s.md, flexGrow: 1 }}
-      ListHeaderComponent={dau}
+      ListHeaderComponent={
+        <View style={{ gap: s.md }}>
+          {/* Lỗi khi đã có dữ liệu cũ: báo ở đầu danh sách để người dùng thấy ngay. */}
+          {q.isError ? (
+            <View testID="dai-loi">
+              <TrangThaiLoi loi={q.error} thuLai={() => void q.refetch()} />
+            </View>
+          ) : null}
+          {dau}
+        </View>
+      }
       ListEmptyComponent={<TrangThaiRong chu={rong} />}
       refreshControl={
         <RefreshControl
@@ -250,8 +266,6 @@ export function DanhSach<T>({
       ListFooterComponent={
         q.isFetchingNextPage ? (
           <ActivityIndicator color={c.pri} style={{ padding: s.lg }} />
-        ) : q.isError ? (
-          <TrangThaiLoi loi={q.error} thuLai={() => void q.fetchNextPage?.()} />
         ) : undefined
       }
     />

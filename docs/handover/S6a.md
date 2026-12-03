@@ -32,6 +32,14 @@ Nhánh `s06a-mobile-shell`, PR vào `main` (chủ dự án duyệt và merge).
   và quyền tab; mật khẩu; định dạng; nhóm cơ hội). Maestro: `.maestro/dang-nhap.yaml`, `dang-nhap-sai.yaml`,
   `xem-danh-sach.yaml` + README.
 
+## Đã thử tay (chủ dự án, Expo Go trên điện thoại Android thật, 2026-12-02/03)
+
+Đăng nhập thành công với tài khoản Admin dữ liệu giả; các tab, kéo để làm mới, trạng thái lỗi + "Thử lại"
+(sau khi tắt rồi bật lại API dữ liệu tải lại được) hoạt động. Phát hiện: khi danh sách đã có dữ liệu mà làm mới
+lỗi, nút "Thử lại" nằm ở cuối danh sách nên không thấy (tab Khách) — đã sửa bằng dải lỗi ở đầu danh sách
+(`DanhSach` trong `src/ui/khung.tsx`). Tab Tôi không gọi API nên không có làm mới/thử lại (đúng thiết kế).
+Chưa thử: Android emulator, Maestro, màn hình chi tiết với dữ liệu thật (cần nạp dữ liệu giả).
+
 ## Chưa làm / để lại (lý do)
 
 - **Chưa chạy trên Expo Go, Android emulator hay thiết bị thật, chưa chạy Maestro, chưa chạy `eas build`**:
