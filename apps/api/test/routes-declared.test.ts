@@ -56,6 +56,7 @@ describe('mọi route phải khai báo quyền', () => {
       'AuthController.logout (auth)',
       'AuthController.refresh (auth)',
       'HealthController.get (health)',
+      'HealthController.ready (health)',
       'PublicQuotesController.decide (public/quotes)',
       'PublicQuotesController.pdf (public/quotes)',
       'PublicQuotesController.view (public/quotes)',

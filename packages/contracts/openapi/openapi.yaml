@@ -36,6 +36,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
 
+  /v1/health/ready:
+    get:
+      operationId: getReady
+      summary: Sẵn sàng phục vụ (kiểm Postgres và Redis)
+      description: |
+        Chạy `select 1` tới Postgres và `PING` tới Redis, mỗi lệnh tối đa 2 giây.
+        `/v1/health` vẫn là liveness (không kiểm phụ thuộc).
+      security: []
+      responses:
+        '200':
+          description: Cả hai phụ thuộc phản hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+        '503':
+          description: Ít nhất một phụ thuộc lỗi (không kèm chi tiết lỗi)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+
   /v1/auth/login:
     post:
       operationId: login
@@ -176,6 +198,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
         '401':
+          $ref: '#/components/responses/Problem'
+  /v1/me/push-tokens:
+    post:
+      operationId: registerPushToken
+      summary: Đăng ký token push Expo của thiết bị (nhân viên, đăng nhập)
+      description: |
+        Idempotent theo `token`: gửi lại thì cập nhật thiết bị và `last_seen_at`, không tạo bản ghi mới.
+        Token đang gắn với người dùng khác (cùng máy đổi tài khoản) được chuyển sang người dùng hiện tại.
+        Tối đa 20 token mỗi người; vượt thì xóa token ít dùng nhất. Chưa gửi push, chỉ lưu.
+      tags: [notifications]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushTokenInput'
+      responses:
+        '200':
+          description: Token đã được lưu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushToken'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deletePushToken
+      summary: Xóa token push của chính mình (đăng xuất khỏi thiết bị)
+      description: Token không tồn tại hoặc của người khác vẫn trả 204 (idempotent, không lộ sự tồn tại).
+      tags: [notifications]
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '204':
+          description: Đã xóa (hoặc không có)
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
           $ref: '#/components/responses/Problem'
   /v1/contacts:
     get:
@@ -327,6 +398,28 @@ paths:
             minimum: -1
             maximum: 3650
             default: 30
+        - name: giai_doan
+          in: query
+          required: false
+          description: Chỉ lấy một giai đoạn. `tong` vẫn tính trên mọi giai đoạn.
+          schema:
+            $ref: '#/components/schemas/GiaiDoan'
+        - name: limit
+          in: query
+          required: false
+          description: |
+            Có `limit` thì phân trang (thứ tự giữ nguyên); không có thì trả cả bảng như trước.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+        - name: cursor
+          in: query
+          required: false
+          description: '`next_cursor` của trang trước (chuỗi mờ).'
+          schema:
+            type: string
+            maxLength: 100
       responses:
         '200':
           description: OK
@@ -2533,6 +2626,26 @@ components:
           type: string
           const: api
 
+    Ready:
+      type: object
+      additionalProperties: false
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]
+        checks:
+          type: object
+          additionalProperties: false
+          required: [database, redis]
+          properties:
+            database:
+              type: string
+              enum: [ok, fail]
+            redis:
+              type: string
+              enum: [ok, fail]
+
     Problem:
       type: object
       description: RFC 7807. `detail` là thông báo tiếng Việt để hiển thị.
@@ -3007,6 +3120,7 @@ components:
         - tong
         - giai_doan
         - total
+        - next_cursor
       properties:
         rows:
           type: array
@@ -3029,7 +3143,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GiaiDoan'
-        total: *a25
+        total:
+          type: integer
+          description: Số dòng sau mọi bộ lọc (kể cả `giai_doan`), trước khi cắt trang.
+        next_cursor:
+          type: [string, 'null']
+          description: Truyền vào `cursor` để lấy trang kế; null khi hết hoặc khi không dùng `limit`.
     LeadActivity:
       type: object
       additionalProperties: false
@@ -6784,6 +6903,50 @@ components:
             - 'null'
         chua_doc:
           type: integer
+    PushTokenInput:
+      type: object
+      additionalProperties: false
+      required: [token, platform]
+      properties:
+        token:
+          type: string
+          maxLength: 200
+          pattern: '^Expo(nent)?PushToken\[[A-Za-z0-9_-]+\]$'
+        platform:
+          type: string
+          enum: [ios, android]
+        device_id:
+          type: [string, 'null']
+          maxLength: 200
+        device_name:
+          type: [string, 'null']
+          maxLength: 200
+        app_version:
+          type: [string, 'null']
+          maxLength: 50
+    PushToken:
+      type: object
+      additionalProperties: false
+      required: [id, platform, device_id, device_name, app_version, created_at, last_seen_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform:
+          type: string
+          enum: [ios, android]
+        device_id:
+          type: [string, 'null']
+        device_name:
+          type: [string, 'null']
+        app_version:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
     ReadResult:
       type: object
       additionalProperties: false

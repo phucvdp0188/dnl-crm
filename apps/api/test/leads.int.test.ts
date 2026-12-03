@@ -196,6 +196,53 @@ describe('GET /v1/leads, /v1/leads/{id} (ch_list_, ch_get_)', () => {
     expect(ids(await list('PL', '?q=khongco'))).toEqual([]);
   });
 
+  it('phân trang: limit + cursor duyệt hết, không trùng không sót; không limit thì như cũ', async () => {
+    const tao = [];
+    for (let i = 0; i < 5; i++) tao.push((await taoCoHoi('KE', { gia_tri_du_kien: 10 })).id);
+    const tatCa = await list('KE');
+    expect(tatCa.next_cursor).toBeNull();
+    expect(tatCa.total).toBe(tatCa.rows.length);
+
+    const gom: string[] = [];
+    let cursor: string | null = null;
+    let soTrang = 0;
+    do {
+      const q: string = `?limit=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+      const trang = await list('KE', q);
+      expect(trang.rows.length).toBeLessThanOrEqual(2);
+      expect(trang.total).toBe(tatCa.total);
+      expect(trang.tong).toEqual(tatCa.tong);
+      gom.push(...ids(trang));
+      cursor = trang.next_cursor;
+      soTrang++;
+    } while (cursor);
+    expect(gom).toEqual(ids(tatCa));
+    expect(new Set(gom).size).toBe(gom.length);
+    expect(gom).toEqual(expect.arrayContaining(tao));
+    expect(soTrang).toBe(Math.ceil(tatCa.total / 2));
+  });
+
+  it('lọc giai_doan: rows và total theo giai đoạn, tong vẫn đủ các giai đoạn', async () => {
+    const a = await taoCoHoi('KE', { gia_tri_du_kien: 5 });
+    const b = await taoCoHoi('KE', { gia_tri_du_kien: 7 });
+    await w.tdb.db.update(coHoi).set({ giaiDoan: 'tu_van' }).where(eq(coHoi.id, b.id));
+    const tuVan = await list('KE', '?giai_doan=tu_van');
+    expect(ids(tuVan)).toEqual([b.id]);
+    expect(tuVan.total).toBe(1);
+    expect(tuVan.tong.moi.so).toBeGreaterThanOrEqual(1);
+    expect(ids(await list('KE', '?giai_doan=moi'))).toContain(a.id);
+    expect((await w.call('KE', 'GET', '/v1/leads?giai_doan=khong_co')).status).toBe(400);
+  });
+
+  it('phân trang giữ phạm vi; cursor hoặc limit sai → 400', async () => {
+    const cua3 = await taoCoHoi('NV3');
+    const trang = await list('NV1', '?limit=200');
+    expect(ids(trang)).not.toContain(cua3.id);
+    for (const q of ['?cursor=@@@', '?limit=0', '?limit=201']) {
+      expect((await w.call('NV1', 'GET', `/v1/leads${q}`)).status, q).toBe(400);
+    }
+  });
+
   it('sai quyền: khách hàng, nhà cung cấp 403 ở mọi endpoint', async () => {
     const ch = await taoCoHoi('NV1');
     for (const who of ['KHA', 'NCC']) {

@@ -21,6 +21,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sẵn sàng phục vụ (kiểm Postgres và Redis)
+         * @description Chạy `select 1` tới Postgres và `PING` tới Redis, mỗi lệnh tối đa 2 giây.
+         *     `/v1/health` vẫn là liveness (không kiểm phụ thuộc).
+         */
+        get: operations["getReady"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/login": {
         parameters: {
             query?: never;
@@ -112,6 +133,32 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/push-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đăng ký token push Expo của thiết bị (nhân viên, đăng nhập)
+         * @description Idempotent theo `token`: gửi lại thì cập nhật thiết bị và `last_seen_at`, không tạo bản ghi mới.
+         *     Token đang gắn với người dùng khác (cùng máy đổi tài khoản) được chuyển sang người dùng hiện tại.
+         *     Tối đa 20 token mỗi người; vượt thì xóa token ít dùng nhất. Chưa gửi push, chỉ lưu.
+         */
+        post: operations["registerPushToken"];
+        /**
+         * Xóa token push của chính mình (đăng xuất khỏi thiết bị)
+         * @description Token không tồn tại hoặc của người khác vẫn trả 204 (idempotent, không lộ sự tồn tại).
+         */
+        delete: operations["deletePushToken"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1054,6 +1101,16 @@ export interface components {
             /** @constant */
             service: "api";
         };
+        Ready: {
+            /** @enum {string} */
+            status: "ok" | "unavailable";
+            checks: {
+                /** @enum {string} */
+                database: "ok" | "fail";
+                /** @enum {string} */
+                redis: "ok" | "fail";
+            };
+        };
         /** @description RFC 7807. `detail` là thông báo tiếng Việt để hiển thị. */
         Problem: {
             type: string;
@@ -1237,7 +1294,10 @@ export interface components {
                 };
             };
             giai_doan: components["schemas"]["GiaiDoan"][];
+            /** @description Số dòng sau mọi bộ lọc (kể cả `giai_doan`), trước khi cắt trang. */
             total: number;
+            /** @description Truyền vào `cursor` để lấy trang kế; null khi hết hoặc khi không dùng `limit`. */
+            next_cursor: string | null;
         };
         LeadActivity: {
             /** Format: uuid */
@@ -2313,6 +2373,27 @@ export interface components {
             next_cursor: string | null;
             chua_doc: number;
         };
+        PushTokenInput: {
+            token: string;
+            /** @enum {string} */
+            platform: "ios" | "android";
+            device_id?: string | null;
+            device_name?: string | null;
+            app_version?: string | null;
+        };
+        PushToken: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            platform: "ios" | "android";
+            device_id: string | null;
+            device_name: string | null;
+            app_version: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+        };
         ReadResult: {
             so_luong: number;
         };
@@ -2701,6 +2782,35 @@ export interface operations {
             };
         };
     };
+    getReady: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cả hai phụ thuộc phản hồi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ready"];
+                };
+            };
+            /** @description Ít nhất một phụ thuộc lỗi (không kèm chi tiết lỗi) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ready"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -2859,6 +2969,56 @@ export interface operations {
             401: components["responses"]["Problem"];
         };
     };
+    registerPushToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushTokenInput"];
+            };
+        };
+        responses: {
+            /** @description Token đã được lưu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushToken"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    deletePushToken: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xóa (hoặc không có) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
     listContacts: {
         parameters: {
             query?: {
@@ -2993,6 +3153,12 @@ export interface operations {
                 cua_toi?: "true" | "false";
                 /** @description Chỉ hiện cơ hội Thắng/Thua trong N ngày; -1 là tất cả. */
                 dong_trong_ngay?: number;
+                /** @description Chỉ lấy một giai đoạn. `tong` vẫn tính trên mọi giai đoạn. */
+                giai_doan?: components["schemas"]["GiaiDoan"];
+                /** @description Có `limit` thì phân trang (thứ tự giữ nguyên); không có thì trả cả bảng như trước. */
+                limit?: number;
+                /** @description `next_cursor` của trang trước (chuỗi mờ). */
+                cursor?: string;
             };
             header?: never;
             path?: never;

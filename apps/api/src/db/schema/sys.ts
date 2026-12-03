@@ -305,3 +305,25 @@ export const publicLink = sys.table(
   },
   (t) => [index('public_link_doi_tuong_idx').on(t.mucDich, t.doiTuongId)],
 );
+
+export const pushPlatform = sys.enum('push_platform', ['ios', 'android']);
+
+/** Token push Expo của thiết bị mobile (S6b). Chỉ lưu, chưa gửi push. Token là duy nhất toàn hệ. */
+export const pushToken = sys.table(
+  'push_token',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    token: text('token').notNull().unique(),
+    platform: pushPlatform('platform').notNull(),
+    deviceId: text('device_id'),
+    deviceName: text('device_name'),
+    appVersion: text('app_version'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('push_token_user_idx').on(t.userId)],
+);
