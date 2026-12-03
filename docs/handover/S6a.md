@@ -38,7 +38,9 @@ Nhánh `s06a-mobile-shell`, PR vào `main` (chủ dự án duyệt và merge).
 (sau khi tắt rồi bật lại API dữ liệu tải lại được) hoạt động. Phát hiện: khi danh sách đã có dữ liệu mà làm mới
 lỗi, nút "Thử lại" nằm ở cuối danh sách nên không thấy (tab Khách) — đã sửa bằng dải lỗi ở đầu danh sách
 (`DanhSach` trong `src/ui/khung.tsx`). Tab Tôi không gọi API nên không có làm mới/thử lại (đúng thiết kế).
-Chưa thử: Android emulator, Maestro, màn hình chi tiết với dữ liệu thật (cần nạp dữ liệu giả).
+Đã thử thêm với dữ liệu giả: chi tiết khách và chi tiết cơ hội (chỉ xem, đúng phạm vi S6a).
+**Chưa thử**: chi tiết công việc và checklist (tab Việc của tài khoản Admin trống vì chưa có việc nào giao cho
+tài khoản đó; cần đăng nhập nhân viên có việc), Android emulator, Maestro, `eas build`.
 
 ## Chưa làm / để lại (lý do)
 
@@ -84,8 +86,8 @@ pnpm --filter @dnl/mobile dev:mobile
 
 - Luồng mới chỉ kiểm bằng test đơn vị và bundle, chưa chạy UI thật (xem trên).
 - Câu hỏi cho phiên API (không sửa contracts ở phiên này):
-  1. `GET /v1/leads` trả cả bảng, không phân trang; với nhiều cơ hội mobile sẽ tải nặng. Cần `limit`/`cursor` hoặc lọc theo giai đoạn.
-  2. Chưa có endpoint đăng ký push token (cần ở S6b).
+  1. ~~`GET /v1/leads` không phân trang~~ — đã xử lý ở S6b-api (`limit`, `cursor`, `giai_doan`). Mobile S6a vẫn gọi không `limit` (như cũ); S6b nên chuyển sang phân trang.
+  2. ~~Chưa có endpoint đăng ký push token~~ — đã có ở S6b-api (`POST/DELETE /v1/me/push-tokens`).
   3. Enum giai đoạn và trạng thái trả mã; nhãn lấy từ `@dnl/domain`. Mã mới thêm ở API mà domain chưa có sẽ hiện nguyên mã.
 - `ten_nguoi_phoi_hop` và `ten_dich_vu` là mảng chuỗi; mobile nối bằng dấu phẩy.
 - Nhập sai mật khẩu nhiều lần sẽ bị khóa tạm (ADR-004); khi chạy Maestro `dang-nhap-sai` chỉ dùng tài khoản giả.
