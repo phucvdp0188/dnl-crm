@@ -900,7 +900,11 @@ Dùng sentry.io, gói Developer miễn phí (cỡ vài nghìn lỗi mỗi tháng
 pilot). Dữ liệu lưu ở máy chủ của Sentry (Mỹ hoặc EU, chọn lúc tạo tổ chức). Tạo **hai dự án**:
 `dnl-api` (nền tảng Node.js) và `dnl-web` (Next.js). Lấy DSN của từng dự án (Settings → Client Keys).
 
-Điền vào `.env.staging` (không dán DSN vào chat hay commit):
+Điền vào `.env.staging` (không dán DSN vào chat hay commit). **Thay cả cụm `<DSN của ...>`, kể cả
+hai dấu `<` `>`, bằng DSN thật** (một dòng bắt đầu bằng `https://`, không dấu nháy, không khoảng
+trắng). Để nguyên `<...>`, thêm nháy hoặc dán dòng hướng dẫn của Sentry thì API **không khởi động
+được** và log báo `SENTRY_DSN: phải là DSN của Sentry` (bản cũ chỉ báo `SENTRY_DSN: Invalid URL`).
+Khi đó sửa lại giá trị, hoặc để trống `SENTRY_DSN=` để tắt Sentry, rồi `up -d --wait`.
 
 ```bash
 cd /opt/dnl-crm
