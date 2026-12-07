@@ -29,6 +29,11 @@ FROM deps AS build
 # cookie refresh `dnl_rt` (SameSite=Lax) hoạt động và không cần CORS khác origin.
 ARG NEXT_PUBLIC_API_URL=https://crm.mocongty.net
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+# Sentry phía trình duyệt (tùy chọn, bỏ trống = tắt). Cũng gắn vào bundle lúc build.
+ARG NEXT_PUBLIC_SENTRY_DSN=
+ENV NEXT_PUBLIC_SENTRY_DSN=${NEXT_PUBLIC_SENTRY_DSN}
+ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT=staging
+ENV NEXT_PUBLIC_SENTRY_ENVIRONMENT=${NEXT_PUBLIC_SENTRY_ENVIRONMENT}
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 COPY tsconfig.base.json turbo.json ./

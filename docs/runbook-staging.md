@@ -38,6 +38,7 @@ Mục lục:
 11. [Nâng cấp phiên bản](#11-nâng-cấp-phiên-bản)
 12. [Xem log](#12-xem-log)
 13. [Khôi phục khi lỗi](#13-khôi-phục-khi-lỗi)
+14. [Theo dõi: Sentry, uptime, log, smoke test](#14-theo-dõi-sentry-uptime-log-smoke-test)
 
 ---
 
@@ -377,9 +378,11 @@ curl.exe -i --ssl-no-revoke https://crm.mocongty.net/v1/health/ready
 `--ssl-no-revoke`: curl của Windows có thể báo lỗi `0x80092012` khi không tra được danh sách
 thu hồi; cờ này bỏ bước tra đó, vẫn kiểm chuỗi chứng chỉ. `/v1/health/ready` chạy `select 1` tới
 Postgres và `PING` tới Redis (mỗi lệnh tối đa 2 giây). `/v1/health` chỉ là liveness, **không** kiểm
-database; healthcheck của container `api` dùng `/v1/health/ready`. Docker không restart container vì
-`unhealthy`, nên database tạm lỗi chỉ làm `api` hiện `unhealthy` (và `caddy` không khởi động nếu `up -d`
-đúng lúc đó), không gây vòng lặp restart. `DATABASE_URL` sai mật khẩu thì `api` không bao giờ `healthy`.
+database. Healthcheck của container `api` dùng `/v1/health` (liveness): `caddy` chờ `api` healthy,
+nên nếu dùng readiness thì `up -d` đúng lúc database lỗi sẽ làm cả site không lên. Docker không tự
+khắc phục được lỗi database, nên việc phát hiện nó giao cho monitor bên ngoài gọi `/v1/health/ready`
+(mục 14.2). Hệ quả: `up --wait` xanh **không** chứng minh api nối được database; vì vậy bước 6 chạy
+`migrate` ngay sau `up` (sai `DATABASE_URL` thì bước đó thất bại).
 
 Mong đợi `200` và `{"status":"ok","checks":{"database":"ok","redis":"ok"}}`. Lỗi: `503` với
 `"fail"` ở phụ thuộc hỏng (chi tiết lỗi chỉ có trong log `api`). Mở
@@ -740,6 +743,8 @@ docker compose -f compose.staging.yaml logs -f --tail 200 api
 | Lịch sắp chạy               | `systemctl list-timers --all \| grep dnl`                |
 | SSH bị chặn                 | `sudo fail2ban-client status sshd`                       |
 | RAM, đĩa                    | `free -h; df -h /; docker system df`                     |
+| Mọi service, 1 giờ qua      | `docker compose -f compose.staging.yaml logs --since 1h --timestamps` |
+| Phản hồi 5xx của caddy      | `docker compose -f compose.staging.yaml logs caddy \| grep -E '\"status\": ?5[0-9]{2}'` |
 
 ---
 
@@ -879,3 +884,114 @@ Cách này kiểm được bản dump nạp lại được, chưa kiểm ứng d
 
 Staging dùng dữ liệu ẩn danh nên luôn có thể làm lại từ số 0: `down -v`, rồi chạy lại từ
 bước 5. Mất khoảng 30 phút. Đây cũng là lý do staging chỉ cần giữ 7 bản sao lưu.
+
+---
+
+## 14. Theo dõi: Sentry, uptime, log, smoke test
+
+Mục tiêu cho pilot 5 người: biết **trong vài phút** khi site chết hoặc database hỏng, biết khi
+sao lưu hoặc job im lặng không chạy, và nhận lỗi ứng dụng kèm stack trace mà **không gửi dữ liệu
+khách** ra ngoài. Mọi thứ dưới đây là tùy chọn: bỏ trống biến thì tắt.
+Hạn mức và giá của các dịch vụ dưới đây thay đổi; kiểm lại trên trang của họ trước khi đăng ký.
+
+### 14.1 Sentry (lỗi ứng dụng)
+
+Dùng sentry.io, gói Developer miễn phí (cỡ vài nghìn lỗi mỗi tháng, một người dùng; đủ cho
+pilot). Dữ liệu lưu ở máy chủ của Sentry (Mỹ hoặc EU, chọn lúc tạo tổ chức). Tạo **hai dự án**:
+`dnl-api` (nền tảng Node.js) và `dnl-web` (Next.js). Lấy DSN của từng dự án (Settings → Client Keys).
+
+Điền vào `.env.staging` (không dán DSN vào chat hay commit):
+
+```bash
+cd /opt/dnl-crm
+sed -i "s|^SENTRY_DSN=.*|SENTRY_DSN=<DSN của dnl-api>|" .env.staging
+sed -i "s|^SENTRY_DSN_WEB=.*|SENTRY_DSN_WEB=<DSN của dnl-web>|" .env.staging
+sed -i "s|^NEXT_PUBLIC_SENTRY_DSN=.*|NEXT_PUBLIC_SENTRY_DSN=<DSN của dnl-web>|" .env.staging
+sed -i "s|^SENTRY_RELEASE=.*|SENTRY_RELEASE=$(git rev-parse --short HEAD)|" .env.staging
+```
+
+> **`NEXT_PUBLIC_SENTRY_DSN` được gắn vào bundle lúc build.** Thêm hoặc đổi nó thì phải build lại
+> web, `up -d` thôi là chưa đủ:
+> `docker compose -f compose.staging.yaml build web && docker compose -f compose.staging.yaml up -d --wait`.
+> Hai biến `SENTRY_DSN` (api) và `SENTRY_DSN_WEB` chỉ cần `up -d` lại.
+
+Kiểm tra: sau khi `up -d`, log api không có lỗi khởi động. Sentry chỉ nhận sự kiện khi có lỗi 500 thật (lỗi 4xx và lỗi nghiệp vụ không gửi). Muốn thử trọn đường, chạy API ở máy dev với DSN của một dự án thử và gây một lỗi 500; không cố làm hỏng staging.
+
+**Dữ liệu không gửi đi:** header, cookie, body, query, địa chỉ IP, thông tin người dùng (chỉ giữ `id`),
+Session Replay (tắt). Mọi chuỗi còn lại bị quét để ẩn email, SĐT, MST, CCCD và khóa tên
+`password/token/secret/authorization`. Token báo giá công khai trong URL bị thay bằng `:token`.
+Hàm lọc: `packages/domain/src/an-du-lieu.ts` (có test). Regex không nhận ra tên khách hay địa chỉ:
+lớp bảo vệ chính là không gửi body. **Không** thêm `Sentry.setContext`/`extra` chứa dữ liệu khách.
+
+Chưa làm: upload source map (stack trace của web bị nén; cần `SENTRY_AUTH_TOKEN` lúc build), tracing
+hiệu năng, Sentry cho mobile. Mobile (S6b): dùng `@sentry/react-native`, `dataCollection tắt hết`,
+`beforeSend` gọi lại `an_du_lieu_su_kien` từ `@dnl/domain`.
+
+### 14.2 Uptime check (từ ngoài VM)
+
+Dùng một dịch vụ bên ngoài, không đặt chung VM (VM chết thì monitor trên VM cũng chết).
+Khuyến nghị **UptimeRobot** (gói miễn phí cỡ 50 monitor, chu kỳ 5 phút; điều khoản gói miễn phí
+hạn chế cho mục đích thương mại, nếu vướng thì dùng **Better Stack** gói miễn phí, cỡ 10 monitor, 3 phút).
+Tạo hai monitor loại HTTP(s):
+
+| Tên          | URL                                        | Điều kiện                                  |
+| ------------ | ------------------------------------------ | ------------------------------------------ |
+| `dnl-api`    | `https://crm.mocongty.net/v1/health/ready` | HTTP 200 và có từ khóa `"status":"ok"`     |
+| `dnl-web`    | `https://crm.mocongty.net/login`           | HTTP 200                                   |
+
+Kênh báo: email của chủ dự án, thêm Telegram nếu muốn. Monitor `dnl-api` báo đỏ khi Postgres hoặc
+Redis hỏng (503), kể cả lúc container vẫn `running`: xem `docker compose ps`, `logs api`, rồi mục 13.1.
+Cũng bật theo dõi hạn chứng chỉ SSL nếu dịch vụ có.
+
+**Báo khi sao lưu hoặc job không chạy** (healthchecks.io, gói miễn phí): tạo hai check, `dnl-backup`
+(chu kỳ 1 ngày, grace 2 giờ) và `dnl-jobs-daily` (1 ngày, grace 2 giờ), dán URL ping vào
+`HC_BACKUP_URL` và `HC_JOBS_URL` trong `.env.staging`. Hai dịch vụ systemd gọi URL đó **sau khi chạy
+thành công** (`ExecStartPost`), nên check đỏ nghĩa là không chạy hoặc đã lỗi. Cập nhật file systemd:
+
+```bash
+sudo cp /opt/dnl-crm/ops/staging/dnl-backup.service /opt/dnl-crm/ops/staging/dnl-jobs-daily.service /etc/systemd/system/
+sudo systemctl daemon-reload
+```
+
+Thử: `sudo systemctl start dnl-backup.service`, rồi xem check chuyển xanh.
+
+### 14.3 Log tập trung (mức tối thiểu)
+
+Chưa dựng hệ thống log riêng. Với một VM và 5 người dùng, ba lớp sau là đủ:
+
+1. Log Docker (json-file, 5 file × 10 MB mỗi service) xem bằng mục 12; nhiều service cùng lúc:
+   `docker compose -f compose.staging.yaml logs -f --since 1h --timestamps`.
+2. journald cho timer và dịch vụ systemd. Giới hạn dung lượng:
+
+```bash
+sudo mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=500M\nMaxRetentionSec=1month\n' | sudo tee /etc/systemd/journald.conf.d/dnl.conf
+sudo systemctl restart systemd-journald
+```
+
+3. Sentry (14.1) gom lỗi ứng dụng kèm ngữ cảnh, thay cho việc `grep` log.
+
+Khi cần hơn (nhiều người dùng, cần tìm lại log cũ hơn vài ngày): đẩy log container sang Better Stack
+hoặc Grafana Cloud (gói miễn phí) bằng một container `vector`. Chưa làm; **không** dựng ELK trên VM này.
+
+### 14.4 Smoke test chỉ đọc sau mỗi lần nâng cấp
+
+Chạy từ máy dev (ADR-006), không cần SSH:
+
+```powershell
+$env:SMOKE_BASE_URL = 'https://crm.mocongty.net'; pnpm smoke:staging
+```
+
+Kiểm health, readiness, trang đăng nhập, header bảo mật, hạn chứng chỉ, và route cần đăng nhập trả 401.
+Muốn thử cả đăng nhập, dùng **một tài khoản thử** (không dùng tài khoản Admin hay người pilot), nhập bằng
+`Read-Host` như mục 7.1:
+
+```powershell
+$env:SMOKE_USERNAME = Read-Host 'SMOKE_USERNAME'
+$env:SMOKE_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'SMOKE_PASSWORD' -AsSecureString)).Password
+pnpm smoke:staging
+```
+
+Đăng nhập tạo một phiên và một dòng nhật ký rồi đăng xuất; không ghi dữ liệu nghiệp vụ. Thoát với
+mã ≠ 0 khi có mục FAIL. **Không** chạy Playwright e2e vào staging (`pnpm e2e` xóa và tạo lại database `dnl_e2e`
+cục bộ): xem ADR-006.

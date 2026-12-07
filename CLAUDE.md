@@ -100,6 +100,7 @@ Quy ước khi sửa phần này:
 - Trong image production **gọi `node dist/cli.js <lệnh>`**, không dùng pnpm script (`db:migrate`, `jobs:daily`… chạy `tsc` trước, image không có TypeScript).
 - Mọi service có healthcheck, `restart: unless-stopped` và giới hạn log (5 × 10 MB).
 - Build image **trên VPS** (`docker compose -f compose.staging.yaml build`), không qua registry.
+- **Theo dõi (S6c, runbook mục 14):** Sentry bật khi có `SENTRY_DSN` (api), `SENTRY_DSN_WEB` và `NEXT_PUBLIC_SENTRY_DSN` (web; biến này gắn lúc build), tắt khi trống. Mọi sự kiện đi qua `an_du_lieu_su_kien` (`@dnl/domain`); đừng gửi body, header hay dữ liệu khách vào Sentry. Healthcheck container `api` là liveness `/v1/health`; readiness `/v1/health/ready` dành cho monitor ngoài. e2e Playwright chỉ chạy ở CI/máy dev, staging kiểm bằng `pnpm smoke:staging` chỉ đọc (ADR-006).
 
 ## Quy ước đặt tên
 
