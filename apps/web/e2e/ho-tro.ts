@@ -1,4 +1,11 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import {
+  expect,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+  type PlaywrightWorkerArgs,
+} from '@playwright/test';
 
 // Tài khoản và dữ liệu giả do `tools/migrate fake` sinh (api-server.mjs).
 export const TAI_KHOAN = { username: 'admin', password: 'matkhau-gia-123' };
@@ -41,4 +48,101 @@ export async function guiKhach(page: Page): Promise<string> {
   const link = o(page, 'Link duyệt báo giá');
   await expect(link).toHaveValue(/\/bao-gia\//);
   return link.inputValue();
+}
+
+// ── Vai trò ───────────────────────────────────────────────────────────────────────────────
+export type Vai = 'AD' | 'QL' | 'TN' | 'NV';
+/** Tài khoản giả theo cây quản lý của `tools/migrate fake`: QL nv002–003, TN nv004–006, NV nv007–015. */
+export const UNG_VIEN: Record<Vai, string[]> = {
+  AD: ['admin'],
+  QL: ['nv002', 'nv003'],
+  TN: ['nv004', 'nv005', 'nv006'],
+  NV: ['nv007', 'nv008', 'nv009', 'nv010', 'nv011', 'nv012', 'nv013', 'nv014'],
+};
+export const API_URL = 'http://localhost:3001';
+
+export async function dangNhapBang(page: Page, username: string) {
+  await page.goto('/login');
+  await o(page, 'Tên đăng nhập').fill(username);
+  await page.getByLabel('Mật khẩu').fill(TAI_KHOAN.password);
+  await nut(page, 'Đăng nhập').click();
+  await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible();
+}
+
+export interface Me {
+  username: string;
+  vai_tro: { code: string };
+  permissions: string[];
+}
+/** Một dòng danh sách API: chỉ các trường e2e cần. */
+export interface Dong {
+  id: string;
+  code: string;
+  ten_dn?: string | null;
+  mst?: string | null;
+  version?: number;
+  khach_hang_id?: string | null;
+  trang_thai?: string;
+  da_thu?: number | null;
+  con_lai?: number | null;
+}
+export interface PhanHoi {
+  status: number;
+  body: any; // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+
+/** Gọi API thẳng bằng một tài khoản, không qua trình duyệt: để kiểm 403/404 và dựng dữ liệu. */
+export class Api {
+  private constructor(
+    private readonly ctx: APIRequestContext,
+    private readonly token: string,
+    readonly me: Me,
+  ) {}
+
+  static async dangNhap(playwright: PlaywrightWorkerArgs['playwright'], username: string) {
+    const ctx = await playwright.request.newContext({ baseURL: API_URL });
+    const r = await ctx.post('/v1/auth/login', {
+      data: { username, password: TAI_KHOAN.password, client: 'web' },
+    });
+    if (r.status() !== 200) throw new Error(`Đăng nhập ${username}: ${r.status()}`);
+    const s = (await r.json()) as { access_token: string; user: Me };
+    return new Api(ctx, s.access_token, s.user);
+  }
+
+  async goi(
+    method: 'GET' | 'POST' | 'PATCH',
+    duong: string,
+    data?: unknown,
+    them: Record<string, string> = {},
+  ): Promise<PhanHoi> {
+    const headers: Record<string, string> = { Authorization: `Bearer ${this.token}`, ...them };
+    if (method === 'POST') headers['Idempotency-Key'] ??= randomUUID();
+    const r = await this.ctx.fetch(duong, { method, headers, data });
+    const text = await r.text();
+    let body: any = text; // eslint-disable-line @typescript-eslint/no-explicit-any
+    try {
+      body = JSON.parse(text);
+    } catch {
+      /* không phải JSON */
+    }
+    return { status: r.status(), body };
+  }
+
+  /** Mọi dòng của một danh sách phân trang theo `next_cursor`. */
+  async tatCa(duong: string): Promise<Dong[]> {
+    const rows: Dong[] = [];
+    let cursor: string | null = null;
+    do {
+      const q: string = `${duong}${duong.includes('?') ? '&' : '?'}${cursor ? `cursor=${encodeURIComponent(cursor)}` : ''}`;
+      const r = await this.goi('GET', q);
+      if (r.status !== 200) throw new Error(`GET ${q}: ${r.status}`);
+      rows.push(...r.body.rows);
+      cursor = r.body.next_cursor ?? null;
+    } while (cursor);
+    return rows;
+  }
+
+  dong() {
+    return this.ctx.dispose();
+  }
 }
