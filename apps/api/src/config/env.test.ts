@@ -20,6 +20,15 @@ describe('loadEnv', () => {
     expect(env.LOGIN_IP_THRESHOLD).toBe(20);
   });
 
+  it('Sentry: để trống thì tắt, DSN hợp lệ thì nhận, DSN sai thì nêu cách sửa', () => {
+    expect(loadEnv({ ...base, SENTRY_DSN: '' }).SENTRY_DSN).toBeUndefined();
+    const dsn = 'https://khoa@o1.ingest.sentry.io/2';
+    expect(loadEnv({ ...base, SENTRY_DSN: dsn }).SENTRY_DSN).toBe(dsn);
+    for (const sai of ['<DSN của dnl-api>', `"${dsn}"`, 'ftp://khoa@o1/2']) {
+      expect(() => loadEnv({ ...base, SENTRY_DSN: sai })).toThrow(/SENTRY_DSN: phải là DSN/);
+    }
+  });
+
   it('dừng khi thiếu hoặc khóa JWT quá ngắn', () => {
     expect(() => loadEnv({ ...base, JWT_ACCESS_SECRET: 'ngan' })).toThrow(/JWT_ACCESS_SECRET/);
     expect(() =>
