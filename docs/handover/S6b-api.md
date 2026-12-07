@@ -33,7 +33,7 @@ Test mới: `test/health-ready.int.test.ts`, `test/push-tokens.int.test.ts`, 3 c
 - Không gửi push thật (ngoài phạm vi). Không tự xóa token khi đăng xuất: mobile phải gọi `DELETE /v1/me/push-tokens` trước khi đăng xuất.
 - Phân trang leads mới giảm kích thước response: lọc `q` vẫn chạy trong bộ nhớ trên tập đã nạp, nên truy vấn DB chưa nhẹ hơn.
   Cần khi số cơ hội lên hàng chục nghìn (đẩy lọc xuống SQL).
-- Chưa chạy `pnpm e2e`.
+- `pnpm e2e` đã chạy sau khi viết file này: 7 test Playwright qua trên API thật của nhánh (đăng nhập, luồng cơ hội đến dự án hoàn thành có tải kanban qua `/v1/leads` với `next_cursor`, quản lý người dùng); CI của PR #18 cũng xanh job e2e.
 
 ## Quyết định phát sinh
 
