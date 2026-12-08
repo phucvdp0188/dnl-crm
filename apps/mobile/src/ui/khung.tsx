@@ -12,6 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { thongDiepLoi } from '../lib/loi-api';
+import { hanhDongThuLai, nenTuTaiThem } from '../lib/phan-trang';
 import { useTheme } from './theme';
 
 export function TrangThaiTai({ chu = 'Đang tải…' }: { chu?: string }) {
@@ -199,6 +200,7 @@ interface TruyVan {
   error: unknown;
   isRefetching: boolean;
   isFetchingNextPage?: boolean;
+  isFetchNextPageError?: boolean;
   hasNextPage?: boolean;
   fetchNextPage?: () => unknown;
   refetch: () => unknown;
@@ -213,8 +215,14 @@ export function DanhSach<T>({
   rong,
   dau,
   testID,
+  tong,
+  daTai,
 }: {
   q: TruyVan;
+  /** Tổng số dòng toàn tập (nếu API trả), để hiện "Đã tải X / tổng". */
+  tong?: number;
+  /** Số dòng dữ liệu đã tải (khi `rows` có thêm dòng tiêu đề nhóm). */
+  daTai?: number;
   rows: T[];
   renderItem: (item: T) => ReactElement;
   keyOf: (item: T) => string;
@@ -222,7 +230,8 @@ export function DanhSach<T>({
   dau?: ReactElement;
   testID?: string;
 }) {
-  const { c, s } = useTheme();
+  const { c, s, f } = useTheme();
+  const thuLai = () => void (hanhDongThuLai(q) === 'trang_ke' ? q.fetchNextPage?.() : q.refetch());
   if (q.isPending) return <TrangThaiTai />;
   if (q.isError && rows.length === 0) {
     // Giữ phần đầu (ví dụ ô tìm kiếm) để người dùng vẫn sửa được điều kiện.
@@ -245,7 +254,7 @@ export function DanhSach<T>({
           {/* Lỗi khi đã có dữ liệu cũ: báo ở đầu danh sách để người dùng thấy ngay. */}
           {q.isError ? (
             <View testID="dai-loi">
-              <TrangThaiLoi loi={q.error} thuLai={() => void q.refetch()} />
+              <TrangThaiLoi loi={q.error} thuLai={thuLai} />
             </View>
           ) : null}
           {dau}
@@ -261,11 +270,25 @@ export function DanhSach<T>({
       }
       onEndReachedThreshold={0.4}
       onEndReached={() => {
-        if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage?.();
+        if (nenTuTaiThem(q)) void q.fetchNextPage?.();
       }}
       ListFooterComponent={
         q.isFetchingNextPage ? (
           <ActivityIndicator color={c.pri} style={{ padding: s.lg }} />
+        ) : q.hasNextPage && rows.length > 0 ? (
+          <View style={{ gap: s.sm, alignItems: 'center', paddingVertical: s.md }}>
+            {tong !== undefined ? (
+              <Text style={{ color: c.ink, opacity: 0.7, fontSize: f.sm }}>
+                Đã tải {daTai ?? rows.length} / {tong}
+              </Text>
+            ) : null}
+            <NutChu
+              testID="nut-tai-them"
+              nhan="Tải thêm"
+              onPress={() => void q.fetchNextPage?.()}
+              phu
+            />
+          </View>
         ) : undefined
       }
     />

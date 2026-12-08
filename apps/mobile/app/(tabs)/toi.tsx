@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { ScrollView } from 'react-native';
 import { API_URL, phien } from '../../src/lib/he-thong';
 import { useMe } from '../../src/lib/hooks';
+import { push } from '../../src/lib/push-native';
 import { Dong, NutChu, The, TieuDeThe } from '../../src/ui/khung';
 import { useTheme } from '../../src/ui/theme';
 
@@ -10,6 +11,12 @@ const MANG: Record<string, string> = {
   ke_toan: 'Kế toán',
   phap_ly: 'Pháp lý',
 };
+
+/** Hủy token push (tối đa 3 giây, lỗi bị nuốt) rồi mới đăng xuất, nên mất mạng không chặn đăng xuất. */
+async function dangXuat() {
+  await push.huy();
+  await phien.dangXuat();
+}
 
 export default function Toi() {
   const me = useMe();
@@ -28,7 +35,7 @@ export default function Toi() {
         <Dong nhan="Phiên bản" gia_tri={Constants.expoConfig?.version ?? '—'} />
         {__DEV__ ? <Dong nhan="Máy chủ" gia_tri={API_URL} /> : null}
       </The>
-      <NutChu testID="nut-dang-xuat" nhan="Đăng xuất" onPress={() => void phien.dangXuat()} phu />
+      <NutChu testID="nut-dang-xuat" nhan="Đăng xuất" onPress={() => void dangXuat()} phu />
     </ScrollView>
   );
 }

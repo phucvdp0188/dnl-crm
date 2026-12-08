@@ -6,6 +6,7 @@ import { manHinhGoc } from '../src/lib/dieu-huong';
 import { phien } from '../src/lib/he-thong';
 import { usePhien } from '../src/lib/hooks';
 import { LoiApi } from '../src/lib/loi-api';
+import { push } from '../src/lib/push-native';
 import { useTheme } from '../src/ui/theme';
 
 function taoQueryClient() {
@@ -33,6 +34,11 @@ export default function RootLayout() {
       if (phien.doc().trang_thai === 'khach') qc.clear();
     });
   }, [qc]);
+
+  // Đã vào app (nhân viên, không còn bị buộc đổi mật khẩu): đăng ký push. Từ chối quyền vẫn dùng bình thường.
+  useEffect(() => {
+    if (m === 'tabs') void push.dangKy();
+  }, [m]);
 
   return (
     <QueryClientProvider client={qc}>
