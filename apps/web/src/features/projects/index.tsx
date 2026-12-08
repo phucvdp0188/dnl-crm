@@ -20,11 +20,12 @@ import {
   Truong,
 } from '../../components/ui';
 import { api, lay } from '../../lib/api';
-import { luaChon, ngay, nhan } from '../../lib/dinh-dang';
+import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { BangViec } from '../tasks/bang';
 import { FormViec } from '../tasks/form';
+import { FormSuaDuAn } from './form-sua';
 import { FormDuAn } from './form';
 
 type TtDa = S['ProjectStatus']['trang_thai'];
@@ -136,6 +137,9 @@ export function ChiTietDuAn({ id }: { id: string }) {
       {(p) => (
         <>
           <TieuDe ten={p.ten_da ?? p.code} phu={p.code}>
+            <NutHop nut="Sửa" ten="Sửa dự án">
+              {(dong) => <FormSuaDuAn p={p} xong={dong} />}
+            </NutHop>
             {p.duoc_sua && p.so_viec === 0 ? (
               <button
                 type="button"
@@ -178,7 +182,10 @@ export function ChiTietDuAn({ id }: { id: string }) {
                     <Link href={`/orders/${p.don_hang_id}`}>Xem đơn hàng</Link>
                   </Truong>
                 ) : null}
+                <Truong ten="Doanh thu">{tien(p.gia_tri)}</Truong>
+                <Truong ten="Lý do sửa doanh thu">{p.dt_ly_do}</Truong>
                 <Truong ten="Mô tả">{p.mo_ta}</Truong>
+                <Truong ten="Kết luận">{p.ket_luan}</Truong>
               </CacTruong>
             </The>
             {p.duoc_sua ? <DoiTrangThai p={p} /> : null}

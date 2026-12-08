@@ -24,6 +24,7 @@ import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { BangViec } from './bang';
 import { FormViec } from './form';
+import { FormSuaViec } from './form-sua';
 
 type TtCv = S['TaskStatus']['trang_thai'];
 
@@ -117,6 +118,11 @@ export function ChiTietViec({ id }: { id: string }) {
       {(v) => (
         <>
           <TieuDe ten={v.tieu_de ?? v.code} phu={v.code}>
+            {coQuyen('CV_SUA') ? (
+              <NutHop nut="Sửa" ten="Sửa công việc">
+                {(dong) => <FormSuaViec t={v} xong={dong} />}
+              </NutHop>
+            ) : null}
             {v.du_an_id ? (
               <Link className="nut" href={`/projects/${v.du_an_id}`}>
                 Về dự án
@@ -148,6 +154,7 @@ export function ChiTietViec({ id }: { id: string }) {
                 <Truong ten="Ưu tiên">{nhan('UU_TIEN', v.uu_tien)}</Truong>
                 <Truong ten="Hạn">{ngay(v.han_xu_ly)}</Truong>
                 <Truong ten="Hoàn thành">{ngay(v.ngay_hoan_thanh)}</Truong>
+                <Truong ten="File đính kèm">{v.file_dinh_kem}</Truong>
                 <Truong ten="Ghi chú">{v.ghi_chu}</Truong>
               </CacTruong>
             </The>

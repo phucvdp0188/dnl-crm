@@ -26,11 +26,14 @@ import { docTien, homNay, hoacNull, luaChon, ngay, nhan, tien } from '../../lib/
 import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { FormDuAn } from '../projects/form';
+import { FormDon } from './form';
 
 type TtDon = NonNullable<S['Order']['trang_thai']>;
 type TtTt = NonNullable<S['Order']['trang_thai_tt']>;
 
 export function DanhSachDon() {
+  const coQuyen = useQuyen();
+  const router = useRouter();
   const sp = useSearchParams();
   const [tt, setTt] = useState(sp.get('trang_thai') ?? '');
   const [thu, setThu] = useState(sp.get('trang_thai_tt') ?? '');
@@ -49,7 +52,20 @@ export function DanhSachDon() {
   );
   return (
     <>
-      <TieuDe ten="Đơn hàng" phu="Đơn được tạo khi chấp nhận báo giá." />
+      <TieuDe ten="Đơn hàng" phu="Đơn thường được tạo khi chấp nhận báo giá; có thể tạo tay.">
+        {coQuyen('DH_SUA') ? (
+          <NutHop nut="Tạo đơn thủ công" ten="Tạo đơn hàng" chinh>
+            {(dong) => (
+              <FormDon
+                xong={(d) => {
+                  dong();
+                  router.push(`/orders/${d.id}`);
+                }}
+              />
+            )}
+          </NutHop>
+        ) : null}
+      </TieuDe>
       <div className="loc">
         <OChon
           ten="Trạng thái"
@@ -124,6 +140,11 @@ export function ChiTietDon({ id }: { id: string }) {
         return (
           <>
             <TieuDe ten={`Đơn hàng ${d.code}`} phu={d.ten_khach_hang ?? undefined}>
+              {coQuyen('DH_SUA') && mo && d.khach_hang_id ? (
+                <NutHop nut="Sửa đơn" ten="Sửa đơn hàng">
+                  {(dong) => <FormDon don={d} xong={dong} />}
+                </NutHop>
+              ) : null}
               {coQuyen('DH_SUA', 'CN_THU') && (d.con_lai ?? 0) > 0 && d.trang_thai !== 'huy' ? (
                 <NutHop nut="Ghi nhận thu tiền" chinh>
                   {(dong) => <FormThu d={d} xong={dong} />}

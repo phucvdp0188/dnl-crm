@@ -279,6 +279,7 @@ export function Form({
   onGui,
   nut,
   dangGui,
+  voHieu,
   loi,
   children,
   phu,
@@ -286,6 +287,8 @@ export function Form({
   onGui: () => void;
   nut: string;
   dangGui?: boolean;
+  /** Khóa nút mà không đổi chữ trên nút (ví dụ chưa tick xác nhận). */
+  voHieu?: boolean;
   loi?: Error | null;
   children: ReactNode;
   phu?: ReactNode;
@@ -300,7 +303,7 @@ export function Form({
       <div className="luoi-o">{children}</div>
       <LoiHop loi={loi} />
       <div className="nhom-nut">
-        <button type="submit" className="chinh" disabled={dangGui}>
+        <button type="submit" className="chinh" disabled={dangGui || voHieu}>
           {dangGui ? 'Đang gửi…' : nut}
         </button>
         {phu}
