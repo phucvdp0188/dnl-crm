@@ -29,6 +29,16 @@ Nhánh `s06g-web-man-hinh-bo-sung`, PR vào `main` (chủ dự án duyệt và m
   Playwright `e2e/man-hinh-bo-sung.spec.ts` (đường đúng bằng Admin; NV, TN, QL: nút theo ma trận, API 403, 404 ngoài phạm vi, 409 trạng thái, 409 phiên bản);
   axe (`e2e/a11y.spec.ts`) quét thêm trang chi tiết và từng hộp thoại mới. Hàm dựng dữ liệu e2e ở `e2e/ho-tro.ts` (`taoDon`, `taoHopDongNhap`).
 
+## Sửa sau review PR #27
+
+1. **Ô tiền** (`phanTichTien` trong `lib/dinh-dang.ts`, dùng ở hợp đồng, dự án, đơn giá dòng đơn): rỗng = xóa; có nội dung phải là số nguyên không âm (cho phép khoảng trắng, ₫, chấm hoặc phẩy ngăn nghìn đúng nhóm 3 số). "-5.000.000", "12.5", "abc" báo lỗi tiếng Việt và **không gửi**. `docTien` giữ nguyên cho nơi khác. Vitest các ca "-5.000.000", "12.5", "abc", "", "5.000.000 ₫".
+2. **Số lượng** (`docSo`): "1.000" bị từ chối (mơ hồ); chỉ nhận số thập phân tối đa hai chữ số ("1,5" hoặc "1.5").
+3. **409**: form giữ `version` lúc mở, nên sau 409 hiện câu hướng dẫn và nút "Dùng bản mới nhất, giữ phần đã nhập" (`XungDotPhienBan` trong `components/ui.tsx`). Cha tự truy vấn lại sau 409 (`useGhi`), nút nhận `version` mới; phần đã nhập còn nguyên và chỉ trường đã đổi được gửi, nên không ghi đè trường người kia sửa mà mình không đụng. Nếu cả hai cùng sửa một trường thì bản của người dùng thắng (họ chủ động bấm). Áp dụng cho hợp đồng, dự án, công việc, sửa đơn. e2e kiểm trên hợp đồng.
+4. **Thanh lý**: câu "đang hiệu lực" thay theo trạng thái (Nháp: "chưa có hiệu lực"). Quy tắc cho thanh lý hợp đồng Nháp giữ như API.
+5. **Gắn cơ hội**: danh sách đơn, dự án tải thêm theo cursor (nút "Tải thêm"), không cắt âm thầm ở 100.
+6. **Khóa dòng mới** dùng bộ đếm, không dùng `crypto.randomUUID()`.
+7. **Nút "Sửa" dự án: giữ cho mọi người xem được dự án.** Lý do: API cho phép bất kỳ ai thấy dự án ghi `ket_luan` (kiểm `duocSua` chỉ khi đụng trường khác; e2e xác nhận NV được 200); form khóa các ô còn lại và nói rõ. Ẩn nút theo `duoc_sua` sẽ làm người tham gia mất đường ghi kết luận.
+
 ## Chưa làm / để lại (lý do)
 
 - **Chưa kiểm gì trên staging** (`crm.mocongty.net`): chỉ chạy e2e với dữ liệu giả ở máy dev và CI.
@@ -74,6 +84,8 @@ Câu hỏi cho phiên API (không tự sửa):
 
 Rủi ro:
 
+- Câu hỏi cho chủ dự án: thanh lý được cả hợp đồng Nháp (khớp API, có hộp xác nhận); có nên chỉ cho thanh lý khi đã Hiệu lực, còn Nháp thì xóa/hủy không? Web chưa đổi quy tắc.
+
 - Thanh lý hợp đồng tạo từ `:accept` có thể gồm dịch vụ định kỳ đang dùng (S4b rủi ro 7): hộp xác nhận có nói; quyết định có đổi quy tắc là của chủ dự án.
 - Sửa dòng đơn tính lại mọi tổng, hoa hồng, lợi nhuận (S4b rủi ro 2): đơn ETL có thể đổi số sau lần lưu đầu tiên.
 
@@ -81,3 +93,8 @@ Rủi ro:
 
 Thử bằng tay trên staging (dữ liệu ẩn danh) với NV, TN, QL: sửa và kích hoạt hợp đồng nháp, sửa dự án và việc, gắn đơn vào cơ hội, tạo và sửa đơn tay.
 Sau đó quyết các câu hỏi 1 và 3 cho phiên API.
+
+## Kết quả chạy sau sửa review
+
+- `pnpm lint`, `pnpm format:check`, `pnpm test` (web 62 test), `pnpm build`, typecheck: xanh.
+- `pnpm e2e`: 39 pass. Hai lần đầu hỏng vì môi trường (Postgres dùng chung bị phiên khác khởi động lại; máy chậm nên API quá 300 giây mới sẵn sàng), nên lần cuối tôi tự chạy API và web rồi chạy Playwright với cấu hình cục bộ (không commit).

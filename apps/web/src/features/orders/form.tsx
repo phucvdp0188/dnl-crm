@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { ChonKhach, ChonNhanVien } from '../../components/chon';
-import { Form, O, OChon, OVan } from '../../components/ui';
+import { Form, O, OChon, OVan, XungDotPhienBan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { luaChon, tien } from '../../lib/dinh-dang';
 import { useDichVu, useGhi, useMe } from '../../lib/hooks';
@@ -38,7 +38,7 @@ export function FormDon({
     dau: tuDon(don, me.id),
     dong: don ? don.dong.map(dongTuApi) : [dongMoi()],
   }));
-  const [version] = useState(don?.version ?? 0);
+  const [version, setVersion] = useState(don?.version ?? 0);
   const [khach, setKhach] = useState(khachHangId);
   const [v, setV] = useState(goc.dau);
   const [dong, setDong] = useState<DongNhap[]>(goc.dong);
@@ -95,6 +95,19 @@ export function FormDon({
       nut={don ? 'Lưu đơn hàng' : 'Tạo đơn hàng'}
       dangGui={m.isPending}
       loi={loiWeb ?? m.error}
+      phu={
+        don ? (
+          <XungDotPhienBan
+            loi={m.error}
+            moi={don.version}
+            dangDung={version}
+            dung={() => {
+              setVersion(don.version);
+              m.reset();
+            }}
+          />
+        ) : null
+      }
     >
       {don ? null : <ChonKhach required giaTri={khach} doi={setKhach} />}
       <O ten="Ngày đăng ký" type="date" value={v.ngay_dang_ky} onChange={dat('ngay_dang_ky')} />

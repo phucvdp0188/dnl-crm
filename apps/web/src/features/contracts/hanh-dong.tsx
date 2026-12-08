@@ -1,19 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { Form, O, OChon, OVan } from '../../components/ui';
+import { Form, O, OChon, OVan, XungDotPhienBan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
-import { homNay, luaChon, ngay, tien } from '../../lib/dinh-dang';
+import { homNay, luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useGhi } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
-import { bodySua, kiemSua, kiemThanhLy, tuHopDong } from './quy-tac';
+import { bodySua, cauHienTaiThanhLy, kiemSua, kiemThanhLy, tuHopDong } from './quy-tac';
 
 const khongPhaiNhap = (h: S['Contract']) => h.trang_thai !== 'nhap';
 
 export function FormSuaHopDong({ h, xong }: { h: S['Contract']; xong: () => void }) {
   const [goc] = useState(() => tuHopDong(h));
   // Giữ version lúc mở: người khác sửa trong lúc này thì API trả 409.
-  const [version] = useState(h.version);
+  const [version, setVersion] = useState(h.version);
   const [v, setV] = useState(goc);
   const [loiWeb, setLoiWeb] = useState<Error | null>(null);
   const dat = (k: keyof typeof v) => (e: { target: { value: string } }) =>
@@ -34,6 +34,17 @@ export function FormSuaHopDong({ h, xong }: { h: S['Contract']; xong: () => void
       nut="Lưu hợp đồng"
       dangGui={m.isPending}
       loi={loiWeb ?? m.error}
+      phu={
+        <XungDotPhienBan
+          loi={m.error}
+          moi={h.version}
+          dangDung={version}
+          dung={() => {
+            setVersion(h.version);
+            m.reset();
+          }}
+        />
+      }
       onGui={() => {
         const l = kiemSua(v);
         setLoiWeb(l ? new Error(l) : null);
@@ -155,7 +166,8 @@ export function FormThanhLy({ h, xong }: { h: S['Contract']; xong: () => void })
         </p>
         <p>
           Hợp đồng tạo từ báo giá có thể gồm cả dịch vụ định kỳ (ví dụ kế toán đang dùng): thanh lý
-          là thanh lý cả hợp đồng. Hợp đồng đang hiệu lực: {tien(h.gia_tri)}.
+          là thanh lý cả hợp đồng.{' '}
+          {cauHienTaiThanhLy(h.trang_thai, nhan('TT_HD', h.trang_thai), tien(h.gia_tri))}
         </p>
       </div>
       <O

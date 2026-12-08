@@ -3,6 +3,7 @@ import type { S } from '../../lib/kieu';
 import {
   bodySua,
   dauKhiTao,
+  docSo,
   dongDaDoi,
   dongMoi,
   dongTuApi,
@@ -91,5 +92,25 @@ describe('đơn: đầu đơn', () => {
   });
   it('tạm tính chưa VAT', () => {
     expect(tamTinhChuaVat(goc)).toBe(2 * 1000000 + 2 * 500000);
+  });
+});
+
+describe('đơn: số lượng, đơn giá kiểm chặt, khóa dòng mới', () => {
+  it('đơn giá âm, thập phân, chữ bị chặn', () => {
+    for (const x of ['-5.000.000', '12.5', 'abc']) {
+      expect(kiemDong({ ...dongMoi(), ma_dv: 'X', don_gia: x }, 0), x).toMatch(/đơn giá/);
+    }
+    expect(kiemDong({ ...dongMoi(), ma_dv: 'X', don_gia: '5.000.000 ₫' }, 0)).toBeNull();
+    expect(kiemDong({ ...dongMoi(), ma_dv: 'X', don_gia: '' }, 0)).toBeNull();
+  });
+  it('số lượng "1.000" mơ hồ bị từ chối; "1,5" và "2" qua', () => {
+    expect(docSo('1.000')).toBeUndefined();
+    expect(docSo('1,5')).toBe(1.5);
+    expect(docSo('2')).toBe(2);
+    expect(docSo('-1')).toBeUndefined();
+    expect(kiemDong({ ...dongMoi(), ma_dv: 'X', so_luong: '1.000' }, 0)).toMatch(/không hợp lệ/);
+  });
+  it('khóa dòng mới không trùng', () => {
+    expect(dongMoi().khoa).not.toBe(dongMoi().khoa);
   });
 });

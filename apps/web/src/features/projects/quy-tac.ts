@@ -1,5 +1,5 @@
 /** Sửa dự án: chuyển giữa bản ghi API và ô nhập, chỉ gửi trường đã đổi. */
-import { docTien, hoacNull } from '../../lib/dinh-dang';
+import { hoacNull, phanTichTien, tienHoacNull } from '../../lib/dinh-dang';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
 
@@ -25,7 +25,7 @@ export function thanhBody(v: NhapDuAn): S['ProjectUpdate'] {
     thanh_vien: [...v.thanh_vien].sort(),
     ngay_bat_dau: v.ngay_bat_dau || null,
     han_hoan_thanh: v.han_hoan_thanh || null,
-    gia_tri: docTien(v.gia_tri),
+    gia_tri: tienHoacNull(v.gia_tri),
     dt_ly_do: hoacNull(v.dt_ly_do),
     mo_ta: hoacNull(v.mo_ta),
     ket_luan: hoacNull(v.ket_luan),
@@ -46,10 +46,13 @@ export function kiemSua(
   p: Pick<S['Project'], 'bao_gia_id' | 'don_hang_id'>,
 ): string | null {
   if (!moi.quan_ly_da) return 'Dự án phải có quản lý.';
+  if (phanTichTien(moi.gia_tri).loi) {
+    return 'Doanh thu phải là số nguyên không âm (VND), ví dụ 5.000.000. Để trống nếu muốn xóa.';
+  }
   if (moi.ngay_bat_dau && moi.han_hoan_thanh && moi.ngay_bat_dau > moi.han_hoan_thanh) {
     return 'Ngày bắt đầu phải trước hạn hoàn thành.';
   }
-  const doiTien = docTien(moi.gia_tri) !== docTien(goc.gia_tri);
+  const doiTien = tienHoacNull(moi.gia_tri) !== tienHoacNull(goc.gia_tri);
   if (doiTien && !p.bao_gia_id && !p.don_hang_id && !moi.dt_ly_do.trim()) {
     return 'Sửa doanh thu tay phải ghi lý do.';
   }

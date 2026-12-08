@@ -53,3 +53,14 @@ describe('dự án: kiểm trước khi gửi', () => {
     expect(kiemSua(g, g, p)).toBeNull();
   });
 });
+
+describe('dự án: ô doanh thu kiểm chặt', () => {
+  const g = tuDuAn(p);
+  it('số âm, thập phân, chữ bị chặn; rỗng và ₫ qua', () => {
+    for (const x of ['-5.000.000', '12.5', 'abc']) {
+      expect(kiemSua({ ...g, gia_tri: x }, g, { ...p, don_hang_id: 'd' }), x).toMatch(/số nguyên/);
+    }
+    expect(kiemSua({ ...g, gia_tri: '' }, g, { ...p, don_hang_id: 'd' })).toBeNull();
+    expect(kiemSua({ ...g, gia_tri: '5.000.000 ₫' }, g, { ...p, don_hang_id: 'd' })).toBeNull();
+  });
+});

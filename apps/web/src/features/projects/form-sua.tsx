@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ChonNhanVien } from '../../components/chon';
-import { Form, O, OVan } from '../../components/ui';
+import { Form, O, OVan, XungDotPhienBan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { useGhi, useNhanVien } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
@@ -11,7 +11,7 @@ import { bodySua, kiemSua, tuDuAn } from './quy-tac';
 export function FormSuaDuAn({ p, xong }: { p: S['Project']; xong: () => void }) {
   const nhanVien = useNhanVien();
   const [goc] = useState(() => tuDuAn(p));
-  const [version] = useState(p.version);
+  const [version, setVersion] = useState(p.version);
   const [v, setV] = useState(goc);
   const [loiWeb, setLoiWeb] = useState<Error | null>(null);
   const duocSua = p.duoc_sua;
@@ -33,6 +33,17 @@ export function FormSuaDuAn({ p, xong }: { p: S['Project']; xong: () => void }) 
       nut="Lưu dự án"
       dangGui={m.isPending}
       loi={loiWeb ?? m.error}
+      phu={
+        <XungDotPhienBan
+          loi={m.error}
+          moi={p.version}
+          dangDung={version}
+          dung={() => {
+            setVersion(p.version);
+            m.reset();
+          }}
+        />
+      }
       onGui={() => {
         const l = duocSua ? kiemSua(v, goc, p) : null;
         setLoiWeb(l ? new Error(l) : null);

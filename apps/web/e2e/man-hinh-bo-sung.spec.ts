@@ -479,3 +479,45 @@ for (const vai of ['NV', 'TN', 'QL'] as const) {
     await admin.dong();
   });
 }
+
+// ── Xung đột phiên bản và ô tiền (sau review) ───────────────────────────────────────────────
+test('hợp đồng: ô giá trị sai bị chặn; 409 thì lấy bản mới, giữ phần đã nhập', async ({
+  page,
+  playwright,
+}) => {
+  const admin = await Api.dangNhap(playwright, 'admin');
+  const khach = (await admin.tatCa('/v1/customers'))[0]!;
+  const { hd } = await taoHopDongNhap(admin, khach.id);
+  await dangNhap(page);
+  await page.goto(`/contracts/${hd.id}`);
+  await nut(page, 'Sửa').click();
+  const f = hop(page, 'Sửa hợp đồng');
+
+  // Số âm, thập phân, chữ: báo lỗi, không gửi (không xóa giá trị đang lưu).
+  for (const x of ['-5.000.000', '12.5', 'abc']) {
+    await o(f, 'Giá trị (₫)').fill(x);
+    await nut(f, 'Lưu hợp đồng').click();
+    await expect(f.getByRole('alert')).toContainText('số nguyên không âm');
+  }
+  expect((await admin.goi('GET', `/v1/contracts/${hd.id}`)).body.gia_tri).toBe(hd.gia_tri);
+
+  // Người khác sửa trong lúc form mở: lưu bị 409, nút lấy bản mới, rồi lưu lại được.
+  await o(f, 'Giá trị (₫)').fill('7.000.000 ₫');
+  const khac = await admin.goi(
+    'PATCH',
+    `/v1/contracts/${hd.id}`,
+    { ghi_chu: 'Người khác sửa' },
+    khop(hd.version),
+  );
+  expect(khac.status).toBe(200);
+  await nut(f, 'Lưu hợp đồng').click();
+  await expect(f.getByRole('alert')).toContainText('đã được người khác sửa');
+  await nut(f, 'Dùng bản mới nhất, giữ phần đã nhập').click();
+  await expect(o(f, 'Giá trị (₫)')).toHaveValue('7.000.000 ₫');
+  await nut(f, 'Lưu hợp đồng').click();
+  await expect(page.getByText('7.000.000 ₫')).toBeVisible();
+  const sau = (await admin.goi('GET', `/v1/contracts/${hd.id}`)).body;
+  expect(sau.gia_tri).toBe(7000000);
+  expect(sau.ghi_chu).toBe('Người khác sửa'); // trường người dùng không đổi thì không bị ghi đè
+  await admin.dong();
+});

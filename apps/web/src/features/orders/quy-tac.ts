@@ -3,7 +3,7 @@
  * PATCH thay cả danh sách dòng: dòng đang có chỉ gửi `id`, `ma_dv` và trường đã đổi
  * (trường không gửi thì API giữ giá trị cũ, kể cả ngày hết hạn và giá nhập).
  */
-import { docTien, hoacNull } from '../../lib/dinh-dang';
+import { hoacNull, phanTichTien, tienHoacNull } from '../../lib/dinh-dang';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
 
@@ -24,8 +24,10 @@ export interface DongNhap {
   ghi_chu: string;
 }
 
+/** Khóa React cho dòng mới: bộ đếm, không cần `crypto` (chỉ có ở ngữ cảnh bảo mật). */
+let demDong = 0;
 export const dongMoi = (): DongNhap => ({
-  khoa: globalThis.crypto.randomUUID(),
+  khoa: `moi-${++demDong}`,
   ma_dv: '',
   ten_dv: '',
   so_luong: '1',
@@ -52,12 +54,14 @@ export function dongTuApi(l: S['OrderLine']): DongNhap {
   };
 }
 
-/** Số có dấu phẩy hoặc chấm thập phân; rỗng hoặc sai thì undefined. */
+/**
+ * Số lượng: số thập phân tối đa hai chữ số, dấu phẩy hoặc chấm. Chuỗi mơ hồ như "1.000"
+ * (có thể là một nghìn hoặc một) bị từ chối. Rỗng hoặc sai thì undefined.
+ */
 export function docSo(s: string): number | undefined {
-  const t = s.trim().replace(',', '.');
-  if (!t) return undefined;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : undefined;
+  const t = s.trim();
+  if (!/^\d+([.,]\d{1,2})?$/.test(t)) return undefined;
+  return Number(t.replace(',', '.'));
 }
 
 /** Lỗi nhập của một dòng, tính từ số dòng (1…). Rỗng nghĩa là hợp lệ. */
@@ -66,12 +70,14 @@ export function kiemDong(d: DongNhap, i: number): string | null {
   if (!d.ma_dv) return `${t}: chọn dịch vụ.`;
   if (d.so_luong.trim()) {
     const sl = docSo(d.so_luong);
-    if (sl === undefined || sl <= 0 || sl > 100_000) return `${t}: số lượng phải lớn hơn 0.`;
-    if (Math.abs(Math.round(sl * 100) - sl * 100) > 1e-6) {
-      return `${t}: số lượng tối đa hai chữ số thập phân.`;
+    if (sl === undefined) {
+      return `${t}: số lượng không hợp lệ (số, tối đa hai chữ số thập phân, ví dụ 1,5).`;
     }
+    if (sl <= 0 || sl > 100_000) return `${t}: số lượng phải lớn hơn 0.`;
   }
-  if (d.don_gia.trim() && docTien(d.don_gia) === null) return `${t}: đơn giá không hợp lệ.`;
+  if (phanTichTien(d.don_gia).loi) {
+    return `${t}: đơn giá phải là số nguyên không âm (VND), ví dụ 1.200.000.`;
+  }
   if (d.thoi_han_thang.trim()) {
     const th = docSo(d.thoi_han_thang);
     if (th === undefined || !Number.isInteger(th) || th < 0 || th > 600) {
@@ -94,7 +100,7 @@ export function kiemDongDon(ds: readonly DongNhap[]): string | null {
 function truongDong(d: DongNhap): Omit<DongGui, 'id' | 'ma_dv'> {
   const sl = docSo(d.so_luong);
   const th = docSo(d.thoi_han_thang);
-  const gia = d.don_gia.trim() ? docTien(d.don_gia) : null;
+  const gia = d.don_gia.trim() ? tienHoacNull(d.don_gia) : null;
   return {
     ...(d.ten_dv.trim() ? { ten_dv: d.ten_dv.trim() } : {}),
     ...(sl !== undefined ? { so_luong: sl } : {}),
@@ -172,5 +178,5 @@ export function bodySua(
 
 /** Tạm tính chưa VAT, chỉ để xem; số chính thức do máy chủ tính. */
 export function tamTinhChuaVat(ds: readonly DongNhap[]): number {
-  return ds.reduce((t, d) => t + (docSo(d.so_luong) ?? 1) * (docTien(d.don_gia) ?? 0), 0);
+  return ds.reduce((t, d) => t + (docSo(d.so_luong) ?? 1) * (tienHoacNull(d.don_gia) ?? 0), 0);
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { S } from '../../lib/kieu';
 import {
   bodySua,
+  cauHienTaiThanhLy,
   coTheKichHoat,
   coTheSua,
   coTheThanhLy,
@@ -62,5 +63,22 @@ describe('hợp đồng: kiểm trước khi gửi', () => {
     expect(kiemThanhLy({ ngay: '2026-02-01', lyDo: 'x' }, '2026-03-01')).toMatch(/trước ngày ký/);
     expect(kiemThanhLy({ ngay: '', lyDo: 'x' }, '2026-03-01')).toBeNull();
     expect(kiemThanhLy({ ngay: '2026-04-01', lyDo: 'x' }, null)).toBeNull();
+  });
+});
+
+describe('hợp đồng: ô giá trị kiểm chặt', () => {
+  const g = tuHopDong(hd);
+  it('số âm, thập phân, chữ bị chặn; rỗng và định dạng tiền hợp lệ qua', () => {
+    for (const x of ['-5.000.000', '12.5', 'abc', '1.50.000']) {
+      expect(kiemSua({ ...g, gia_tri: x }), x).toMatch(/số nguyên không âm/);
+    }
+    expect(kiemSua({ ...g, gia_tri: '' })).toBeNull();
+    expect(kiemSua({ ...g, gia_tri: '5.000.000 ₫' })).toBeNull();
+    expect(bodySua({ ...g, gia_tri: '5.000.000 ₫' }, g)).toEqual({ gia_tri: 5000000 });
+    expect(bodySua({ ...g, gia_tri: '' }, g)).toEqual({ gia_tri: null });
+  });
+  it('câu hiệu lực theo trạng thái khi thanh lý', () => {
+    expect(cauHienTaiThanhLy('nhap', 'Nháp', '1 ₫')).toContain('chưa có hiệu lực');
+    expect(cauHienTaiThanhLy('hieu_luc', 'Hiệu lực', '1 ₫')).toContain('đang Hiệu lực');
   });
 });
