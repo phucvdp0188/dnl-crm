@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -70,6 +72,8 @@ export const dichVu = sales.table(
     hhGioiThieu: text('hh_gioi_thieu'),
     hoaHongNv: tien('hoa_hong_nv'),
     gioiThieuBg: text('gioi_thieu_bg'),
+    /** Thứ tự dòng trên Sheet: `Billing.js:priceFixed_` lấy dòng đầu tiên của nhóm thắng (ADR-007). */
+    thuTu: integer('thu_tu'),
   },
   (t) => [
     kiemEnum('dich_vu', t.nhomDv, 'NHOM_DV'),
@@ -319,5 +323,47 @@ export const hopDong = sales.table(
     kiemEnum('hop_dong', t.mauVb, 'MAU_VB_HOP_DONG'),
     kiemEnum('hop_dong', t.trangThai, 'TT_HD'),
     index('hop_dong_khach_hang_idx').on(t.khachHangId),
+  ],
+);
+
+/**
+ * CH_BacThang – khung phí bậc thang theo số hóa đơn tháng (`Billing.js:priceTier_`, ADR-007 mục 3.1).
+ * Đặt cạnh `dich_vu` vì là cấu hình giá. `ma_dv` không có khóa ngoại: `MaDV` không duy nhất
+ * trong `dich_vu` (`bestMatch_` chọn theo khách, lĩnh vực, rồi khung chung).
+ */
+export const bacThang = sales.table(
+  'bac_thang',
+  {
+    ...cotChuan(),
+    maDv: text('ma_dv').notNull(),
+    /** Khung riêng của một khách; null = khung chung. */
+    khachHangId: uuid('khach_hang_id').references((): AnyPgColumn => khachHang.id),
+    /** Khung riêng của một lĩnh vực; null = mọi lĩnh vực. */
+    linhVuc: enumText('linh_vuc'),
+    tuSoHd: integer('tu_so_hd').notNull().default(0),
+    /** null = "trở lên" (hệ cũ ghi 0 hoặc trống). */
+    denSoHd: integer('den_so_hd'),
+    /**
+     * Bậc "không có hóa đơn" (dòng `0–0` của hệ cũ khi còn bậc khác có `TuSoHD > 0`):
+     * chỉ khớp khi số hóa đơn bằng 0. ETL tính sẵn để không phải suy lúc chạy.
+     */
+    chiKhiKhongHd: boolean('chi_khi_khong_hd').notNull().default(false),
+    mucPhi: tien('muc_phi').notNull().default('0'),
+    /** Vượt mức: cộng `phi_them` cho mỗi `moi_them_hd` hóa đơn. */
+    moiThemHd: integer('moi_them_hd'),
+    phiThem: tien('phi_them'),
+    /** Thứ tự dòng trên Sheet: hệ cũ lấy bậc khớp đầu tiên. */
+    thuTu: integer('thu_tu'),
+  },
+  (t) => [
+    kiemEnum('bac_thang', t.linhVuc, 'LINH_VUC'),
+    check('bac_thang_tu_so_hd_chk', sql`${t.tuSoHd} >= 0`),
+    check('bac_thang_den_so_hd_chk', sql`${t.denSoHd} is null or ${t.denSoHd} >= ${t.tuSoHd}`),
+    check(
+      'bac_thang_vuot_muc_chk',
+      sql`(${t.moiThemHd} is null) = (${t.phiThem} is null) and (${t.moiThemHd} is null or ${t.moiThemHd} > 0)`,
+    ),
+    index('bac_thang_ma_dv_idx').on(t.maDv),
+    index('bac_thang_khach_hang_idx').on(t.khachHangId),
   ],
 );

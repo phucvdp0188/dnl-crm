@@ -9,13 +9,14 @@ import {
 import { Faker, base, en, vi } from '@faker-js/faker';
 import path from 'node:path';
 import { ghi_csv, ghi_manifest, tao_thu_muc, type Dong, type Manifest } from '../io.js';
-import { TIEU_DE_SHEET } from '../legacy/sheets.js';
+import { SHEET_LUU_TRU, TIEU_DE_SHEET, sheet_goc } from '../legacy/sheets.js';
 import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
 import { BANG } from '../mapping/spec.js';
+import { trang_thai_tu_so } from './cong-no.js';
 import { ghi_xlsx } from '../xlsx.js';
 
 /**
- * Bộ dữ liệu giả theo đúng tiêu đề 18 sheet pilot (`docs/input/headers.csv`), dùng khi chưa có
+ * Bộ dữ liệu giả theo đúng tiêu đề 25 sheet pilot (`docs/input/headers.csv`), dùng khi chưa có
  * export ẩn danh. Tỉ lệ số dòng giữa các bảng theo số dòng thật (schema-legacy.md, 151 khách).
  * Tất định theo `seed`. Không chứa dữ liệu thật.
  */
@@ -27,6 +28,8 @@ export interface TuyChonFake {
   seed: number;
   /** Thêm dữ liệu lỗi có chủ đích để kiểm tra migration_issue. */
   loi?: boolean;
+  /** Số kỳ tháng của công nợ và hóa đơn tháng (mặc định 24). */
+  thang?: number;
 }
 
 export interface BoDuLieuGia {
@@ -285,7 +288,8 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
       LoaiHinh: ca_nhan ? '' : chon(nhan('LOAI_HINH')),
       LinhVuc: chon(nhan('LINH_VUC')),
       CoXNK: chon(['Có', 'Không']),
-      PhuThuXNK: co(0.2) ? String(chon([10, 20, 30])) : '',
+      // Q7: có khách ghi 0 (miễn phụ thu) – hệ cũ coi như chưa nhập.
+      PhuThuXNK: co(0.25) ? String(chon([0, 10, 20, 30])) : '',
       ThueVAT: chon(nhan('VAT')),
       KyKeKhaiThue: chon(nhan('KY_KE_KHAI')),
       CoLaoDong: chon(['Có', 'Không']),
@@ -565,8 +569,411 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
     });
   }
 
+  // ── Phí định kỳ, công nợ, đối chiếu, nhắc nợ, rủi ro (S7-CN, ADR-007) ──────────────
+  const so_thang = tc.thang ?? 24;
+  /** `so_thang` kỳ tháng liên tiếp, kỳ cuối là 2026-11 (như khoảng ngày của bộ giả). */
+  const KY: string[] = [];
+  for (let y = 2026, m = 11, i = 0; i < so_thang; i++) {
+    KY.unshift(`${y}-${p2(m)}`);
+    if (--m === 0) {
+      m = 12;
+      y--;
+    }
+  }
+  const ky_dau = KY[0]!;
+  const ky_cuoi = KY[KY.length - 1]!;
+  const ngay_vn = (ng: string) => `${ng.slice(8, 10)}/${ng.slice(5, 7)}/${ng.slice(0, 4)}`;
+  const file_drive = () => `https://drive.google.com/file/d/${f.string.alphanumeric(28)}`;
+
+  // Dịch vụ tính phí theo bậc thang; dịch vụ cuối cố ý thu theo năm (Q5: verify cảnh báo).
+  const BAC_THANG = MA_DV.slice(0, 4);
+  for (const d of dv) {
+    if (d.MaKH || d.LinhVuc || !BAC_THANG.includes(d.MaDV!)) continue;
+    d.CachTinhPhi = 'Bậc thang';
+    if (d.MaDV === BAC_THANG[3]) d.ChuKyThu = 'Năm';
+  }
+
+  // CH_BacThang: khung chung, khung theo lĩnh vực, khung riêng khách; có dòng 0–0 và bậc vượt mức.
+  const bt: Dong[] = [];
+  const them_bt = (o: Partial<Dong>) =>
+    bt.push({ ...dong_rong('CH_BacThang'), ID: ma('BT', bt.length + 1, 4), ...o } as Dong);
+  const them_khung = (ma_dv: string, kh: string, linh_vuc: string) => {
+    const goc = GIA_DV.get(ma_dv)!;
+    const chung = { MaDV: ma_dv, MaKH: kh, LinhVuc: linh_vuc };
+    const lam_tron = (n: number) => String(Math.round(n / 1000) * 1000);
+    // Dòng `0–0`: mức phí khi tháng không có hóa đơn (`priceTier_` bước 3).
+    them_bt({ ...chung, TuSoHD: '0', DenSoHD: '0', MucPhi: lam_tron(goc * 0.5) });
+    them_bt({ ...chung, TuSoHD: '1', DenSoHD: '20', MucPhi: String(goc) });
+    them_bt({ ...chung, TuSoHD: '21', DenSoHD: '50', MucPhi: lam_tron(goc * 2) });
+    // `DenSoHD` trống = "trở lên", kèm bậc vượt mức (`MoiThemHD` hóa đơn thêm `PhiThem`).
+    them_bt({
+      ...chung,
+      TuSoHD: '51',
+      DenSoHD: '',
+      MucPhi: lam_tron(goc * 3),
+      MoiThemHD: '10',
+      PhiThem: lam_tron(goc * 0.2),
+    });
+  };
+  them_khung(BAC_THANG[0]!, '', '');
+  them_khung(BAC_THANG[1]!, '', 'Thương mại - Có XNK');
+  them_khung(BAC_THANG[2]!, MA_KH[0]!, '');
+  them_khung(BAC_THANG[3]!, '', '');
+  for (const mk of MA_KH.slice(1, 9)) them_khung(chon(BAC_THANG), mk, '');
+  // Khung có lỗ hổng bậc 11–20 (Q2: verify cảnh báo `bac_thang_lo_hong`).
+  them_bt({ MaDV: MA_DV[4]!, TuSoHD: '1', DenSoHD: '10', MucPhi: String(GIA_DV.get(MA_DV[4]!)!) });
+  them_bt({
+    MaDV: MA_DV[4]!,
+    TuSoHD: '21',
+    DenSoHD: '30',
+    MucPhi: String(GIA_DV.get(MA_DV[4]!)! * 2),
+  });
+  // Khung chỉ có một dòng `0–0`: là bậc duy nhất, không phải bậc "không có hóa đơn".
+  them_bt({ MaDV: MA_DV[5]!, TuSoHD: '0', DenSoHD: '0', MucPhi: String(GIA_DV.get(MA_DV[5]!)!) });
+  dat('CH_BacThang', bt);
+
+  // HoaDonThang: đủ `so_thang` kỳ cho khách dùng dịch vụ bậc thang; thiếu vài kỳ (chờ số liệu).
+  const hdt: Dong[] = [];
+  const KH_HDT = MA_KH.slice(0, Math.max(1, Math.round((so_kh * 0.3) / so_thang)));
+  for (const mk of KH_HDT) {
+    for (const ky of KY) {
+      if (co(0.08)) continue; // kỳ chưa có số liệu
+      const khong_ps = co(0.1);
+      hdt.push({
+        ...dong_rong('HoaDonThang'),
+        ID: ma('HD', hdt.length + 1, 6),
+        MaKH: mk,
+        Ky: ky,
+        SoHD_DauVao: khong_ps ? '0' : String(so(0, 60)),
+        SoHD_DauRa: khong_ps ? '0' : String(so(0, 40)),
+        TongTien_DauVao: khong_ps ? '0' : String(tien(0, 500_000_000)),
+        TongTien_DauRa: khong_ps ? '0' : String(tien(0, 500_000_000)),
+        ThueGTGT_DauVao: khong_ps ? '0' : String(tien(0, 40_000_000)),
+        ThueGTGT_DauRa: khong_ps ? '0' : String(tien(0, 40_000_000)),
+        // `Db.js:NUM_BLANK`: trống ≠ 0 (trống = theo hồ sơ khách, 0 = đã kiểm, không có tờ khai).
+        ToKhaiXNK: chon(['', '0', String(so(1, 8))]),
+        GhiChu: khong_ps ? 'Không phát sinh' : co(0.2) ? cau() : '',
+      });
+    }
+  }
+  dat('HoaDonThang', hdt);
+  // Khách có HoaDonThang phải dùng ít nhất một dịch vụ bậc thang (đầu vào bộ golden B).
+  for (const mk of KH_HDT) {
+    if (kdv.some((x) => x.MaKH === mk && BAC_THANG.includes(x.MaDV!))) continue;
+    kdv.push({
+      ...dong_rong('KH_DichVu'),
+      ID: ma('DVK', kdv.length + 1, 5),
+      MaKH: mk,
+      MaDV: BAC_THANG[0]!,
+      TuNgay: `${ky_dau}-01`,
+      TrangThai: 'Đang dùng',
+      KyThuPhi: 'Tháng',
+    });
+  }
+
+  // CongNo: phí định kỳ `[DVK…]`, nợ cũ `[NOCU]`, nhập tay; kỳ tháng, quý và năm.
+  const kdv_cua_kh = new Map<string, Dong[]>();
+  for (const d of kdv) {
+    const g = kdv_cua_kh.get(d.MaKH!) ?? [];
+    g.push(d);
+    kdv_cua_kh.set(d.MaKH!, g);
+  }
+  const VAT_TY_LE: Record<string, number> = {
+    '0%': 0,
+    '5%': 0.05,
+    '8%': 0.08,
+    '10%': 0.1,
+    KCT: 0,
+    KKKNT: 0,
+  };
+  const cn: Dong[] = [];
+  const cn_dong = (o: Partial<Dong>): Dong => ({
+    ...dong_rong('CongNo'),
+    MaCN: ma('CN', cn.length + 1, 6),
+    DaThu: '0',
+    GiamTru: '0',
+    ...o,
+  });
+  /** Tiền một dòng công nợ (`Billing.js`): SoTien = ĐơnGiá × SL + PhụThu − GiảmGiá. */
+  const tien_cn = (
+    d: Dong,
+    don_gia: number,
+    sl: number,
+    phu_thu: number,
+    giam_gia: number,
+    vat: string,
+  ) => {
+    const so_tien = Math.max(0, don_gia * sl + phu_thu - giam_gia);
+    d.SoLuongHD = sl === 1 ? '' : String(sl);
+    d.DonGia = String(don_gia);
+    d.PhuThu = phu_thu ? String(phu_thu) : '';
+    d.GiamGia = giam_gia ? String(giam_gia) : '';
+    d.SoTien = String(so_tien);
+    d.ThueVAT = vat;
+    d.TienVAT = String(Math.round((so_tien * VAT_TY_LE[vat]!) / 1000) * 1000);
+    d.TongTien = String(so_tien + Number(d.TienVAT));
+  };
+  for (const mk of MA_KH) {
+    const dsv = (kdv_cua_kh.get(mk) ?? []).filter((x) => x.TrangThai !== 'Kết thúc');
+    const n_ky = so(1, 4);
+    for (let k = 0; k < n_ky; k++) {
+      const ky = KY[KY.length - 1 - k] ?? ky_cuoi;
+      if (!dsv.length) {
+        // Khách không đăng ký dịch vụ nào: khoản nhập tay từng vụ.
+        const d = cn_dong({
+          MaKH: mk,
+          Ky: ky,
+          HanTT: cong_ngay(`${ky}-01`, so(40, 55)),
+          DienGiai: `Phí dịch vụ từng vụ kỳ ${ky}`,
+        });
+        tien_cn(d, tien(500_000, 6_000_000), 1, 0, 0, chon(['8%', 'KCT']));
+        cn.push(d);
+        continue;
+      }
+      for (const s of dsv.slice(0, 3)) {
+        const bac = BAC_THANG.includes(s.MaDV!);
+        const d = cn_dong({
+          MaKH: mk,
+          Ky: ky,
+          MaDV: s.MaDV!,
+          HanTT: cong_ngay(`${ky}-01`, so(40, 55)),
+          DienGiai: `[${s.ID}] Phí ${ten_dv.get(s.MaDV!) ?? 'dịch vụ'} kỳ ${ky}`,
+        });
+        // Khách đầu của HoaDonThang luôn có một kỳ chờ số liệu (bộ golden B cần ca này).
+        if (bac && (co(0.2) || (k === 0 && mk === KH_HDT[0]))) {
+          // Chưa có HoaDonThang của kỳ → hệ cũ lập dòng 0 đồng, chờ số liệu.
+          tien_cn(d, 0, 1, 0, 0, 'KCT');
+          d.TrangThai = 'Chờ số liệu';
+        } else {
+          const don_gia = Number(s.MucPhiRieng || GIA_DV.get(s.MaDV!) || 1_000_000);
+          tien_cn(
+            d,
+            don_gia,
+            bac ? so(1, 3) : 1,
+            co(0.15) ? tien(100_000, 500_000) : 0,
+            co(0.1) ? tien(50_000, 200_000) : 0,
+            chon(['8%', '10%', 'KCT']),
+          );
+        }
+        if (co(0.05) && Number(d.TongTien) > 0) {
+          const loai = chon(nhan('LOAI_GIAM_TRU'));
+          d.GiamTru = String(Math.min(Number(d.TongTien), tien(100_000, 1_000_000)));
+          d.LyDoGiamTru = `${loai}: ${cau()} (${ho_ten()}, ${ngay_vn(d.HanTT!)})`;
+        }
+        cn.push(d);
+      }
+    }
+    if (co(0.18)) {
+      // Nợ cũ chốt khi bắt đầu dùng app: có số đã thu nhưng không có phiếu thu.
+      const d = cn_dong({
+        MaKH: mk,
+        Ky: ky_dau,
+        HanTT: cong_ngay(`${ky_dau}-01`, 45),
+        DienGiai: '[NOCU] Nợ còn lại trước khi dùng app',
+      });
+      tien_cn(d, tien(1_000_000, 20_000_000), 1, 0, 0, 'KCT');
+      if (co(0.5)) d.DaThu = String(Math.round(Number(d.TongTien) / 2000) * 1000);
+      cn.push(d);
+    }
+    if (co(0.15)) {
+      // Kỳ quý: nhãn "· Thu theo Quý n/YYYY" của hệ cũ (`Billing.js:QUY_TAG`).
+      const y = Number(ky_cuoi.slice(0, 4));
+      const q = so(1, 4);
+      const d = cn_dong({
+        MaKH: mk,
+        Ky: `${y}-Q${q}`,
+        MaDV: chon(MA_DV),
+        HanTT: `${y}-${p2(q * 3)}-25`,
+        DienGiai: `Phí dịch vụ quý ${q} · Thu theo Quý ${q}/${y}`,
+      });
+      tien_cn(d, tien(1_000_000, 9_000_000), 1, 0, 0, '8%');
+      cn.push(d);
+    }
+    if (co(0.06)) {
+      const y = Number(ky_dau.slice(0, 4));
+      const d = cn_dong({
+        MaKH: mk,
+        Ky: String(y),
+        HanTT: `${y}-12-31`,
+        DienGiai: 'Phí dịch vụ trọn năm',
+      });
+      tien_cn(d, tien(5_000_000, 30_000_000), 1, 0, 0, '10%');
+      cn.push(d);
+    }
+  }
+  for (const d of cn) {
+    // Gia hạn hạn thanh toán và hóa đơn đã xuất.
+    if (Number(d.TongTien) > 0 && co(0.07)) {
+      d.HanGiaHan = cong_ngay(d.HanTT!, so(15, 45));
+      d.GiaHanLan = '1';
+    }
+    if (Number(d.TongTien) > 0 && co(0.3)) {
+      d.SoHDXuat = `C26T${f.string.numeric(5)}`;
+      d.NgayHDXuat = d.HanTT!;
+      d.FileHDXuat = co(0.5) ? file_drive() : '';
+    }
+    d.ConLai = String(Number(d.TongTien) - Number(d.DaThu) - Number(d.GiamTru));
+  }
+  dat('CongNo', cn);
+  const no_theo_kh = new Map<string, Dong[]>();
+  for (const d of cn) {
+    if (d.TrangThai === 'Chờ số liệu') continue;
+    const g = no_theo_kh.get(d.MaKH!) ?? [];
+    g.push(d);
+    no_theo_kh.set(d.MaKH!, g);
+  }
+
+  // CongNo_LT: kỳ cũ đã thu đủ, đã chuyển sang sheet lưu trữ (`Archive.js`).
+  const cn_lt: Dong[] = [];
+  for (let i = 0; i < Math.max(2, Math.round(so_kh * 0.1)); i++) {
+    const d: Dong = {
+      ...dong_rong('CongNo'),
+      MaCN: ma('CN', cn.length + cn_lt.length + 1, 6),
+      MaKH: MA_KH[i % so_kh]!,
+      Ky: ky_dau,
+      HanTT: cong_ngay(`${ky_dau}-01`, 45),
+      DienGiai: 'Phí dịch vụ kỳ đã lưu trữ',
+      GiamTru: '0',
+    };
+    tien_cn(d, tien(500_000, 5_000_000), 1, 0, 0, '8%');
+    d.DaThu = d.TongTien!;
+    d.ConLai = '0';
+    d.TrangThai = 'Đã thu';
+    cn_lt.push(d);
+  }
+  dat('CongNo_LT', cn_lt);
+
+  // DoiChieuCN: đủ trạng thái từ nháp tới đã xử lý.
+  const dc: Dong[] = [];
+  const TT_DC = nhan('TT_DC');
+  for (let i = 0; i < Math.max(2, Math.round(so_kh * 0.09)); i++) {
+    const tu = `${KY[Math.max(0, KY.length - 4)]!}-01`;
+    const den = cong_ngay(tu, 89);
+    const dau = tien(0, 20_000_000);
+    const ps = tien(1_000_000, 30_000_000);
+    const thu = Math.min(dau + ps, tien(0, 25_000_000));
+    const tt_dc = TT_DC[i % TT_DC.length]!;
+    const da_tra_loi = ['Khách đồng ý', 'Có chênh lệch', 'Đã xử lý'].includes(tt_dc);
+    dc.push({
+      ...dong_rong('DoiChieuCN'),
+      MaDC: ma('DC', i + 1, 6),
+      MaKH: MA_KH[(i * 7) % so_kh]!,
+      TuNgay: tu,
+      DenNgay: den,
+      DauKy: String(dau),
+      PhatSinh: String(ps),
+      DaThu: String(thu),
+      CuoiKy: String(dau + ps - thu),
+      ChiTiet: JSON.stringify([{ ky: KY[KY.length - 2] ?? ky_cuoi, tong: ps, thu }]),
+      NgayLap: luc(den),
+      NguoiLap: ai(),
+      TrangThai: tt_dc,
+      NgayGui: tt_dc === 'Nháp' ? '' : luc(cong_ngay(den, 2)),
+      Kenh: tt_dc === 'Nháp' ? '' : chon(nhan('KENH_DC')),
+      // Q12: token cũ không chuyển (ẩn danh xóa, ETL bỏ cột).
+      Token: f.string.alphanumeric(32),
+      KH_Luc: da_tra_loi ? luc(cong_ngay(den, 4)) : '',
+      KH_Ten: da_tra_loi ? ho_ten() : '',
+      KH_SoTien:
+        tt_dc === 'Có chênh lệch'
+          ? String(Math.max(0, dau + ps - thu - tien(100_000, 2_000_000)))
+          : '',
+      KH_YKien: da_tra_loi ? cau() : '',
+      KH_File: da_tra_loi && co(0.3) ? file_drive() : '',
+      XuLy: tt_dc === 'Đã xử lý' ? cau() : '',
+      NhacLan: String(so(0, 3)),
+    });
+  }
+  dat('DoiChieuCN', dc);
+
+  // NhacNo: nhãn đúng `Config.js:E` và cả dạng có hậu tố (`ma_loai_nhac_no` khớp theo tiền tố).
+  const nn: Dong[] = [];
+  const LOAI_NN = [
+    ...nhan('LOAI_NHAC_NO'),
+    'Rủi ro nợ: lên mức 2',
+    'Thông báo nợ lần 1 (quá hạn 30 ngày)',
+    'TB tạm ngừng dịch vụ từ 01/12',
+  ];
+  for (let i = 0; i < Math.max(LOAI_NN.length, Math.round(so_kh * 0.08)); i++) {
+    const ng = ngay('2025-06-01');
+    nn.push({
+      ...dong_rong('NhacNo'),
+      ID: ma('NN', i + 1, 7),
+      MaKH: MA_KH[(i * 11) % so_kh]!,
+      NgayGio: luc(ng),
+      Loai: LOAI_NN[i % LOAI_NN.length]!,
+      Moc: chon(['', '7', '15', '30', '60']),
+      SoTien: String(tien(500_000, 30_000_000)),
+      Kenh: chon(nhan('KENH_NHAC')),
+      NguoiThucHien: ai(),
+      KetQua: co(0.6) ? cau() : '',
+      GhiChu: co(0.3) ? cau() : '',
+      HenTra: co(0.3) ? cong_ngay(ng, so(5, 30)) : '',
+    });
+  }
+  dat('NhacNo', nn);
+
+  // GiaHanTT: đề nghị gia hạn gắn với các khoản còn nợ thật của chính khách đó.
+  const gh: Dong[] = [];
+  const no_tat_ca = cn.filter((c) => Number(c.ConLai) > 0);
+  const TT_GH_GIA = ['Chờ duyệt', 'Đã duyệt', 'Từ chối'];
+  for (let i = 0; no_tat_ca.length && i < Math.max(3, Math.round(so_kh * 0.015)); i++) {
+    const dau_ds = no_tat_ca[(i * 17) % no_tat_ca.length]!;
+    const mk = dau_ds.MaKH!;
+    const ds_no = no_tat_ca.filter((c) => c.MaKH === mk).slice(0, 2);
+    const tong = ds_no.reduce((s, c) => s + Number(c.ConLai), 0);
+    const tt_gh = TT_GH_GIA[i % TT_GH_GIA.length]!;
+    const ng = ngay('2026-01-01');
+    gh.push({
+      ...dong_rong('GiaHanTT'),
+      MaGH: ma('GH', gh.length + 1, 5),
+      MaKH: mk,
+      DsCN: ds_no.map((c) => c.MaCN!).join(', '),
+      SoTien: String(tong),
+      HanCu: dau_ds.HanTT!,
+      HanMoi: cong_ngay(dau_ds.HanTT!, so(15, 60)),
+      ThoaThuan: cau(),
+      FileDinhKem: co(0.3) ? file_drive() : '',
+      Lan: String(so(1, 2)),
+      CapDuyet: tong > 20_000_000 ? 'Giám đốc' : 'Trưởng nhóm',
+      NguoiDeNghi: ai(),
+      NgayDeNghi: luc(ng),
+      NguoiDuyet: chon(TN),
+      TrangThai: tt_gh,
+      NguoiQD: tt_gh === 'Chờ duyệt' ? '' : chon(TN),
+      NgayQD: tt_gh === 'Chờ duyệt' ? '' : luc(cong_ngay(ng, 2)),
+      YKien: tt_gh === 'Từ chối' ? cau() : '',
+    });
+  }
+  dat('GiaHanTT', gh);
+
+  // RuiRoNo: nhiều nhất một hồ sơ đang mở cho mỗi khách (`rr_case_`).
+  const rr: Dong[] = [];
+  const TT_RR = nhan('TT_RR');
+  for (let i = 0; i < Math.min(so_kh, Math.max(TT_RR.length, Math.round(so_kh * 0.3))); i++) {
+    const tt_rr = TT_RR[i % TT_RR.length]!;
+    const vao = ngay('2025-01-01');
+    const len = cong_ngay(vao, so(10, 120));
+    rr.push({
+      ...dong_rong('RuiRoNo'),
+      MaRR: ma('RR', i + 1, 5),
+      MaKH: MA_KH[i]!,
+      Muc: String(so(1, 3)),
+      NgayVao: luc(vao),
+      NgayLenMuc: luc(len),
+      SoThang: String(so(1, 12)),
+      TongNo: String(tien(1_000_000, 80_000_000)),
+      BuocTiep: cau(),
+      HanBuoc: cong_ngay(len, so(7, 30)),
+      NguoiXuLy: ai(),
+      TrangThai: tt_rr,
+      NhatKy: JSON.stringify([{ at: luc(len), u: ai(), t: cau() }]),
+      NgayDong: tt_rr === 'Đã giải quyết' ? luc(cong_ngay(len, so(5, 60))) : '',
+    });
+  }
+  dat('RuiRoNo', rr);
+
   const tt: Dong[] = [];
-  let so_cn = 0;
   for (let i = 0; i < Math.round(so_kh * 4.95); i++) {
     const thu = co(0.9);
     // Như hệ mới và hệ cũ: không thu vào đơn đã hủy hoặc đã thu đủ.
@@ -579,19 +986,28 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
       d.DaThu = String(Number(d.DaThu) + so_tien);
       d.ConLai = String(Number(d.TongTien) - Number(d.DaThu));
     }
-    const phan_bo =
-      thu && !d && co(0.5)
-        ? (() => {
-            const a = Math.round(so_tien / 2000) * 1000;
-            so_cn += 2;
-            return `${ma('CN', so_cn - 1, 6)}:${a}, ${ma('CN', so_cn, 6)}:${so_tien - a}`;
-          })()
-        : '';
+    const mk_tt = thu ? (d?.MaKH ?? chon(MA_KH)) : '';
+    // Phiếu thu công nợ: phân bổ vào đúng các khoản còn nợ của khách, không vượt `ConLai`.
+    let phan_bo = '';
+    if (thu && !d && mk_tt && co(0.5)) {
+      const phan: string[] = [];
+      let con = so_tien;
+      for (const c of no_theo_kh.get(mk_tt) ?? []) {
+        if (con <= 0 || phan.length >= 2) break;
+        const a = Math.min(Number(c.ConLai), con);
+        if (a <= 0) continue;
+        c.DaThu = String(Number(c.DaThu) + a);
+        c.ConLai = String(Number(c.TongTien) - Number(c.DaThu) - Number(c.GiamTru));
+        phan.push(`${c.MaCN}:${a}`);
+        con -= a;
+      }
+      phan_bo = phan.join(', ');
+    }
     tt.push({
       ...dong_rong('ThanhToan'),
       MaTT: ma('PT', i + 1, 6),
       Loai: thu ? 'Thu' : 'Chi',
-      MaKH: thu ? (d?.MaKH ?? chon(MA_KH)) : '',
+      MaKH: mk_tt,
       DanhSachCN: phan_bo,
       NgayTT: ngay('2023-06-01'),
       SoTien: String(so_tien),
@@ -612,6 +1028,16 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
     const thu = Number(d.DaThu);
     d.ConLai = String(d.TrangThai === 'Hủy' ? 0 : tong - thu);
     d.TrangThaiTT = ENUM_NGHIEP_VU.TT_TT_DON.nhan_cua_ma[trang_thai_thanh_toan(tong, thu)]!;
+  }
+
+  // `Billing.js:debtStatus_`: còn lại và trạng thái công nợ suy từ số đã thu, không random.
+  for (const d of cn) {
+    d.ConLai = String(Number(d.TongTien) - Number(d.DaThu) - Number(d.GiamTru));
+    if (d.TrangThai === 'Chờ số liệu') continue;
+    d.TrangThai =
+      ENUM_NGHIEP_VU.TT_CN.nhan_cua_ma[
+        trang_thai_tu_so(BigInt(d.TongTien!), BigInt(d.DaThu!), BigInt(d.GiamTru!))
+      ]!;
   }
 
   // ── Dự án, công việc, mẫu dự án ─────────────────────────────────────────────────────
@@ -753,7 +1179,8 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   // ── Bộ đếm seq_*: một số bảng đã cấp mã vượt quá dòng hiện có (dòng đã xóa) ────────
   const seq = new Map<string, number>();
   for (const b of BANG) {
-    const ds = [...(sheet.get(b.sheet) ?? []), ...(b.sheet === 'CongViec' ? cv_lt : [])];
+    const lt = SHEET_LUU_TRU[b.sheet];
+    const ds = [...(sheet.get(b.sheet) ?? []), ...(lt ? (sheet.get(lt) ?? []) : [])];
     seq.set(b.sheet, ds.length + (co(0.3) ? so(1, 5) : 0));
   }
 
@@ -768,7 +1195,7 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
     }
     cot_so.set(b.sheet, s);
   }
-  cot_so.set('CongViec_LT', cot_so.get('CongViec')!);
+  for (const [chinh, lt] of Object.entries(SHEET_LUU_TRU)) cot_so.set(lt, cot_so.get(chinh)!);
   return { sheet, seq, cot_so, o_so_hoa };
 }
 
@@ -794,9 +1221,30 @@ function gay_loi(sheet: Map<string, Dong[]>, o_so_hoa: BoDuLieuGia['o_so_hoa']):
   lay('NguoiDung')[5]!.Salt = '1.23456789012346E+15';
   // 7. JSON hỏng
   lay('BaoGia')[0]!.ChiTiet = '[{"MaDV":';
+  // 8. Công nợ: lệch `TongTien = SoTien + TienVAT` (cảnh báo, giữ TongTien)
+  const cn = lay('CongNo');
+  const cn_lech = cn.find((c) => Number(c.TongTien) > 0)!;
+  cn_lech.TienVAT = String(Number(cn_lech.TienVAT) + 123_000);
+  // 9. `[DVK…]` không còn dịch vụ khách → nguồn "nhập tay" (cảnh báo `dvk_mo_coi`)
+  cn.find((c) => (c.DienGiai ?? '').startsWith('[DVK'))!.DienGiai = '[DVK99999] Phí mồ côi';
+  // 10. Dòng sửa tay: ConLai không khớp TongTien − DaThu − GiamTru (verify chỉ cảnh báo)
+  const cn_con_lai = cn.find((c) => c !== cn_lech && Number(c.TongTien) > 0)!;
+  cn_con_lai.ConLai = String(Number(cn_con_lai.ConLai) + 500_000);
+  // 11. Kỳ sai dạng → bỏ dòng (lỗi)
+  cn[cn.length - 1]!.Ky = 'thang 13/2026';
+  // 12. HoaDonThang trùng (khách, kỳ) → giữ dòng đầu (lỗi)
+  const hdt = lay('HoaDonThang');
+  hdt.push({ ...hdt[0]!, ID: 'HD999999', GhiChu: 'Dòng trùng kỳ' });
+  // 13. Hai hồ sơ rủi ro đang mở cùng khách → đóng hồ sơ cũ (cảnh báo)
+  const rr = lay('RuiRoNo');
+  const rr_mo = rr.find((x) => x.TrangThai !== 'Đã giải quyết')!;
+  rr.push({ ...rr_mo, MaRR: 'RR999', NgayDong: '' });
+  // 14. Gia hạn trỏ vào khoản công nợ không tồn tại → bỏ dòng con (lỗi)
+  const gh = lay('GiaHanTT');
+  if (gh[0]) gh[0].DsCN = `${gh[0].DsCN}, CN999999`;
 }
 
-/** Lệnh `fake --out <dir> --khach 200 --seed 42 [--dinh-dang xlsx|csv] [--loi]`. */
+/** Lệnh `fake --out <dir> --khach 200 --seed 42 [--thang 24] [--dinh-dang xlsx|csv] [--loi]`. */
 export async function lenh_fake(tc: TuyChonFake & { ra: string; dinh_dang: 'xlsx' | 'csv' }) {
   const bo = sinh_du_lieu_gia(tc);
   tao_thu_muc(tc.ra);
@@ -808,7 +1256,7 @@ export async function lenh_fake(tc: TuyChonFake & { ra: string; dinh_dang: 'xlsx
     sheet: {},
     ghi_chu: [`khach=${tc.khach}`, `seed=${tc.seed}`, ...(tc.loi ? ['co_loi'] : [])],
   };
-  const tieu_de = (ten: string) => TIEU_DE_SHEET[ten === 'CongViec_LT' ? 'CongViec' : ten]!;
+  const tieu_de = (ten: string) => TIEU_DE_SHEET[sheet_goc(ten)]!;
   const seq_dong = [...bo.seq].map(([k, v]) => ({ khoa: `seq_${k}`, gia_tri: String(v) }));
   if (tc.dinh_dang === 'xlsx') {
     const file = path.join(tc.ra, 'dnl-fake.xlsx');

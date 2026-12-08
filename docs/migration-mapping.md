@@ -47,6 +47,12 @@ Hậu tố `!` = **bắt buộc**: ô trống hoặc tham chiếu không tồn t
 | `ds_chuoi` | Danh sách chuỗi cách nhau dấu phẩy → `text[]`. |
 | `dong` | Mỗi dòng một mục, bỏ gạch đầu dòng (`cl_fromLines_`) → `text[]`. |
 | `ma_ngoai:<Sheet>` | Tham chiếu tới bảng chưa chuyển (ngoài pilot): giữ mã cũ ở cột `*_code`, chưa có khóa ngoại. |
+| `ky_thu` | Kỳ công nợ: giữ `YYYY-MM`, `YYYY-Qn`, `YYYY` (Q3a); nhận thêm `12/2024`, `Q4/2024`, `Quý 4/2024`, `năm 2024` (`cn_oldKy_`). Không đọc được → cảnh báo `ky_la`. |
+| `ky_thang` | Chỉ `YYYY-MM` (`HoaDonThang.Ky`). |
+| `so_blank` | `integer` nhưng ô trống ≠ 0 (`Db.js:NUM_BLANK`): trống → `null` (`ToKhaiXNK`). |
+| `phan_tram_xnk` | Như `phan_tram` nhưng `0` → `null` (Q7: hệ cũ coi 0% là chưa nhập và lấy mức mặc định; để trống để số không đổi), ghi `thong_tin` `phu_thu_xnk_0`. |
+| `loai_nhac_no` | Nhãn loại nhắc nợ, khớp cả theo tiền tố ("Rủi ro nợ…", "Thông báo nợ lần 1/2…", "TB tạm ngừng…"). Không khớp → `khac` + giữ chuỗi gốc ở `loai_goc`. |
+| `dien_giai_cn` | Giữ nguyên `CongNo.DienGiai`; tiền tố `[DVK…]`/`[NOCU]` và nhãn "Thu theo Quý" tách ở `lenh/cong-no.ts` (mục 4.21). |
 | `tach:<bảng con>` | Cột tách sang bảng con (mục 5). |
 | `bo` | Không chuyển (lý do ghi ở bảng tương ứng). |
 | `mat_khau`, `salt`, `vai_tro`, `mang`, `trang_thai_nd` | Riêng `NguoiDung`, xem mục 4.1. |
@@ -80,6 +86,8 @@ Dạng số mũ (`8.49E+10`) đã mất chữ số, không khôi phục được
 ## 3. Enum
 
 Mã không dấu (chủ dự án chốt ở S3), cột `text` + CHECK. Nhãn rỗng `''` (không chọn) → `null`. Nhãn để hiển thị lấy từ `nhan_enum()` trong `@dnl/domain`. Nhãn có trong dữ liệu thật nhưng không có trong `Config.js:E` khai báo ở `NHAN_BO_SUNG`.
+
+Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages/domain/src/enum-cong-no.ts` và được gộp vào `ENUM_NGHIEP_VU`: `TT_CN`, `NGUON_CN`, `LOAI_KY`, `LOAI_GIAM_TRU`, `TT_DC`, `KENH_DC`, `LOAI_NHAC_NO`, `KENH_NHAC`, `CAP_DUYET_GH`, `TT_GH`, `TT_RR`.
 
 <!-- sinh:enum -->
 | Enum | Mã ← nhãn hệ cũ |
@@ -129,6 +137,17 @@ Mã không dấu (chủ dự án chốt ở S3), cột `text` + CHECK. Nhãn r�
 | `MAU_VB_HOP_DONG` | `hop_dong_chuan` ← Hợp đồng chuẩn · `hop_dong_kem_dieu_khoan_chung` ← Hợp đồng kèm điều khoản chung · `nguyen_tac_doi_tac` ← Hợp đồng nguyên tắc với đối tác · `dich_vu_doi_tac_tung_vu` ← Hợp đồng dịch vụ với đối tác (từng vụ) |
 | `BEN_THANH_TOAN` | `ben_a` ← Bên A · `khach_cuoi` ← Khách cuối |
 | `CACH_THANH_TOAN` | `tra_truoc_tung_vu` ← Trả trước từng vụ · `doi_soat_cuoi_thang` ← Đối soát cuối tháng |
+| `TT_CN` | `cho_so_lieu` ← Chờ số liệu · `chua_thu` ← Chưa thu · `thu_mot_phan` ← Thu 1 phần · `da_thu` ← Đã thu |
+| `NGUON_CN` | `phi_dinh_ky` ← Phí định kỳ · `no_cu` ← Nợ cũ · `nhap_tay` ← Nhập tay |
+| `LOAI_KY` | `thang` ← Tháng · `quy` ← Quý · `nam` ← Năm |
+| `LOAI_GIAM_TRU` | `xoa_no` ← Xóa nợ không thu được · `no_dau_ky_da_thu` ← Nợ đầu kỳ đã thu trước khi dùng app · `dieu_chinh_khac` ← Điều chỉnh khác |
+| `TT_DC` | `nhap` ← Nháp · `da_gui` ← Đã gửi · `khach_dong_y` ← Khách đồng ý · `co_chenh_lech` ← Có chênh lệch · `da_xu_ly` ← Đã xử lý |
+| `KENH_DC` | `email` ← Email · `zalo_tay` ← Zalo · `ghi_nhan` ← Ghi nhận |
+| `LOAI_NHAC_NO` | `tu_dong` ← Tự động · `gui_tay` ← Gửi tay · `goi_dien` ← Gọi điện · `zalo` ← Zalo · `gap_truc_tiep` ← Gặp trực tiếp · `gui_van_ban` ← Gửi văn bản · `gia_han` ← Gia hạn · `thong_bao_no_1` ← Thông báo nợ lần 1 · `thong_bao_no_2` ← Thông báo nợ lần 2 · `thong_bao_tam_ngung` ← TB tạm ngừng · `rui_ro_ket_qua` ← Rủi ro nợ · `khac` ← Khác |
+| `KENH_NHAC` | `email` ← Email · `dien_thoai` ← Điện thoại · `zalo` ← Zalo · `truc_tiep` ← Gặp trực tiếp · `gui_van_ban` ← Gửi văn bản · `noi_bo` ← Nội bộ · `khac` ← Khác |
+| `CAP_DUYET_GH` | `truong_nhom` ← Trưởng nhóm · `giam_doc` ← Giám đốc |
+| `TT_GH` | `cho_duyet` ← Chờ duyệt · `da_duyet` ← Đã duyệt · `tu_choi` ← Từ chối · `huy` ← Hủy |
+| `TT_RR` | `dang_xu_ly` ← Đang xử lý · `cho_gd_duyet_tam_ngung` ← Chờ GĐ duyệt tạm ngừng · `da_tam_ngung` ← Đã tạm ngừng · `da_giai_quyet` ← Đã giải quyết |
 <!-- /sinh -->
 
 ## 4. Bảng
@@ -273,7 +292,7 @@ Các cột `Zalo*` khai báo kiểu `j` nhưng chứa giá trị thường (`Zal
 | `LoaiHinh` | `loai_hinh` | text | `enum:LOAI_HINH` |
 | `LinhVuc` | `linh_vuc` | text | `enum:LINH_VUC` |
 | `CoXNK` | `co_xnk` | boolean | `co_khong` |
-| `PhuThuXNK` | `phu_thu_xnk` | numeric(5,2) | `phan_tram` |
+| `PhuThuXNK` | `phu_thu_xnk` | numeric(5,2) | `phan_tram_xnk` |
 | `ThueVAT` | `thue_vat` | text | `enum:VAT` |
 | `KyKeKhaiThue` | `ky_ke_khai_thue` | text | `enum:KY_KE_KHAI` |
 | `CoLaoDong` | `co_lao_dong` | boolean | `co_khong` |
@@ -682,6 +701,206 @@ Sheet lưu trữ `CongViec_LT` (`Archive.js`, cùng tiêu đề) nếu có trong
 | `KichHoat` | `kich_hoat` | boolean | `co_khong:true` |
 <!-- /sinh -->
 
+### 4.19 CH_BacThang → sales.bac_thang
+
+Bảng cấu hình bậc phí theo số hóa đơn (`Billing.js:priceTier_`, `bestMatch_`). Một **khung** = cùng `MaDV` + `MaKH` + `LinhVuc`; trong khung các bậc xếp theo `TuSoHD`.
+
+Cột dẫn xuất (ETL, `lenh/cong-no.ts`):
+
+- `thu_tu` = số dòng trên sheet (1-based) để giữ thứ tự người dùng đã nhập.
+- `den_so_hd`: `0` hoặc trống → `null`, nghĩa là "từ `TuSoHD` trở lên".
+- `chi_khi_khong_hd`: dòng `TuSoHD = 0` và `DenSoHD` không dương là bậc "tháng không có hóa đơn" — **chỉ khi** khung còn bậc khác có `TuSoHD > 0`. Khung chỉ có một dòng `0–0` thì đó là bậc duy nhất, áp cho mọi số hóa đơn.
+- Bậc vượt mức (`moi_them_hd`, `phi_them`) chỉ áp khi cả hai cột dương; ngược lại cả hai về `null` (CHECK `bac_thang_vuot_muc_chk`).
+
+Khung có lỗ hổng hoặc chồng lấn bậc không bị sửa, `verify` ghi cảnh báo `bac_thang_lo_hong` (Q2).
+
+<!-- sinh:bang:CH_BacThang -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaDV` | `ma_dv` | text | `ma_dv!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang` |
+| `LinhVuc` | `linh_vuc` | text | `enum:LINH_VUC` |
+| `TuSoHD` | `tu_so_hd` | integer | `so` |
+| `DenSoHD` | `den_so_hd` | integer | `so` |
+| `MucPhi` | `muc_phi` | numeric(18,0) | `tien` |
+| `MoiThemHD` | `moi_them_hd` | integer | `so` |
+| `PhiThem` | `phi_them` | numeric(18,0) | `tien` |
+<!-- /sinh -->
+
+### 4.20 HoaDonThang → fin.hoa_don_thang
+
+Số liệu hóa đơn từng tháng, đầu vào của phí bậc thang. Kỳ chỉ nhận `YYYY-MM` (`ky_thang!`, kỳ lạ → bỏ dòng).
+
+- `khong_phat_sinh` suy từ `GhiChu` chứa "Không phát sinh" (`Billing.js:hd_khongPS_` ghi chuỗi này); hệ mới có cột riêng, `GhiChu` vẫn giữ nguyên.
+- `ToKhaiXNK` dùng quy tắc `so_blank`: ô trống ≠ 0 (`Db.js:NUM_BLANK`) — trống nghĩa là "theo hồ sơ khách", `0` nghĩa là đã kiểm và không có tờ khai.
+- Unique `(khach_hang_id, ky)` khi `deleted_at is null` (hệ cũ chặn ở `Api.js`): nguồn trùng thì giữ dòng đầu, dòng sau bỏ (lỗi `bo_dong`).
+
+<!-- sinh:bang:HoaDonThang -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `Ky` | `ky` | text | `ky_thang!` |
+| `SoHD_DauVao` | `so_hd_dau_vao` | integer | `so` |
+| `SoHD_DauRa` | `so_hd_dau_ra` | integer | `so` |
+| `TongTien_DauVao` | `tong_tien_dau_vao` | numeric(18,0) | `tien` |
+| `TongTien_DauRa` | `tong_tien_dau_ra` | numeric(18,0) | `tien` |
+| `ThueGTGT_DauVao` | `thue_gtgt_dau_vao` | numeric(18,0) | `tien` |
+| `ThueGTGT_DauRa` | `thue_gtgt_dau_ra` | numeric(18,0) | `tien` |
+| `ToKhaiXNK` | `to_khai_xnk` | integer | `so_blank` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
+### 4.21 CongNo (+ CongNo_LT) → fin.cong_no
+
+Sheet lưu trữ `CongNo_LT` (`Archive.js`, cùng tiêu đề) nếu có trong export thì gộp vào, `luu_tru = true`. Tab này không hiện trên thanh tab của bản thật (`docs/input/headers-diff.md`) nên ETL coi là **tùy chọn**: không có thì mọi dòng `luu_tru = false`.
+
+Nguyên tắc: **chép nguyên số của hệ cũ, không tính lại** (ADR-007 mục 7).
+
+Cột dẫn xuất (`lenh/cong-no.ts`):
+
+- `Ky` → `loai_ky` (`thang`/`quy`/`nam`) và `ngay_dau_ky` (= `Finance.js:fin_kyStart_`). Giữ cả ba dạng kỳ `YYYY-MM`, `YYYY-Qn`, `YYYY` (Q3a); nhận thêm `12/2024`, `Q4/2024`, `Quý 4/2024`, `năm 2024` như `cn_oldKy_`.
+- `DienGiai` → `nguon`, `kh_dich_vu_id`, `quy_thu`, `dien_giai`:
+  - tiền tố `[DVKxxxxx]` → `nguon = phi_dinh_ky` + `kh_dich_vu_id`; mã không còn dịch vụ khách → `nhap_tay` + cảnh báo `dvk_mo_coi`;
+  - `[NOCU]` → `nguon = no_cu`; còn lại → `nguon = nhap_tay`;
+  - hậu tố "· Thu theo Quý n/YYYY" (`Billing.js:QUY_TAG`) → `quy_thu = YYYY-Qn`;
+  - `dien_giai` giữ phần chữ còn lại (trống → `null`).
+- `LyDoGiamTru` → `loai_giam_tru` theo nhãn trước dấu `:`; không khớp mà có `GiamTru > 0` → `dieu_chinh_khac`. `giam_tru_boi`, `giam_tru_luc` không có trong nguồn → `null`.
+- `da_thu_khi_lap` = `DaThu` − tổng phân bổ phiếu thu trỏ vào khoản này (phần đã thu trước khi dùng app, không có phiếu thu). Phân bổ vượt `DaThu` → `0` + cảnh báo `phan_bo_vuot`.
+- `TrangThai` trống → suy từ số tiền (`Billing.js:debtStatus_`) + cảnh báo `trang_thai_cn_thieu`.
+- `ConLai` **không nạp**: `con_lai` là cột sinh trong DB (`tong_tien − da_thu − giam_tru`). `verify` đối soát `ConLai` nguồn với cột sinh, lệch thì cảnh báo `lech_cong_thuc_cn`.
+- CHECK `tong_tien = so_tien + tien_vat`: dòng sửa tay có thể lệch. ETL giữ `TongTien` và `SoTien` (hai số khách nhìn thấy), đặt lại `tien_vat = tong_tien − so_tien` và ghi cảnh báo `lech_tong_tien_cn`.
+- Unique lập phí `(khach_hang_id, ma_dv, ky)` trên dòng `phi_dinh_ky` (Q6): nguồn trùng thì dòng sau giữ nguyên mọi số nhưng đổi `nguon = nhap_tay` + cảnh báo `trung_khoa_lap_phi` (không mất dòng nào).
+
+<!-- sinh:bang:CongNo -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaCN` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `Ky` | `ky` | text | `ky_thu!` |
+| `MaDV` | `ma_dv` | text | `ma_dv` |
+| `SoLuongHD` | `so_luong_hd` | integer | `so` |
+| `DonGia` | `don_gia` | numeric(18,0) | `tien` |
+| `PhuThu` | `phu_thu` | numeric(18,0) | `tien` |
+| `GiamGia` | `giam_gia` | numeric(18,0) | `tien` |
+| `SoTien` | `so_tien` | numeric(18,0) | `tien` |
+| `ThueVAT` | `thue_vat` | text | `enum:VAT` |
+| `TienVAT` | `tien_vat` | numeric(18,0) | `tien` |
+| `TongTien` | `tong_tien` | numeric(18,0) | `tien` |
+| `DaThu` | `da_thu` | numeric(18,0) | `tien` |
+| `ConLai` | — | — | `bo` |
+| `HanTT` | `han_tt` | date | `ngay` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_CN` |
+| `DienGiai` | `dien_giai` | text | `dien_giai_cn` |
+| `SoHDXuat` | `so_hd_xuat` | text | `giu` |
+| `NgayHDXuat` | `ngay_hd_xuat` | date | `ngay` |
+| `HanGiaHan` | `han_gia_han` | date | `ngay` |
+| `GiaHanLan` | `gia_han_lan` | integer | `so` |
+| `FileHDXuat` | `file_hd_xuat` | text | `giu` |
+| `GiamTru` | `giam_tru` | numeric(18,0) | `tien` |
+| `LyDoGiamTru` | `ly_do_giam_tru` | text | `giu` |
+<!-- /sinh -->
+
+### 4.22 DoiChieuCN → fin.doi_chieu
+
+Phiếu đối chiếu công nợ gửi khách. `Token` **không chuyển** (Q12): link xác nhận của hệ mới dùng `sys.public_link`, chỉ lưu hash. `ChiTiet` giữ nguyên JSON. `TrangThai` trống → `nhap`.
+
+<!-- sinh:bang:DoiChieuCN -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaDC` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `TuNgay` | `tu_ngay` | date | `ngay` |
+| `DenNgay` | `den_ngay` | date | `ngay` |
+| `DauKy` | `dau_ky` | numeric(18,0) | `tien` |
+| `PhatSinh` | `phat_sinh` | numeric(18,0) | `tien` |
+| `DaThu` | `da_thu` | numeric(18,0) | `tien` |
+| `CuoiKy` | `cuoi_ky` | numeric(18,0) | `tien` |
+| `ChiTiet` | `chi_tiet` | jsonb | `json` |
+| `NgayLap` | `ngay_lap` | timestamptz | `thoi_diem` |
+| `NguoiLap` | `nguoi_lap` | uuid | `fk:sys.users` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_DC` |
+| `NgayGui` | `ngay_gui` | timestamptz | `thoi_diem` |
+| `Kenh` | `kenh` | text | `enum:KENH_DC` |
+| `Token` | — | — | `bo` |
+| `KH_Luc` | `kh_luc` | timestamptz | `thoi_diem` |
+| `KH_Ten` | `kh_ten` | text | `giu` |
+| `KH_SoTien` | `kh_so_tien` | numeric(18,0) | `tien` |
+| `KH_YKien` | `kh_y_kien` | text | `giu` |
+| `KH_File` | `kh_file` | text | `giu` |
+| `XuLy` | `xu_ly` | text | `giu` |
+| `NhacLan` | `nhac_lan` | integer | `so` |
+<!-- /sinh -->
+
+### 4.23 NhacNo → fin.nhac_no
+
+Lịch sử nhắc nợ. `Loai` dùng quy tắc `loai_nhac_no`: khớp nhãn đúng, hoặc khớp theo tiền tố ("Rủi ro nợ…", "Thông báo nợ lần 1/2…", "TB tạm ngừng…"); không khớp → `khac` + giữ chuỗi gốc ở `loai_goc` + cảnh báo `loai_nhac_no_la`.
+
+<!-- sinh:bang:NhacNo -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `NgayGio` | `luc` | timestamptz | `thoi_diem` |
+| `Loai` | `loai` | text | `loai_nhac_no` |
+| `Moc` | `moc` | integer | `so` |
+| `SoTien` | `so_tien` | numeric(18,0) | `tien` |
+| `Kenh` | `kenh` | text | `enum:KENH_NHAC` |
+| `NguoiThucHien` | `nguoi_thuc_hien` | uuid | `fk:sys.users` |
+| `KetQua` | `ket_qua` | text | `giu` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+| `HenTra` | `hen_tra` | date | `ngay` |
+<!-- /sinh -->
+
+### 4.24 GiaHanTT → fin.gia_han_tt (+ fin.gia_han_tt_cong_no)
+
+Đề nghị gia hạn hạn thanh toán. `Lan` nhỏ hơn 1 → `1` (CHECK `gia_han_tt_lan_chk`). `TrangThai` trống → `cho_duyet`. Ràng buộc "một khoản chỉ nằm trong một đề nghị đang `cho_duyet`" không đặt được bằng ràng buộc một bảng (điều kiện ở bảng cha) nên để service kiểm (lát e).
+
+<!-- sinh:bang:GiaHanTT -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaGH` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `DsCN` | — | — | `tach:fin.gia_han_tt_cong_no` |
+| `SoTien` | `so_tien` | numeric(18,0) | `tien` |
+| `HanCu` | `han_cu` | date | `ngay` |
+| `HanMoi` | `han_moi` | date | `ngay` |
+| `ThoaThuan` | `thoa_thuan` | text | `giu` |
+| `FileDinhKem` | `file_dinh_kem` | text | `giu` |
+| `Lan` | `lan` | integer | `so` |
+| `CapDuyet` | `cap_duyet` | text | `enum:CAP_DUYET_GH` |
+| `NguoiDeNghi` | `nguoi_de_nghi` | uuid | `fk:sys.users` |
+| `NgayDeNghi` | `ngay_de_nghi` | timestamptz | `thoi_diem` |
+| `NguoiDuyet` | `nguoi_duyet_du_kien` | uuid | `fk:sys.users` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_GH` |
+| `NguoiQD` | `nguoi_quyet_dinh` | uuid | `fk:sys.users` |
+| `NgayQD` | `ngay_quyet_dinh` | timestamptz | `thoi_diem` |
+| `YKien` | `y_kien` | text | `giu` |
+<!-- /sinh -->
+
+### 4.25 RuiRoNo → fin.rui_ro_no (+ fin.rui_ro_no_nhat_ky)
+
+Hồ sơ rủi ro nợ. `Muc` ngoài 1–3 → `1` + cảnh báo `muc_rui_ro_la`. `TrangThai` trống → `dang_xu_ly`. Partial unique "một hồ sơ đang mở cho mỗi khách" (`rr_case_`): nguồn có nhiều hồ sơ mở cùng khách thì giữ hồ sơ mới nhất, các hồ sơ cũ hơn chuyển `da_giai_quyet` + cảnh báo `rui_ro_trung_ho_so` (không mất dòng nào).
+
+<!-- sinh:bang:RuiRoNo -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaRR` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `Muc` | `muc` | integer | `so` |
+| `NgayVao` | `ngay_vao` | timestamptz | `thoi_diem` |
+| `NgayLenMuc` | `ngay_len_muc` | timestamptz | `thoi_diem` |
+| `SoThang` | `so_thang` | integer | `so` |
+| `TongNo` | `tong_no` | numeric(18,0) | `tien` |
+| `BuocTiep` | `buoc_tiep` | text | `giu` |
+| `HanBuoc` | `han_buoc` | date | `ngay` |
+| `NguoiXuLy` | `nguoi_xu_ly` | uuid | `fk:sys.users` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_RR` |
+| `NhatKy` | — | — | `tach:fin.rui_ro_no_nhat_ky` |
+| `NgayDong` | `ngay_dong` | timestamptz | `thoi_diem` |
+<!-- /sinh -->
+
 ## 5. Bảng con tách từ JSON
 
 Cột khóa ngoại về cha và `stt` không ghi trong bảng. Phần tử bị bỏ (tham chiếu bắt buộc mồ côi) ghi `loi` `bo_phan_tu`.
@@ -726,7 +945,8 @@ Chuỗi `"CN000012:500000, CN000013:200000"` (`Sales.js:tc_cnAlloc_`), tách the
 <!-- sinh:con:fin.phan_bo_thanh_toan -->
 | Nguồn | Đích | Kiểu đích | Quy tắc |
 |---|---|---|---|
-| `MaCN` | `cong_no_code` | text | `ma_ngoai:CongNo` |
+| `MaCN` | `cong_no_code` | text | `giu!` |
+| `MaCN` | `cong_no_id` | uuid | `fk:fin.cong_no:phan_bo_mo_coi` |
 | `SoTien` | `so_tien` | numeric(18,0) | `tien` |
 <!-- /sinh -->
 
@@ -753,6 +973,28 @@ JSON `[{t, x, u, at}]` (`Tasks.js:cl_parse_`); phần tử là chuỗi thì coi 
 | `at` | `luc` | timestamptz | `thoi_diem` |
 <!-- /sinh -->
 
+### 5.5 fin.gia_han_tt_cong_no ← GiaHanTT.DsCN
+
+Danh sách mã khoản công nợ, phân cách bằng dấu phẩy (dạng `mang_ma`). Mã không có trong `fin.cong_no` → bỏ phần tử (lỗi `bo_phan_tu`).
+
+<!-- sinh:con:fin.gia_han_tt_cong_no -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `*` | `cong_no_id` | uuid | `fk:fin.cong_no!` |
+<!-- /sinh -->
+
+### 5.6 fin.rui_ro_no_nhat_ky ← RuiRoNo.NhatKy
+
+Mảng JSON object `{at, u, t}` (`Finance.js:rr_log_`) → `luc`, `nguoi`, `noi_dung`.
+
+<!-- sinh:con:fin.rui_ro_no_nhat_ky -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `at` | `luc` | timestamptz | `thoi_diem` |
+| `u` | `nguoi` | uuid | `fk:sys.users` |
+| `t` | `noi_dung` | text | `giu` |
+<!-- /sinh -->
+
 ## 6. Ẩn danh (anonymize)
 
 Khóa `ANON_KEY` (≥ 32 ký tự, không commit), HMAC-SHA256: cùng giá trị gốc → cùng giá trị giả ở mọi bảng (MST của khách và của báo giá vẫn khớp). Giá trị cần duy nhất được xử lý theo thứ tự đã sắp nên kết quả tất định; trùng thì sinh lại.
@@ -768,7 +1010,9 @@ Khóa `ANON_KEY` (≥ 32 ký tự, không commit), HMAC-SHA256: cùng giá trị
 | Mã định danh, serial, ZaloUID, mã vận đơn | cùng dạng ký tự (số → số, chữ → chữ) |
 | Link Drive | link giả |
 | Văn bản tự do của dữ liệu khách (GhiChu, NoiDung, MoTa, TieuDe…) | **thay toàn bộ** bằng câu giả độ dài tương đương (chủ dự án chốt ở S3) |
-| `KH_Token`, `ChiTietDon.KhoiPhuc` | xóa |
+| `CongNo.DienGiai`, `CongNo.LyDoGiamTru` | thay phần chữ nhưng **giữ** tiền tố `[DVK…]`/`[NOCU]`, nhãn loại giảm trừ và hậu tố "· Thu theo Quý n/YYYY" — ETL đọc các phần này để suy `nguon`, `kh_dich_vu_id`, `quy_thu`, `loai_giam_tru` |
+| `DoiChieuCN.ChiTiet`, `RuiRoNo.NhatKy` | JSON: thay mọi chuỗi tự do, giữ số, ngày, kỳ và mã |
+| `KH_Token`, `DoiChieuCN.Token`, `ChiTietDon.KhoiPhuc` | xóa |
 | `MatKhauHash`, `Salt` | salt mới + hash của `ANON_TEST_PASSWORD`, giữ dạng pbkdf2 hoặc SHA-256 cũ |
 
 `gia_tri` trong `issues.jsonl` của extract là giá trị gốc nên bị xóa khi chép sang thư mục ẩn danh.
@@ -785,6 +1029,7 @@ Giá trị gốc mất số 0 đầu thì bản giả cũng mất số 0, để 
 | `mau_1_phan_tram` | Mẫu tất định ~1% mỗi bảng (băm `code`, ít nhất 1 dòng): mọi trường DB = kết quả transform; cột `giu` = đúng chuỗi nguồn |
 | `pham_vi` | Mỗi người dùng: tập khách theo `scopeCustomers_` (tính lại trên nguồn) = tập theo cây `quan_ly_truc_tiep` và `roles.pham_vi` trong DB |
 | `phan_quyen` | Quyền NV/TN/QL/KH trong DB = CH_PhanQuyen |
+| `cong_no` | **Chỉ cảnh báo** (luôn PASS): `ConLai` nguồn ≠ `con_lai` sinh trong DB → `lech_cong_thuc_cn`; `TrangThai` nguồn ≠ trạng thái suy từ số tiền → `lech_trang_thai_cn`; dịch vụ bậc thang có `ChuKyThu = Năm` → `cau_hinh_bac_thang_nam` (Q5); khung bậc thang có lỗ hổng hoặc chồng lấn → `bac_thang_lo_hong` (Q2) |
 | `issue_muc_loi` | Không có issue mức `loi` từ extract/anonymize/transform |
 
-`CongNo` ngoài pilot nên chưa đối soát tổng công nợ (ADR-005 bước 6 làm ở S7-CN).
+Mục `tong_tien` cũng đối soát `CongNo` (TongTien, DaThu, GiamTru theo kỳ × khách), `HoaDonThang` (4 cột tiền theo kỳ × khách) và `CH_BacThang.MucPhi` theo mã dịch vụ. `ConLai` không nằm ở đây vì là cột sinh: lệch công thức trong nguồn chỉ cảnh báo ở mục `cong_no`, không làm verify FAIL (ETL chép nguyên số của hệ cũ, ADR-007 mục 7).

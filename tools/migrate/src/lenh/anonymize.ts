@@ -1,3 +1,4 @@
+import { ENUM_CONG_NO } from '@dnl/domain';
 import { Faker, base, en, vi } from '@faker-js/faker';
 import { createHmac } from 'node:crypto';
 import { copyFileSync, existsSync } from 'node:fs';
@@ -17,6 +18,7 @@ import {
   type Sheet,
 } from '../io.js';
 import { SoIssue, type Issue } from '../issue.js';
+import { SHEET_LUU_TRU } from '../legacy/sheets.js';
 import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
 
 /**
@@ -40,11 +42,15 @@ export type LoaiGiaTri =
   | 'zalo_uid'
   | 'link'
   | 'van_ban'
+  /** Văn bản tự do nhưng giữ tiền tố/hậu tố có nghĩa (`CongNo.DienGiai`, `LyDoGiamTru`). */
+  | 'van_ban_giu_tien_to'
   | 'chuoi_cung_dang'
   | 'xoa'
   | 'json_ca_nhan'
   | 'json_lich_su'
-  | 'json_chi_tiet';
+  | 'json_chi_tiet'
+  /** JSON dạng bất kỳ: thay mọi chuỗi tự do, giữ số, ngày, kỳ và mã. */
+  | 'json_van_ban';
 
 /** Cột cần ẩn danh theo sheet. Cột không có ở đây giữ nguyên. */
 export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGiaTri>>>> = {
@@ -132,12 +138,33 @@ export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGi
     GhiChu: 'van_ban',
     LichSuDuyet: 'json_lich_su',
   },
+  // Phí định kỳ và công nợ (S7-CN). `CH_BacThang` là bảng cấu hình nên giữ nguyên (D11).
+  HoaDonThang: { GhiChu: 'van_ban' },
+  CongNo: {
+    DienGiai: 'van_ban_giu_tien_to',
+    LyDoGiamTru: 'van_ban_giu_tien_to',
+    SoHDXuat: 'chuoi_cung_dang',
+    FileHDXuat: 'link',
+  },
+  DoiChieuCN: {
+    ChiTiet: 'json_van_ban',
+    // Q12: token xác nhận cũ không chuyển sang hệ mới.
+    Token: 'xoa',
+    KH_Ten: 'ten_nguoi',
+    KH_YKien: 'van_ban',
+    KH_File: 'link',
+    XuLy: 'van_ban',
+  },
+  NhacNo: { KetQua: 'van_ban', GhiChu: 'van_ban' },
+  GiaHanTT: { ThoaThuan: 'van_ban', FileDinhKem: 'link', YKien: 'van_ban' },
+  RuiRoNo: { BuocTiep: 'van_ban', NhatKy: 'json_van_ban' },
 };
 // Sheet lưu trữ dùng cùng quy tắc với sheet chính.
-const QUY_TAC: Record<string, Readonly<Record<string, LoaiGiaTri>>> = {
-  ...COT_AN_DANH,
-  CongViec_LT: COT_AN_DANH.CongViec!,
-};
+const QUY_TAC: Record<string, Readonly<Record<string, LoaiGiaTri>>> = { ...COT_AN_DANH };
+for (const [chinh, lt] of Object.entries(SHEET_LUU_TRU)) {
+  const q = COT_AN_DANH[chinh];
+  if (q) QUY_TAC[lt] = q;
+}
 
 /** Loại giá trị phải duy nhất (khác gốc → khác giả). */
 const CAN_DUY_NHAT = new Set<LoaiGiaTri>([
@@ -328,6 +355,50 @@ const KHOA_JSON_CA_NHAN: Record<string, LoaiGiaTri> = {
   TenDNDuKien: 'ten_dn',
 };
 
+/** Nhãn loại giảm trừ ở đầu `CongNo.LyDoGiamTru` ("<loại>: <lý do> (<họ tên>, dd/MM/yyyy)"). */
+const NHAN_GIU_DAU = Object.values(ENUM_CONG_NO.LOAI_GIAM_TRU.nhan_cua_ma).filter((x) => x !== '');
+/** Tiền tố `[DVK00012]`, `[NOCU]` ở đầu `CongNo.DienGiai`. */
+const MAU_TIEN_TO_CN = /^\s*\[[A-Za-z]+[0-9]*\]\s*/;
+/** Hậu tố " · Thu theo Quý 2/2026". */
+const MAU_HAU_TO_CN = /\s*·?\s*Thu theo Qu[ýy]\s*[1-4]\s*\/\s*\d{4}\s*$/u;
+
+/**
+ * Thay phần chữ nhưng giữ tiền tố `[DVK…]`/`[NOCU]`, nhãn loại giảm trừ và nhãn thu theo quý:
+ * ETL đọc các phần này để suy `nguon`, `kh_dich_vu_id`, `quy_thu`, `loai_giam_tru` (ADR-007 mục 3.3),
+ * nên bộ ẩn danh phải còn đủ để chạy ETL như dữ liệu thật.
+ */
+export function an_van_ban_giu_tien_to(bo: BoAnDanh, s: string): string {
+  if (s.trim() === '') return s;
+  const hau = MAU_HAU_TO_CN.exec(s);
+  const than_0 = hau ? s.slice(0, hau.index) : s;
+  let dau = MAU_TIEN_TO_CN.exec(than_0)?.[0] ?? '';
+  let than = than_0.slice(dau.length);
+  const nhan = NHAN_GIU_DAU.find((n) => than.trimStart().startsWith(`${n}:`));
+  if (nhan !== undefined) {
+    const i = than.indexOf(':');
+    dau += than.slice(0, i + 1) + ' ';
+    than = than.slice(i + 1);
+  }
+  return dau + bo.thay('van_ban', than) + (hau?.[0] ?? '');
+}
+
+/** Giá trị trong JSON không phải chữ tự do: số, phần trăm, ngày, kỳ, mã. */
+const GIU_NGUYEN_JSON =
+  /^(-?\d+([.,]\d+)?%?|\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?|\d{4}-(\d{2}|Q[1-4])|\d{4}|[A-Za-z]{1,5}\d{1,8}|true|false)$/;
+
+function an_json_van_ban(bo: BoAnDanh, v: unknown): unknown {
+  if (typeof v === 'string') {
+    return v.trim() === '' || GIU_NGUYEN_JSON.test(v.trim()) ? v : bo.thay('van_ban', v);
+  }
+  if (Array.isArray(v)) return v.map((x) => an_json_van_ban(bo, x));
+  if (v !== null && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    for (const k of Object.keys(o)) o[k] = an_json_van_ban(bo, o[k]);
+    return o;
+  }
+  return v;
+}
+
 function an_json(
   bo: BoAnDanh,
   loai: LoaiGiaTri,
@@ -355,6 +426,7 @@ function an_json(
     }
     return JSON.stringify(v);
   }
+  if (loai === 'json_van_ban') return JSON.stringify(an_json_van_ban(bo, v));
   if (loai === 'json_chi_tiet' && Array.isArray(v)) {
     for (const x of v as Array<Record<string, unknown>>) {
       if (x && typeof x.GhiChu === 'string') x.GhiChu = bo.thay('van_ban', x.GhiChu);
@@ -405,6 +477,8 @@ export function an_danh(
               thong_diep,
             }),
           );
+        } else if (loai === 'van_ban_giu_tien_to') {
+          moi[cot] = an_van_ban_giu_tien_to(bo, v);
         } else moi[cot] = bo.thay(loai, v);
       }
       if (ten === 'NguoiDung') {

@@ -14,10 +14,25 @@ import {
   type Sheet,
 } from '../io.js';
 import { BO_DONG, SoIssue, type Issue } from '../issue.js';
+import { SHEET_LUU_TRU } from '../legacy/sheets.js';
 import type { BangConSpec, BangSpec, CotSpec } from '../mapping/kieu.js';
 import { chuyen_o, phan_tich_quy_tac, type NguCanh } from '../mapping/quy-tac.js';
 import { BANG } from '../mapping/spec.js';
 import { id_cua_con, id_cua_ma } from '../uuid.js';
+import {
+  chuyen_bac_thang,
+  chuyen_cong_no,
+  chuyen_doi_chieu,
+  chuyen_gia_han,
+  chuyen_hoa_don_thang,
+  chuyen_nhac_no,
+  chuyen_rui_ro,
+  hau_bac_thang,
+  hau_da_thu_khi_lap,
+  hau_rui_ro_trung,
+  hau_trung_hoa_don_thang,
+  hau_trung_lap_phi,
+} from './cong-no.js';
 import { writeFileSync } from 'node:fs';
 
 export type BanGhi = Record<string, unknown>;
@@ -78,9 +93,6 @@ const VAI_TRO_ND: Record<string, string> = {
   'Nhà cung cấp': 'NCC',
 };
 
-/** Sheet lưu trữ của hệ cũ (`Archive.js`). Trong các bảng pilot chỉ CongViec có. */
-const SHEET_LUU_TRU: Record<string, string> = { CongViec: 'CongViec_LT' };
-
 const nfc = (s: string) => s.normalize('NFC').trim();
 
 /** Mã hợp lệ của mỗi bảng đích: đầu tiên theo vòng 1 (mã không rỗng, không trùng), sau đó thay bằng tập cuối. */
@@ -98,6 +110,8 @@ interface DongNguon {
   code: string;
   dong: Dong;
   luu_tru: boolean;
+  /** Thứ tự dòng trên Sheet (1-based) sau khi bỏ dòng thiếu mã, trùng mã. */
+  thu_tu: number;
 }
 
 /** Vòng 1: lấy các dòng có mã hợp lệ, bỏ dòng thiếu mã hoặc trùng mã. */
@@ -127,7 +141,7 @@ function loc_dong(spec: BangSpec, sheets: Map<string, Sheet>, issues: SoIssue, t
       if (da_co.has(code))
         return bo(`Trùng mã ${code}${luu_tru ? ' giữa sheet chính và _LT' : ''}`);
       da_co.add(code);
-      kq.push({ code, dong, luu_tru });
+      kq.push({ code, dong, luu_tru, thu_tu: kq.length + 1 });
     });
   }
   return kq;
@@ -437,7 +451,7 @@ export function transform(
     const tk = thong_ke[spec.sheet]!;
     const nhan = new Set<string>();
     bang.set(spec.dich, bang.get(spec.dich) ?? []);
-    for (const { code, dong, luu_tru } of loc.get(spec.sheet)!) {
+    for (const { code, dong, luu_tru, thu_tu } of loc.get(spec.sheet)!) {
       const ctx: NguCanh = {
         sheet: spec.sheet,
         code,
@@ -472,7 +486,16 @@ export function transform(
         issues.them({ muc_do: 'loi', bang: spec.sheet, code, ma_loi: BO_DONG, thong_diep: bo });
         continue;
       }
-      if (spec.sheet === 'CongViec') ban_ghi.luu_tru = luu_tru;
+      if (spec.sheet in SHEET_LUU_TRU) ban_ghi.luu_tru = luu_tru;
+      // Cột dẫn xuất của phí định kỳ và công nợ (ADR-007 mục 3), xem `cong-no.ts`.
+      if (spec.sheet === 'CH_DichVu') ban_ghi.thu_tu = thu_tu;
+      else if (spec.sheet === 'CH_BacThang') chuyen_bac_thang(ban_ghi, thu_tu);
+      else if (spec.sheet === 'HoaDonThang') chuyen_hoa_don_thang(ban_ghi);
+      else if (spec.sheet === 'CongNo') chuyen_cong_no(ban_ghi, dong, ctx, luu_tru);
+      else if (spec.sheet === 'DoiChieuCN') chuyen_doi_chieu(ban_ghi);
+      else if (spec.sheet === 'NhacNo') chuyen_nhac_no(ban_ghi, dong);
+      else if (spec.sheet === 'GiaHanTT') chuyen_gia_han(ban_ghi);
+      else if (spec.sheet === 'RuiRoNo') chuyen_rui_ro(ban_ghi, dong, ctx);
 
       if (spec.sheet === 'CH_DanhMuc' && ban_ghi.nhom === 'CaiDat') {
         const gt = String(ban_ghi.gia_tri ?? '');
@@ -538,6 +561,22 @@ export function transform(
       }
       bang.set(spec.dich, giu);
     }
+  }
+
+  // Sau khi đã chuyển hết các sheet: các bước cần nhiều bảng cùng lúc (ADR-007 mục 7).
+  hau_bac_thang(bang.get('sales.bac_thang') ?? []);
+  hau_da_thu_khi_lap(
+    bang.get('fin.cong_no') ?? [],
+    bang.get('fin.phan_bo_thanh_toan') ?? [],
+    issues,
+  );
+  hau_trung_lap_phi(bang.get('fin.cong_no') ?? [], issues);
+  hau_rui_ro_trung(bang.get('fin.rui_ro_no') ?? [], issues);
+  {
+    const hdt = hau_trung_hoa_don_thang(bang.get('fin.hoa_don_thang') ?? [], issues);
+    bang.set('fin.hoa_don_thang', hdt.giu);
+    thong_ke.HoaDonThang!.so_bo += hdt.so_bo;
+    so_ma.dat('fin.hoa_don_thang', new Set(hdt.giu.map((b) => String(b.code))));
   }
 
   const seq: SeqBang[] = BANG.map((b) => ({
