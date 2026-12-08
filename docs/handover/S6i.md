@@ -4,7 +4,7 @@
 
 Máy dev mới hoặc cửa sổ terminal mới chạy `pnpm dev` thì API thoát ngay với "Cấu hình môi trường không hợp lệ: DATABASE_URL, REDIS_URL,
 JWT_ACCESS_SECRET undefined", dù đã có `.env` ở thư mục gốc. Mục tiêu: `pnpm db:up` rồi `pnpm dev` là API lên, không phải nạp biến thủ công.
-Chỉ sửa script `dev` của `apps/api` và docs. Không sửa `packages/contracts`, `turbo.json`, code TypeScript.
+Chỉ sửa các script `dev` và lệnh CLI của `apps/api` và docs. Không sửa `packages/contracts`, `turbo.json`, code TypeScript.
 
 ## Nguyên nhân
 
@@ -21,12 +21,13 @@ Nhánh `s06i-api-dev-nap-env`, PR vào `main` (chủ dự án duyệt và merge)
   - Biến đã đặt trong shell được ưu tiên hơn giá trị trong file.
   - Chạy được qua turbo vì chính tiến trình `node` đọc file, không cần turbo truyền biến.
   - Cờ có từ Node 22.9; `engines` của repo là `>=22.13`.
-- `CLAUDE.md`: mục "API cần env" ghi rõ `pnpm dev` của API nạp `.env`, còn `start` và các lệnh `db:*`, `create-admin`… thì không.
+- Cùng cờ cho 5 lệnh CLI (chủ dự án đồng ý mở rộng): `db:migrate`, `db:seed`, `create-admin`, `reset-password`, `jobs:daily`
+  (`node --env-file-if-exists=../../.env dist/cli.js <lệnh>`). CI vẫn đặt biến bằng env nên không đổi; file không có thì bỏ qua.
+- `CLAUDE.md`: mục "API cần env" ghi rõ `pnpm dev` và các lệnh CLI nạp `.env`, còn `start` thì không.
 
 ## Chưa làm / để lại (lý do)
 
-- Các lệnh `start`, `db:migrate`, `db:seed`, `create-admin`, `reset-password`, `jobs:daily` chưa nạp `.env` (phạm vi yêu cầu chỉ là `dev`).
-  Trên máy dev chúng vẫn cần `DATABASE_URL` trong shell. Thêm cùng cờ cho chúng là thay đổi cùng kiểu, làm ở phiên sau nếu chủ dự án muốn.
+- `start` không nạp `.env` (production và staging lấy env từ Compose, image chạy `node dist/...` trực tiếp).
 - Không sửa `turbo.json`: không cần khi `node` tự đọc file.
 
 ## Quyết định phát sinh (→ ADR nào)
@@ -43,13 +44,14 @@ và không phải liệt kê từng biến.
 - Đặt `JWT_ACCESS_SECRET=ngan` trong shell (file có khóa đúng) → API báo lỗi khóa quá ngắn: biến shell thắng file.
 - Trỏ cờ vào file không tồn tại → API báo "Cấu hình môi trường không hợp lệ: DATABASE_URL…" (không lỗi về file thiếu).
 - Chưa chạy `pnpm dev` đầy đủ (API + web qua turbo) vì cổng 3000 đang do web của chủ dự án giữ. Cần chạy lại khi merge.
+- Lệnh CLI: shell sạch biến, `pnpm --filter @dnl/api db:migrate` chạy xong không lỗi cấu hình (xem kết quả ở PR).
 - Gợi ý khi merge: dừng tiến trình dev cũ, mở terminal mới, `pnpm db:up`, `pnpm dev`, mở `http://localhost:3001/v1/health`.
 
 ## Rủi ro, nợ kỹ thuật, câu hỏi cho chủ dự án
 
 - Máy đang dùng Node 26.1.0 trong khi `.nvmrc` là 22 (`engines` `>=22.13`). Thử trên Node 26 chạy được, nhưng nên dùng Node 22 để khớp CI và staging.
-- Muốn các lệnh `db:*`, `create-admin`… cũng tự nạp `.env` không? (đề xuất: có, một PR nhỏ).
+- Các lệnh CLI giờ đọc `.env` gốc nếu có: trên máy dev có `.env` trỏ nhầm DB thì `db:migrate`, `jobs:daily` sẽ chạy trên DB đó. `.env` mẫu chỉ trỏ Compose dev (`127.0.0.1:5433`); đừng đặt DB staging hay thật vào `.env` gốc.
 
 ## Phiên kế tiếp nên bắt đầu bằng
 
-Chủ dự án quyết định có mở rộng cờ nạp `.env` cho các lệnh CLI của API hay không; ngoài ra tiếp tục theo ưu tiên UI/chức năng đã hoãn hạ tầng.
+Tiếp tục theo ưu tiên UI/chức năng đã hoãn hạ tầng.
