@@ -35,7 +35,7 @@
   - AppWorkflow: requests, perf, gantt
   - AppBangViec: bangviec, pmkt, lich
   - Health/Help, AppFinance (tab debts: đối chiếu, nhắc nợ, hóa đơn ra, rủi ro), AppDocs (xem và in chứng từ, mẫu văn bản, QR), AppBosung, AppHoso
-- **Cổng khách hàng**: kh-docs, kh-reports, kh-chat, kh-contracts, kh-projects (`AppPortal.html`), debts.
+- **Cổng khách hàng**: kh-docs, kh-reports, kh-chat, kh-contracts, kh-projects (`AppPortal.html`), debts. Chi tiết: `legacy-map-viec-dinh-ky.md` mục 6.
 - **Cổng nhà cung cấp**: ncc-home, ncc-lines, ncc-ref, ncc-debt (`AppSupplier.html`, `Supplier.js:ncc_dispatch_`).
 - **Trang công khai theo token, không cần đăng nhập** (`Api.js:105-116`):
   - duyệt báo cáo `?duyet` (`Reports.js:bc_publicDecide_`)
@@ -55,8 +55,8 @@
 | 6 | Hợp đồng và phụ lục | `Business.js:contract_refresh_`, `PhuLuc.js:pl_*`, `Links.js:link_liquidate_` | Nháp → Hiệu lực (sửa tay, **code không kiểm soát**) → Sắp hết hạn → Hết hạn / Thanh lý |
 | 7 | Đơn hàng và thu tiền | `Sales.js:don_save_`, `don_status_`, `don_pay_`, `don_refund_` | Mới / Đang xử lý / Chờ hồ sơ / Đã giao / Hoàn thành / Hủy. Trạng thái thanh toán tính lại từ ThanhToan |
 | 8 | Dự án và công việc | `Projects.js:da_fromQuote_`, `da_fromOrder_`, `da_save_`, `da_genTasks_` (mẫu CH_MauDuAn); `Tasks.js:task_save_`; `Workflow.js:wf_onTaskDone_`, `cv_assertUnlocked_` | Dự án: Mới → Đang thực hiện → Chờ khách / Tạm dừng / Hoàn thành / Hủy. Hoàn thành dự án thì tự hoàn thành đơn (`Projects.js:da_onDoneDon_`) |
-| 9 | Việc kế toán định kỳ | `Tasks.js:task_generate_` (CH_MauCongViec), `BangViec.js:bv_review_`, `pm_lock_` | Việc: Chưa bắt đầu → Đang làm → Chờ duyệt → Hoàn thành; khóa sổ theo tháng |
-| 10 | Báo cáo thuế và duyệt nhiều cấp | `Reports.js:bc_*` (cấp 1/2, khách duyệt bằng link 14 ngày), `CH_QuyTrinhDuyet` | BaoCao + BaoCao_LichSu |
+| 9 | Việc kế toán định kỳ | `Tasks.js:task_generate_` (CH_MauCongViec), `BangViec.js:bv_review_`, `pm_lock_` | Việc: Chưa bắt đầu → Đang làm → Chờ duyệt → Hoàn thành; khóa sổ theo tháng. Chi tiết: `legacy-map-viec-dinh-ky.md` |
+| 10 | Báo cáo thuế và duyệt nhiều cấp | `Reports.js:bc_*` (cấp 1/2, khách duyệt bằng link 14 ngày), `CH_QuyTrinhDuyet` | BaoCao + BaoCao_LichSu. Chi tiết: `legacy-map-viec-dinh-ky.md` |
 | 11 | Phí định kỳ và công nợ | `Billing.js:calcFee_`, `bestMatch_`, `priceTier_`, `debt_generate_`, `debt_quickPay_` | VAT: `SoTien = DonGia + PhuThu − GiamGia`, `TongTien = SoTien × (1 + VAT)`. `TienVAT` làm tròn về đồng (`money_`). `ConLai = TongTien − DaThu − GiamTru`. Chi tiết: `legacy-map-cong-no.md` |
 | 12 | Công nợ nâng cao | `Finance.js:fin_reconcile_` (đối chiếu), `fin_nnDaily_` (nhắc nợ 7/15/30 ngày), `gh_request_` (gia hạn, ngưỡng 10 triệu / 60 ngày / 2 lần), `rr_scan_` (rủi ro 3/6/12 tháng) | Chi tiết: `legacy-map-cong-no.md` |
 | 13 | Đề xuất nội bộ | `Workflow.js:dx_act_`, `dx_finish_` (luồng duyệt QLTT, ROLE, PERM, ND…) | Chờ duyệt → Đã duyệt → Đã chi |
