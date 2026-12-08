@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { api } from '../../src/lib/he-thong';
-import { nhomTheoGiaiDoan } from '../../src/lib/co-hoi';
+import { gopTrangCoHoi, nhomTheoGiaiDoan } from '../../src/lib/co-hoi';
+import { useDanhSachCursor } from '../../src/lib/hooks';
 import { ngay, nhan, tien } from '../../src/lib/dinh-dang';
 import { lay } from '../../src/lib/loi-api';
 import { DanhSach, PhuDe, The, TieuDeMuc, TieuDeThe } from '../../src/ui/khung';
@@ -14,18 +14,24 @@ export default function CoHoi() {
   const router = useRouter();
   const { c, s, f } = useTheme();
   const [cuaToi, setCuaToi] = useState(true);
-  const q = useQuery({
-    queryKey: ['co-hoi', { cuaToi }],
-    queryFn: () =>
-      lay(api.GET('/v1/leads', { params: { query: { cua_toi: cuaToi ? 'true' : 'false' } } })),
-  });
-  const muc = q.data ? nhomTheoGiaiDoan(q.data.rows, q.data.giai_doan, q.data.tong) : [];
+  const { q } = useDanhSachCursor(['co-hoi', { cuaToi }], (cursor) =>
+    lay(
+      api.GET('/v1/leads', {
+        params: { query: { cua_toi: cuaToi ? 'true' : 'false', limit: 30, cursor } },
+      }),
+    ),
+  );
+  // Thứ tự API là theo ngày hẹn; nhóm theo giai đoạn trên các dòng đã tải, tổng lấy từ trang đầu.
+  const g = gopTrangCoHoi(q.data?.pages);
+  const muc = nhomTheoGiaiDoan(g.rows, g.giai_doan, g.tong);
 
   return (
     <DanhSach
       testID="danh-sach-co-hoi"
       q={q}
       rows={muc}
+      tong={q.data ? g.total : undefined}
+      daTai={g.rows.length}
       keyOf={(m) => m.khoa}
       rong={cuaToi ? 'Bạn chưa có cơ hội nào.' : 'Chưa có cơ hội nào.'}
       dau={

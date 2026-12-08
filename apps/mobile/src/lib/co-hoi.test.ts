@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nhomTheoGiaiDoan } from './co-hoi';
+import { gopTrangCoHoi, nhomTheoGiaiDoan } from './co-hoi';
 
 const ch = (id: string, giai_doan: string) => ({ id, giai_doan });
 
@@ -23,5 +23,28 @@ describe('nhomTheoGiaiDoan', () => {
   });
   it('dòng có giai đoạn lạ không được hiện', () => {
     expect(nhomTheoGiaiDoan([ch('a', 'la')], ['moi'], {})).toEqual([]);
+  });
+});
+
+describe('gopTrangCoHoi', () => {
+  const trang = (ids: string[], next: string | null, tong = 5) => ({
+    rows: ids.map((id) => ch(id, 'moi')),
+    tong: { moi: { so: tong, gia_tri: 10 } },
+    giai_doan: ['moi'],
+    total: tong,
+    next_cursor: next,
+  });
+  it('nối các trang theo thứ tự, tổng lấy ở trang đầu', () => {
+    const r = gopTrangCoHoi([trang(['a', 'b'], 'x', 5), trang(['c'], null, 6)]);
+    expect(r.rows.map((x) => x.id)).toEqual(['a', 'b', 'c']);
+    expect(r.tong.moi?.so).toBe(5);
+    expect(r.total).toBe(5);
+  });
+  it('bỏ dòng trùng giữa hai trang (cursor offset lệch)', () => {
+    const r = gopTrangCoHoi([trang(['a', 'b'], 'x'), trang(['b', 'c'], null)]);
+    expect(r.rows.map((x) => x.id)).toEqual(['a', 'b', 'c']);
+  });
+  it('chưa có dữ liệu thì rỗng', () => {
+    expect(gopTrangCoHoi(undefined)).toEqual({ rows: [], giai_doan: [], tong: {}, total: 0 });
   });
 });

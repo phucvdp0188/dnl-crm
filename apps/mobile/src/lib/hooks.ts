@@ -29,10 +29,10 @@ interface Trang<T> {
   next_cursor: string | null;
 }
 
-/** Danh sách phân trang theo `next_cursor`: gộp các trang thành một mảng. */
-export function useDanhSachCursor<T>(
+/** Danh sách phân trang theo `next_cursor`: gộp các trang thành một mảng. Giữ nguyên kiểu trang (có thể có thêm trường). */
+export function useDanhSachCursor<P extends Trang<unknown>>(
   key: readonly unknown[],
-  tai: (cursor: string | undefined) => Promise<Trang<T>>,
+  tai: (cursor: string | undefined) => Promise<P>,
 ) {
   const q = useInfiniteQuery({
     queryKey: key,
@@ -42,6 +42,6 @@ export function useDanhSachCursor<T>(
   });
   return {
     q,
-    rows: q.data?.pages.flatMap((t) => t.rows) ?? [],
+    rows: (q.data?.pages.flatMap((t) => t.rows) ?? []) as P['rows'],
   };
 }
