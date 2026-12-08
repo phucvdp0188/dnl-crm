@@ -10,9 +10,17 @@ import { doiThuLaiSau, LoiApi, MAT_KET_NOI, thanhLoi } from './loi-api';
 export type Me = components['schemas']['Me'];
 export type PhienMoi = components['schemas']['Session'];
 
+/** Bản lưu hồ sơ người dùng ở máy (S6b offline): để mở app khi mất mạng vẫn vào được và xem dữ liệu đã lưu. */
+export interface KhoMe {
+  doc(): Promise<Me | null>;
+  ghi(me: Me): Promise<void>;
+  xoa(): Promise<void>;
+}
+
 export interface TuyChonPhien {
   api: string;
   kho: KhoToken;
+  khoMe?: KhoMe;
   fetch?: typeof fetch;
 }
 
@@ -50,6 +58,19 @@ export function taoPhien(tc: TuyChonPhien) {
     }
     token = s.access_token;
     dat({ trang_thai: 'da_dang_nhap', me: s.user });
+    await tc.khoMe?.ghi(s.user).catch(() => undefined);
+  }
+
+  /**
+   * Mở app lúc mất mạng hoặc máy chủ lỗi: nếu còn hồ sơ nhân viên đã lưu và không bị buộc đổi mật khẩu thì vào
+   * app không có access token. Yêu cầu đầu tiên bị 401 sẽ tự làm mới phiên khi có mạng trở lại.
+   */
+  async function vaoNgoaiTuyen(): Promise<boolean> {
+    if (trangThai.trang_thai !== 'dang_tai' || !tc.khoMe) return false;
+    const me = await tc.khoMe.doc().catch(() => null);
+    if (!me || me.actor_type !== 'staff' || me.must_change_password) return false;
+    dat({ trang_thai: 'da_dang_nhap', me });
+    return true;
   }
 
   async function xoa() {
@@ -60,6 +81,7 @@ export function taoPhien(tc: TuyChonPhien) {
     } catch {
       // Xóa kho lỗi vẫn phải đăng xuất khỏi bộ nhớ.
     }
+    await tc.khoMe?.xoa().catch(() => undefined);
     dat({ trang_thai: 'khach' });
   }
 
@@ -82,11 +104,15 @@ export function taoPhien(tc: TuyChonPhien) {
       }
       // Chỉ 401/403 mới là hết phiên; lỗi máy chủ thì giữ phiên và kho token.
       if (res.status === 401 || res.status === 403) await xoa();
-      else if (trangThai.trang_thai === 'dang_tai') dat({ trang_thai: 'loi_khoi_dong' });
+      else if (!(await vaoNgoaiTuyen()) && trangThai.trang_thai === 'dang_tai') {
+        dat({ trang_thai: 'loi_khoi_dong' });
+      }
       return false;
     })()
-      .catch(() => {
-        if (trangThai.trang_thai === 'dang_tai') dat({ trang_thai: 'loi_khoi_dong' });
+      .catch(async () => {
+        if (!(await vaoNgoaiTuyen()) && trangThai.trang_thai === 'dang_tai') {
+          dat({ trang_thai: 'loi_khoi_dong' });
+        }
         return false;
       })
       .finally(() => {

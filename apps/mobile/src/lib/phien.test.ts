@@ -322,3 +322,56 @@ describe('đổi mật khẩu', () => {
     expect(p.doc().trang_thai).toBe('da_dang_nhap');
   });
 });
+
+describe('mở app khi mất mạng với hồ sơ đã lưu (offline)', () => {
+  const khoMeGia = (dau: ReturnType<typeof me> | null) => {
+    let v = dau as never as import('./phien').Me | null;
+    return {
+      doc: async () => v,
+      ghi: async (m: import('./phien').Me) => {
+        v = m;
+      },
+      xoa: async () => {
+        v = null;
+      },
+      gia_tri: () => v,
+    };
+  };
+  const taoOff = (khoMe: ReturnType<typeof khoMeGia>, a = apiGia({ mang: true })) => ({
+    khoMe,
+    p: taoPhien({ api: API, kho: khoBoNho('r0'), khoMe, fetch: a.fetchGia }),
+  });
+
+  it('mất mạng + có hồ sơ nhân viên: vào app, giữ refresh token', async () => {
+    const { p } = taoOff(khoMeGia(me()));
+    await p.khoiDong();
+    expect(p.doc().trang_thai).toBe('da_dang_nhap');
+  });
+
+  it('mất mạng + hồ sơ buộc đổi mật khẩu hoặc không có hồ sơ: vẫn là lỗi khởi động', async () => {
+    const a = taoOff(khoMeGia(me(true)));
+    await a.p.khoiDong();
+    expect(a.p.doc().trang_thai).toBe('loi_khoi_dong');
+    const b = taoOff(khoMeGia(null));
+    await b.p.khoiDong();
+    expect(b.p.doc().trang_thai).toBe('loi_khoi_dong');
+  });
+
+  it('401 khi refresh vẫn là khách và xóa hồ sơ đã lưu', async () => {
+    const khoMe = khoMeGia(me());
+    const { p } = taoOff(khoMe, apiGia({ refreshLoi: 401 }));
+    await p.khoiDong();
+    expect(p.doc().trang_thai).toBe('khach');
+    expect(khoMe.gia_tri()).toBeNull();
+  });
+
+  it('đăng nhập hay làm mới thành công thì lưu hồ sơ; đăng xuất xóa', async () => {
+    const khoMe = khoMeGia(null);
+    const a = apiGia();
+    const p = taoPhien({ api: API, kho: khoBoNho('r0'), khoMe, fetch: a.fetchGia });
+    await p.khoiDong();
+    expect(khoMe.gia_tri()).not.toBeNull();
+    await p.dangXuat();
+    expect(khoMe.gia_tri()).toBeNull();
+  });
+});

@@ -1,0 +1,50 @@
+# Tắt mạng → ghi hoạt động cơ hội → bật mạng → bản ghi lên đúng một lần, không trùng, không mất.
+# Cần tài khoản có quyền CO_HOI và dữ liệu giả; emulator Android (Maestro điều khiển chế độ máy bay).
+# Chạy: maestro test -e APP_ID=vn.dnl.crm -e MAESTRO_USER=<tên> -e MAESTRO_PASS=<mật khẩu> .maestro/ghi-offline.yaml
+# Chưa chạy được ở S6b (máy làm việc không có maestro/emulator): chạy tay theo docs/handover/S6b-mobile.md.
+appId: ${APP_ID}
+env:
+  APP_ID: vn.dnl.crm
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: 'ten-dang-nhap'
+- inputText: ${MAESTRO_USER}
+- tapOn:
+    id: 'mat-khau'
+- inputText: ${MAESTRO_PASS}
+- hideKeyboard
+- tapOn:
+    id: 'nut-dang-nhap'
+- tapOn: 'Cơ hội'
+- tapOn:
+    id: 'chi-cua-toi'
+- tapOn:
+    id: 'the-co-hoi'
+    index: 0
+- assertVisible:
+    id: 'chi-tiet-co-hoi'
+
+# Mất mạng, ghi hoạt động.
+- setAirplaneMode: enabled
+- tapOn:
+    id: 'o-noi-dung-hoat-dong'
+- inputText: 'Maestro offline 001'
+- hideKeyboard
+- tapOn:
+    id: 'nut-ghi-hoat-dong'
+- assertVisible:
+    id: 'dai-dong-bo'
+- assertVisible: 'Chờ đồng bộ'
+
+# Có mạng lại: dải biến mất sau khi tự gửi lại, hoạt động xuất hiện một lần.
+- setAirplaneMode: disabled
+- tapOn:
+    id: 'nut-gui-lai-tat-ca'
+    optional: true
+- extendedWaitUntil:
+    notVisible:
+      id: 'dai-dong-bo'
+    timeout: 90000
+- assertVisible: 'Maestro offline 001'
