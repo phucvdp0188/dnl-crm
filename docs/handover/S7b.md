@@ -140,9 +140,14 @@ Kết quả thật đã chạy trong phiên (200 khách, seed 42, 24 kỳ):
    (ẩn danh) trước khi chốt.
 4. **`vet_tong_tien` sửa `tien_vat`** là chỗ duy nhất ETL không chép nguyên số. Nếu chủ dự án muốn giữ nguyên cả ba
    số thì phải bỏ CHECK `cong_no_tong_tien_chk` – cần quyết định trước khi chuyển hẳn.
-5. **Phiên lát a báo trạng thái "failed"** khi phiên này đang chạy, nên tin nhắn "lát b sở hữu enum công nợ"
-   có thể chưa được đọc. Nếu lát a cũng thêm enum công nợ thì sẽ xung đột ở `enum-nghiep-vu.ts` (một dòng spread)
-   và trùng file `enum-cong-no.ts`.
+5. **Chốt với lát a (phiên đã trả lời):** lát a đã bỏ hết enum công nợ khỏi `enum-nghiep-vu.ts`, nhánh của lát a
+   **không chạm** `enum-nghiep-vu.ts` lẫn `enum-cong-no.ts`, nên không còn xung đột enum. Chỗ duy nhất hai PR đụng
+   nhau là `packages/domain/src/index.ts`: lát a thêm 6 dòng export cuối file (`tien`, `phi-dinh-ky`, `cong-no`,
+   `doi-chieu`, `nhac-no`, `rui-ro-no`). **PR nào merge sau thì rebase, giữ cả hai nhóm dòng export.**
+   Lát a cũng xác nhận mã chuỗi trong domain chọn đúng ADR-007 mục 3.3–3.8, nên khi cả hai PR đã merge thì
+   `chuan-hoa.ts` chỉ cần đổi nguồn kiểu sang `ky.ts` (`loai_ky`, `ngay_dau_ky`, `KyThu`, `quy_cua_thang`,
+   `thang_cua_ky`, `ky_thu_cua_thang`, `ky_lien_quan`), không phải đổi giá trị – xem `TODO (lát c)` ở
+   `tools/migrate/src/chuan-hoa.ts:202`.
 6. **`load` không chịu được việc đổi khóa nghiệp vụ hàng loạt.** `hoa_don_thang (khach_hang_id, ky)`,
    `cong_no (khach_hang_id, ma_dv, ky)` và `rui_ro_no (khach_hang_id)` là **partial unique index**, nên không
    `DEFERRABLE` được (khác ràng buộc unique thường) và Postgres kiểm từng dòng ngay trong câu `insert`.
