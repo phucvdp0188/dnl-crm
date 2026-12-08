@@ -121,6 +121,36 @@ export function la_ma_quyen(gia_tri: string): gia_tri is MaQuyen {
 }
 
 /**
+ * Hai mã quyền **mới** của module công nợ (quyết định Q13 đã duyệt): hệ cũ viết cứng tên vai trò
+ * (`cn_adjust_` đòi Admin, `rr_isMgr_` đòi Admin/Quản lý), trái ADR-004.
+ *
+ * **Chưa gộp vào `MA_QUYEN`**: `packages/contracts` (enum `MaQuyen`), seed, ma trận và test
+ * `apps/api` đang chốt ở 42 mã, nên việc gộp 42 → 44 làm trong **lát c** cùng một PR với
+ * `openapi.yaml`, `db:seed` và các test đó. Lát a chỉ khai báo ở đây và nhận **cờ quyền** trong các
+ * hàm thuần (`kiem_giam_tru({ co_quyen })`), không tự tra vai trò.
+ *
+ * Ma trận dự kiến (như hành vi hệ cũ): `CN_GIAMTRU` chỉ Admin; `CN_DUYET` Admin và Quản lý.
+ */
+export const MA_QUYEN_CONG_NO_MOI = [
+  {
+    ma: 'CN_GIAMTRU',
+    mo_ta: 'Giảm trừ công nợ (xóa nợ, nợ đầu kỳ đã thu, điều chỉnh khác)',
+    mac_dinh: { NV: 'Không', TN: 'Không', QL: 'Không', AD: 'Có', KH: 'Không' },
+  },
+  {
+    ma: 'CN_DUYET',
+    mo_ta: 'Duyệt gia hạn thanh toán và tạm ngừng dịch vụ do nợ phí',
+    mac_dinh: { NV: 'Không', TN: 'Không', QL: 'Có', AD: 'Có', KH: 'Không' },
+  },
+] as const satisfies readonly {
+  ma: string;
+  mo_ta: string;
+  mac_dinh: Record<'NV' | 'TN' | 'QL' | 'AD' | 'KH', CoKhong>;
+}[];
+
+export type MaQuyenCongNoMoi = (typeof MA_QUYEN_CONG_NO_MOI)[number]['ma'];
+
+/**
  * Ma trận mặc định theo vai trò.
  * Hệ cũ cho Admin "luôn qua" trong code (`Auth.js:can_`); ở hệ mới Admin có đủ mọi mã trong bảng (ADR-004 mục 3).
  * Nhà cung cấp luôn bị chặn (`Auth.js:can_`), nên không có mã nào.
