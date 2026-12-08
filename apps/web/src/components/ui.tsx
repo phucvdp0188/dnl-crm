@@ -279,6 +279,7 @@ export function Form({
   onGui,
   nut,
   dangGui,
+  voHieu,
   loi,
   children,
   phu,
@@ -286,6 +287,8 @@ export function Form({
   onGui: () => void;
   nut: string;
   dangGui?: boolean;
+  /** Khóa nút mà không đổi chữ trên nút (ví dụ chưa tick xác nhận). */
+  voHieu?: boolean;
   loi?: Error | null;
   children: ReactNode;
   phu?: ReactNode;
@@ -300,7 +303,7 @@ export function Form({
       <div className="luoi-o">{children}</div>
       <LoiHop loi={loi} />
       <div className="nhom-nut">
-        <button type="submit" className="chinh" disabled={dangGui}>
+        <button type="submit" className="chinh" disabled={dangGui || voHieu}>
           {dangGui ? 'Đang gửi…' : nut}
         </button>
         {phu}
@@ -374,5 +377,36 @@ export function NutHop({
         {children(() => setMo(false))}
       </HopThoai>
     </>
+  );
+}
+
+/**
+ * Khi PATCH bị 409 (người khác vừa sửa): hướng dẫn và nút lấy phiên bản mới mà vẫn giữ phần đã nhập.
+ * `moi` là version của bản ghi mới tải (cha truy vấn lại sau 409), `dangDung` là version form đang giữ.
+ * Gửi lại chỉ có các trường người dùng đã đổi, nên không ghi đè trường họ không đụng tới.
+ */
+export function XungDotPhienBan({
+  loi,
+  moi,
+  dangDung,
+  dung,
+}: {
+  loi: { status: number; code: string } | null | undefined;
+  moi: number;
+  dangDung: number;
+  dung: () => void;
+}) {
+  if (!loi || loi.status !== 409 || loi.code !== 'version_conflict') return null;
+  return (
+    <div className="rong" role="note">
+      <p className="mo">
+        Đã có người sửa bản ghi này trước bạn. Phần bạn đã nhập vẫn còn nguyên: lấy bản mới rồi bấm
+        Lưu lại (chỉ các trường bạn đã đổi được gửi; trường người kia vừa sửa mà bạn không đổi thì
+        giữ nguyên).
+      </p>
+      <button type="button" disabled={moi === dangDung} onClick={dung}>
+        {moi === dangDung ? 'Đang tải bản mới…' : 'Dùng bản mới nhất, giữ phần đã nhập'}
+      </button>
+    </div>
   );
 }

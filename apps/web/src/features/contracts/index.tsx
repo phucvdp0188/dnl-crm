@@ -2,12 +2,16 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { CacTruong, Tai, The, TieuDe, TrangThai, Truong } from '../../components/ui';
+import { CacTruong, NutHop, Tai, The, TieuDe, TrangThai, Truong } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { ngay, nhan, tien } from '../../lib/dinh-dang';
+import { useQuyen } from '../../lib/hooks';
+import { FormSuaHopDong, FormThanhLy, XacNhanKichHoat } from './hanh-dong';
+import { coTheKichHoat, coTheSua, coTheThanhLy } from './quy-tac';
 
-/** Chỉ xem: sửa, kích hoạt, thanh lý hợp đồng chưa nằm trong web pilot. */
+/** Xem, sửa, kích hoạt, thanh lý (HD_SUA). Hợp đồng tạo từ báo giá hoặc đơn, không tạo tay. */
 export function ChiTietHopDong({ id }: { id: string }) {
+  const coQuyen = useQuyen();
   const q = useQuery({
     queryKey: ['contracts', id],
     queryFn: () => lay(api.GET('/v1/contracts/{id}', { params: { path: { id } } })),
@@ -16,7 +20,23 @@ export function ChiTietHopDong({ id }: { id: string }) {
     <Tai q={q}>
       {(h) => (
         <>
-          <TieuDe ten={`Hợp đồng ${h.so_hd ?? h.code}`} phu={h.code} />
+          <TieuDe ten={`Hợp đồng ${h.so_hd ?? h.code}`} phu={h.code}>
+            {coQuyen('HD_SUA') && coTheSua(h.trang_thai) ? (
+              <NutHop nut="Sửa" ten="Sửa hợp đồng">
+                {(dong) => <FormSuaHopDong h={h} xong={dong} />}
+              </NutHop>
+            ) : null}
+            {coQuyen('HD_SUA') && coTheKichHoat(h.trang_thai) ? (
+              <NutHop nut="Kích hoạt" ten="Kích hoạt hợp đồng" chinh>
+                {(dong) => <XacNhanKichHoat h={h} xong={dong} />}
+              </NutHop>
+            ) : null}
+            {coQuyen('HD_SUA') && coTheThanhLy(h.trang_thai) ? (
+              <NutHop nut="Thanh lý" ten="Thanh lý hợp đồng" nguyHiem>
+                {(dong) => <FormThanhLy h={h} xong={dong} />}
+              </NutHop>
+            ) : null}
+          </TieuDe>
           <The ten="Thông tin">
             <p>
               <TrangThai ma={h.trang_thai} nhan={nhan('TT_HD', h.trang_thai)} />
@@ -41,6 +61,14 @@ export function ChiTietHopDong({ id }: { id: string }) {
                 <Truong ten="Đơn hàng">
                   <Link href={`/orders/${h.don_hang_id}`}>Xem đơn hàng</Link>
                 </Truong>
+              ) : null}
+              <Truong ten="Link file">{h.link_file}</Truong>
+              <Truong ten="Link bản đã ký">{h.link_ban_ky}</Truong>
+              {h.trang_thai === 'thanh_ly' ? (
+                <>
+                  <Truong ten="Ngày thanh lý">{ngay(h.ngay_thanh_ly)}</Truong>
+                  <Truong ten="Lý do thanh lý">{h.ly_do_thanh_ly}</Truong>
+                </>
               ) : null}
               <Truong ten="Ghi chú">{h.ghi_chu}</Truong>
             </CacTruong>

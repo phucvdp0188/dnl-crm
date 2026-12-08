@@ -50,3 +50,23 @@ export function hoacNull(s: string): string | null {
   const t = s.trim();
   return t ? t : null;
 }
+
+export type KetQuaTien = { loi: false; gia_tri: number | null } | { loi: true };
+
+/**
+ * Ô số tiền nhập tay, kiểm chặt: rỗng nghĩa là xóa (`null`); có nội dung thì phải là số nguyên không âm,
+ * cho phép khoảng trắng, ký hiệu ₫ và dấu chấm hoặc phẩy ngăn nghìn đúng nhóm ba chữ số.
+ * "-5.000.000", "12.5", "abc" là lỗi (khác `docTien`, vốn bỏ mọi ký tự không phải chữ số).
+ */
+export function phanTichTien(s: string): KetQuaTien {
+  const t = s.replace(/₫/g, '').replace(/\s/g, '');
+  if (!t) return { loi: false, gia_tri: null };
+  if (!/^(\d+|\d{1,3}([.,]\d{3})+)$/.test(t)) return { loi: true };
+  return { loi: false, gia_tri: Number(t.replace(/[.,]/g, '')) };
+}
+
+/** Giá trị gửi đi của ô tiền đã qua `phanTichTien` (lỗi thì null, nhưng form phải chặn trước đó). */
+export const tienHoacNull = (s: string): number | null => {
+  const r = phanTichTien(s);
+  return r.loi ? null : r.gia_tri;
+};

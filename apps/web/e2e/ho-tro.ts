@@ -70,6 +70,7 @@ export async function dangNhapBang(page: Page, username: string) {
 }
 
 export interface Me {
+  id: string;
   username: string;
   vai_tro: { code: string };
   permissions: string[];
@@ -146,3 +147,27 @@ export class Api {
     return this.ctx.dispose();
   }
 }
+
+// ── Dựng dữ liệu cho màn hình bổ sung (S6g) ──────────────────────────────────────────────
+/** Đơn một dòng cho khách `khachId` bằng API, trả về bản ghi đơn. */
+export async function taoDon(api: Api, khachId: string, soLuong = 1) {
+  const r = await api.goi('POST', '/v1/orders', {
+    khach_hang_id: khachId,
+    dong: [{ ma_dv: DICH_VU, so_luong: soLuong }],
+  });
+  if (r.status !== 201) throw new Error(`Tạo đơn: ${r.status} ${JSON.stringify(r.body)}`);
+  return r.body;
+}
+
+/** Hợp đồng Nháp mới (từ một đơn mới của khách). */
+export async function taoHopDongNhap(api: Api, khachId: string) {
+  const don = await taoDon(api, khachId);
+  const r = await api.goi('POST', `/v1/orders/${don.id}:create-contract`, {});
+  if (r.status !== 201 && r.status !== 200) {
+    throw new Error(`Tạo hợp đồng: ${r.status} ${JSON.stringify(r.body)}`);
+  }
+  const hd = await api.goi('GET', `/v1/contracts/${r.body.id ?? r.body.hop_dong_id}`);
+  return { don, hd: hd.body };
+}
+
+export const khop = (version: number) => ({ 'If-Match': `"${version}"` });

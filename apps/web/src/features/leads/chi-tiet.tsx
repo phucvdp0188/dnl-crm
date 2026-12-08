@@ -24,6 +24,7 @@ import { useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { useChuyenGiaiDoan } from './chuyen-giai-doan';
 import { FormCoHoi } from './form';
+import { FormGanCoHoi } from './form-gan';
 
 export function ChiTietCoHoi({ id }: { id: string }) {
   const coQuyen = useQuyen();
@@ -48,6 +49,11 @@ export function ChiTietCoHoi({ id }: { id: string }) {
               >
                 Tạo báo giá
               </Link>
+            ) : null}
+            {coQuyen('CO_HOI') && c.khach_hang_id ? (
+              <NutHop nut="Gắn đơn / dự án" ten="Gắn đơn hàng, dự án vào cơ hội">
+                {(dong) => <FormGanCoHoi c={c} xong={dong} />}
+              </NutHop>
             ) : null}
             {!c.khach_hang_id && coQuyen('CO_HOI', 'HD_SUA') ? <TaoKhach c={c} /> : null}
           </TieuDe>
