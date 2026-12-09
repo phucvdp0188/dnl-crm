@@ -11,6 +11,8 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['dự án', '/projects', 'Dự án'],
   ['công việc', '/tasks', 'Công việc'],
   ['người dùng', '/users', 'Người dùng'],
+  ['công nợ', '/receivables', 'Công nợ'],
+  ['bậc thang', '/fee-tiers', 'Bậc thang phí'],
 ];
 
 async function quet(page: Page, ten: string) {

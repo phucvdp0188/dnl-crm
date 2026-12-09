@@ -21,6 +21,7 @@ const MENU: [string, string | null][] = [
   ['Đơn hàng', 'DH_XEM'],
   ['Dự án', 'DA_XEM'],
   ['Công việc', 'KH_XEM'],
+  ['Công nợ', 'CN_XEM'],
   ['Người dùng', 'ND_QL'],
 ];
 
