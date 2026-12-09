@@ -9,7 +9,8 @@
 import { dehydrate, hydrate, type DehydratedState, type QueryClient } from '@tanstack/react-query';
 import type { KhoHangDoi } from './hang-doi';
 
-export const NHOM_LUU: readonly unknown[] = ['viec', 'co-hoi', 'khach', 'thong-bao'];
+// `cong-no`: công nợ còn phải thu của khách (chỉ đọc); cùng mức nhạy cảm với `khach`, nên chịu cùng ràng buộc dưới đây.
+export const NHOM_LUU: readonly unknown[] = ['viec', 'co-hoi', 'khach', 'thong-bao', 'cong-no'];
 export const TUOI_TOI_DA_MS = 24 * 3600 * 1000;
 const VERSION = 1;
 

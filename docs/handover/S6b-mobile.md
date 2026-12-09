@@ -84,6 +84,18 @@ Nhánh `claude/s06b-mobile-ghi-a2721c` (PR #32, đã merge); bản sửa sau rev
 
 - Chưa làm: icon/màu thông báo mặc định (repo chưa có file ảnh); receipt Expo (phía API); điều hướng cho báo giá/đơn/dự án/hợp đồng (chưa có màn).
 
+## Lát 6: dọn review PR #36 và công nợ khách (nhánh s06b-cong-no-doc, 2026-12-09)
+
+Chỉ sửa `apps/mobile`. Không đụng api, contracts, domain, web.
+
+- **Đích chờ của push gắn người dùng** (`push-dieu-huong.ts`): hết hạn sau 5 phút (`HAN_CHO_MS`); nếu lúc chạm đã biết người dùng thì chỉ phát cho đúng người đó; đăng xuất hoặc đổi người dùng thì xóa. Khi chạm lúc chưa đăng nhập (không biết người nhận, payload push không mang người nhận) chỉ dựa vào hạn 5 phút: người đăng nhập đầu tiên trong 5 phút nhận đích. Sửa kèm: `datSanSang(false)` lúc đang tải không còn xóa đích (trước đó khởi động nguội làm mất đích vì effect chạy sau lúc nhận).
+- **Push cơ hội**: `leads/<uuid>` → `/co-hoi/<id>` (danh sách trắng UUID); loại `ch` không có link hợp lệ → tab Cơ hội; không có quyền `CO_HOI` thì về tab Thông báo; link lạ vẫn về Thông báo. **Lưu ý cho phiên API:** push nhắc hẹn cơ hội (`jobs/daily.ts`) ghi `link: 'leads'` (không id, và `LINK_HOP_LE` ở `expo-client.ts` bỏ link này), nên hiện chỉ mở được tab Cơ hội, không mở được từng cơ hội. Muốn mở thẳng thì API cần gắn link `leads/<id>` (một push gộp nhiều cơ hội nên có lẽ không cần).
+- **`app.config.js`**: plugin Sentry chỉ thêm khi có cả `SENTRY_AUTH_TOKEN` và `SENTRY_ORG`.
+- **Công nợ trong màn khách** (`src/ui/cong-no-khach.tsx`, `src/lib/cong-no.ts`): chỉ hiện khi có `CN_XEM` (không có thì không gọi API). `GET /v1/receivables?khach_hang_id=&con_no=true&limit=50`, phân trang cursor với nút "Tải thêm" và dòng "Đang hiển thị N / M dòng còn nợ". Hiện tổng còn nợ, số dòng; mỗi dòng: mã, tuổi nợ, dịch vụ, kỳ, còn lại, hạn, số ngày quá hạn, trạng thái. Lỗi (kể cả 403) thì ẩn phần này. Không thu tiền, giảm trừ, lập phí. Phạm vi khách và mảng do API lọc.
+- **Cache offline**: thêm nhóm `cong-no` vào `NHOM_LUU` (cùng ràng buộc với `khach`: mã hóa, gắn người dùng, 24 giờ, xóa khi đăng xuất). Hạn chế: số liệu công nợ có thể cũ tới 24 giờ khi offline; chưa có dải "dữ liệu lúc …" riêng cho phần này.
+- **Test**: 166 qua (mới: đích chờ theo người và hạn, cơ hội, công nợ, cache công nợ). Đã chạy typecheck, test, eslint, prettier, `expo export --platform android`.
+- **Chưa làm / rủi ro**: chưa thử trên thiết bị/Expo Go (không có màn hình render test); nhãn tuổi nợ là bảng cục bộ vì `@dnl/domain` chưa có enum tuổi nợ.
+
 ## Chưa làm / để lại (lý do)
 
 - **Lát 4–5**: đã làm ở mục "Lát 4 và 5" bên dưới (chưa chứng minh được trên thiết bị thật).

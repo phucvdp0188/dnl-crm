@@ -28,7 +28,9 @@ function taoQueryClient() {
 function RootLayout() {
   const [qc] = useState(taoQueryClient);
   const { c } = useTheme();
-  const m = manHinhGoc(usePhien());
+  const ph = usePhien();
+  const m = manHinhGoc(ph);
+  const nguoi = ph.trang_thai === 'da_dang_nhap' ? ph.me.id : null;
 
   useEffect(() => {
     void phien.khoiDong();
@@ -50,7 +52,7 @@ function RootLayout() {
 
   // Nhận push, chạm thông báo thì mở màn đích; chỉ điều hướng khi đã vào app (không qua màn đăng nhập).
   useEffect(() => khoiDongNhanPush(qc), [qc]);
-  useEffect(() => datSanSangDieuHuongPush(m === 'tabs'), [m]);
+  useEffect(() => datSanSangDieuHuongPush(m === 'tabs', nguoi), [m, nguoi]);
 
   return (
     <QueryClientProvider client={qc}>
