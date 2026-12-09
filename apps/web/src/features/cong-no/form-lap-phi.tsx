@@ -7,7 +7,7 @@ import { api, lay, type LoiApi } from '../../lib/api';
 import { homNay, tien } from '../../lib/dinh-dang';
 import { useGhi } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
-import { KY_THANG, LY_DO_BO_QUA, thangTruoc, tomTatTinhLai } from './quy-tac';
+import { KY_THANG, kyHopLe, LY_DO_BO_QUA, thangTruoc, tomTatTinhLai } from './quy-tac';
 
 /**
  * Lập phí tháng: xem trước (không ghi, không cần Idempotency-Key) rồi mới lập thật.
@@ -159,7 +159,7 @@ export function FormTinhLai({
       <Form
         nut="Xem trước"
         dangGui={xem.isPending}
-        voHieu={!ky}
+        voHieu={!kyHopLe(ky)}
         loi={xem.error ?? ap.error}
         onGui={() => {
           ap.reset();

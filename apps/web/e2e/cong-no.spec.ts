@@ -95,7 +95,7 @@ test('Admin: nhập hóa đơn tháng, không phát sinh, sửa', async ({ page,
 
   await nut(page, 'Nhập hóa đơn tháng').click();
   let h = hop(page, 'Nhập hóa đơn tháng');
-  await h.getByLabel('Tháng').fill('2019-05');
+  await h.getByLabel('Tháng', { exact: true }).fill('2019-05');
   await o(h, 'Số hóa đơn đầu ra').fill('7');
   await nut(h, 'Lưu và tính lại công nợ').click();
   await expect(h.getByRole('status')).toContainText('Đã lưu hóa đơn tháng 2019-05');
@@ -106,7 +106,7 @@ test('Admin: nhập hóa đơn tháng, không phát sinh, sửa', async ({ page,
 
   await nut(page, 'Không phát sinh').click();
   h = hop(page, 'Tháng không phát sinh hóa đơn');
-  await h.getByLabel('Tháng').fill('2019-06');
+  await h.getByLabel('Tháng', { exact: true }).fill('2019-06');
   await nut(h, 'Lưu và tính lại công nợ').click();
   await expect(h.getByRole('status')).toContainText('Đã lưu hóa đơn tháng 2019-06');
   await dongHop(h).click();
@@ -114,7 +114,7 @@ test('Admin: nhập hóa đơn tháng, không phát sinh, sửa', async ({ page,
   // Sửa bản 2019-05: chỉ trường đã đổi được gửi (API không báo xung đột).
   await page
     .getByRole('row', { name: /2019-05/ })
-    .getByRole('button', { name: 'Sửa' })
+    .getByRole('button', { name: 'Sửa hóa đơn' })
     .click();
   h = hop(page, 'Sửa hóa đơn tháng 2019-05');
   await o(h, 'Số hóa đơn đầu ra').fill('9');
@@ -127,7 +127,7 @@ test('Admin: nhập hóa đơn tháng, không phát sinh, sửa', async ({ page,
   await dongHop(h).click();
   await nut(page, 'Nhập hóa đơn tháng').click();
   h = hop(page, 'Nhập hóa đơn tháng');
-  await h.getByLabel('Tháng').fill('2019-05');
+  await h.getByLabel('Tháng', { exact: true }).fill('2019-05');
   await nut(h, 'Lưu và tính lại công nợ').click();
   await expect(h.getByRole('alert')).toBeVisible();
   await api.dong();
@@ -139,7 +139,7 @@ test('Admin: bậc thang xem, kiểm lỗi nhập, lưu lại', async ({ page })
   await expect(page.getByRole('heading', { level: 1, name: 'Bậc thang phí' })).toBeVisible();
   await expect(nut(page, 'Lưu bậc thang')).toBeVisible();
   await nut(page, 'Thêm bậc').click();
-  await expect(page.getByRole('alert')).toBeVisible(); // bậc trống chưa hợp lệ
+  await expect(page.getByRole('alert').filter({ hasText: 'mức phí' })).toBeVisible(); // bậc trống chưa hợp lệ
   await expect(nut(page, 'Lưu bậc thang')).toBeDisabled();
 });
 

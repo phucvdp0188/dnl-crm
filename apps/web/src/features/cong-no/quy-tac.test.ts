@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   bacMoi,
+  demBacRiengKhach,
+  kyHopLe,
+  locKhungBac,
+  maDichVuBac,
   bacThanhBody,
   hoaDonKhongPhatSinh,
   hoaDonThanhBody,
@@ -95,5 +99,34 @@ describe('hoaDonThanhBody', () => {
     const k = hoaDonThanhBody(v);
     expect(k.body.tong_tien_dau_ra).toBeNull();
     expect(k.loi).toHaveLength(1);
+  });
+});
+
+describe('kyHopLe', () => {
+  it('nhận YYYY, YYYY-MM, YYYY-Qn; từ chối còn lại', () => {
+    for (const k of ['2026', '2026-11', '2026-Q4', ' 2026-01 ']) expect(kyHopLe(k)).toBe(true);
+    for (const k of ['', '26-11', '2026-13', '2026-Q5', '2026-1', 'abc'])
+      expect(kyHopLe(k)).toBe(false);
+  });
+});
+
+describe('khung bậc thang', () => {
+  const b = (ma_dv: string, khach: string | null, lv: string | null, tu: number) =>
+    ({ ma_dv, khach_hang_id: khach, linh_vuc: lv, tu_so_hd: tu }) as S['FeeTier'];
+  const rows = [
+    b('KT01', null, null, 0),
+    b('KT01', null, null, 11),
+    b('KT01', null, 'thuong_mai', 0),
+    b('KT01', 'k1', null, 0),
+    b('KT02', null, null, 0),
+  ];
+  it('lọc đúng một khung, không gộp khung theo lĩnh vực hay theo khách', () => {
+    expect(locKhungBac(rows, 'KT01', null).map((r) => r.tu_so_hd)).toEqual([0, 11]);
+    expect(locKhungBac(rows, 'KT01', 'thuong_mai')).toHaveLength(1);
+    expect(locKhungBac(rows, 'KT01', 'san_xuat')).toHaveLength(0);
+  });
+  it('mã dịch vụ gộp danh mục để tạo khung đầu tiên; đếm bậc riêng khách', () => {
+    expect(maDichVuBac(rows, ['KT03', 'KT01'])).toEqual(['KT01', 'KT02', 'KT03']);
+    expect(demBacRiengKhach(rows, 'KT01')).toBe(1);
   });
 });

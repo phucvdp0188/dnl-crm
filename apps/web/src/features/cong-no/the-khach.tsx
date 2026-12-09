@@ -45,6 +45,11 @@ function TheCongNo({ khachId }: { khachId: string }) {
           <Link href={`/receivables?khach_hang_id=${khachId}`}>Xem tất cả</Link>
         </p>
       ) : null}
+      {q.data && q.data.tong.so_dong > q.data.rows.length ? (
+        <p className="mo" role="note">
+          Hiển thị {q.data.rows.length}/{q.data.tong.so_dong} dòng; xem đủ ở danh sách công nợ.
+        </p>
+      ) : null}
       <div className="nhom-nut">
         {coQuyen('CN_THU') && rows.length ? (
           <NutHop nut="Thu nhanh" ten="Thu nhanh công nợ" chinh>

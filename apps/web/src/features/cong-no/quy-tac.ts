@@ -88,6 +88,9 @@ export function tomTatTinhLai(r: S['RecalculateResult'] | null | undefined): Tom
   };
 }
 
+/** Kỳ tính lại: `YYYY-MM`, `YYYY-Qn` hoặc `YYYY` (Q3). */
+export const kyHopLe = (ky: string) => /^\d{4}(-(0[1-9]|1[0-2])|-Q[1-4])?$/.test(ky.trim());
+
 // ── Bậc thang ─────────────────────────────────────────────────────────────────────────────
 export interface BacNhap {
   khoa: string;
@@ -231,3 +234,26 @@ export function hoaDonThanhBody(v: HoaDonNhap): { body: S['MonthlyInvoiceUpdate'
 
 /** "Không phát sinh" là 0 hóa đơn (API ép số hóa đơn về 0); các ô tiền để trống. */
 export const hoaDonKhongPhatSinh = (): HoaDonNhap => ({ ...hoaDonRong(), khong_phat_sinh: true });
+
+/** Mã dịch vụ có khung bậc thang, hoặc được chọn từ danh mục dịch vụ (để tạo khung đầu tiên). */
+export function maDichVuBac(rows: Pick<S['FeeTier'], 'ma_dv'>[], danhMuc: string[]): string[] {
+  return [...new Set([...rows.map((r) => r.ma_dv), ...danhMuc])].sort();
+}
+
+/**
+ * Đúng một khung chỉnh được trên web: mã dịch vụ + khung chung của công ty (`khach_hang_id` null)
+ * + một lĩnh vực (`null` = khung chung không theo lĩnh vực). Dòng của khung khác không lẫn vào.
+ */
+export function locKhungBac(
+  rows: S['FeeTier'][],
+  maDv: string,
+  linhVuc: string | null,
+): S['FeeTier'][] {
+  return rows.filter(
+    (r) => r.ma_dv === maDv && r.khach_hang_id === null && (r.linh_vuc ?? null) === linhVuc,
+  );
+}
+
+/** Số bậc riêng theo khách của mã dịch vụ: web chỉ báo, chưa sửa được. */
+export const demBacRiengKhach = (rows: S['FeeTier'][], maDv: string) =>
+  rows.filter((r) => r.ma_dv === maDv && r.khach_hang_id !== null).length;

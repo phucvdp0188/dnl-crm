@@ -4,12 +4,20 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Bang, Form, O, OChon, Tai, The, TieuDe, ThongBaoTot } from '../../components/ui';
 import { api, lay } from '../../lib/api';
-import { tien } from '../../lib/dinh-dang';
+import { luaChon, nhan, tien } from '../../lib/dinh-dang';
 import { useDichVu, useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
-import { bacMoi, bacThanhBody, bacTuApi, type BacNhap } from './quy-tac';
+import {
+  bacMoi,
+  bacThanhBody,
+  bacTuApi,
+  demBacRiengKhach,
+  locKhungBac,
+  maDichVuBac,
+  type BacNhap,
+} from './quy-tac';
 
-/** Bậc thang phí theo số hóa đơn: xem (CN_XEM), sửa cả nhóm của một mã dịch vụ (CAIDAT). */
+/** Bậc thang phí theo số hóa đơn: xem (CN_XEM), sửa từng khung (mã dịch vụ + lĩnh vực) của công ty (CAIDAT). */
 export function BacThang() {
   const dichVu = useDichVu();
   const q = useQuery({
@@ -17,6 +25,7 @@ export function BacThang() {
     queryFn: () => lay(api.GET('/v1/fee-tiers', {})),
   });
   const [ma, setMa] = useState('');
+  const [lv, setLv] = useState('');
   return (
     <>
       <TieuDe
@@ -25,29 +34,44 @@ export function BacThang() {
       />
       <Tai q={q}>
         {(d) => {
-          const nhom = [...new Set(d.rows.map((r) => r.ma_dv))];
-          const chon = ma && nhom.includes(ma) ? ma : (nhom[0] ?? '');
+          const maDv = maDichVuBac(
+            d.rows,
+            dichVu.map((s) => s.ma_dv),
+          );
+          const chon = ma && maDv.includes(ma) ? ma : (maDv[0] ?? '');
+          const ten = (x: string) => {
+            const t = dichVu.find((s) => s.ma_dv === x)?.ten_dv;
+            return t ? `${x} – ${t}` : x;
+          };
+          const linhVuc = lv || null;
+          const rows = locKhungBac(d.rows, chon, linhVuc);
+          const riengKhach = demBacRiengKhach(d.rows, chon);
           return (
             <>
               <div className="loc">
                 <OChon
                   ten="Mã dịch vụ"
-                  luaChon={nhom.map((x) => ({
-                    ma: x,
-                    nhan: `${x}${dichVu.find((s) => s.ma_dv === x)?.ten_dv ? ` – ${dichVu.find((s) => s.ma_dv === x)?.ten_dv}` : ''}`,
-                  }))}
+                  luaChon={maDv.map((x) => ({ ma: x, nhan: ten(x) }))}
                   value={chon}
                   onChange={(e) => setMa(e.target.value)}
                 />
-              </div>
-              {chon ? (
-                <NhomBac
-                  key={chon}
-                  maDv={chon}
-                  rows={d.rows.filter((r) => r.ma_dv === chon && r.khach_hang_id === null)}
+                <OChon
+                  ten="Khung"
+                  trong="Khung chung (mọi lĩnh vực)"
+                  luaChon={luaChon('LINH_VUC')}
+                  value={lv}
+                  onChange={(e) => setLv(e.target.value)}
                 />
+              </div>
+              {riengKhach ? (
+                <p className="mo" role="note">
+                  Mã này có {riengKhach} bậc riêng theo khách; web chưa xem, chưa sửa các bậc đó.
+                </p>
+              ) : null}
+              {chon ? (
+                <NhomBac key={`${chon}|${lv}`} maDv={chon} linhVuc={linhVuc} rows={rows} />
               ) : (
-                <p className="mo">Chưa có bậc thang nào.</p>
+                <p className="mo">Chưa có mã dịch vụ nào để cấu hình.</p>
               )}
             </>
           );
@@ -57,11 +81,20 @@ export function BacThang() {
   );
 }
 
-function NhomBac({ maDv, rows }: { maDv: string; rows: S['FeeTier'][] }) {
+function NhomBac({
+  maDv,
+  linhVuc,
+  rows,
+}: {
+  maDv: string;
+  linhVuc: string | null;
+  rows: S['FeeTier'][];
+}) {
   const coQuyen = useQuyen();
   const sua = coQuyen('CAIDAT');
-  const linhVuc = rows[0]?.linh_vuc ?? null;
-  const [bac, setBac] = useState<BacNhap[]>(() => rows.map(bacTuApi));
+  const [bac, setBac] = useState<BacNhap[]>(() =>
+    rows.length ? rows.map(bacTuApi) : [bacMoi('0')],
+  );
   const [luu, setLuu] = useState(false);
   const { bac: body, loi } = bacThanhBody(bac);
   const m = useGhi(
@@ -92,7 +125,10 @@ function NhomBac({ maDv, rows }: { maDv: string; rows: S['FeeTier'][] }) {
     );
   }
   return (
-    <The ten={`Bậc thang ${maDv}`}>
+    <The ten={`Bậc thang ${maDv}${linhVuc ? ` · ${nhan('LINH_VUC', linhVuc)}` : ''}`}>
+      {rows.length ? null : (
+        <p className="mo">Chưa có khung này: nhập bậc đầu tiên rồi lưu để tạo.</p>
+      )}
       <Form
         nut="Lưu bậc thang"
         dangGui={m.isPending}
@@ -168,11 +204,13 @@ function NhomBac({ maDv, rows }: { maDv: string; rows: S['FeeTier'][] }) {
           </button>
         </div>
         {loi.length ? (
-          <ul className="rong" role="alert">
-            {loi.map((l) => (
-              <li key={l}>{l}</li>
-            ))}
-          </ul>
+          <div className="rong" role="alert">
+            <ul>
+              {loi.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          </div>
         ) : null}
       </Form>
       {luu ? <ThongBaoTot>Đã lưu bậc thang {maDv}.</ThongBaoTot> : null}

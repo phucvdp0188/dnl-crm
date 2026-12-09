@@ -59,7 +59,7 @@ export function TheHoaDonThang({ khachId }: { khachId: string }) {
                 {
                   ten: 'Thao tác',
                   o: (h: S['MonthlyInvoice']) => (
-                    <NutHop nut="Sửa" ten={`Sửa hóa đơn tháng ${h.ky}`}>
+                    <NutHop nut="Sửa hóa đơn" ten={`Sửa hóa đơn tháng ${h.ky}`}>
                       {(dong) => <FormHoaDon khachId={khachId} hd={h} xong={dong} />}
                     </NutHop>
                   ),
@@ -240,11 +240,13 @@ function FormHoaDon({
       />
       <OVan ten="Ghi chú" value={v.ghi_chu} onChange={dat('ghi_chu')} />
       {loi.length ? (
-        <ul className="rong" role="alert">
-          {loi.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
+        <div className="rong" role="alert">
+          <ul>
+            {loi.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
     </Form>
   );
