@@ -272,14 +272,106 @@ describe('hạn nhớ Idempotency-Key của máy chủ (24 giờ)', () => {
     expect(hq.doc().muc).toHaveLength(0);
   });
 
-  it('mục can_xem không chặn mục mới hơn; mục chưa từng gửi vẫn đi dù tạo từ lâu', async () => {
+  it('mục can_xem không chặn mục của việc khác; mục chưa từng gửi vẫn đi dù tạo từ lâu', async () => {
     const { hq, daGui, traLoi, gio } = dung();
     traLoi.push({ kq: 'mang' });
     await hq.xepHang(tick('v1', 'i1'));
     gio.v += 30 * GIO;
-    await hq.xepHang(tick('v1', 'i2'));
+    await hq.xepHang(tick('v2', 'i2'));
     expect(daGui.map((m) => (m.thao_tac as { item_id: string }).item_id)).toEqual(['i1', 'i2']);
     expect(hq.doc().muc.map((m) => m.trang_thai)).toEqual(['can_xem']);
+  });
+});
+
+describe('lỗi đọc kho không được dẫn tới ghi đè', () => {
+  it('nap lỗi: từ chối ghi, file nguyên vẹn; nạp lại được thì dùng bình thường và còn đủ mục cũ', async () => {
+    const a = dung();
+    a.traLoi.push({ kq: 'mang' });
+    await a.hq.xepHang(tick('v1', 'i1'));
+    const truoc = a.kho.gia_tri();
+
+    let hong = true;
+    let soGhi = 0;
+    const kho = {
+      doc: async () => {
+        if (hong) throw new Error('khóa tạm thời không đọc được');
+        return truoc;
+      },
+      ghi: async () => {
+        soGhi++;
+      },
+      gia_tri: () => null,
+    };
+    const b = dung({ kho: kho as never });
+    expect(await b.hq.nap()).toBe(false);
+    expect(b.hq.sanSang()).toBe(false);
+    expect((await b.hq.xepHang(tick('v2'))).kq).toBe('khong_luu');
+    await b.hq.xoaTatCa();
+    expect(soGhi).toBe(0);
+    expect(b.daGui).toHaveLength(0);
+
+    hong = false;
+    expect(await b.hq.nap()).toBe(true);
+    expect(b.hq.doc().muc).toHaveLength(1);
+    const r2 = await b.hq.xepHang(tick('v2'));
+    expect(r2.kq).toBe('xong');
+    expect(soGhi).toBeGreaterThan(0);
+  });
+});
+
+describe('da_gui_luc chỉ tính khi yêu cầu có thể đã tới máy chủ', () => {
+  const GIO = 3600 * 1000;
+  it('lỗi mạng tức thì (offline): không có da_gui_luc, quá 24 giờ vẫn tự gửi lại', async () => {
+    const { hq, daGui, traLoi, gio } = dung();
+    traLoi.push({ kq: 'mang', chua_ra_may: true });
+    await hq.xepHang(tick());
+    expect(hq.doc().muc[0]!.da_gui_luc).toBeUndefined();
+    gio.v += 30 * GIO;
+    await hq.xa();
+    expect(daGui).toHaveLength(2);
+    expect(daGui[1]!.khoa).toBe(daGui[0]!.khoa);
+    expect(hq.doc().muc).toHaveLength(0);
+  });
+
+  it('lỗi mạng sau khi có thể đã gửi (không đánh dấu chua_ra_may): đồng hồ vẫn chạy', async () => {
+    const { hq, daGui, traLoi, gio } = dung();
+    traLoi.push({ kq: 'mang' });
+    await hq.xepHang(tick());
+    expect(hq.doc().muc[0]!.da_gui_luc).toBe(1000);
+    gio.v += 30 * GIO;
+    await hq.xa();
+    expect(daGui).toHaveLength(1);
+    expect(hq.doc().muc[0]!.trang_thai).toBe('can_xem');
+  });
+});
+
+describe('mục can_xem chặn các mục sau cùng đối tượng', () => {
+  const GIO = 3600 * 1000;
+  it('không gửi mục sau trên cùng việc cho tới khi xử lý; việc khác vẫn đi', async () => {
+    const { hq, daGui, traLoi, gio } = dung();
+    traLoi.push({ kq: 'mang' });
+    await hq.xepHang(tick('v1', 'i1'));
+    gio.v += 30 * GIO;
+    await hq.xa(); // i1 → can_xem
+    await hq.xepHang(tick('v1', 'i2')); // cùng việc: bị chặn
+    await hq.xepHang(tick('v9', 'i3')); // việc khác: đi
+    const gui = daGui.map((m) => (m.thao_tac as { item_id: string }).item_id);
+    expect(gui).toEqual(['i1', 'i3']);
+    expect(
+      hq.doc().muc.map((m) => [(m.thao_tac as { item_id: string }).item_id, m.trang_thai]),
+    ).toEqual([
+      ['i1', 'can_xem'],
+      ['i2', 'cho'],
+    ]);
+    // Người dùng bỏ mục can_xem: mục sau được gửi.
+    await hq.bo(hq.doc().muc[0]!.id);
+    await hq.xa();
+    expect(daGui.map((m) => (m.thao_tac as { item_id: string }).item_id)).toEqual([
+      'i1',
+      'i3',
+      'i2',
+    ]);
+    expect(hq.doc().muc).toHaveLength(0);
   });
 });
 

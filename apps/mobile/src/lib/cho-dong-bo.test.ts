@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apDungViec, daDocCho, moTaThaoTac, tomTatChoDongBo } from './cho-dong-bo';
 import type { Muc, ThaoTac } from './hang-doi';
-import { phanLoaiTraLoi } from './ghi-gui';
+import { NGUONG_LOI_TUC_THI_MS, phanLoaiTraLoi, taoGui } from './ghi-gui';
 
 const muc = (thao_tac: ThaoTac, trang_thai: Muc['trang_thai'] = 'cho'): Muc => ({
   id: Math.random().toString(),
@@ -72,5 +72,34 @@ describe('phân loại trả lời máy chủ', () => {
       thong_diep: 'Cần xong checklist.',
     });
     expect(phanLoaiTraLoi(409, { code: 'x' }).kq).toBe('loi');
+  });
+});
+
+describe('phân biệt lỗi mạng tức thì với lỗi sau khi có thể đã gửi', () => {
+  const api = (loi: () => never) => ({ POST: async () => loi(), GET: async () => loi() }) as never;
+  const m = muc({ loai: 'tick_checklist', id: 'v1', item_id: 'i1', xong: true });
+
+  it('fetch ném ngay (offline) → chua_ra_may', async () => {
+    let t = 0;
+    const gui = taoGui(
+      api(() => {
+        t += 20;
+        throw new TypeError('Network request failed');
+      }),
+      () => t,
+    );
+    expect(await gui(m)).toEqual({ kq: 'mang', chua_ra_may: true });
+  });
+
+  it('ném sau lâu (hết giờ, ngắt kết nối) → có thể đã tới máy chủ', async () => {
+    let t = 0;
+    const gui = taoGui(
+      api(() => {
+        t += NGUONG_LOI_TUC_THI_MS + 1;
+        throw new TypeError('timeout');
+      }),
+      () => t,
+    );
+    expect(await gui(m)).toEqual({ kq: 'mang', chua_ra_may: false });
   });
 });

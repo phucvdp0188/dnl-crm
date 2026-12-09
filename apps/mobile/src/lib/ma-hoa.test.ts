@@ -67,3 +67,30 @@ describe('kho mã hóa', () => {
     await a.ghi('x');
   });
 });
+
+describe('lỗi lấy khóa khác với không giải được', () => {
+  const khoaLoi = () =>
+    taoMaHoa({
+      layKhoa: async () => {
+        throw new Error('SecureStore tạm thời không đọc được');
+      },
+      ngauNhien: (n) => new Uint8Array(randomBytes(n)),
+    });
+
+  it('giai và ma ném lỗi lấy khóa, không trả null', async () => {
+    const ma = await dung().ma('x');
+    await expect(khoaLoi().giai(ma)).rejects.toThrow('SecureStore');
+    await expect(khoaLoi().ma('x')).rejects.toThrow('SecureStore');
+  });
+
+  it('kho: file thật + lỗi khóa → doc ném (người gọi không được coi là kho trống)', async () => {
+    const goc = khoHangDoiBoNho();
+    await khoMaHoa(goc, dung()).ghi('{"muc":[1]}');
+    await expect(khoMaHoa(goc, khoaLoi()).doc()).rejects.toThrow();
+    expect(goc.gia_tri()).not.toBe('');
+  });
+
+  it('chuỗi sai định dạng thì null mà không cần khóa', async () => {
+    expect(await khoaLoi().giai('không phải base64')).toBeNull();
+  });
+});

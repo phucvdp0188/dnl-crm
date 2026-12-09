@@ -62,12 +62,16 @@ export function taoMaHoa(tc: TuyChonMaHoa) {
       goi.set(ct, 1 + DO_DAI_NONCE);
       return sangBase64(goi);
     },
-    /** null khi sai khóa, file hỏng hoặc bị sửa. */
+    /**
+     * null khi định dạng sai, sai khóa hoặc file bị sửa/hỏng (không giải được).
+     * Lỗi LẤY khóa (ví dụ SecureStore tạm thời không đọc được) được ném ra, KHÔNG biến thành null: nếu không,
+     * người gọi tưởng kho trống và ghi đè file thật.
+     */
     async giai(b64: string): Promise<string | null> {
+      const goi = tuBase64(b64);
+      if (!goi || goi[0] !== PHIEN_BAN || goi.length < 1 + DO_DAI_NONCE + 16) return null;
+      const khoa = await tc.layKhoa();
       try {
-        const goi = tuBase64(b64);
-        if (!goi || goi[0] !== PHIEN_BAN || goi.length < 1 + DO_DAI_NONCE + 16) return null;
-        const khoa = await tc.layKhoa();
         const nonce = goi.subarray(1, 1 + DO_DAI_NONCE);
         const ro = xchacha20poly1305(khoa, nonce).decrypt(goi.subarray(1 + DO_DAI_NONCE));
         return new TextDecoder().decode(ro);
@@ -82,7 +86,7 @@ export type MaHoa = ReturnType<typeof taoMaHoa>;
 
 /**
  * Bọc một kho chuỗi: ghi thì mã hóa, đọc thì giải mã. Chuỗi rỗng (cách xóa nội dung) lưu nguyên là rỗng.
- * Nội dung không giải được (sai khóa, file cũ chưa mã hóa, hỏng) đọc ra `null`, như kho trống.
+ * Nội dung không giải được (sai khóa, file cũ chưa mã hóa, hỏng) đọc ra `null`, như kho trống; riêng lỗi lấy khóa thì ném.
  */
 export function khoMaHoa(kho: KhoHangDoi, mh: MaHoa): KhoHangDoi {
   return {

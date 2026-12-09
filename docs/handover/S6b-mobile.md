@@ -34,7 +34,7 @@ Nhánh `claude/s06b-mobile-ghi-a2721c` (PR #32, đã merge); bản sửa sau rev
 4. **Mở app khi mất mạng** (`phien.ts`, `KhoMe`): hồ sơ người dùng lưu ở `dnl-me.json`; mở app mất mạng/5xx mà còn hồ sơ nhân viên
    (không bị buộc đổi mật khẩu) thì vào app không có access token, yêu cầu đầu bị 401 sẽ tự làm mới phiên khi có mạng. Không có hồ sơ thì vẫn
    là màn "Thử lại" như S6a. 401/403 khi làm mới xóa cả hồ sơ.
-5. **Test**: 109 test Vitest (phần mới: hàng đợi gồm replay cùng key, khởi động lại giữa chừng, 409/428, áp lại, nhiều người dùng; cache; phân loại
+5. **Test**: 120 test Vitest (phần mới: hàng đợi gồm replay cùng key, khởi động lại giữa chừng, 409/428, áp lại, nhiều người dùng; cache; phân loại
    trả lời máy chủ; phiên offline). Kịch bản Maestro `.maestro/ghi-offline.yaml` (tắt mạng → ghi → bật mạng).
 
 ## Bổ sung sau review PR #32 (nhánh s06b2-mobile-bao-mat-offline)
@@ -50,6 +50,15 @@ Nhánh `claude/s06b-mobile-ghi-a2721c` (PR #32, đã merge); bản sửa sau rev
   như cache và hồ sơ. Mất mạng khi mở app không phải về `khach`, hàng đợi giữ nguyên. Hệ quả chấp nhận: thay đổi chưa gửi mà phiên hết hạn (30 ngày không dùng) sẽ mất.
 - **Hạn nhớ Idempotency-Key** (`hang-doi.ts`): mỗi mục lưu `da_gui_luc` (xuống kho trước lần gửi đầu). Đã gửi mà chưa có phản hồi và quá 23 giờ (máy chủ nhớ key 24 giờ, chừa 1 giờ)
   thì **không tự gửi lại**, chuyển `can_xem` kèm cảnh báo có thể trùng; người dùng chọn "Gửi lại (có thể trùng)" hoặc "Bỏ" ở màn Chờ đồng bộ. Mục chưa từng gửi vẫn đi bình thường.
+- **Lỗi lấy khóa ≠ không giải được** (`ma-hoa.ts`, `hang-doi.ts`): lỗi SecureStore khi lấy khóa được **ném ra**, không biến thành "kho trống". `nap()` lỗi thì hàng đợi vào trạng thái
+  chưa sẵn sàng: mọi lần ghi bị từ chối (`khong_luu`, kể cả `xoaTatCa`), file không bị đè; native thử nạp lại theo lịch/khi về foreground. Chỉ nội dung thật sự không giải được (sai khóa, hỏng) mới đọc ra rỗng.
+- **Khóa không bị sinh lại âm thầm** (`luu-tru-native.ts`): SecureStore ném lỗi → không sinh khóa mới. Không có khóa mà chưa có file mã hóa nào (lần chạy đầu) → sinh. Không có khóa mà vẫn có file mã hóa khác rỗng
+  (khôi phục sao lưu sang máy khác, xóa Keystore) → dữ liệu cũ không đọc được nữa, sinh khóa mới để app dùng tiếp **kèm cảnh báo** hiện cho người dùng (`DaiCanhBao`), không làm âm thầm.
+- **`da_gui_luc` chỉ tính khi yêu cầu có thể đã tới máy chủ**: `fetch` ném tức thì (dưới 1,5 giây, tức đang offline) đánh dấu `chua_ra_may` và xóa `da_gui_luc`; mục tạo lúc offline lâu hơn 23 giờ vẫn tự gửi.
+  Heuristic dựa thời gian: lỗi ném chậm (hết giờ, ngắt kết nối) coi là có thể đã tới máy chủ. Rủi ro còn lại: kết nối bị ngắt rất nhanh sau khi đã gửi sẽ bị coi là chưa gửi (hiếm).
+- **`can_xem` chặn các mục sau cùng đối tượng** (cùng việc, cùng cơ hội, hay nhóm thông báo) cho tới khi người dùng gửi lại hoặc bỏ mục đó, để giữ thứ tự ghi; mục của đối tượng khác vẫn đi.
+- **Xóa hết khi hết phiên không còn im lặng**: sau khi xóa, hiện cảnh báo "N thay đổi chưa gửi đã bị xóa vì phiên hết hạn" ở màn đăng nhập và sau khi đăng nhập lại cho tới khi bấm "Đã hiểu" (chỉ ở bộ nhớ).
+- File dữ liệu của PR #32 (chưa mã hóa) đọc ra rỗng sau thay đổi này: #32 chưa phát hành bản nào nên không có dữ liệu thật bị bỏ.
 - Nit: `xepHang` hoàn tác bằng lọc theo id (không khôi phục snapshot cũ); cache ghi/xóa tuần tự.
 - Thêm phụ thuộc `@noble/ciphers` (2.4.0, đã có trong lockfile qua gói khác) và `expo-crypto` (~58.0.9).
 
@@ -71,7 +80,7 @@ Nhánh `claude/s06b-mobile-ghi-a2721c` (PR #32, đã merge); bản sửa sau rev
 
 ## Đã chạy
 
-`pnpm lint`, `pnpm format:check`, `pnpm --filter @dnl/mobile typecheck`, `pnpm --filter @dnl/mobile test` (109/109) xanh;
+`pnpm lint`, `pnpm format:check`, `pnpm --filter @dnl/mobile typecheck`, `pnpm --filter @dnl/mobile test` (120/120) xanh;
 `expo export --platform android` tạo bundle `.hbc`. **Chưa chạy**: `pnpm test:int`, `pnpm e2e` (không đụng api/web), Maestro (máy không có), Expo Go / emulator / thiết bị thật.
 
 ## Cách kiểm tra tay (chủ dự án, dữ liệu giả, Expo Go)
