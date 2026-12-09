@@ -10,7 +10,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { and, eq, gt, inArray, lt } from 'drizzle-orm';
+import { and, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import { ENV, type Env } from '../config/env.js';
 import { DB, type Db } from '../db/client.js';
 import { pushToken, thongBao } from '../db/schema/index.js';
@@ -71,7 +71,8 @@ export async function guiPushCho(
   if (trong_gio_yen_lang(now, cfg.PUSH_YEN_LANG)) return { ...kq, trong_gio_yen_lang: true };
   const dem = (ma: string) => (kq.ma_loi[ma] = (kq.ma_loi[ma] ?? 0) + 1);
 
-  await db.transaction(async (tx) => {
+  // Giai đoạn 1 (giao dịch ngắn): chọn, khóa và đánh dấu đã thử. Không gọi mạng trong giao dịch.
+  const chon = await db.transaction(async (tx) => {
     const tu = new Date(now.getTime() - HAN_CHO_GIO * 3600_000);
     const ung_vien = await tx
       .select({
@@ -88,6 +89,7 @@ export async function guiPushCho(
           eq(thongBao.pushTrangThai, 'cho'),
           inArray(thongBao.loai, cfg.PUSH_LOAI),
           gt(thongBao.createdAt, tu),
+          lt(thongBao.pushSoLan, TOI_DA_LAN_THU),
         ),
       )
       .orderBy(thongBao.createdAt)
@@ -97,7 +99,7 @@ export async function guiPushCho(
       (r) =>
         !r.lanCuoi || now.getTime() - r.lanCuoi.getTime() >= cho_truoc_lan_ke_giay(r.soLan) * 1000,
     );
-    if (!san_sang.length) return;
+    if (!san_sang.length) return null;
 
     const tokens = await tx
       .select({ id: pushToken.id, userId: pushToken.userId, token: pushToken.token })
@@ -120,34 +122,17 @@ export async function guiPushCho(
         tin.push({ tb: r.id, token_id: t.id, tin: tao_tin_push(t.token, r.loai, r.link) });
     }
 
-    const token_chet = new Set<string>();
-    for (const lo of chia_lo(tin, TOI_DA_MOI_LO)) {
-      const r = await gui_lo(
-        { url: cfg.PUSH_EXPO_URL, accessToken: cfg.PUSH_EXPO_ACCESS_TOKEN },
-        lo.map((x) => x.tin),
-        fetchFn,
+    // Tính là đã thử ngay từ giờ: nếu tiến trình chết giữa chừng thì lần sau vẫn bị lùi và bị chặn ở ${TOI_DA_LAN_THU} lần.
+    const dau_vong = san_sang.map((r) => r.id);
+    await tx
+      .update(thongBao)
+      .set({ pushSoLan: sql`${thongBao.pushSoLan} + 1`, pushLanCuoi: now })
+      .where(
+        inArray(
+          thongBao.id,
+          dau_vong.filter((id) => ket_qua.has(id)),
+        ),
       );
-      if (r.loai !== 'ok') {
-        dem(r.ma);
-        for (const x of lo) ket_qua.get(x.tb)![r.loai === 'thu_lai' ? 'thu_lai' : 'loi'] = true;
-        continue;
-      }
-      lo.forEach((x, i) => {
-        const t = r.tickets[i]!;
-        const st = ket_qua.get(x.tb)!;
-        if (t.status === 'ok') st.oks++;
-        else if (t.details?.error === 'DeviceNotRegistered') token_chet.add(x.token_id);
-        else {
-          st.loi = true;
-          dem(`expo_${t.details?.error ?? 'khong_ro'}`.slice(0, 60));
-        }
-      });
-    }
-
-    if (token_chet.size) {
-      await tx.delete(pushToken).where(inArray(pushToken.id, [...token_chet]));
-      kq.token_chet = token_chet.size;
-    }
     if (bo_qua_ids.length) {
       await tx
         .update(thongBao)
@@ -155,22 +140,57 @@ export async function guiPushCho(
         .where(inArray(thongBao.id, bo_qua_ids));
       kq.bo_qua += bo_qua_ids.length;
     }
-    for (const r of san_sang) {
-      const st = ket_qua.get(r.id);
-      if (!st) continue;
+    return { san_sang: san_sang.filter((r) => ket_qua.has(r.id)), ket_qua, tin };
+  });
+  if (!chon || !chon.tin.length) return kq;
+  const { ket_qua, tin } = chon;
+
+  // Giai đoạn 2: gọi Expo, không giữ khóa hay kết nối DB.
+  const token_chet = new Set<string>();
+  for (const lo of chia_lo(tin, TOI_DA_MOI_LO)) {
+    const r = await gui_lo(
+      { url: cfg.PUSH_EXPO_URL, accessToken: cfg.PUSH_EXPO_ACCESS_TOKEN },
+      lo.map((x) => x.tin),
+      fetchFn,
+    );
+    if (r.loai !== 'ok') {
+      dem(r.ma);
+      for (const x of lo) ket_qua.get(x.tb)![r.loai === 'thu_lai' ? 'thu_lai' : 'loi'] = true;
+      continue;
+    }
+    lo.forEach((x, i) => {
+      const t = r.tickets[i]!;
+      const st = ket_qua.get(x.tb)!;
+      if (t.status === 'ok') st.oks++;
+      else if (t.details?.error === 'DeviceNotRegistered') token_chet.add(x.token_id);
+      else {
+        st.loi = true;
+        dem(`expo_${t.details?.error ?? 'khong_ro'}`.slice(0, 60));
+      }
+    });
+  }
+
+  // Giai đoạn 3 (giao dịch ngắn): ghi kết quả.
+  await db.transaction(async (tx) => {
+    if (token_chet.size) {
+      await tx.delete(pushToken).where(inArray(pushToken.id, [...token_chet]));
+      kq.token_chet = token_chet.size;
+    }
+    for (const r of chon.san_sang) {
+      const st = ket_qua.get(r.id)!;
       const so_lan = r.soLan + 1;
       if (st.oks > 0) {
-        await dat(tx, r.id, { pushTrangThai: 'da_gui', pushSoLan: so_lan, pushLanCuoi: now });
+        await dat(tx, r.id, { pushTrangThai: 'da_gui' });
         kq.da_gui++;
       } else if (st.thu_lai && so_lan < TOI_DA_LAN_THU) {
-        await dat(tx, r.id, { pushSoLan: so_lan, pushLanCuoi: now });
+        // Đã tính lần thử và mốc lùi ở giai đoạn 1; giữ nguyên `cho`.
         kq.thu_lai++;
       } else if (st.thu_lai || st.loi) {
-        await dat(tx, r.id, { pushTrangThai: 'loi', pushSoLan: so_lan, pushLanCuoi: now });
+        await dat(tx, r.id, { pushTrangThai: 'loi' });
         kq.loi++;
       } else {
         // Mọi token đều đã chết: không còn nơi nào để gửi.
-        await dat(tx, r.id, { pushTrangThai: 'bo_qua', pushSoLan: so_lan, pushLanCuoi: now });
+        await dat(tx, r.id, { pushTrangThai: 'bo_qua' });
         kq.bo_qua++;
       }
     }

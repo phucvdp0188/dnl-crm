@@ -1,6 +1,7 @@
 /**
- * Tiêu đề cột thật (đúng thứ tự trên Sheet) của 18 sheet pilot, chép từ `docs/input/headers.csv`
- * (đọc 2026-11-27, không có dữ liệu khách). Test `sheets.test.ts` giữ hai nơi khớp nhau.
+ * Tiêu đề cột thật (đúng thứ tự trên Sheet) của 25 sheet đã chuyển, chép từ `docs/input/headers.csv`
+ * (đọc 2026-11-27, không có dữ liệu khách). Test `spec.test.ts` giữ hai nơi khớp nhau.
+ * Sheet lưu trữ `*_LT` không có trên thanh tab nên không khai ở đây: xem `SHEET_LUU_TRU`.
  */
 export const TIEU_DE_SHEET: Readonly<Record<string, readonly string[]>> = {
   NguoiDung: [
@@ -423,6 +424,148 @@ export const TIEU_DE_SHEET: Readonly<Record<string, readonly string[]>> = {
     'CongDoanKPI',
     'SauBuoc',
   ],
+  // Phí định kỳ và công nợ (S7-CN, ADR-007).
+  CH_BacThang: [
+    'ID',
+    'MaDV',
+    'MaKH',
+    'LinhVuc',
+    'TuSoHD',
+    'DenSoHD',
+    'MucPhi',
+    'MoiThemHD',
+    'PhiThem',
+  ],
+  HoaDonThang: [
+    'ID',
+    'MaKH',
+    'Ky',
+    'SoHD_DauVao',
+    'SoHD_DauRa',
+    'TongTien_DauVao',
+    'TongTien_DauRa',
+    'ThueGTGT_DauVao',
+    'ThueGTGT_DauRa',
+    'ToKhaiXNK',
+    'GhiChu',
+  ],
+  CongNo: [
+    'MaCN',
+    'MaKH',
+    'Ky',
+    'MaDV',
+    'SoLuongHD',
+    'DonGia',
+    'PhuThu',
+    'GiamGia',
+    'SoTien',
+    'ThueVAT',
+    'TienVAT',
+    'TongTien',
+    'DaThu',
+    'ConLai',
+    'HanTT',
+    'TrangThai',
+    'DienGiai',
+    'SoHDXuat',
+    'NgayHDXuat',
+    'HanGiaHan',
+    'GiaHanLan',
+    'FileHDXuat',
+    'GiamTru',
+    'LyDoGiamTru',
+  ],
+  DoiChieuCN: [
+    'MaDC',
+    'MaKH',
+    'TuNgay',
+    'DenNgay',
+    'DauKy',
+    'PhatSinh',
+    'DaThu',
+    'CuoiKy',
+    'ChiTiet',
+    'NgayLap',
+    'NguoiLap',
+    'TrangThai',
+    'NgayGui',
+    'Kenh',
+    'Token',
+    'KH_Luc',
+    'KH_Ten',
+    'KH_SoTien',
+    'KH_YKien',
+    'KH_File',
+    'XuLy',
+    'NhacLan',
+  ],
+  NhacNo: [
+    'ID',
+    'MaKH',
+    'NgayGio',
+    'Loai',
+    'Moc',
+    'SoTien',
+    'Kenh',
+    'NguoiThucHien',
+    'KetQua',
+    'GhiChu',
+    'HenTra',
+  ],
+  GiaHanTT: [
+    'MaGH',
+    'MaKH',
+    'DsCN',
+    'SoTien',
+    'HanCu',
+    'HanMoi',
+    'ThoaThuan',
+    'FileDinhKem',
+    'Lan',
+    'CapDuyet',
+    'NguoiDeNghi',
+    'NgayDeNghi',
+    'NguoiDuyet',
+    'TrangThai',
+    'NguoiQD',
+    'NgayQD',
+    'YKien',
+  ],
+  RuiRoNo: [
+    'MaRR',
+    'MaKH',
+    'Muc',
+    'NgayVao',
+    'NgayLenMuc',
+    'SoThang',
+    'TongNo',
+    'BuocTiep',
+    'HanBuoc',
+    'NguoiXuLy',
+    'TrangThai',
+    'NhatKy',
+    'NgayDong',
+  ],
 };
 
 export const SHEET_PILOT = Object.keys(TIEU_DE_SHEET);
+
+/**
+ * Sheet lưu trữ của `Archive.js`: dòng cũ được chuyển sang `<Sheet>_LT`, cùng tiêu đề cột.
+ * Không hiện trên thanh tab (`docs/input/headers-diff.md`) nên có thể vắng trong export:
+ * vắng thì mọi dòng có `luu_tru = false`.
+ */
+export const SHEET_LUU_TRU: Readonly<Record<string, string>> = {
+  CongViec: 'CongViec_LT',
+  CongNo: 'CongNo_LT',
+};
+
+/** Tên sheet lưu trữ → sheet chính (để tra tiêu đề cột, quy tắc ẩn danh, spec). */
+export const SHEET_CHINH: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(SHEET_LUU_TRU).map(([chinh, lt]) => [lt, chinh]),
+);
+
+/** Sheet chính của một tên sheet (chính nó nếu không phải sheet lưu trữ). */
+export function sheet_goc(ten: string): string {
+  return SHEET_CHINH[ten] ?? ten;
+}

@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   chuan_chuoi_so,
   chuan_co_khong,
+  chuan_ky_thang,
+  chuan_ky_thu,
   chuan_mat_khau,
   chuan_ngay,
   chuan_so,
   chuan_so_nguyen,
   chuan_thoi_diem,
   chuan_tien,
+  loai_ky_thu,
+  ngay_dau_ky,
+  quy_cua_thang,
   salt_hop_le,
   tach_danh_sach,
 } from './chuan-hoa.js';
@@ -120,5 +125,53 @@ describe('khác', () => {
     expect(chuan_mat_khau('plain')).toBeUndefined();
     expect(salt_hop_le('a1b2c3d4e5f60718')).toBe(true);
     expect(salt_hop_le('1.23456789012346E+15')).toBe(false);
+  });
+});
+
+describe('kỳ của công nợ (S7-CN)', () => {
+  it.each([
+    ['2026-05', '2026-05', undefined],
+    ['2026-5', '2026-05', 'ky_dem_so_0'],
+    ['2026-Q2', '2026-Q2', undefined],
+    ['2026Q2', '2026-Q2', 'ky_khac_dang'],
+    ['2026', '2026', undefined],
+    ['12/2024', '2024-12', 'ky_khac_dang'],
+    ['Q4/2024', '2024-Q4', 'ky_khac_dang'],
+    ['Quý 4/2024', '2024-Q4', 'ky_khac_dang'],
+    ['năm 2024', '2024', 'ky_khac_dang'],
+  ])('chuan_ky_thu(%s) = %s', (vao, ra, canh_bao) => {
+    const r = chuan_ky_thu(vao);
+    expect(r.gia_tri).toBe(ra);
+    expect(r.canh_bao).toBe(canh_bao);
+  });
+
+  it('ô trống → null (không phải lỗi)', () => expect(chuan_ky_thu('').gia_tri).toBeNull());
+
+  it.each(['thang 13/2026', '2026-13', '2026-Q5', 'quý sau'])(
+    'chuan_ky_thu(%s) không đọc được',
+    (vao) => expect(chuan_ky_thu(vao).gia_tri).toBeUndefined(),
+  );
+
+  it('chuan_ky_thang chỉ nhận kỳ tháng', () => {
+    expect(chuan_ky_thang('12/2024').gia_tri).toBe('2024-12');
+    expect(chuan_ky_thang('2026-Q2').gia_tri).toBeUndefined();
+    expect(chuan_ky_thang('2026').gia_tri).toBeUndefined();
+  });
+
+  it.each([
+    ['2026-05', 'thang', '2026-05-01'],
+    ['2026-Q1', 'quy', '2026-01-01'],
+    ['2026-Q2', 'quy', '2026-04-01'],
+    ['2026-Q4', 'quy', '2026-10-01'],
+    ['2026', 'nam', '2026-01-01'],
+  ])('loai_ky_thu/ngay_dau_ky(%s)', (ky, loai, dau) => {
+    expect(loai_ky_thu(ky)).toBe(loai);
+    expect(ngay_dau_ky(ky)).toBe(dau);
+  });
+
+  it('quy_cua_thang', () => {
+    expect(quy_cua_thang('2026-05')).toBe('2026-Q2');
+    expect(quy_cua_thang('2026-12')).toBe('2026-Q4');
+    expect(() => quy_cua_thang('2026-Q2')).toThrow(RangeError);
   });
 });

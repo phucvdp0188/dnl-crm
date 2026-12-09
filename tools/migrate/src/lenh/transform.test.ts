@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Sheet } from '../io.js';
-import { TIEU_DE_SHEET } from '../legacy/sheets.js';
+import { TIEU_DE_SHEET, sheet_goc } from '../legacy/sheets.js';
 import { id_cua_ma } from '../uuid.js';
 import { sinh_du_lieu_gia } from './fake.js';
 import { transform, type BanGhi } from './transform.js';
@@ -9,7 +9,7 @@ function thanh_sheet(bo: ReturnType<typeof sinh_du_lieu_gia>): Map<string, Sheet
   return new Map(
     [...bo.sheet].map(([ten, dong]) => [
       ten,
-      { ten, cot: [...TIEU_DE_SHEET[ten === 'CongViec_LT' ? 'CongViec' : ten]!], dong },
+      { ten, cot: [...TIEU_DE_SHEET[sheet_goc(ten)]!], dong },
     ]),
   );
 }
@@ -71,6 +71,82 @@ describe('transform trên dữ liệu giả sạch', () => {
     ).toBe(true);
   });
 
+  it('công nợ: kỳ, nguồn, nhãn quý và sheet lưu trữ', () => {
+    const cn = ban_ghi('fin.cong_no');
+    const thang = cn.find((d) => d.loai_ky === 'thang')!;
+    expect(thang.ngay_dau_ky).toBe(`${String(thang.ky)}-01`);
+    const quy = cn.find((d) => d.loai_ky === 'quy')!;
+    expect(String(quy.ky)).toMatch(/^\d{4}-Q[1-4]$/);
+    expect(String(quy.ngay_dau_ky)).toMatch(/^\d{4}-(01|04|07|10)-01$/);
+    expect(quy.quy_thu).toBe(quy.ky); // nhãn "· Thu theo Quý n/YYYY" đã tách khỏi diễn giải
+    expect(String(quy.dien_giai)).not.toContain('Thu theo Quý');
+    const nam = cn.find((d) => d.loai_ky === 'nam')!;
+    expect(nam.ngay_dau_ky).toBe(`${String(nam.ky)}-01-01`);
+
+    // `[DVK…]` → phí định kỳ + kh_dich_vu_id; `[NOCU]` → nợ cũ; còn lại → nhập tay.
+    const dvk = new Set(ban_ghi('crm.kh_dich_vu').map((d) => d.id));
+    const pdk = cn.filter((d) => d.nguon === 'phi_dinh_ky');
+    expect(pdk.length).toBeGreaterThan(0);
+    expect(pdk.every((d) => dvk.has(d.kh_dich_vu_id))).toBe(true);
+    expect(cn.some((d) => d.nguon === 'no_cu')).toBe(true);
+    expect(cn.some((d) => d.nguon === 'nhap_tay')).toBe(true);
+    expect(cn.every((d) => !String(d.dien_giai ?? '').startsWith('['))).toBe(true);
+    expect(cn.every((d) => d.con_lai === undefined)).toBe(true); // cột sinh: không nạp
+
+    // Sheet lưu trữ CongNo_LT và `da_thu_khi_lap` = DaThu chưa có phiếu thu.
+    expect(cn.some((d) => d.luu_tru === true)).toBe(true);
+    const pb = new Map<string, bigint>();
+    for (const x of ban_ghi('fin.phan_bo_thanh_toan')) {
+      const id = String(x.cong_no_id);
+      pb.set(id, (pb.get(id) ?? 0n) + BigInt(String(x.so_tien)));
+    }
+    for (const d of cn) {
+      const con = BigInt(String(d.da_thu)) - (pb.get(String(d.id)) ?? 0n);
+      expect(d.da_thu_khi_lap, String(d.code)).toBe(String(con > 0n ? con : 0n));
+    }
+    expect(cn.some((d) => BigInt(String(d.da_thu_khi_lap)) > 0n)).toBe(true);
+  });
+
+  it('bậc thang: thứ tự dòng, "trở lên" và bậc không có hóa đơn', () => {
+    const bt = ban_ghi('sales.bac_thang');
+    expect(bt.map((d) => d.thu_tu)).toEqual(bt.map((_, i) => i + 1));
+    expect(bt.some((d) => d.den_so_hd === null && Number(d.tu_so_hd) > 0)).toBe(true);
+    // Dòng 0–0 là bậc "không có hóa đơn" chỉ khi khung còn bậc khác có TuSoHD > 0.
+    const khung = (d: BanGhi) =>
+      `${String(d.ma_dv)}|${String(d.khach_hang_id ?? '')}|${String(d.linh_vuc ?? '')}`;
+    for (const d of bt) {
+      const co_bac_duong = bt.some((x) => khung(x) === khung(d) && Number(x.tu_so_hd) > 0);
+      const la_0_0 = Number(d.tu_so_hd) === 0 && d.den_so_hd === null;
+      expect(d.chi_khi_khong_hd, String(d.code)).toBe(la_0_0 && co_bac_duong);
+    }
+    expect(bt.some((d) => d.chi_khi_khong_hd === true)).toBe(true);
+    expect(bt.some((d) => Number(d.tu_so_hd) === 0 && d.chi_khi_khong_hd === false)).toBe(true);
+    // `thu_tu` của dịch vụ cũng lấy từ số dòng nguồn.
+    expect(ban_ghi('sales.dich_vu').map((d) => d.thu_tu)).toEqual(
+      ban_ghi('sales.dich_vu').map((_, i) => i + 1),
+    );
+  });
+
+  it('hóa đơn tháng: không phát sinh và ToKhaiXNK trống khác 0', () => {
+    const hdt = ban_ghi('fin.hoa_don_thang');
+    expect(hdt.some((d) => d.khong_phat_sinh === true)).toBe(true);
+    expect(hdt.some((d) => d.to_khai_xnk === null)).toBe(true);
+    expect(hdt.some((d) => d.to_khai_xnk === 0)).toBe(true);
+  });
+
+  it('nhắc nợ, đối chiếu, gia hạn, rủi ro nợ', () => {
+    const nn = ban_ghi('fin.nhac_no');
+    expect(nn.some((d) => d.loai === 'rui_ro_ket_qua')).toBe(true);
+    expect(nn.some((d) => d.loai === 'thong_bao_no_1')).toBe(true);
+    expect(nn.some((d) => d.loai === 'thong_bao_tam_ngung')).toBe(true);
+    expect(ban_ghi('fin.doi_chieu').every((d) => d.token === undefined)).toBe(true);
+    expect(ban_ghi('fin.gia_han_tt_cong_no').length).toBeGreaterThan(0);
+    expect(ban_ghi('fin.rui_ro_no_nhat_ky')[0]!.noi_dung).toBeTruthy();
+    expect(ban_ghi('fin.rui_ro_no').every((d) => Number(d.muc) >= 1 && Number(d.muc) <= 3)).toBe(
+      true,
+    );
+  });
+
   it('CaiDat tách tên và giá trị; ma trận quyền như mặc định', () => {
     const vat = ban_ghi('sys.cai_dat').find((d) => d.ten === 'VAT_MacDinh');
     expect(vat?.gia_tri).toBe('8%');
@@ -96,13 +172,20 @@ describe('transform trên dữ liệu lỗi có chủ đích', () => {
     ['enum_la', 'DonHang'],
     ['mst_dem_so_0', 'KhachHang'],
     ['json_loi', 'BaoGia'],
+    // S7-CN: công nợ, hóa đơn tháng, gia hạn, rủi ro nợ
+    ['lech_tong_tien_cn', 'CongNo'],
+    ['dvk_mo_coi', 'CongNo'],
+    ['bo_dong', 'CongNo'],
+    ['bo_dong', 'HoaDonThang'],
+    ['rui_ro_trung_ho_so', 'RuiRoNo'],
+    ['bo_phan_tu', 'fin.gia_han_tt_cong_no'],
   ])('%s ở %s', (ma_loi, bang) => expect(co(ma_loi, bang)).toBe(true));
 
   it('mỗi dòng bị bỏ có đúng một issue bo_dong', () => {
     const bo = kq.issues.ds.filter((i) => i.ma_loi === 'bo_dong').length;
     const tk = Object.values(kq.thong_ke).reduce((s, t) => s + t.so_bo, 0);
     expect(bo).toBe(tk);
-    expect(tk).toBe(3);
+    expect(tk).toBe(5);
   });
 
   it('người dùng có salt hỏng vẫn được chuyển nhưng không có mật khẩu', () => {

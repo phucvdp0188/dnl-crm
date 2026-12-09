@@ -38,7 +38,15 @@ export const BANG_CHA = [
   'sales.don_hang',
   'sales.chi_tiet_don',
   'sales.hop_dong',
+  'sales.bac_thang',
+  'fin.hoa_don_thang',
+  // `fin.cong_no` phải nạp trước `fin.thanh_toan` (phan_bo_thanh_toan.cong_no_id trỏ vào đây).
+  'fin.cong_no',
   'fin.thanh_toan',
+  'fin.doi_chieu',
+  'fin.nhac_no',
+  'fin.gia_han_tt',
+  'fin.rui_ro_no',
   'ops.du_an',
   'ops.cong_viec',
   'ops.mau_du_an',
@@ -128,6 +136,25 @@ async function upsert_cha(
   const dat = du_lieu.map((k) => `${dinh_danh(k)} = excluded.${dinh_danh(k)}`).join(', ');
   const cu = du_lieu.map((k) => `t.${dinh_danh(k)}`).join(', ');
   const moi = du_lieu.map((k) => `excluded.${dinh_danh(k)}`).join(', ');
+
+  // Ghi sổ dòng do ETL nạp và xóa mềm dòng nay không còn ở nguồn **trước** khi chèn: một số bảng có
+  // unique theo khóa nghiệp vụ chứ không theo `code` (`hoa_don_thang (khach_hang_id, ky)`,
+  // `cong_no (khach_hang_id, ma_dv, ky)`, `rui_ro_no (khach_hang_id)`). Hệ cũ xóa một dòng rồi lập lại
+  // dòng khác cho cùng khóa nghiệp vụ thì chèn trước xóa sẽ vi phạm unique. Xóa trước thì không.
+  const codes = ds.map((d) => String(d.code));
+  await c.query(
+    `insert into mig.load_ledger (bang, code) select $1, unnest($2::text[]) on conflict do nothing`,
+    [bang, codes],
+  );
+  const xoa = await c.query(
+    `update ${ten_bang(bang)} t
+        set deleted_at = now(), version = t.version + 1, updated_at = now()
+       from mig.load_ledger l
+      where l.bang = $1 and l.code = t.code and t.deleted_at is null and t.code <> all($2::text[])`,
+    [bang, codes],
+  );
+  kq.xoa = xoa.rowCount ?? 0;
+
   const sql = `
     insert into ${ten_bang(bang)} as t (${cot.map(dinh_danh).join(', ')})
     select ${chon}
@@ -144,20 +171,6 @@ async function upsert_cha(
       else kq.sua++;
     }
   }
-  // Ghi sổ dòng do ETL nạp; dòng trước đây ETL nạp mà nay không còn ở nguồn thì xóa mềm.
-  const codes = ds.map((d) => String(d.code));
-  await c.query(
-    `insert into mig.load_ledger (bang, code) select $1, unnest($2::text[]) on conflict do nothing`,
-    [bang, codes],
-  );
-  const xoa = await c.query(
-    `update ${ten_bang(bang)} t
-        set deleted_at = now(), version = t.version + 1, updated_at = now()
-       from mig.load_ledger l
-      where l.bang = $1 and l.code = t.code and t.deleted_at is null and t.code <> all($2::text[])`,
-    [bang, codes],
-  );
-  kq.xoa = xoa.rowCount ?? 0;
   return kq;
 }
 

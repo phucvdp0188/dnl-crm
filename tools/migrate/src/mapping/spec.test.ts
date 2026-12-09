@@ -33,13 +33,13 @@ describe('spec ánh xạ', () => {
     },
   );
 
-  it('có đủ 17 sheet (CH_PhanQuyen xử lý riêng) và 4 bảng con', () => {
+  it('có đủ 24 sheet (CH_PhanQuyen xử lý riêng) và 6 bảng con', () => {
     expect(BANG.map((b) => b.sheet).sort()).toEqual(
       Object.keys(TIEU_DE_SHEET)
         .filter((s) => s !== 'CH_PhanQuyen')
         .sort(),
     );
-    expect(BANG.flatMap((b) => b.con ?? []).map((c) => c.dich)).toHaveLength(4);
+    expect(BANG.flatMap((b) => b.con ?? []).map((c) => c.dich)).toHaveLength(6);
   });
 });
 

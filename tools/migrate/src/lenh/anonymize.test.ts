@@ -141,3 +141,65 @@ describe('an_danh', () => {
     expect(kq.get('CH_DichVu')!.dong[0]).toEqual(sheets.get('CH_DichVu')!.dong[0]);
   });
 });
+
+describe('công nợ (S7-CN)', () => {
+  const sheets = new Map([
+    sheet('CongNo', [
+      {
+        MaCN: 'CN000001',
+        DienGiai: '[DVK00012] Phí kế toán tháng 11 cho anh Tuấn · Thu theo Quý 4/2026',
+        LyDoGiamTru: 'Xóa nợ không thu được: khách giải thể (Trần B, 02/11/2026)',
+        SoHDXuat: 'C26TAA12345',
+      },
+      { MaCN: 'CN000002', DienGiai: '[NOCU] Nợ cũ của chị Hoa', LyDoGiamTru: '', SoHDXuat: '' },
+    ]),
+    sheet('DoiChieuCN', [
+      {
+        MaDC: 'DC000001',
+        Token: 'bi-mat-token',
+        KH_Ten: 'Trần B',
+        XuLy: 'Đã gọi lại cho khách',
+        ChiTiet: '[{"ky":"2026-10","tong":21856000,"ghi_chu":"khách nợ từ tháng 8"}]',
+      },
+    ]),
+    sheet('RuiRoNo', [
+      {
+        MaRR: 'RR001',
+        BuocTiep: 'Gửi văn bản nhắc nợ lần 2',
+        NhatKy: '[{"at":"2026-11-11 15:41:01","u":"ND010","t":"Khách hẹn trả cuối tháng"}]',
+      },
+    ]),
+  ]);
+  const kq = an_danh(sheets, KHOA, 'matkhau-thu-123', new SoIssue('anonymize'));
+  const dong = (ten: string, i = 0) => kq.get(ten)!.dong[i]!;
+
+  it('DienGiai giữ tiền tố [DVK…]/[NOCU] và nhãn thu theo quý, đổi phần chữ', () => {
+    const d = dong('CongNo');
+    expect(d.DienGiai!.startsWith('[DVK00012] ')).toBe(true);
+    expect(d.DienGiai).toMatch(/· Thu theo Quý 4\/2026$/);
+    expect(d.DienGiai).not.toContain('anh Tuấn');
+    expect(dong('CongNo', 1).DienGiai!.startsWith('[NOCU] ')).toBe(true);
+    expect(dong('CongNo', 1).DienGiai).not.toContain('chị Hoa');
+  });
+
+  it('LyDoGiamTru giữ nhãn loại giảm trừ để ETL vẫn suy được loai_giam_tru', () => {
+    const d = dong('CongNo');
+    expect(d.LyDoGiamTru!.startsWith('Xóa nợ không thu được:')).toBe(true);
+    expect(d.LyDoGiamTru).not.toContain('Trần B');
+    expect(d.SoHDXuat).toMatch(/^[A-Z]\d{2}[A-Z]{3}\d{5}$/);
+    expect(d.SoHDXuat).not.toBe('C26TAA12345');
+  });
+
+  it('Token bị xóa; JSON giữ số, ngày, kỳ và mã nhưng đổi chữ', () => {
+    expect(dong('DoiChieuCN').Token).toBe('');
+    expect(dong('DoiChieuCN').KH_Ten).not.toBe('Trần B');
+    const ct = JSON.parse(dong('DoiChieuCN').ChiTiet!) as Array<Record<string, unknown>>;
+    expect(ct[0]!.ky).toBe('2026-10');
+    expect(ct[0]!.tong).toBe(21856000);
+    expect(ct[0]!.ghi_chu).not.toContain('tháng 8');
+    const nk = JSON.parse(dong('RuiRoNo').NhatKy!) as Array<Record<string, unknown>>;
+    expect(nk[0]!.at).toBe('2026-11-11 15:41:01');
+    expect(nk[0]!.u).toBe('ND010');
+    expect(nk[0]!.t).not.toContain('cuối tháng');
+  });
+});

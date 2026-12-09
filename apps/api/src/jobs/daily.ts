@@ -124,7 +124,13 @@ export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<Ke
     return kq;
   });
   // Ngoài transaction chính: dọn push không ảnh hưởng việc nghiệp vụ ở trên.
-  ket_qua.push_token_het_han = await xoaPushTokenCu(db);
-  ket_qua.push_dong_qua_han = await dongPushQuaHan(db);
+  // Dọn push là việc phụ: lỗi ở đây không được làm job hằng ngày báo thất bại.
+  try {
+    ket_qua.push_token_het_han = await xoaPushTokenCu(db);
+    ket_qua.push_dong_qua_han = await dongPushQuaHan(db);
+  } catch (e) {
+    process.stderr.write(`Dọn push lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
+`);
+  }
   return ket_qua;
 }

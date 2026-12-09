@@ -8,43 +8,10 @@
  * Mã đã phát hành thì không đổi (dữ liệu trong DB phụ thuộc vào mã).
  */
 
-export interface EnumNghiepVu {
-  /** Mã theo thứ tự trên giao diện cũ. */
-  readonly ma: readonly string[];
-  readonly nhan_cua_ma: Readonly<Record<string, string>>;
-  readonly ma_cua_nhan: Readonly<Record<string, string>>;
-}
+import { ENUM_CONG_NO } from './enum-cong-no.js';
+import { tao_enum } from './enum-tao.js';
 
-export function ma_khong_dau(nhan: string): string {
-  return nhan
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-}
-
-function tao_enum(nhan: readonly string[], ghi_de: Record<string, string> = {}): EnumNghiepVu {
-  const ma: string[] = [];
-  const nhan_cua_ma: Record<string, string> = {};
-  const ma_cua_nhan: Record<string, string> = {};
-  for (const n of nhan) {
-    if (n === '') continue;
-    const m = ghi_de[n] ?? ma_khong_dau(n);
-    if (!/^[a-z][a-z0-9_]*$/.test(m)) {
-      throw new Error(`Mã enum không hợp lệ "${m}" cho nhãn "${n}"`);
-    }
-    if (m in nhan_cua_ma) {
-      throw new Error(`Trùng mã enum "${m}"`);
-    }
-    ma.push(m);
-    nhan_cua_ma[m] = n;
-    ma_cua_nhan[n] = m;
-  }
-  return { ma, nhan_cua_ma, ma_cua_nhan };
-}
+export { ma_khong_dau, tao_enum, type EnumNghiepVu } from './enum-tao.js';
 
 /**
  * Nhãn có trong dữ liệu thật nhưng không có trong `Config.js:E` (nhập trực tiếp trên Sheet,
@@ -211,6 +178,8 @@ export const ENUM_NGHIEP_VU = {
   BEN_THANH_TOAN: tao_enum(['', 'Bên A', 'Khách cuối']),
   /** DonHang.CachThanhToan */
   CACH_THANH_TOAN: tao_enum(['', 'Trả trước từng vụ', 'Đối soát cuối tháng']),
+  // Phí định kỳ, công nợ, đối chiếu, nhắc nợ (S7-CN, ADR-007) – xem `enum-cong-no.ts`.
+  ...ENUM_CONG_NO,
 } as const;
 
 export type TenEnum = keyof typeof ENUM_NGHIEP_VU;

@@ -55,7 +55,7 @@ describe('trong_gio_yen_lang (giờ Việt Nam = UTC+7)', () => {
 
 describe('cho_truoc_lan_ke_giay', () => {
   it('lùi dần', () => {
-    expect([0, 1, 2, 3].map(cho_truoc_lan_ke_giay)).toEqual([0, 30, 120, 600]);
+    expect([0, 1, 2].map(cho_truoc_lan_ke_giay)).toEqual([0, 30, 120]);
   });
 });
 

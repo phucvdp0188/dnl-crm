@@ -21,6 +21,7 @@ export async function chay(tham_so: readonly string[]): Promise<KetQua> {
           ra: chuoi(co, 'out'),
           khach: so(co, 'khach', 200),
           seed: so(co, 'seed', 42),
+          thang: so(co, 'thang', 24),
           loi: co.has('loi'),
           dinh_dang: dd,
         });

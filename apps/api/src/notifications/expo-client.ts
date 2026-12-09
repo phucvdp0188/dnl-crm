@@ -68,9 +68,9 @@ export function trong_gio_yen_lang(now: Date, cau_hinh: string): boolean {
   return tu < den ? phut >= tu && phut < den : phut >= tu || phut < den;
 }
 
-/** Lùi trước lần thử kế tiếp: 30 giây, 2 phút, 10 phút (theo số lần đã thử). */
+/** Lùi trước lần thử kế tiếp: 30 giây sau lần 1, 2 phút sau lần 2 (tối đa 3 lần thử). */
 export function cho_truoc_lan_ke_giay(so_lan_da_thu: number): number {
-  return [0, 30, 120, 600][Math.min(so_lan_da_thu, 3)]!;
+  return [0, 30, 120][Math.min(so_lan_da_thu, 2)]!;
 }
 
 export const TOI_DA_LAN_THU = 3;

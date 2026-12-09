@@ -1,13 +1,15 @@
-import { da_thu, tinh_don } from '@dnl/domain';
+import { da_thu, ma_enum, tinh_don } from '@dnl/domain';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type pg from 'pg';
-import { chuan_tien } from '../chuan-hoa.js';
+import { chuan_ky_thu, chuan_tien } from '../chuan-hoa.js';
 import { bat_dau_run, ghi_issue, ket_thuc_run, tao_pool, ten_bang } from '../db.js';
 import { doc_jsonl, doc_thu_muc_csv, type Dong, type Sheet } from '../io.js';
 import { SoIssue, type Issue } from '../issue.js';
+import { SHEET_LUU_TRU } from '../legacy/sheets.js';
 import { BANG } from '../mapping/spec.js';
+import { trang_thai_tu_so } from './cong-no.js';
 import { BANG_CHA, BANG_CON, tim_trung_ma } from './load.js';
 import {
   TEN_ISSUES,
@@ -31,10 +33,11 @@ export interface MucKiem {
   chi_tiet: string[];
 }
 
-const lay_sheet = (nguon: Map<string, Sheet>, ten: string): Dong[] => [
-  ...(nguon.get(ten)?.dong ?? []),
-  ...(ten === 'CongViec' ? (nguon.get('CongViec_LT')?.dong ?? []) : []),
-];
+/** Dòng nguồn của một sheet, gộp cả sheet lưu trữ `<Sheet>_LT` nếu export có. */
+const lay_sheet = (nguon: Map<string, Sheet>, ten: string): Dong[] => {
+  const lt = SHEET_LUU_TRU[ten];
+  return [...(nguon.get(ten)?.dong ?? []), ...(lt ? (nguon.get(lt)?.dong ?? []) : [])];
+};
 
 /** Đếm dòng: nguồn = nạp + bỏ (có issue); DB = kết quả transform; không còn dòng ETL thừa. */
 async function kiem_so_dong(
@@ -200,6 +203,53 @@ async function kiem_tong_tien(
     `coalesce(kh.code, '-')`,
   );
 
+  // Công nợ: tổng theo kỳ × khách. `ConLai` là cột sinh nên để `kiem_cong_no` đối soát (cảnh báo).
+  const ky_thu = (d: Dong) => chuan_ky_thu(d.Ky ?? '').gia_tri ?? '-';
+  const sql_ky_kh_text = `coalesce(t.ky, '-') || '|' || coalesce(kh.code, '-')`;
+  for (const [cn, cd] of [
+    ['TongTien', 'tong_tien'],
+    ['DaThu', 'da_thu'],
+    ['GiamTru', 'giam_tru'],
+  ] as const) {
+    await kiem(
+      `CongNo.${cn}`,
+      'CongNo',
+      'MaCN',
+      'fin.cong_no',
+      cn,
+      cd,
+      (d) => `${ky_thu(d)}|${ma_kh(d)}`,
+      sql_ky_kh_text,
+    );
+  }
+  for (const [cn, cd] of [
+    ['TongTien_DauVao', 'tong_tien_dau_vao'],
+    ['TongTien_DauRa', 'tong_tien_dau_ra'],
+    ['ThueGTGT_DauVao', 'thue_gtgt_dau_vao'],
+    ['ThueGTGT_DauRa', 'thue_gtgt_dau_ra'],
+  ] as const) {
+    await kiem(
+      `HoaDonThang.${cn}`,
+      'HoaDonThang',
+      'ID',
+      'fin.hoa_don_thang',
+      cn,
+      cd,
+      (d) => `${(d.Ky ?? '').trim() || '-'}|${ma_kh(d)}`,
+      sql_ky_kh_text,
+    );
+  }
+  await kiem(
+    'CH_BacThang.MucPhi',
+    'CH_BacThang',
+    'ID',
+    'sales.bac_thang',
+    'MucPhi',
+    'muc_phi',
+    (d) => (d.MaDV ?? '').trim() || '-',
+    `coalesce(t.ma_dv, '-')`,
+  );
+
   // Dòng báo giá và phân bổ thanh toán: tổng theo phiếu cha khớp JSON nguồn.
   const con = async (ten: string, bang: string, cha: string, cot_cha: string, tf_con: string) => {
     const a: TongNhom = new Map();
@@ -320,6 +370,119 @@ async function kiem_cong_thuc_don(
     ket_qua: 'PASS',
     chi_tiet: [`${don.length} đơn, ${lech.length} đơn lệch (cảnh báo)`, ...lech.slice(0, 50)],
   };
+}
+
+/**
+ * Công nợ và phí định kỳ: những chỗ **số nguồn tự lệch** hoặc cấu hình cũ không nhất quán.
+ * ETL chép nguyên số của hệ cũ (ADR-007 mục 7) nên các lệch này không làm verify FAIL,
+ * chỉ ghi `migration_issue` mức cảnh báo để chủ dự án rà trước khi chuyển hẳn.
+ */
+async function kiem_cong_no(
+  c: pg.ClientBase,
+  nguon: Map<string, Sheet>,
+  tf: Map<string, BanGhi[]>,
+  issues: SoIssue,
+): Promise<MucKiem> {
+  const chi_tiet: string[] = [];
+  const canh_bao = (bang: string, code: string, cot: string, ma_loi: string, thong_diep: string) =>
+    issues.them({ muc_do: 'canh_bao', bang, code, cot, ma_loi, thong_diep });
+
+  // 1. `con_lai` sinh trong DB so với `ConLai` của nguồn, và trạng thái so với số tiền.
+  const codes = (tf.get('fin.cong_no') ?? []).map((d) => String(d.code));
+  const { rows } = await c.query<{ code: string; con_lai: string | null }>(
+    `select code, con_lai::text from fin.cong_no where code = any($1::text[])`,
+    [codes],
+  );
+  const con_lai_db = new Map(rows.map((r) => [r.code, BigInt(r.con_lai ?? '0')]));
+  let lech_so = 0;
+  let lech_tt = 0;
+  for (const d of lay_sheet(nguon, 'CongNo')) {
+    const code = (d.MaCN ?? '').trim();
+    const db = con_lai_db.get(code);
+    if (db === undefined) continue;
+    const nguon_con_lai = chuan_tien(d.ConLai ?? '').gia_tri;
+    if (nguon_con_lai != null && BigInt(nguon_con_lai) !== db) {
+      lech_so++;
+      canh_bao(
+        'CongNo',
+        code,
+        'ConLai',
+        'lech_cong_thuc_cn',
+        `ConLai nguồn ${nguon_con_lai} ≠ con_lai sinh trong DB ${db}`,
+      );
+    }
+    const tong = BigInt(chuan_tien(d.TongTien ?? '').gia_tri ?? '0');
+    const thu = BigInt(chuan_tien(d.DaThu ?? '').gia_tri ?? '0');
+    const gt = BigInt(chuan_tien(d.GiamTru ?? '').gia_tri ?? '0');
+    const nhan = (d.TrangThai ?? '').trim();
+    const suy = trang_thai_tu_so(tong, thu, gt);
+    if (nhan !== '' && nhan !== 'Chờ số liệu' && ma_enum('TT_CN', nhan) !== suy) {
+      lech_tt++;
+      canh_bao(
+        'CongNo',
+        code,
+        'TrangThai',
+        'lech_trang_thai_cn',
+        `TrangThai nguồn "${nhan}" khác trạng thái suy từ số tiền (${suy})`,
+      );
+    }
+  }
+  chi_tiet.push(
+    `${con_lai_db.size} khoản công nợ: ${lech_so} lệch ConLai, ${lech_tt} lệch trạng thái`,
+  );
+
+  // 2. Q5: dịch vụ tính phí bậc thang nhưng chu kỳ thu theo năm (hệ cũ vẫn tính theo tháng).
+  let bt_nam = 0;
+  for (const d of lay_sheet(nguon, 'CH_DichVu')) {
+    if ((d.CachTinhPhi ?? '').trim() !== 'Bậc thang') continue;
+    if ((d.ChuKyThu ?? '').trim() !== 'Năm') continue;
+    bt_nam++;
+    canh_bao(
+      'CH_DichVu',
+      (d.ID ?? '').trim(),
+      'ChuKyThu',
+      'cau_hinh_bac_thang_nam',
+      `Dịch vụ ${(d.MaDV ?? '').trim()} tính phí bậc thang nhưng chu kỳ thu "Năm" (Q5)`,
+    );
+  }
+
+  // 3. Q2: khung bậc thang có lỗ hổng hoặc chồng lấn bậc.
+  const khung = new Map<string, Array<{ id: string; tu: number; den: number | null }>>();
+  for (const d of lay_sheet(nguon, 'CH_BacThang')) {
+    const k = `${(d.MaDV ?? '').trim()}|${(d.MaKH ?? '').trim()}|${(d.LinhVuc ?? '').trim()}`;
+    const tu = Math.max(0, Number((d.TuSoHD ?? '').trim() || 0) || 0);
+    const den_so = Number((d.DenSoHD ?? '').trim() || 0) || 0;
+    const g = khung.get(k) ?? [];
+    g.push({ id: (d.ID ?? '').trim(), tu, den: den_so > 0 ? den_so : null });
+    khung.set(k, g);
+  }
+  let lo_hong = 0;
+  for (const [k, g] of khung) {
+    const bac = g.filter((x) => x.tu > 0 || x.den !== null).sort((a, b) => a.tu - b.tu);
+    for (let i = 0; i < bac.length; i++) {
+      const x = bac[i]!;
+      const truoc = i === 0 ? null : bac[i - 1]!;
+      const ly_do =
+        truoc === null
+          ? x.tu > 1
+            ? `bậc đầu bắt đầu từ ${x.tu}, bỏ trống 1–${x.tu - 1}`
+            : null
+          : truoc.den === null
+            ? 'có bậc sau một bậc "trở lên"'
+            : x.tu > truoc.den + 1
+              ? `trống ${truoc.den + 1}–${x.tu - 1}`
+              : x.tu <= truoc.den
+                ? `chồng lấn với bậc ${truoc.tu}–${truoc.den}`
+                : null;
+      if (ly_do === null) continue;
+      lo_hong++;
+      canh_bao('CH_BacThang', x.id, 'TuSoHD', 'bac_thang_lo_hong', `Khung ${k}: ${ly_do} (Q2)`);
+    }
+  }
+  chi_tiet.push(
+    `${khung.size} khung bậc thang: ${lo_hong} lỗ hổng/chồng lấn, ${bt_nam} dịch vụ bậc thang thu theo năm`,
+  );
+  return { ten: 'cong_no', ket_qua: 'PASS', chi_tiet: chi_tiet.slice(0, 50) };
 }
 
 /** Khóa ngoại dạng mảng (Postgres không ràng buộc) và mã tham chiếu không có FK. */
@@ -618,6 +781,7 @@ export async function lenh_verify(tc: TuyChonVerify): Promise<KetQuaVerify> {
       muc.push(await kiem_so_dong(c, nguon, tf, tk));
       muc.push(await kiem_tong_tien(c, nguon, tf));
       muc.push(await kiem_cong_thuc_don(c, tf, issues));
+      muc.push(await kiem_cong_no(c, nguon, tf, issues));
       muc.push(await kiem_khoa_ngoai(c, issues));
       muc.push(await kiem_mau(c, nguon, tf, tc.mau ?? 1));
       muc.push(await kiem_pham_vi(c, nguon, tf));
