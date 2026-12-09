@@ -33,6 +33,28 @@ describe.each([
     expect(lech.map((d) => d.MaDon)).toEqual([]);
   });
 
+  // e2e của web (`apps/web/e2e/luong-pilot.spec.ts`) dựng dữ liệu bằng chính bộ giả này và chờ đúng
+  // 6 bước của loại dự án đầu tiên, mỗi bước một tên. Đổi `fake` mà bước bị lặp tên thì e2e đỏ với
+  // "strict mode violation", nên khóa bằng test ở đây.
+  it('mẫu dự án: mỗi loại không lặp tên việc, loại đầu đủ 6 bước đúng thứ tự', () => {
+    const mda = bo.sheet.get('CH_MauDuAn')!;
+    const theo_loai = new Map<string, string[]>();
+    for (const m of mda) {
+      const ds = theo_loai.get(m.LoaiDA!) ?? [];
+      ds[Number(m.ThuTu) - 1] = m.TenViec!;
+      theo_loai.set(m.LoaiDA!, ds);
+    }
+    for (const [loai, ds] of theo_loai) expect(new Set(ds).size, loai).toBe(ds.length);
+    expect([...theo_loai.values()][0]).toEqual([
+      'Nhận hồ sơ',
+      'Soạn hồ sơ',
+      'Ký hồ sơ',
+      'Nộp cơ quan',
+      'Nhận kết quả',
+      'Bàn giao khách',
+    ]);
+  });
+
   it('đơn hủy không giữ tiền; không đơn nào thu vượt; không phiếu 0 đồng', () => {
     for (const d of don) {
       const thu = da_thu.get(d.MaDon!) ?? 0;

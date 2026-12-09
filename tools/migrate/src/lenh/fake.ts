@@ -1153,15 +1153,19 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   dat('CongViec_LT', cv_lt);
 
   const mda: Dong[] = [];
-  for (const loai of DM.LoaiDuAn!) {
-    const so_buoc = so(5, 8);
+  for (const [i_loai, loai] of DM.LoaiDuAn!.entries()) {
+    // Số bước không vượt `VIEC_MAU`: hai bước cùng tên trong một loại dự án là dữ liệu vô lý và làm
+    // locator theo tên việc gặp hai kết quả. Loại đầu tiên luôn đủ cả `VIEC_MAU` đúng thứ tự vì e2e
+    // của web dựng dữ liệu bằng chính bộ giả này (`apps/web/e2e/ho-tro.ts` `LOAI_DU_AN`,
+    // `luong-pilot.spec.ts` `BUOC`) – xem `docs/handover/S5.md`.
+    const so_buoc = Math.max(so(5, VIEC_MAU.length), i_loai === 0 ? VIEC_MAU.length : 0);
     for (let b = 1; b <= so_buoc; b++) {
       mda.push({
         ...dong_rong('CH_MauDuAn'),
         ID: ma('MDA', mda.length + 1, 4),
         LoaiDA: loai,
         ThuTu: String(b),
-        TenViec: VIEC_MAU[(b - 1) % VIEC_MAU.length]!,
+        TenViec: VIEC_MAU[b - 1]!,
         DanhMuc: chon(DM.DanhMucCV!),
         BatDauSau: String(b - 1),
         SoNgay: String(so(1, 5)),

@@ -54,7 +54,10 @@ Chủ dự án chốt: lát b thêm enum công nợ trong **file riêng**, `enum
   trùng hóa đơn tháng, trùng hồ sơ rủi ro).
 - `lenh/fake.ts`: sinh 7 sheet mới + `CongNo_LT`; tham số mới `--thang <n>` (mặc định 24). `DaThu`/`ConLai`/
   `TrangThai` **suy từ số đã thu**, `ThanhToan.DanhSachCN` phân bổ vào đúng khoản còn nợ của chính khách đó.
-  `--loi` thêm 7 ca lỗi công nợ.
+  `--loi` thêm 7 ca lỗi công nợ. `CH_MauDuAn` nay không lặp tên việc trong cùng loại dự án và loại đầu tiên
+  ("Thành lập doanh nghiệp") luôn đủ 6 bước `VIEC_MAU` đúng thứ tự: e2e của web dựng dữ liệu bằng chính
+  `fake` (`apps/web/e2e/api-server.mjs`) và locator theo tên việc là `strict`, nên trước đó mọi thay đổi
+  trong `fake` đều có thể làm `luong-pilot.spec.ts` đỏ. Có test khóa ở `fake.test.ts`.
 - `lenh/anonymize.ts`: `LoaiGiaTri` mới `van_ban_giu_tien_to` (giữ `[DVK…]`, `[NOCU]`, nhãn loại giảm trừ,
   hậu tố "· Thu theo Quý n/YYYY") và `json_van_ban` (đổi chữ, giữ số, ngày, kỳ, mã).
 - `lenh/load.ts`: 7 bảng cha mới, `fin.cong_no` **trước** `fin.thanh_toan`.
@@ -86,6 +89,7 @@ Chủ dự án chốt: lát b thêm enum công nợ trong **file riêng**, `enum
 | Nguồn trùng khóa lập phí | Dòng sau giữ nguyên mọi số, đổi `nguon = nhap_tay` + cảnh báo (không mất dòng) | Q6, Q19 |
 | Nguồn có nhiều hồ sơ rủi ro mở cùng khách | Giữ hồ sơ mới nhất, đóng các hồ sơ cũ (`da_giai_quyet`) + cảnh báo | partial unique `rr_case_` |
 | `HoaDonThang` trùng (khách, kỳ) | Giữ dòng đầu như hệ cũ, bỏ dòng sau (lỗi `bo_dong`) | `Api.js` chặn trùng |
+| `CH_MauDuAn` lặp tên việc | Số bước mỗi loại dự án không vượt `VIEC_MAU` (6) và loại đầu tiên luôn đủ 6 bước đúng thứ tự | e2e web dựng dữ liệu bằng bộ giả này; xem bên dưới |
 
 ## Cách kiểm tra
 
@@ -116,9 +120,9 @@ pnpm --filter @dnl/migrate start load --in E:\Home_PC\dnl-data\work\s7b\out; pnp
 Kết quả thật đã chạy trong phiên (200 khách, seed 42, 24 kỳ):
 
 - `db:generate` không sinh thêm file.
-- `fake`: 27 sheet, 6235 dòng (634 `CongNo`, 20 `CongNo_LT`, 63 `HoaDonThang`, 51 `CH_BacThang`,
+- `fake`: 27 sheet, 6228 dòng (634 `CongNo`, 20 `CongNo_LT`, 63 `HoaDonThang`, 51 `CH_BacThang`,
   18 `DoiChieuCN`, 16 `NhacNo`, 3 `GiaHanTT`, 60 `RuiRoNo`).
-- `transform`: 9886 bản ghi, 0 lỗi, 6 cảnh báo (`quyen_trung` có sẵn từ S3).
+- `transform`: 9879 bản ghi, 0 lỗi, 6 cảnh báo (`quyen_trung` có sẵn từ S3).
 - `load` vào database trắng: `fin.cong_no` +654, `fin.hoa_don_thang` +63, `sales.bac_thang` +51,
   `fin.phan_bo_thanh_toan` +223, `fin.gia_han_tt_cong_no` +6, `fin.rui_ro_no_nhat_ky` +60.
   `load` lần hai: "Không có thay đổi".
