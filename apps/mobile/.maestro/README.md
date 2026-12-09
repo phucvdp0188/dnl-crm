@@ -15,6 +15,7 @@ Chỉ dùng tài khoản và dữ liệu giả; không commit mật khẩu.
 maestro test -e APP_ID=vn.dnl.crm -e MAESTRO_USER=<tên> -e MAESTRO_PASS=<mật khẩu> apps/mobile/.maestro/dang-nhap.yaml
 maestro test -e APP_ID=vn.dnl.crm -e MAESTRO_USER=<tên> apps/mobile/.maestro/dang-nhap-sai.yaml
 maestro test -e APP_ID=vn.dnl.crm -e MAESTRO_USER=<tên> -e MAESTRO_PASS=<mật khẩu> apps/mobile/.maestro/xem-danh-sach.yaml
+maestro test -e APP_ID=vn.dnl.crm -e MAESTRO_USER=<tên> -e MAESTRO_PASS=<mật khẩu> apps/mobile/.maestro/ghi-offline.yaml   # S6b: tắt mạng → ghi → bật mạng
 ```
 
 Các phần tử được chọn bằng `testID` (`ten-dang-nhap`, `mat-khau`, `nut-dang-nhap`, `the-co-hoi`, …).

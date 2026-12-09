@@ -6,6 +6,8 @@ import { manHinhGoc } from '../src/lib/dieu-huong';
 import { phien } from '../src/lib/he-thong';
 import { usePhien } from '../src/lib/hooks';
 import { LoiApi } from '../src/lib/loi-api';
+import { khoiDongCache } from '../src/lib/cache-native';
+import { khoiDongHangDoi } from '../src/lib/hang-doi-native';
 import { push } from '../src/lib/push-native';
 import { useTheme } from '../src/ui/theme';
 
@@ -34,6 +36,11 @@ export default function RootLayout() {
       if (phien.doc().trang_thai === 'khach') qc.clear();
     });
   }, [qc]);
+
+  // Hàng đợi ghi: nạp, gửi phần còn chờ, thử lại theo lịch; gửi xong thì làm mới dữ liệu.
+  useEffect(() => khoiDongHangDoi(qc), [qc]);
+  // Cache đọc offline: nạp lúc vào app, ghi khi dữ liệu đổi, xóa khi đăng xuất.
+  useEffect(() => khoiDongCache(qc), [qc]);
 
   // Đã vào app (nhân viên, không còn bị buộc đổi mật khẩu): đăng ký push. Từ chối quyền vẫn dùng bình thường.
   useEffect(() => {
@@ -70,6 +77,7 @@ export default function RootLayout() {
           <Stack.Screen name="viec/[id]" options={{ title: 'Công việc' }} />
           <Stack.Screen name="co-hoi/[id]" options={{ title: 'Cơ hội' }} />
           <Stack.Screen name="khach/[id]" options={{ title: 'Khách hàng' }} />
+          <Stack.Screen name="dong-bo" options={{ title: 'Chờ đồng bộ' }} />
         </Stack.Protected>
       </Stack>
     </QueryClientProvider>

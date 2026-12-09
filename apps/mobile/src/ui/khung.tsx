@@ -11,8 +11,10 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { thoiDiem } from '../lib/dinh-dang';
 import { thongDiepLoi } from '../lib/loi-api';
 import { hanhDongThuLai, nenTuTaiThem } from '../lib/phan-trang';
+import { DaiDongBo } from './ghi';
 import { useTheme } from './theme';
 
 export function TrangThaiTai({ chu = 'Đang tải…' }: { chu?: string }) {
@@ -198,6 +200,8 @@ interface TruyVan {
   isPending: boolean;
   isError: boolean;
   error: unknown;
+  data?: unknown;
+  dataUpdatedAt?: number;
   isRefetching: boolean;
   isFetchingNextPage?: boolean;
   isFetchNextPageError?: boolean;
@@ -251,6 +255,7 @@ export function DanhSach<T>({
       contentContainerStyle={{ padding: s.lg, gap: s.md, flexGrow: 1 }}
       ListHeaderComponent={
         <View style={{ gap: s.md }}>
+          <DaiDongBo />
           {/* Lỗi khi đã có dữ liệu cũ: báo ở đầu danh sách để người dùng thấy ngay. */}
           {q.isError ? (
             <View testID="dai-loi">
@@ -307,7 +312,10 @@ export function ChiTiet({
 }) {
   const { c, s } = useTheme();
   if (q.isPending) return <TrangThaiTai />;
-  if (q.isError) return <TrangThaiLoi loi={q.error} thuLai={() => void q.refetch()} />;
+  // Lỗi mà chưa có dữ liệu nào (kể cả bản đã lưu ở máy) thì mới thay cả màn hình.
+  if (q.isError && q.data === undefined) {
+    return <TrangThaiLoi loi={q.error} thuLai={() => void q.refetch()} />;
+  }
   return (
     <ScrollView
       testID={testID}
@@ -320,6 +328,18 @@ export function ChiTiet({
         />
       }
     >
+      {q.isError ? (
+        <View testID="dai-du-lieu-cu" style={{ gap: s.sm }}>
+          <Text style={{ color: c.warn, fontSize: 14 }}>
+            Không cập nhật được. Đang hiện dữ liệu
+            {q.dataUpdatedAt
+              ? ` lúc ${thoiDiem(new Date(q.dataUpdatedAt).toISOString())}`
+              : ' đã lưu'}
+            .
+          </Text>
+          <NutChu nhan="Thử lại" onPress={() => void q.refetch()} phu />
+        </View>
+      ) : null}
       {children}
     </ScrollView>
   );

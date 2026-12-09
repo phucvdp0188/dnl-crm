@@ -1,6 +1,8 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { phien } from './he-thong';
+import type { AnhChup, IfMatch, KetQuaDau, ThaoTac } from './hang-doi';
+import { hangDoi } from './hang-doi-native';
 import type { Me, TrangThaiPhien } from './phien';
 
 export function usePhien(): TrangThaiPhien {
@@ -44,4 +46,32 @@ export function useDanhSachCursor<P extends Trang<unknown>>(
     q,
     rows: (q.data?.pages.flatMap((t) => t.rows) ?? []) as P['rows'],
   };
+}
+
+/** Hàng đợi ghi: các mục chờ đồng bộ của người đang đăng nhập. */
+export function useHangDoi(): AnhChup {
+  return useSyncExternalStore(hangDoi.theoDoi, hangDoi.doc, hangDoi.doc);
+}
+
+/**
+ * Một lần ghi qua hàng đợi: lưu bền rồi gửi. Trả kết quả lần gửi đầu để màn hình báo
+ * ("đã lưu", "chờ đồng bộ" khi mất mạng, hoặc lý do bị từ chối). Xong hoặc bị từ chối thì làm mới dữ liệu.
+ */
+export function useGhi() {
+  const qc = useQueryClient();
+  const [dang, setDang] = useState(false);
+  const ghi = useCallback(
+    async (thao_tac: ThaoTac, if_match: IfMatch = null): Promise<KetQuaDau> => {
+      setDang(true);
+      try {
+        const kq = await hangDoi.xepHang(thao_tac, if_match);
+        if (kq.kq === 'xong' || kq.kq === 'loi') await qc.invalidateQueries();
+        return kq;
+      } finally {
+        setDang(false);
+      }
+    },
+    [qc],
+  );
+  return { ghi, dang };
 }
