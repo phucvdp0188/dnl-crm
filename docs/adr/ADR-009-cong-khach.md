@@ -1,6 +1,6 @@
 # ADR-009: Cổng khách hàng – xác thực, phạm vi dữ liệu, bề mặt công khai
 
-- Trạng thái: **Đề xuất** (S7-M2 thiết kế, chờ chủ dự án duyệt cùng các quyết định Q14–Q22 ở `../s07-m2-ke-hoach.md`)
+- Trạng thái: **Đã duyệt** 2026-12-09 (S7-M2 thiết kế; chủ dự án chốt theo khuyến nghị cùng các quyết định Q14–Q22 ở `../s07-m2-ke-hoach.md`)
 - Phiên: S7-M2-thiet-ke
 - Liên quan: ADR-002 (staging, một hostname), ADR-003 (lưu file), ADR-004 (quyền, phạm vi, link công khai),
   ADR-008 (bảng báo cáo, chứng từ mà cổng khách đọc), ADR-007 (công nợ khách xem), `../legacy-map-viec-dinh-ky.md` mục 6

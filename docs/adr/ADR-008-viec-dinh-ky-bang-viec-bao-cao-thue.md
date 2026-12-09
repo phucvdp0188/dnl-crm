@@ -1,6 +1,6 @@
 # ADR-008: Mô hình dữ liệu việc định kỳ, lịch nghĩa vụ, Bảng việc tháng, báo cáo thuế
 
-- Trạng thái: **Đề xuất** (S7-M2 thiết kế, chờ chủ dự án duyệt cùng các quyết định Q1–Q22 ở `../s07-m2-ke-hoach.md`)
+- Trạng thái: **Đã duyệt** 2026-12-09 (S7-M2 thiết kế; chủ dự án chốt theo khuyến nghị cùng các quyết định Q1–Q22 ở `../s07-m2-ke-hoach.md`)
 - Phiên: S7-M2-thiet-ke
 - Liên quan: ADR-004 (quyền, phạm vi, link công khai), ADR-005 (chuyển dữ liệu, golden test), ADR-007 (`fin.hoa_don_thang`, `fin.cong_no` dùng lại ở đây),
   ADR-009 (cổng khách), `../legacy-map-viec-dinh-ky.md`
