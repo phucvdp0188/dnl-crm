@@ -2,6 +2,7 @@ export * from './ky.js';
 export * from './phan-quyen.js';
 export * from './an-cot.js';
 export * from './dang-nhap.js';
+export * from './enum-cong-no.js';
 export * from './enum-nghiep-vu.js';
 export * from './loi.js';
 export * from './co-hoi.js';

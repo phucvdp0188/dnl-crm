@@ -182,6 +182,40 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
     expect(run.rows[0].ket_qua).toBe('pass');
   });
 
+  it('công nợ: cột sinh con_lai khớp nguồn, FK phân bổ đã điền, mục cong_no chỉ cảnh báo', async () => {
+    const cn = doc_csv(path.join(d('anon'), 'CongNo.csv'));
+    const lt = doc_csv(path.join(d('anon'), 'CongNo_LT.csv'));
+    const nguon = new Map(
+      [...cn.dong, ...lt.dong].map((x) => [x.MaCN!, [x.ConLai!, x.TrangThai!] as const]),
+    );
+    const { rows } = await db.pool.query<{
+      code: string;
+      con_lai: string;
+      luu_tru: boolean;
+      nguon: string;
+    }>(`select code, con_lai::text, luu_tru, nguon from fin.cong_no`);
+    expect(rows.length).toBe(nguon.size);
+    for (const r of rows) expect(r.con_lai, r.code).toBe(nguon.get(r.code)![0]);
+    expect(rows.some((r) => r.luu_tru)).toBe(true);
+    expect(new Set(rows.map((r) => r.nguon))).toEqual(
+      new Set(['phi_dinh_ky', 'no_cu', 'nhap_tay']),
+    );
+
+    // Mọi phân bổ phiếu thu của bộ giả đều trỏ vào một khoản công nợ có thật.
+    const pb = await db.pool.query<{ tong: number; thieu: number }>(
+      `select count(*)::int as tong,
+              count(*) filter (where cong_no_id is null)::int as thieu
+         from fin.phan_bo_thanh_toan`,
+    );
+    expect(pb.rows[0]!.tong).toBeGreaterThan(0);
+    expect(pb.rows[0]!.thieu).toBe(0);
+
+    const v = await lenh_verify({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+    const muc = v.muc.find((m) => m.ten === 'cong_no')!;
+    expect(muc.ket_qua).toBe('PASS');
+    expect(muc.chi_tiet[0]).toContain('0 lệch ConLai, 0 lệch trạng thái');
+  });
+
   it('đơn lệch công thức thanh toán: verify nêu mã đơn và ghi cảnh báo', async () => {
     const doi_soat = () => lenh_verify({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
     const muc = (r: Awaited<ReturnType<typeof doi_soat>>) =>
@@ -418,12 +452,33 @@ describe('ETL trên dữ liệu có lỗi chủ đích', () => {
     );
     expect(goc.rows[0].n).toBe(0);
     expect(co('mst_dem_so_0', 'KhachHang')).toBe(true);
+    // S7-CN: lệch công thức tiền và `[DVK…]` mồ côi chỉ là cảnh báo, không chặn nạp.
+    expect(co('lech_tong_tien_cn', 'CongNo')).toBe(true);
+    expect(co('dvk_mo_coi', 'CongNo')).toBe(true);
+    expect(co('bo_dong', 'HoaDonThang')).toBe(true);
+    expect(rows.filter((x) => x.ma_loi === 'lech_tong_tien_cn').map((x) => x.muc_do)).toEqual([
+      'canh_bao',
+    ]);
 
     const v = await lenh_verify({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
     expect(v.ket_qua).toBe('FAIL');
     expect(v.issue_loi).toBeGreaterThan(0);
     // Ngoài issue đã biết, dữ liệu nạp vẫn đối soát khớp.
     expect(v.muc.filter((m) => m.ket_qua === 'FAIL').map((m) => m.ten)).toEqual(['issue_muc_loi']);
+    // Mục `cong_no` chỉ cảnh báo: nguồn lệch công thức vẫn PASS.
+    const cn = v.muc.find((m) => m.ten === 'cong_no')!;
+    expect(cn.ket_qua).toBe('PASS');
+    expect(cn.chi_tiet.join()).toMatch(/[1-9]\d* lệch ConLai/);
+    const w = await db.pool.query<{ ma_loi: string }>(
+      `select distinct ma_loi from mig.migration_issue
+        where buoc = 'verify' and ma_loi in ('lech_cong_thuc_cn', 'bac_thang_lo_hong',
+              'cau_hinh_bac_thang_nam') order by 1`,
+    );
+    expect(w.rows.map((x) => x.ma_loi)).toEqual([
+      'bac_thang_lo_hong',
+      'cau_hinh_bac_thang_nam',
+      'lech_cong_thuc_cn',
+    ]);
   });
 
   it('MST bị Sheets mất số 0 được đệm lại', async () => {

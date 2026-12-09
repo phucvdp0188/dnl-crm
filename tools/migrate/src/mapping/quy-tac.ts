@@ -1,7 +1,9 @@
-import { ma_enum, ENUM_NGHIEP_VU, type TenEnum } from '@dnl/domain';
+import { ma_enum, ma_loai_nhac_no, ENUM_NGHIEP_VU, type TenEnum } from '@dnl/domain';
 import {
   chuan_chuoi_so,
   chuan_co_khong,
+  chuan_ky_thang,
+  chuan_ky_thu,
   chuan_ngay,
   chuan_so_le,
   chuan_so_nguyen,
@@ -48,6 +50,13 @@ export const QUY_TAC_HOP_LE = new Set([
   'ma_ngoai',
   'bo',
   'tach',
+  // Phí định kỳ và công nợ (S7-CN)
+  'ky_thu',
+  'ky_thang',
+  'so_blank',
+  'phan_tram_xnk',
+  'loai_nhac_no',
+  'dien_giai_cn',
   // riêng NguoiDung
   'mat_khau',
   'salt',
@@ -201,12 +210,12 @@ export function chuyen_o(spec: CotSpec, raw: string, ctx: NguCanh): KetQuaCot {
     case 'fk': {
       if (rong) return { gia_tri: null };
       const ma = s.trim();
-      const bang = qt.tham_so!;
+      const [bang, ma_loi = 'mo_coi'] = qt.tham_so!.split(':') as [string, string?];
       if (ctx.ma_hop_le(bang).has(ma)) return { gia_tri: id_cua_ma(bang, ma) };
       if (!qt.bat_buoc && la_tac_nhan_he_thong(ctx, bang, nguon, s.trim()))
         return { gia_tri: null };
       if (qt.bat_buoc) return { gia_tri: null, bo_dong: `${nguon}=${ma} không có trong ${bang}` };
-      canh_bao(ctx, nguon, ma, 'mo_coi', `Không có ${ma} trong ${bang}, để trống`);
+      canh_bao(ctx, nguon, ma, ma_loi, `Không có ${ma} trong ${bang}, để trống`);
       return { gia_tri: null };
     }
     case 'ds_ma': {
@@ -234,6 +243,51 @@ export function chuyen_o(spec: CotSpec, raw: string, ctx: NguCanh): KetQuaCot {
       }
       return { gia_tri: ds };
     }
+    case 'ky_thu':
+    case 'ky_thang': {
+      const r = qt.ten === 'ky_thu' ? chuan_ky_thu(s) : chuan_ky_thang(s);
+      if (r.gia_tri === undefined) {
+        const thong_diep = 'Kỳ không đọc được';
+        if (qt.bat_buoc) return { gia_tri: null, bo_dong: `${nguon}=${s}: ${thong_diep}` };
+        canh_bao(ctx, nguon, s, 'ky_la', `${thong_diep}, để trống`);
+        return { gia_tri: null };
+      }
+      return { gia_tri: tu_ket_qua(ctx, nguon, s, r, 'kỳ') };
+    }
+    case 'so_blank': {
+      // `Db.js:NUM_BLANK`: ô trống khác 0 (ToKhaiXNK trống = theo hồ sơ khách).
+      if (rong) return { gia_tri: null };
+      return { gia_tri: tu_ket_qua(ctx, nguon, s, chuan_so_nguyen(s), 'số') };
+    }
+    case 'phan_tram_xnk': {
+      // Q7: khách ghi 0% nghĩa là miễn phụ thu, không rơi về mức mặc định như hệ cũ.
+      const r = tu_ket_qua(ctx, nguon, s, chuan_so_le(s, 2, 1000), 'phần trăm');
+      if (r !== null && Number(r) === 0) {
+        ctx.issues.them({
+          muc_do: 'thong_tin',
+          bang: ctx.sheet,
+          code: ctx.code,
+          cot: nguon,
+          gia_tri: s,
+          ma_loi: 'phu_thu_xnk_0',
+          thong_diep: 'Hệ cũ coi 0% là chưa nhập (lấy mức mặc định); để trống để số không đổi (Q7)',
+        });
+        return { gia_tri: null };
+      }
+      return { gia_tri: r };
+    }
+    case 'loai_nhac_no': {
+      if (rong) return { gia_tri: null };
+      const m = ma_loai_nhac_no(s);
+      if (m === null) {
+        canh_bao(ctx, nguon, s, 'loai_nhac_no_la', 'Loại nhắc nợ lạ, ghi "Khác" và giữ chuỗi gốc');
+        return { gia_tri: 'khac' };
+      }
+      return { gia_tri: m };
+    }
+    case 'dien_giai_cn':
+      // Tiền tố `[DVK…]`, `[NOCU]` và nhãn "Thu theo Quý" tách ở `chuyen_cong_no`.
+      return { gia_tri: rong ? null : s };
     case 'ds_chuoi':
       return {
         gia_tri: rong

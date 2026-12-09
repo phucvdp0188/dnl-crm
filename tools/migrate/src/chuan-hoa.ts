@@ -190,3 +190,72 @@ export function chuan_mat_khau(
 export function salt_hop_le(raw: string): boolean {
   return /^[0-9a-f]{16}$/i.test(raw.trim());
 }
+
+/* ======== Kỳ của công nợ (S7-CN, ADR-007 mục 2) ======== */
+
+export type LoaiKyThu = 'thang' | 'quy' | 'nam';
+
+/**
+ * Kỳ thu của hệ cũ: `YYYY-MM` (`Db.js:kyThang_`), `YYYY-Qn` (`kyQuy_`) hoặc `YYYY` (chu kỳ năm).
+ * Nhận thêm các dạng mà `Billing.js:cn_oldKy_` đọc được khi nhập nợ cũ: `12/2024`, `Q4/2024`,
+ * `Quý 4/2024`, `năm 2024`.
+ * TODO (lát c): dùng `KyThu`, `ky_thu_cua_thang`, `ngay_dau_ky` của `@dnl/domain` khi lát a đã merge.
+ */
+export function chuan_ky_thu(raw: string): KetQuaChuan<string> {
+  const s = raw.trim();
+  if (s === '') return RONG;
+  let m = s.match(/^(\d{4})-(\d{1,2})$/);
+  if (m) {
+    const thang = +m[2]!;
+    if (thang < 1 || thang > 12) return { gia_tri: undefined };
+    const chuan = `${m[1]}-${p2(thang)}`;
+    return chuan === s ? { gia_tri: chuan } : { gia_tri: chuan, canh_bao: 'ky_dem_so_0' };
+  }
+  m = s.match(/^(\d{4})-?Q([1-4])$/i);
+  if (m) {
+    const chuan = `${m[1]}-Q${m[2]}`;
+    return chuan === s ? { gia_tri: chuan } : { gia_tri: chuan, canh_bao: 'ky_khac_dang' };
+  }
+  if (/^\d{4}$/.test(s)) return { gia_tri: s };
+  // Các dạng người dùng nhập tay (nợ cũ).
+  m = s.match(/^(?:qu[ýy]\s*)?Q?([1-4])\s*\/\s*(\d{4})$/i);
+  if (m) return { gia_tri: `${m[2]}-Q${m[1]}`, canh_bao: 'ky_khac_dang' };
+  m = s.match(/^(\d{1,2})\s*\/\s*(\d{4})$/);
+  if (m) {
+    const thang = +m[1]!;
+    if (thang < 1 || thang > 12) return { gia_tri: undefined };
+    return { gia_tri: `${m[2]}-${p2(thang)}`, canh_bao: 'ky_khac_dang' };
+  }
+  m = s.match(/^n[ăa]m\s*(\d{4})$/i);
+  if (m) return { gia_tri: m[1]!, canh_bao: 'ky_khac_dang' };
+  return { gia_tri: undefined };
+}
+
+/** Kỳ tháng `YYYY-MM` (dùng cho `HoaDonThang.Ky`). */
+export function chuan_ky_thang(raw: string): KetQuaChuan<string> {
+  const r = chuan_ky_thu(raw);
+  if (r.gia_tri == null) return r;
+  return /^\d{4}-\d{2}$/.test(r.gia_tri) ? r : { gia_tri: undefined };
+}
+
+/** Dạng của kỳ thu. */
+export function loai_ky_thu(ky: string): LoaiKyThu {
+  if (/^\d{4}-Q[1-4]$/.test(ky)) return 'quy';
+  if (/^\d{4}$/.test(ky)) return 'nam';
+  return 'thang';
+}
+
+/** Ngày đầu kỳ (`Finance.js:fin_kyStart_`): `2026-05` → `2026-05-01`, `2026-Q2` → `2026-04-01`, `2026` → `2026-01-01`. */
+export function ngay_dau_ky(ky: string): string {
+  const quy = ky.match(/^(\d{4})-Q([1-4])$/);
+  if (quy) return `${quy[1]}-${p2((+quy[2]! - 1) * 3 + 1)}-01`;
+  if (/^\d{4}$/.test(ky)) return `${ky}-01-01`;
+  return `${ky}-01`;
+}
+
+/** Quý chứa một kỳ tháng (`Billing.js:quyOf_`): `2026-05` → `2026-Q2`. */
+export function quy_cua_thang(ky: string): string {
+  const m = ky.match(/^(\d{4})-(\d{2})$/);
+  if (!m) throw new RangeError(`Kỳ không phải dạng YYYY-MM: ${ky}`);
+  return `${m[1]}-Q${Math.ceil(+m[2]! / 3)}`;
+}

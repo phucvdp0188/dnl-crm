@@ -57,6 +57,20 @@
       "when": 1796285071841,
       "tag": "0007_push_token",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796753941097,
+      "tag": "0008_cong_no_phi_dinh_ky",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796753961701,
+      "tag": "0009_cong_no_fk_deferrable",
+      "breakpoints": true
     }
   ]
 }

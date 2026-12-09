@@ -16,7 +16,7 @@ export interface KetQua {
 }
 
 export const CACH_DUNG = `Cách dùng: migrate <lệnh> [tham số]
-  fake       --out <dir> [--khach 200] [--seed 42] [--dinh-dang xlsx|csv] [--loi]
+  fake       --out <dir> [--khach 200] [--seed 42] [--thang 24] [--dinh-dang xlsx|csv] [--loi]
   extract    --in <file.xlsx | thư mục CSV> --out <dir> [--seq seq.csv]
   anonymize  --in <dir> --out <dir>          (env ANON_KEY, ANON_TEST_PASSWORD)
   transform  --in <dir> --out <dir> [--cho-phep-du-lieu-that]

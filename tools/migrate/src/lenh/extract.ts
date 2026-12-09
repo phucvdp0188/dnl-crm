@@ -14,12 +14,18 @@ import {
   type Sheet,
 } from '../io.js';
 import { SoIssue } from '../issue.js';
-import { SHEET_PILOT, TIEU_DE_SHEET } from '../legacy/sheets.js';
+import {
+  SHEET_CHINH,
+  SHEET_LUU_TRU as BAN_DO_LUU_TRU,
+  SHEET_PILOT,
+  TIEU_DE_SHEET,
+  sheet_goc,
+} from '../legacy/sheets.js';
 import { BANG } from '../mapping/spec.js';
 import { doc_xlsx } from '../xlsx.js';
 
 /** Sheet lưu trữ có thể có (`Archive.js`), cùng tiêu đề với sheet chính. */
-export const SHEET_LUU_TRU = ['CongViec_LT'];
+export const SHEET_LUU_TRU = Object.values(BAN_DO_LUU_TRU);
 
 export interface TuyChonExtract {
   /** File `.xlsx` tải từ bản sao Sheet, hoặc thư mục CSV (mỗi sheet một file `<Tên>.csv`). */
@@ -52,7 +58,7 @@ export async function lenh_extract(tc: TuyChonExtract) {
     const r = await doc_xlsx(tc.vao, can_doc);
     sheets = r.sheet;
     for (const o of r.o_so) {
-      const goc = o.sheet === 'CongViec_LT' ? 'CongViec' : o.sheet;
+      const goc = sheet_goc(o.sheet);
       if (COT_SO.get(goc)?.has(o.cot)) continue;
       issues.them({
         muc_do: 'canh_bao',
@@ -85,9 +91,9 @@ export async function lenh_extract(tc: TuyChonExtract) {
   };
   for (const ten of can_doc) {
     const s = sheets.get(ten);
-    const mong_doi = TIEU_DE_SHEET[ten === 'CongViec_LT' ? 'CongViec' : ten]!;
+    const mong_doi = TIEU_DE_SHEET[sheet_goc(ten)]!;
     if (!s) {
-      if (!SHEET_LUU_TRU.includes(ten)) {
+      if (!(ten in SHEET_CHINH)) {
         issues.them({
           muc_do: 'loi',
           bang: ten,

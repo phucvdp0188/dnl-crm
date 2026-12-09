@@ -30,6 +30,15 @@ const TEN_KHAI_BAO_TAI_CHO = new Set<TenEnum>([
   'MAU_VB_HOP_DONG',
   'BEN_THANH_TOAN',
   'CACH_THANH_TOAN',
+  // S7-CN: khai báo tại chỗ trong `Billing.js`/`Finance.js`, hoặc mới ở hệ mới (ADR-007).
+  'NGUON_CN',
+  'LOAI_GIAM_TRU',
+  'KENH_DC',
+  'LOAI_NHAC_NO',
+  'KENH_NHAC',
+  'CAP_DUYET_GH',
+  'TT_GH',
+  'TT_RR',
 ]);
 
 describe('ENUM_NGHIEP_VU', () => {
