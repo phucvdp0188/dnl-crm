@@ -39,6 +39,10 @@ const TEN_KHAI_BAO_TAI_CHO = new Set<TenEnum>([
   'CAP_DUYET_GH',
   'TT_GH',
   'TT_RR',
+  // S7-M2: mới ở hệ mới (ADR-008).
+  'HANH_DONG_BC',
+  'LOAI_KHOAN_NO',
+  'HANH_DONG_KHOA_SO',
 ]);
 
 describe('ENUM_NGHIEP_VU', () => {
