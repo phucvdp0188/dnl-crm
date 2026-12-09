@@ -341,7 +341,7 @@ describe('vector bộ A', () => {
   });
 
   it('mọi nhóm hàm đều được so hoặc được ghi là chỉ trình bày', () => {
-    const da_so = new Set(DA_SO);
+    const da_so: ReadonlySet<string> = new Set<string>(DA_SO);
     const thieu = [...new Set(VECTOR.map((x) => x.ham))].filter(
       (h) => !da_so.has(h) && !CHI_TRINH_BAY.has(h),
     );

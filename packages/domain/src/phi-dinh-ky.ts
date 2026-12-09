@@ -452,7 +452,8 @@ export function tinh_phi(
   let don_gia = 0;
   let phu_thu = 0;
   let cho_so_lieu = false;
-  let chi_tiet: ChiTietPhi = { kieu: 'co_dinh' };
+  // Không gán sẵn: mọi nhánh dưới đây đều đặt `chi_tiet` (eslint `no-useless-assignment`).
+  let chi_tiet: ChiTietPhi;
   let da_tinh_xnk = false;
 
   const phi_rieng = lam_tron_dong(dich_vu.muc_phi_rieng);
