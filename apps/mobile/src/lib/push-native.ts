@@ -1,10 +1,13 @@
 /** Nối `expo-notifications` và API với `taoPush`. Chỉ file này import module push native. */
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+import type { QueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { api } from './he-thong';
 import { lay } from './loi-api';
 import { taoPush } from './push';
+import { duongDan, taoBoDieuHuong } from './push-dieu-huong';
 
 function projectId(): string | undefined {
   const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
@@ -46,3 +49,38 @@ export const push = taoPush({
     await api.DELETE('/v1/me/push-tokens', { params: { query: { token } } });
   },
 });
+
+// ---- Nhận push và điều hướng khi cham (S6b lát 4) ----
+
+// App đang mở thì vẫn hiện banner và âm; không đếm badge.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
+
+const boDieuHuong = taoBoDieuHuong((d) => router.push(duongDan(d) as never));
+const datSanSang = boDieuHuong.datSanSang;
+export { datSanSang as datSanSangDieuHuongPush };
+
+/** Gọi một lần ở layout gốc. Push chỉ mang loại + id; màn đích tự lấy dữ liệu qua API. */
+export function khoiDongNhanPush(qc: QueryClient): () => void {
+  const lamMoi = () => void qc.invalidateQueries({ queryKey: ['thong-bao'] });
+  const nhan = Notifications.addNotificationReceivedListener(lamMoi);
+  const cham = Notifications.addNotificationResponseReceivedListener((r) => {
+    lamMoi();
+    boDieuHuong.nhan(r.notification.request.identifier, r.notification.request.content.data);
+  });
+  // App tắt hẳn rồi mở từ thông báo: phản hồi cuối nằm sẵn ở đây.
+  const cuoi = Notifications.getLastNotificationResponse();
+  if (cuoi) {
+    boDieuHuong.nhan(cuoi.notification.request.identifier, cuoi.notification.request.content.data);
+  }
+  return () => {
+    nhan.remove();
+    cham.remove();
+  };
+}

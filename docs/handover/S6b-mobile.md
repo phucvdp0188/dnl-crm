@@ -4,8 +4,7 @@
 
 Cho mobile ghi dữ liệu theo quyền nhân viên, chịu mất mạng mà không mất và không trùng bản ghi, đọc được dữ liệu cũ
 khi offline. Chỉ sửa `apps/mobile`, `pnpm-lock.yaml` (thêm `expo-file-system`, đã có sẵn trong lockfile qua `expo`) và tài liệu.
-Không đụng api, contracts, domain, web. Theo plan đã duyệt, **lát 4 (push phía thiết bị) và lát 5 (Sentry mobile) chưa làm**
-(xem "Chưa làm").
+Không đụng api, contracts, domain, web. Theo plan đã duyệt, lát 4 (push phía thiết bị) và lát 5 (Sentry mobile) làm sau, xem mục "Lát 4 và 5".
 
 ## Đã làm
 
@@ -63,12 +62,31 @@ Nhánh `claude/s06b-mobile-ghi-a2721c` (PR #32, đã merge); bản sửa sau rev
 - Nit: `xepHang` hoàn tác bằng lọc theo id (không khôi phục snapshot cũ); cache ghi/xóa tuần tự.
 - Thêm phụ thuộc `@noble/ciphers` (2.4.0, đã có trong lockfile qua gói khác) và `expo-crypto` (~58.0.9).
 
+## Lát 4 và 5 (nhánh s06b-push-sentry, 2026-12-09)
+
+**Lát 4, push phía thiết bị.** Đăng ký/hủy token và kênh Android đã có từ S6h. Thêm:
+
+- `push-dieu-huong.ts` (thuần, có test): `data` của push (`{loai, link}`, API S6i) → đích. Chỉ `tasks/<uuid>` mở `/viec/<id>`; link khác (quotes, orders, projects, contracts: mobile chưa có màn) hoặc sai dạng mở tab Thông báo; `data` không phải của app thì không điều hướng. Danh sách trắng, không ghép chuỗi payload vào đường dẫn.
+- Bộ điều hướng giữ đích cho tới khi vào `tabs` (chưa đăng nhập hay đang buộc đổi mật khẩu thì không mở gì), mỗi thông báo xử lý một lần theo id, ra khỏi phiên thì bỏ đích chờ.
+- `push-native.ts`: `setNotificationHandler` (banner + âm khi app mở, không badge), nghe nhận/chạm (app nền) và `getLastNotificationResponse` (app tắt hẳn), làm mới nhóm `thong-bao` khi có push. Payload không chứa dữ liệu khách; màn đích lấy dữ liệu qua API.
+- Đăng xuất vẫn gọi `push.huy()` trước khi xóa phiên (S6h, tối đa 3 giây). Hết phiên 401 thì không hủy được (không còn xác thực); dựa vào dọn token của API (S6i: 90 ngày, đổi mật khẩu, khóa tài khoản).
+
+**Lát 5, Sentry mobile.** `@sentry/react-native` 8.38.0; `metro.config.js` dùng `getSentryExpoConfig`; `theo-doi.ts` (thuần, có test) dựng cấu hình từ `EXPO_PUBLIC_SENTRY_DSN` (+ `_ENVIRONMENT`, `_RELEASE`): không DSN hợp lệ thì không khởi tạo gì; có thì `SENTRY_DATA_COLLECTION`, `sendDefaultPii=false`, tracing 0, không Session Replay, không ảnh chụp màn hình/view hierarchy, `beforeSend` và `beforeBreadcrumb` qua `an_du_lieu_su_kien`. `app.config.js` chỉ thêm plugin Sentry khi có `SENTRY_AUTH_TOKEN` (upload source map), nên export/CI không gọi mạng ngoài. Không `setUser`, không context/extra.
+
+- Lưu ý: `dataCollection` do `@dnl/domain` định nghĩa theo SDK JS 11; chưa xác nhận SDK React Native 8.38.0 đọc tùy chọn này (cấu hình truyền qua `as never`). Lớp bảo vệ còn lại là `sendDefaultPii=false` và `beforeSend`; cần kiểm trên thiết bị rằng sự kiện không có header/body.
+
+**Đã chạy:** lint, format:check, typecheck, test của `@dnl/mobile` (152 qua), `expo export --platform android` (bundle .hbc, không DSN). **Chưa chạy được (cần chủ dự án cung cấp):**
+
+1. Tài khoản EAS, `eas init` (điền `extra.eas.projectId`), dev build Android.
+2. FCM: Firebase project, `google-services.json` (ngoài git), tải khóa FCM v1 lên EAS. iOS cần thêm APNs/tài khoản Apple.
+3. DSN dự án Sentry `dnl-mobile` (đặt `EXPO_PUBLIC_SENTRY_DSN` trong env của `eas.json` hoặc EAS secret; gắn lúc build); `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` nếu muốn source map.
+4. Bật `PUSH_EXPO_ENABLED=true` trên staging (dữ liệu giả). Kịch bản: đăng nhập → giao việc cho tài khoản → nhận push khi app mở/nền/tắt → chạm mở đúng việc; chạm khi chưa đăng nhập không mở màn nào; đăng xuất → `sys.push_token` mất token; gây lỗi thử → Sentry nhận, không có header/body/email.
+
+- Chưa làm: icon/màu thông báo mặc định (repo chưa có file ảnh); receipt Expo (phía API); điều hướng cho báo giá/đơn/dự án/hợp đồng (chưa có màn).
+
 ## Chưa làm / để lại (lý do)
 
-- **Lát 4, push phía thiết bị** (nhận, chạm điều hướng, kênh Android): **API chưa gửi push** (`apps/api/src/notifications` chỉ lưu thông báo),
-  và cần dev build + FCM + `extra.eas.projectId` (câu hỏi S6h chưa có trả lời). Không kiểm được trên Expo Go.
-- **Lát 5, Sentry mobile**: cần config plugin + `metro.config.js` (`getSentryExpoConfig`) và dev build để chứng minh chạy. Khi làm: dùng
-  `an_du_lieu_su_kien` và `SENTRY_DATA_COLLECTION` từ `@dnl/domain`, tắt body/header/Session Replay, tắt khi không có DSN.
+- **Lát 4–5**: đã làm ở mục "Lát 4 và 5" bên dưới (chưa chứng minh được trên thiết bị thật).
 - Thu tiền và chụp ảnh chứng từ (presigned URL): cần endpoint mới ở API, ngoài S6b mobile.
 - `GET /v1/sync?since=`: không có; cache đọc chỉ là bản chụp các truy vấn đã mở, không đồng bộ chủ động.
 - Không phát hiện mạng bằng NetInfo (tránh thêm phụ thuộc): dựa vào lỗi gửi, hẹn giờ thử lại và sự kiện foreground. Sau khi bật lại mạng có thể
@@ -76,8 +94,8 @@ Nhánh `claude/s06b-mobile-ghi-a2721c` (PR #32, đã merge); bản sửa sau rev
 
 ## Phần cần phiên API (không sửa ở đây)
 
-1. Gửi push thật từ `sys.push_token` khi tạo thông báo; xử lý `DeviceNotRegistered`; payload không chứa dữ liệu khách; cần quyết định lịch gửi.
-2. Dọn token chết (xóa khi thu hồi refresh token, hoặc job theo `last_seen_at`) — đã nêu ở S6h.
+1. (ĐÃ XONG ở S6i) Gửi push thật từ `sys.push_token` khi tạo thông báo; xử lý `DeviceNotRegistered`; payload không chứa dữ liệu khách; cần quyết định lịch gửi.
+2. (ĐÃ XONG ở S6i) Dọn token chết (xóa khi thu hồi refresh token, hoặc job theo `last_seen_at`) — đã nêu ở S6h.
 
 ## Đã chạy
 

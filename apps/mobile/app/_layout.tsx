@@ -8,7 +8,8 @@ import { usePhien } from '../src/lib/hooks';
 import { LoiApi } from '../src/lib/loi-api';
 import { khoiDongCache } from '../src/lib/cache-native';
 import { khoiDongHangDoi } from '../src/lib/hang-doi-native';
-import { push } from '../src/lib/push-native';
+import { datSanSangDieuHuongPush, khoiDongNhanPush, push } from '../src/lib/push-native';
+import { boc } from '../src/lib/theo-doi-native';
 import { useTheme } from '../src/ui/theme';
 
 function taoQueryClient() {
@@ -24,7 +25,7 @@ function taoQueryClient() {
   });
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [qc] = useState(taoQueryClient);
   const { c } = useTheme();
   const m = manHinhGoc(usePhien());
@@ -46,6 +47,10 @@ export default function RootLayout() {
   useEffect(() => {
     if (m === 'tabs') void push.dangKy();
   }, [m]);
+
+  // Nhận push, chạm thông báo thì mở màn đích; chỉ điều hướng khi đã vào app (không qua màn đăng nhập).
+  useEffect(() => khoiDongNhanPush(qc), [qc]);
+  useEffect(() => datSanSangDieuHuongPush(m === 'tabs'), [m]);
 
   return (
     <QueryClientProvider client={qc}>
@@ -83,3 +88,5 @@ export default function RootLayout() {
     </QueryClientProvider>
   );
 }
+
+export default boc(RootLayout);
