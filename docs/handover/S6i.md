@@ -1,62 +1,57 @@
-# S6i – API gửi push Expo và dọn token chết (2026-12-09, model Sonnet 5.5, effort medium)
+# S6i – `pnpm dev` của API tự nạp `.env` (2026-12-08, model Sonnet 5.5, effort medium)
 
 ## Mục tiêu
 
-Gửi push Expo thật khi có thông báo cho nhân viên, và dọn token push chết. Chỉ sửa `apps/api` và tài liệu; `packages/contracts` không đổi
-(không có endpoint mới, `pnpm generate` không diff). Mặc định tắt.
+Máy dev mới hoặc cửa sổ terminal mới chạy `pnpm dev` thì API thoát ngay với "Cấu hình môi trường không hợp lệ: DATABASE_URL, REDIS_URL,
+JWT_ACCESS_SECRET undefined", dù đã có `.env` ở thư mục gốc. Mục tiêu: `pnpm db:up` rồi `pnpm dev` là API lên, không phải nạp biến thủ công.
+Chỉ sửa các script `dev` và lệnh CLI của `apps/api` và docs. Không sửa `packages/contracts`, `turbo.json`, code TypeScript.
+
+## Nguyên nhân
+
+- Script `dev` của `@dnl/api` chạy `node --watch dist/main.js`; `loadEnv()` chỉ đọc `process.env`, nên `.env` chỉ có tác dụng với Docker Compose.
+- Qua `pnpm dev` (turbo 2, chế độ strict) tác vụ `dev` không khai báo biến nào, nên turbo còn lọc bỏ cả biến đã đặt trong shell.
 
 ## Đã làm
 
-Nhánh `s06i-api-push-expo`, PR vào `main` (chủ dự án duyệt và merge).
+Nhánh `s06i-api-dev-nap-env`, PR vào `main` (chủ dự án duyệt và merge).
 
-1. **Hàng đợi trên `sys.thong_bao`**: cột `push_trang_thai` (`cho` → `da_gui` | `bo_qua` | `loi`), `push_so_lan`, `push_lan_cuoi`; migration
-   `0008_parallel_unus.sql` (đặt mọi dòng cũ là `bo_qua` để bật push không bắn lại thông báo cũ; chỉ mục từng phần cho `cho`).
-   Tạo thông báo (`guiThongBao`) không đổi nên không bao giờ hỏng vì Expo.
-2. **Gửi nền** (`notifications/push-sender.service.ts`, `expo-client.ts`): `setInterval` 15 giây trong API khi `PUSH_EXPO_ENABLED=true` (tắt ở
-   `NODE_ENV=test`). Mỗi vòng khóa `for update skip locked` tối đa 200 thông báo, gộp theo token, lô ≤ 100, `fetch` Node 22 có timeout 10 giây.
-   429, 5xx, lỗi mạng: thử lại sau 30 giây, 2 phút, 10 phút, tối đa 3 lần rồi `loi`. 4xx hoặc phản hồi sai: `loi` ngay. Người không có token: `bo_qua`.
-   `DeviceNotRegistered` xóa đúng token; mọi token chết thì `bo_qua`.
-3. **Payload không có dữ liệu khách**: tiêu đề cố định theo loại (không dùng `tieu_de`/`noi_dung`), không `body`, `data` chỉ `{loai, link}` với `link`
-   phải dạng `loại/uuid`. Log chỉ có số đếm và mã ngắn (`http_503`, `mang`), không token, không nội dung phản hồi. Không gọi Sentry riêng.
-4. **Cấu hình** (`config/env.ts`, `.env.example`, `.env.staging.example`): `PUSH_EXPO_ENABLED` (mặc định false), `PUSH_EXPO_URL`,
-   `PUSH_EXPO_ACCESS_TOKEN`, `PUSH_LOAI` (mặc định `cv,buoc,ch`), `PUSH_YEN_LANG` (mặc định `21:00-07:00` giờ Việt Nam, rỗng = tắt). Runbook mục 15.
-5. **Dọn token**: `revokeAllForUser` (đổi/đặt lại mật khẩu, khóa tài khoản), thu hồi `user_inactive` ở `rotate` và CLI `reset-password` xóa mọi
-   push token của người đó. `jobs:daily` xóa token `last_seen_at` quá 90 ngày và đóng thông báo `cho` quá 24 giờ (kết quả thêm
-   `push_token_het_han`, `push_dong_qua_han`).
-
-Test: `src/notifications/expo-client.test.ts`, `test/push-sender.int.test.ts` (Expo giả, không ra mạng), ca mới ở `src/config/env.test.ts`,
-sửa kỳ vọng ở `test/ops.int.test.ts`.
+- `apps/api/package.json`: tiến trình `node` của script `dev` thêm `--env-file-if-exists=../../.env`
+  (`node --watch --env-file-if-exists=../../.env dist/main.js`). Đường dẫn tính từ `apps/api`.
+  - Không có `.env` thì bỏ qua êm; API vẫn báo lỗi thiếu biến như cũ.
+  - Biến đã đặt trong shell được ưu tiên hơn giá trị trong file.
+  - Chạy được qua turbo vì chính tiến trình `node` đọc file, không cần turbo truyền biến.
+  - Cờ có từ Node 22.9; `engines` của repo là `>=22.13`.
+- Cùng cờ cho 5 lệnh CLI (chủ dự án đồng ý mở rộng): `db:migrate`, `db:seed`, `create-admin`, `reset-password`, `jobs:daily`
+  (`node --env-file-if-exists=../../.env dist/cli.js <lệnh>`). CI vẫn đặt biến bằng env nên không đổi; file không có thì bỏ qua.
+- `CLAUDE.md`: mục "API cần env" ghi rõ `pnpm dev` và các lệnh CLI nạp `.env`, còn `start` thì không.
 
 ## Chưa làm / để lại (lý do)
 
-- **Receipt Expo** (`getReceipts`): `DeviceNotRegistered` của FCM thường chỉ xuất hiện ở receipt, chưa xử lý. Job dọn theo `last_seen_at` che phần này.
-  Làm khi có dev build để thử thật.
-- Tắt push theo từng người, đếm badge.
-- Chưa thử với Expo thật hay thiết bị thật (cần dev build, FCM, `eas init`, ngoài phạm vi và chạm Google).
-- Đăng xuất thường vẫn dựa vào `DELETE /v1/me/push-tokens` của mobile (refresh token không gắn với thiết bị).
+- `start` không nạp `.env` (production và staging lấy env từ Compose, image chạy `node dist/...` trực tiếp).
+- Không sửa `turbo.json`: không cần khi `node` tự đọc file.
 
 ## Quyết định phát sinh (→ ADR nào)
 
-Chủ dự án chọn: nhóm push tối thiểu giao việc + đến lượt + nhắc hẹn; gửi ngay, giờ yên lặng 21:00–07:00. Không cần ADR mới.
+Không có ADR mới. Chọn cờ có sẵn của Node thay vì thêm `dotenv` hoặc khai báo `passThroughEnv` cho `dev` trong turbo, vì không thêm phụ thuộc
+và không phải liệt kê từng biến.
 
-## Cách kiểm tra
+## Cách kiểm tra (lệnh chạy, kết quả mong đợi)
 
-```powershell
-pnpm db:up
-pnpm lint; pnpm format:check; pnpm typecheck; pnpm test; pnpm test:int
-pnpm generate   # không diff
-```
+Đã kiểm trên máy dev (Windows, Node 26.1.0, `.env` sao chép từ `.env.example` kèm `JWT_ACCESS_SECRET`):
 
-Kết quả phiên này: lint, format, typecheck sạch; `@dnl/api` test 148 qua; `test:int` 485 qua; `generate` không diff; `db:generate` báo không còn thay đổi.
-Bật thật: xem `docs/runbook-staging.md` mục 15.
+- Shell không có `DATABASE_URL`, `REDIS_URL`, `JWT_ACCESS_SECRET`; `pnpm --filter @dnl/api dev` → `GET /v1/health` trả 200 sau vài giây,
+  `/v1/health/ready` trả `database: ok, redis: ok`. Không có lỗi "Cấu hình môi trường".
+- Đặt `JWT_ACCESS_SECRET=ngan` trong shell (file có khóa đúng) → API báo lỗi khóa quá ngắn: biến shell thắng file.
+- Trỏ cờ vào file không tồn tại → API báo "Cấu hình môi trường không hợp lệ: DATABASE_URL…" (không lỗi về file thiếu).
+- Chưa chạy `pnpm dev` đầy đủ (API + web qua turbo) vì cổng 3000 đang do web của chủ dự án giữ. Cần chạy lại khi merge.
+- Lệnh CLI: shell sạch biến, `pnpm --filter @dnl/api db:migrate` chạy xong không lỗi cấu hình (xem kết quả ở PR).
+- Gợi ý khi merge: dừng tiến trình dev cũ, mở terminal mới, `pnpm db:up`, `pnpm dev`, mở `http://localhost:3001/v1/health`.
 
 ## Rủi ro, nợ kỹ thuật, câu hỏi cho chủ dự án
 
-- Vòng gửi giữ khóa dòng và một kết nối DB trong lúc gọi HTTP (tối đa 10 giây mỗi lô); chấp nhận được ở quy mô pilot.
-- Nhắc hẹn 06:00 của `jobs:daily` đến lúc 07:00 do giờ yên lặng; đổi `PUSH_YEN_LANG` nếu muốn khác.
-- Khi nào bật `PUSH_EXPO_ENABLED` trên staging? Cần dev build, FCM, `eas init` (xem S6h).
-- Cài `pnpm i` trong worktree mất khoảng 29 phút trên máy này; không liên quan mã.
+- Máy đang dùng Node 26.1.0 trong khi `.nvmrc` là 22 (`engines` `>=22.13`). Thử trên Node 26 chạy được, nhưng nên dùng Node 22 để khớp CI và staging.
+- Các lệnh CLI giờ đọc `.env` gốc nếu có: trên máy dev có `.env` trỏ nhầm DB thì `db:migrate`, `jobs:daily` sẽ chạy trên DB đó. `.env` mẫu chỉ trỏ Compose dev (`127.0.0.1:5433`); đừng đặt DB staging hay thật vào `.env` gốc.
 
 ## Phiên kế tiếp nên bắt đầu bằng
 
-Khi có dev build: bật push trên staging với dữ liệu giả, thử đăng ký token và nhận tin; làm kiểm tra receipt; mobile điều hướng theo `data.link`.
+Tiếp tục theo ưu tiên UI/chức năng đã hoãn hạ tầng.

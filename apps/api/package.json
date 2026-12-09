@@ -5,17 +5,17 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "dev": "tsc -p tsconfig.build.json && concurrently -k \"tsc -p tsconfig.build.json --watch --preserveWatchOutput\" \"node --watch dist/main.js\"",
+    "dev": "tsc -p tsconfig.build.json && concurrently -k \"tsc -p tsconfig.build.json --watch --preserveWatchOutput\" \"node --watch --env-file-if-exists=../../.env dist/main.js\"",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:int": "vitest run --config vitest.int.config.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsc -p tsconfig.build.json && node dist/cli.js migrate",
-    "db:seed": "tsc -p tsconfig.build.json && node dist/cli.js seed",
-    "create-admin": "tsc -p tsconfig.build.json && node dist/cli.js create-admin",
-    "reset-password": "tsc -p tsconfig.build.json && node dist/cli.js reset-password",
-    "jobs:daily": "tsc -p tsconfig.build.json && node dist/cli.js jobs:daily"
+    "db:migrate": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js migrate",
+    "db:seed": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js seed",
+    "create-admin": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js create-admin",
+    "reset-password": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js reset-password",
+    "jobs:daily": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js jobs:daily"
   },
   "dependencies": {
     "@dnl/contracts": "workspace:*",

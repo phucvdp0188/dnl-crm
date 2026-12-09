@@ -48,7 +48,7 @@ Cần Node 22 LTS (`.nvmrc`), pnpm 10 (`npm i -g pnpm@10.34.9`), Docker.
 
 Một gói riêng: `pnpm turbo run test --filter=@dnl/domain` (turbo build trước các gói phụ thuộc).
 
-API cần env (xem `.env.example`; `JWT_ACCESS_SECRET` tự sinh, không commit). Lệnh của `@dnl/api` (chạy bằng `pnpm --filter @dnl/api <lệnh>`, cần `DATABASE_URL`):
+API cần env (xem `.env.example`; `JWT_ACCESS_SECRET` tự sinh, không commit). `pnpm dev` của API và các lệnh bên dưới tự nạp `.env` ở thư mục gốc (`node --env-file-if-exists`; biến đã đặt trong shell được ưu tiên); `start` không nạp (production lấy env từ Compose). Lệnh của `@dnl/api` (chạy bằng `pnpm --filter @dnl/api <lệnh>`, cần `DATABASE_URL`):
 
 | Lệnh                        | Việc                                                                                     |
 | --------------------------- | ---------------------------------------------------------------------------------------- |
