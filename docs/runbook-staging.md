@@ -931,9 +931,12 @@ Session Replay (tắt). Mọi chuỗi còn lại bị quét để ẩn email, S�
 Hàm lọc: `packages/domain/src/an-du-lieu.ts` (có test). Regex không nhận ra tên khách hay địa chỉ:
 lớp bảo vệ chính là không gửi body. **Không** thêm `Sentry.setContext`/`extra` chứa dữ liệu khách.
 
-Chưa làm: upload source map (stack trace của web bị nén; cần `SENTRY_AUTH_TOKEN` lúc build), tracing
-hiệu năng, Sentry cho mobile. Mobile (S6b): dùng `@sentry/react-native`, `dataCollection tắt hết`,
-`beforeSend` gọi lại `an_du_lieu_su_kien` từ `@dnl/domain`.
+Chưa làm: upload source map của web (stack trace bị nén; cần `SENTRY_AUTH_TOKEN` lúc build), tracing
+hiệu năng.
+
+**Mobile (S6b lát 5):** tạo dự án thứ ba `dnl-mobile` (React Native). DSN đặt ở `EXPO_PUBLIC_SENTRY_DSN` lúc build EAS
+(env của profile trong `apps/mobile/eas.json` hoặc EAS secret; không commit); trống thì Sentry mobile tắt hẳn. Cùng quy tắc dữ liệu
+như trên (`an_du_lieu_su_kien`, không replay, không ảnh chụp màn hình). Source map: thêm `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` khi build.
 
 ### 14.2 Uptime check (từ ngoài VM)
 
