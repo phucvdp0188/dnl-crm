@@ -9,7 +9,7 @@ Không đụng api, contracts, domain, web. Theo plan đã duyệt, **lát 4 (pu
 
 ## Đã làm
 
-Nhánh `claude/s06b-mobile-ghi-a2721c`, PR vào `main` (chủ dự án duyệt và merge).
+Nhánh `claude/s06b-mobile-ghi-a2721c` (PR #32, đã merge); bản sửa sau review ở nhánh `s06b2-mobile-bao-mat-offline`, PR vào `main` (chủ dự án duyệt và merge).
 
 1. **Ghi trực tuyến** (endpoint đã có sẵn trong contracts, không cần API mới): đánh dấu đã đọc thông báo và "đọc tất cả";
    đổi trạng thái việc (`:move-status`, If-Match = `version` của bản đang xem); tick checklist; ghi hoạt động cơ hội;
@@ -29,13 +29,39 @@ Nhánh `claude/s06b-mobile-ghi-a2721c`, PR vào `main` (chủ dự án duyệt v
      được áp trước (`cho-dong-bo.ts`); thông báo chờ đọc hiện là đã đọc.
    - Đăng xuất khi còn mục chờ: hỏi xác nhận, đồng ý thì xóa mục của người đó.
 3. **Cache đọc offline** (`cache-offline.ts`, thuần): lưu truy vấn thành công của nhóm `viec`, `co-hoi`, `khach`, `thong-bao`
-   xuống `dnl-cache.json`, gắn với `user_id`, hết hạn 7 ngày, xóa khi về khách (đăng xuất hay hết phiên). Không lưu thao tác ghi.
+   xuống `dnl-cache.json`, gắn với `user_id`, hết hạn **24 giờ** (giảm từ 7 ngày sau review: dữ liệu khách không nên nằm lâu trên máy), xóa khi về khách (đăng xuất hay hết phiên). Ghi và xóa đi qua một chuỗi tuần tự: xóa chờ lần ghi đang bay, ghi xếp hàng sau đăng xuất thấy không còn người dùng nên không ghi. Không lưu thao tác ghi.
    Chi tiết có dữ liệu cũ mà làm mới lỗi thì vẫn hiện dữ liệu kèm dải "Không cập nhật được, dữ liệu lúc …" (trước đây thay cả màn hình bằng lỗi).
 4. **Mở app khi mất mạng** (`phien.ts`, `KhoMe`): hồ sơ người dùng lưu ở `dnl-me.json`; mở app mất mạng/5xx mà còn hồ sơ nhân viên
    (không bị buộc đổi mật khẩu) thì vào app không có access token, yêu cầu đầu bị 401 sẽ tự làm mới phiên khi có mạng. Không có hồ sơ thì vẫn
    là màn "Thử lại" như S6a. 401/403 khi làm mới xóa cả hồ sơ.
-5. **Test**: 94 test Vitest (phần mới: hàng đợi gồm replay cùng key, khởi động lại giữa chừng, 409/428, áp lại, nhiều người dùng; cache; phân loại
+5. **Test**: 122 test Vitest (phần mới: hàng đợi gồm replay cùng key, khởi động lại giữa chừng, 409/428, áp lại, nhiều người dùng; cache; phân loại
    trả lời máy chủ; phiên offline). Kịch bản Maestro `.maestro/ghi-offline.yaml` (tắt mạng → ghi → bật mạng).
+
+## Bổ sung sau review PR #32 (nhánh s06b2-mobile-bao-mat-offline)
+
+- **Mã hóa file ở máy** (`ma-hoa.ts`, `luu-tru-native.ts`): cả ba file (`dnl-hang-doi.json`, `dnl-cache.json`, `dnl-me.json`) được mã hóa bằng
+  XChaCha20-Poly1305 (`@noble/ciphers` 2.4.0, JS thuần, đã có trong lockfile; nonce ngẫu nhiên từ `expo-crypto`), khóa 32 byte sinh ngẫu nhiên một lần
+  và giữ trong `expo-secure-store` (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`: Keychain/Keystore, không theo bản sao lưu). Nên file nằm trong iCloud/iTunes/Android backup
+  vẫn không đọc được. **Lý do chọn mã hóa thay vì "vùng không sao lưu"**: `expo-file-system` SDK 58 không có API đặt cờ loại khỏi sao lưu iOS
+  (`NSURLIsExcludedFromBackupKey`) mà không viết module native; thư mục cache thì hệ điều hành có thể xóa bất kỳ lúc nào (mất hàng đợi chưa gửi, không chấp nhận được).
+  Mất khóa (gỡ app, đổi máy) thì file đọc ra như rỗng. File cũ chưa mã hóa cũng đọc ra rỗng (chưa phát hành bản nào).
+  Đánh đổi: JS thuần chậm hơn native, đủ cho cache cỡ vài MB; nếu cache lớn lên cần đo lại.
+- **Về màn đăng nhập thì xóa hết** (`hang-doi-native.ts`): mọi lần về `khach` (đăng xuất, hết phiên 401/403, mở app không còn phiên) xóa toàn bộ hàng đợi sau khi nạp xong,
+  như cache và hồ sơ. Mất mạng khi mở app không phải về `khach`, hàng đợi giữ nguyên. Hệ quả chấp nhận: thay đổi chưa gửi mà phiên hết hạn (30 ngày không dùng) sẽ mất.
+- **Hạn nhớ Idempotency-Key** (`hang-doi.ts`): mỗi mục lưu `da_gui_luc` (xuống kho trước lần gửi đầu). Đã gửi mà chưa có phản hồi và quá 23 giờ (máy chủ nhớ key 24 giờ, chừa 1 giờ)
+  thì **không tự gửi lại**, chuyển `can_xem` kèm cảnh báo có thể trùng; người dùng chọn "Gửi lại (có thể trùng)" hoặc "Bỏ" ở màn Chờ đồng bộ. Mục chưa từng gửi vẫn đi bình thường.
+- **Lỗi lấy khóa ≠ không giải được** (`ma-hoa.ts`, `hang-doi.ts`): lỗi SecureStore khi lấy khóa được **ném ra**, không biến thành "kho trống". `nap()` lỗi thì hàng đợi vào trạng thái
+  chưa sẵn sàng: mọi lần ghi bị từ chối (`khong_luu`, kể cả `xoaTatCa`), file không bị đè; native thử nạp lại theo lịch/khi về foreground. Chỉ nội dung thật sự không giải được (sai khóa, hỏng) mới đọc ra rỗng.
+- **Khóa không bị sinh lại âm thầm** (`luu-tru-native.ts`): SecureStore ném lỗi → không sinh khóa mới. Không có khóa mà chưa có file mã hóa nào (lần chạy đầu) → sinh. Không có khóa mà vẫn có file mã hóa khác rỗng
+  (khôi phục sao lưu sang máy khác, xóa Keystore; "file mã hóa" được nhận bằng định dạng base64 + byte phiên bản, nên file chưa mã hóa của #32 không bị nhầm) → dữ liệu cũ không đọc được nữa, cất các file mã hóa cũ sang `<tên>.mat-khoa` (không để lần ghi sau đè; còn khôi phục thủ công nếu khóa quay lại) rồi sinh khóa mới để app dùng tiếp **kèm cảnh báo** hiện cho người dùng (`DaiCanhBao`), không làm âm thầm.
+- **`da_gui_luc` chỉ tính khi yêu cầu có thể đã tới máy chủ**: `fetch` ném tức thì (dưới 1,5 giây, tức đang offline) đánh dấu `chua_ra_may` và xóa `da_gui_luc`; mục tạo lúc offline lâu hơn 23 giờ vẫn tự gửi.
+  Lỗi tức thì **không xóa** mốc của một lần gửi trước đã thật sự ra khỏi máy (timeout/5xx): chỉ trả về giá trị cũ, nên đồng hồ 23 giờ tính từ lần đầu có thể đã tới máy chủ. Heuristic dựa thời gian: lỗi ném chậm (hết giờ, ngắt kết nối) coi là có thể đã tới máy chủ. Rủi ro còn lại: kết nối bị ngắt rất nhanh sau khi đã gửi sẽ bị coi là chưa gửi (hiếm).
+- **`can_xem` chặn các mục sau cùng đối tượng** (cùng việc, cùng cơ hội, hay nhóm thông báo) cho tới khi người dùng gửi lại hoặc bỏ mục đó, để giữ thứ tự ghi; mục của đối tượng khác vẫn đi.
+- **Xóa hết khi hết phiên không còn im lặng**: sau khi xóa, hiện cảnh báo "N thay đổi chưa gửi đã bị xóa vì phiên hết hạn" ở màn đăng nhập và sau khi đăng nhập lại cho tới khi bấm "Đã hiểu" (chỉ ở bộ nhớ).
+- **Rủi ro còn lại (làm sau):** đua giữa `nap()` đang chạy và `xepHang` đầu tiên: `luu()` chờ `dangNap` nhưng thao tác xếp hàng trước khi `nap()` được gọi thì chưa bị chặn. Native gọi `nap()` ngay khi mount nên khoảng hở rất ngắn; cần chặn cứng (từ chối ghi tới khi nạp xong) ở một PR sau.
+- File dữ liệu của PR #32 (chưa mã hóa) đọc ra rỗng sau thay đổi này: #32 chưa phát hành bản nào nên không có dữ liệu thật bị bỏ.
+- Nit: `xepHang` hoàn tác bằng lọc theo id (không khôi phục snapshot cũ); cache ghi/xóa tuần tự.
+- Thêm phụ thuộc `@noble/ciphers` (2.4.0, đã có trong lockfile qua gói khác) và `expo-crypto` (~58.0.9).
 
 ## Chưa làm / để lại (lý do)
 
@@ -55,7 +81,7 @@ Nhánh `claude/s06b-mobile-ghi-a2721c`, PR vào `main` (chủ dự án duyệt v
 
 ## Đã chạy
 
-`pnpm lint`, `pnpm format:check`, `pnpm --filter @dnl/mobile typecheck`, `pnpm --filter @dnl/mobile test` (94/94) xanh;
+`pnpm lint`, `pnpm format:check`, `pnpm --filter @dnl/mobile typecheck`, `pnpm --filter @dnl/mobile test` (122/122) xanh;
 `expo export --platform android` tạo bundle `.hbc`. **Chưa chạy**: `pnpm test:int`, `pnpm e2e` (không đụng api/web), Maestro (máy không có), Expo Go / emulator / thiết bị thật.
 
 ## Cách kiểm tra tay (chủ dự án, dữ liệu giả, Expo Go)
@@ -81,9 +107,9 @@ Cần tài khoản nhân viên có `CV_SUA` và `CO_HOI` (Admin dữ liệu gi�
 ## Rủi ro, nợ kỹ thuật, câu hỏi cho chủ dự án
 
 - **Chưa thử trên thiết bị thật**; cách gọi `File` của `expo-file-system` (API mới SDK 58) chỉ được typecheck và bundle xác nhận, chưa chạy.
-- Dữ liệu khách nằm trong `dnl-cache.json` và `dnl-hang-doi.json` ở thư mục tài liệu của app (không mã hóa ngoài sandbox của hệ điều hành). Chấp nhận cho pilot 5 người? Nếu cần mã hóa, phải đổi kho.
-- Mục của người dùng khác (phiên hết hạn rồi người khác đăng nhập cùng máy) nằm yên trong file cho tới khi chính người đó đăng nhập lại hoặc đăng xuất có xác nhận.
-- Idempotency-Key ở máy chủ dọn sau 24 giờ: mục kẹt hơn 24 giờ rồi gửi lại có thể tạo bản ghi nếu lần trước thực ra đã thành công mà mất phản hồi. Hiếm; cân nhắc ghi chú hạn này cho người dùng.
+- Dữ liệu khách nằm trong file mã hóa (xem "Sửa sau review"); khóa trong SecureStore. Máy root/jailbreak hoặc malware cùng quyền vẫn có thể lấy khóa.
+- Mục can_xem cần người dùng tự kiểm tra dữ liệu trên máy chủ trước khi gửi lại; app không tự biết bản ghi đã tồn tại hay chưa.
+- Thay đổi chưa gửi bị xóa khi phiên hết hạn (theo quyết định của chủ dự án).
 - Câu hỏi: đồng ý chia PR (lát 1–3 này, lát 4–5 sau khi có dev build/FCM/`eas init`)? Mở phiên API riêng cho gửi push và dọn token?
 
 ## Phiên kế tiếp nên bắt đầu bằng

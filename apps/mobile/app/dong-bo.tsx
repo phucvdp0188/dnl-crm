@@ -35,14 +35,22 @@ export default function DongBo() {
                 ? 'Chờ gửi (sẽ tự thử lại khi có mạng).'
                 : m.trang_thai === 'xung_dot'
                   ? `Xung đột: ${m.thong_diep ?? 'dữ liệu đã đổi trên máy chủ.'}`
-                  : `Bị từ chối: ${m.thong_diep ?? 'lỗi không rõ.'}`}
+                  : m.trang_thai === 'can_xem'
+                    ? `Cần kiểm tra: ${m.thong_diep ?? 'có thể đã được ghi rồi.'}`
+                    : `Bị từ chối: ${m.thong_diep ?? 'lỗi không rõ.'}`}
             </Text>
             {can_xem ? (
               <View style={{ flexDirection: 'row', gap: s.md, marginTop: s.sm }}>
                 <View style={{ flex: 1 }}>
                   <NutChu
                     testID="nut-ap-lai"
-                    nhan={m.trang_thai === 'xung_dot' ? 'Áp lại' : 'Thử lại'}
+                    nhan={
+                      m.trang_thai === 'xung_dot'
+                        ? 'Áp lại'
+                        : m.trang_thai === 'can_xem'
+                          ? 'Gửi lại (có thể trùng)'
+                          : 'Thử lại'
+                    }
                     onPress={() => void hangDoi.apLai(m.id)}
                   />
                 </View>

@@ -15,19 +15,22 @@ let dem = 0; // dùng chung giữa các lần dựng để id không trùng như
 function dung(tuyChon: { nguoi?: string | null; kho?: ReturnType<typeof khoHangDoiBoNho> } = {}) {
   const kho = tuyChon.kho ?? khoHangDoiBoNho();
   const nguoi = { v: tuyChon.nguoi === undefined ? 'u1' : tuyChon.nguoi };
+  const gio = { v: 1000 };
+  const khoLucGui: (string | null)[] = [];
   const daGui: Muc[] = [];
   const traLoi: KetQuaGui[] = [];
   const hq = taoHangDoi({
     kho,
     nguoiHienTai: () => nguoi.v,
     sinhKhoa: () => `khoa-${++dem}-xxxxxxxx`,
-    bayGio: () => 1000 + dem,
+    bayGio: () => gio.v,
     gui: async (m) => {
       daGui.push(structuredClone(m));
+      khoLucGui.push(kho.gia_tri());
       return traLoi.shift() ?? { kq: 'xong' };
     },
   });
-  return { hq, kho, nguoi, daGui, traLoi };
+  return { hq, kho, nguoi, daGui, traLoi, gio, khoLucGui };
 }
 
 const tick = (id = 'v1', item_id = 'i1', xong = true): ThaoTac => ({
@@ -221,6 +224,185 @@ describe('hàng đợi ghi', () => {
     const { hq } = dung({ kho: khoHangDoiBoNho('{không phải json') });
     await hq.nap();
     expect(hq.doc().muc).toEqual([]);
+  });
+});
+
+describe('hạn nhớ Idempotency-Key của máy chủ (24 giờ)', () => {
+  const GIO = 3600 * 1000;
+
+  it('da_gui_luc được lưu xuống kho TRƯỚC khi gửi', async () => {
+    const { hq, khoLucGui } = dung();
+    await hq.xepHang(tick());
+    expect(khoLucGui[0]).toContain('"da_gui_luc":1000');
+    expect(hq.doc().muc).toHaveLength(0);
+  });
+
+  it('đã gửi chưa phản hồi quá hạn: không tự gửi lại, chuyển can_xem, nêu rủi ro trùng', async () => {
+    const { hq, daGui, traLoi, gio } = dung();
+    traLoi.push({ kq: 'mang' });
+    await hq.xepHang(tick());
+    gio.v += 24 * GIO;
+    await hq.xa();
+    await hq.xa();
+    expect(daGui).toHaveLength(1);
+    const m = hq.doc().muc[0]!;
+    expect(m.trang_thai).toBe('can_xem');
+    expect(m.thong_diep).toContain('trùng');
+  });
+
+  it('chưa quá hạn thì vẫn tự gửi lại cùng key', async () => {
+    const { hq, daGui, traLoi, gio } = dung();
+    traLoi.push({ kq: 'mang' });
+    await hq.xepHang(tick());
+    gio.v += 22 * GIO;
+    await hq.xa();
+    expect(daGui).toHaveLength(2);
+    expect(daGui[1]!.khoa).toBe(daGui[0]!.khoa);
+    expect(hq.doc().muc).toHaveLength(0);
+  });
+
+  it('người dùng chọn gửi lại một mục can_xem: gửi, xong thì rời hàng đợi', async () => {
+    const { hq, daGui, traLoi, gio } = dung();
+    traLoi.push({ kq: 'mang' });
+    await hq.xepHang(tick());
+    gio.v += 30 * GIO;
+    await hq.xa();
+    await hq.apLai(hq.doc().muc[0]!.id);
+    expect(daGui).toHaveLength(2);
+    expect(hq.doc().muc).toHaveLength(0);
+  });
+
+  it('mục can_xem không chặn mục của việc khác; mục chưa từng gửi vẫn đi dù tạo từ lâu', async () => {
+    const { hq, daGui, traLoi, gio } = dung();
+    traLoi.push({ kq: 'mang' });
+    await hq.xepHang(tick('v1', 'i1'));
+    gio.v += 30 * GIO;
+    await hq.xepHang(tick('v2', 'i2'));
+    expect(daGui.map((m) => (m.thao_tac as { item_id: string }).item_id)).toEqual(['i1', 'i2']);
+    expect(hq.doc().muc.map((m) => m.trang_thai)).toEqual(['can_xem']);
+  });
+});
+
+describe('lỗi đọc kho không được dẫn tới ghi đè', () => {
+  it('nap lỗi: từ chối ghi, file nguyên vẹn; nạp lại được thì dùng bình thường và còn đủ mục cũ', async () => {
+    const a = dung();
+    a.traLoi.push({ kq: 'mang' });
+    await a.hq.xepHang(tick('v1', 'i1'));
+    const truoc = a.kho.gia_tri();
+
+    let hong = true;
+    let soGhi = 0;
+    const kho = {
+      doc: async () => {
+        if (hong) throw new Error('khóa tạm thời không đọc được');
+        return truoc;
+      },
+      ghi: async () => {
+        soGhi++;
+      },
+      gia_tri: () => null,
+    };
+    const b = dung({ kho: kho as never });
+    expect(await b.hq.nap()).toBe(false);
+    expect(b.hq.sanSang()).toBe(false);
+    expect((await b.hq.xepHang(tick('v2'))).kq).toBe('khong_luu');
+    await b.hq.xoaTatCa();
+    expect(soGhi).toBe(0);
+    expect(b.daGui).toHaveLength(0);
+
+    hong = false;
+    expect(await b.hq.nap()).toBe(true);
+    expect(b.hq.doc().muc).toHaveLength(1);
+    const r2 = await b.hq.xepHang(tick('v2'));
+    expect(r2.kq).toBe('xong');
+    expect(soGhi).toBeGreaterThan(0);
+  });
+});
+
+describe('da_gui_luc chỉ tính khi yêu cầu có thể đã tới máy chủ', () => {
+  const GIO = 3600 * 1000;
+  it('lỗi mạng tức thì (offline): không có da_gui_luc, quá 24 giờ vẫn tự gửi lại', async () => {
+    const { hq, daGui, traLoi, gio } = dung();
+    traLoi.push({ kq: 'mang', chua_ra_may: true });
+    await hq.xepHang(tick());
+    expect(hq.doc().muc[0]!.da_gui_luc).toBeUndefined();
+    gio.v += 30 * GIO;
+    await hq.xa();
+    expect(daGui).toHaveLength(2);
+    expect(daGui[1]!.khoa).toBe(daGui[0]!.khoa);
+    expect(hq.doc().muc).toHaveLength(0);
+  });
+
+  it('lỗi mạng sau khi có thể đã gửi (không đánh dấu chua_ra_may): đồng hồ vẫn chạy', async () => {
+    const { hq, daGui, traLoi, gio } = dung();
+    traLoi.push({ kq: 'mang' });
+    await hq.xepHang(tick());
+    expect(hq.doc().muc[0]!.da_gui_luc).toBe(1000);
+    gio.v += 30 * GIO;
+    await hq.xa();
+    expect(daGui).toHaveLength(1);
+    expect(hq.doc().muc[0]!.trang_thai).toBe('can_xem');
+  });
+});
+
+describe('lỗi tức thì không xóa mốc của lần gửi trước đã ra khỏi máy', () => {
+  const GIO = 3600 * 1000;
+  it('timeout (mốc T) rồi lỗi tức thì → mốc vẫn T; quá 23 giờ từ T thì can_xem, không gửi lại', async () => {
+    const { hq, daGui, traLoi, gio } = dung();
+    traLoi.push({ kq: 'mang' }); // lần 1: có thể đã tới máy chủ → mốc T = 1000
+    await hq.xepHang(tick());
+    expect(hq.doc().muc[0]!.da_gui_luc).toBe(1000);
+    gio.v += 1 * GIO;
+    traLoi.push({ kq: 'mang', chua_ra_may: true }); // lần 2: offline tức thì
+    await hq.xa();
+    expect(hq.doc().muc[0]!.da_gui_luc).toBe(1000);
+    gio.v += 24 * GIO;
+    await hq.xa();
+    expect(daGui).toHaveLength(2);
+    expect(hq.doc().muc[0]!.trang_thai).toBe('can_xem');
+  });
+});
+
+describe('mục can_xem chặn các mục sau cùng đối tượng', () => {
+  const GIO = 3600 * 1000;
+  it('không gửi mục sau trên cùng việc cho tới khi xử lý; việc khác vẫn đi', async () => {
+    const { hq, daGui, traLoi, gio } = dung();
+    traLoi.push({ kq: 'mang' });
+    await hq.xepHang(tick('v1', 'i1'));
+    gio.v += 30 * GIO;
+    await hq.xa(); // i1 → can_xem
+    await hq.xepHang(tick('v1', 'i2')); // cùng việc: bị chặn
+    await hq.xepHang(tick('v9', 'i3')); // việc khác: đi
+    const gui = daGui.map((m) => (m.thao_tac as { item_id: string }).item_id);
+    expect(gui).toEqual(['i1', 'i3']);
+    expect(
+      hq.doc().muc.map((m) => [(m.thao_tac as { item_id: string }).item_id, m.trang_thai]),
+    ).toEqual([
+      ['i1', 'can_xem'],
+      ['i2', 'cho'],
+    ]);
+    // Người dùng bỏ mục can_xem: mục sau được gửi.
+    await hq.bo(hq.doc().muc[0]!.id);
+    await hq.xa();
+    expect(daGui.map((m) => (m.thao_tac as { item_id: string }).item_id)).toEqual([
+      'i1',
+      'i3',
+      'i2',
+    ]);
+    expect(hq.doc().muc).toHaveLength(0);
+  });
+});
+
+describe('xóa hết khi về màn đăng nhập', () => {
+  it('xoaTatCa xóa mọi mục, kể cả của người khác, và lưu xuống kho', async () => {
+    const a = dung({ nguoi: 'u1' });
+    a.traLoi.push({ kq: 'mang' });
+    await a.hq.xepHang(tick());
+    await a.hq.xoaTatCa();
+    expect(a.hq.doc().muc).toHaveLength(0);
+    const b = dung({ kho: a.kho });
+    await b.hq.nap();
+    expect(b.hq.doc().muc).toHaveLength(0);
   });
 });
 

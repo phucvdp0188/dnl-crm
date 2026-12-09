@@ -33,7 +33,14 @@ export type ThaoTac =
 /** Số phiên bản của bản đang xem (If-Match), hoặc 'moi_nhat': gửi lại sau xung đột, lấy bản mới trước khi gửi. */
 export type IfMatch = number | 'moi_nhat' | null;
 
-export type TrangThaiMuc = 'cho' | 'loi' | 'xung_dot';
+/**
+ * `can_xem`: đã từng gửi mà chưa có phản hồi, và quá hạn nhớ key của máy chủ (24 giờ):
+ * không tự gửi lại vì có thể đã ghi rồi (gửi lại sẽ trùng); người dùng chọn gửi lại hoặc bỏ.
+ */
+export type TrangThaiMuc = 'cho' | 'loi' | 'xung_dot' | 'can_xem';
+
+/** Máy chủ nhớ Idempotency-Key 24 giờ (`idempotency.service.ts`); chừa 1 giờ để không sát giờ. */
+export const HAN_KEY_MS = 23 * 3600 * 1000;
 
 export interface Muc {
   id: string;
@@ -44,12 +51,17 @@ export interface Muc {
   trang_thai: TrangThaiMuc;
   thong_diep?: string;
   tao_luc: number;
+  /** Lúc bắt đầu gửi lần đầu (đã lưu trước khi gửi); chưa có nghĩa là chắc chắn chưa tới máy chủ. */
+  da_gui_luc?: number;
 }
 
 export type KetQuaGui =
   | { kq: 'xong'; version?: number }
-  /** Mất mạng, hết giờ, 5xx, hoặc hết phiên (401 sau khi làm mới): giữ mục, thử lại sau. */
-  | { kq: 'mang' }
+  /**
+   * Mất mạng, hết giờ, 5xx, hoặc hết phiên (401 sau khi làm mới): giữ mục, thử lại sau.
+   * `chua_ra_may`: lỗi tức thì, yêu cầu gần như chắc chắn chưa rời khỏi máy (đang offline): không tính là "đã gửi".
+   */
+  | { kq: 'mang'; chua_ra_may?: boolean }
   | { kq: 'loi'; status: number; thong_diep: string };
 
 export type KetQuaDau =
@@ -146,6 +158,12 @@ export function taoHangDoi(tc: TuyChonHangDoi) {
   /** Kết quả lần gửi đầu của mục vừa xếp hàng (để trả cho người dùng đang chờ). */
   const ketQuaDau = new Map<string, KetQuaDau>();
   const dangCho = new Set<string>();
+  /**
+   * Chưa đọc được kho (ví dụ không lấy được khóa mã hóa) thì TUYỆT ĐỐI không ghi: ghi lúc này sẽ đè file thật
+   * bằng danh sách rỗng và mất các mục chưa gửi.
+   */
+  let napLoi = false;
+  let dangNap: Promise<unknown> | null = null;
 
   function capNhat(dangGui = chay !== null) {
     const toi = tc.nguoiHienTai();
@@ -155,8 +173,12 @@ export function taoHangDoi(tc: TuyChonHangDoi) {
 
   /** Ghi xuống kho theo thứ tự; lỗi ghi được ném cho người gọi. */
   function luu(): Promise<void> {
-    const noi_dung = JSON.stringify({ v: VERSION_KHO, muc });
-    const t = ghiKho.then(() => tc.kho.ghi(noi_dung));
+    const t = ghiKho
+      .then(() => dangNap)
+      .then(() => {
+        if (napLoi) throw new Error('chua_doc_duoc_kho');
+        return tc.kho.ghi(JSON.stringify({ v: VERSION_KHO, muc }));
+      });
     ghiKho = t.catch(() => undefined);
     return t;
   }
@@ -174,13 +196,54 @@ export function taoHangDoi(tc: TuyChonHangDoi) {
     for (;;) {
       const toi = tc.nguoiHienTai();
       if (!toi) return;
-      const m = muc.find((x) => x.trang_thai === 'cho' && x.user_id === toi && !daThu.has(x.id));
+      // Mục can_xem chặn các mục sau trên cùng đối tượng cho tới khi người dùng xử lý (giữ thứ tự ghi).
+      const chan = new Set(
+        muc.filter((x) => x.trang_thai === 'can_xem').map((x) => doiTuong(x.thao_tac)),
+      );
+      const m = muc.find(
+        (x) =>
+          x.trang_thai === 'cho' &&
+          x.user_id === toi &&
+          !daThu.has(x.id) &&
+          !chan.has(doiTuong(x.thao_tac)),
+      );
       if (!m) return;
       daThu.add(m.id);
-      const kq = await guiMotMuc(m);
+      if (m.da_gui_luc !== undefined && bayGio() - m.da_gui_luc > HAN_KEY_MS) {
+        // Máy chủ có thể đã quên key này: gửi lại có thể tạo bản ghi trùng.
+        muc = muc.map((x) =>
+          x.id === m.id
+            ? {
+                ...x,
+                trang_thai: 'can_xem',
+                thong_diep:
+                  'Thay đổi này đã thử gửi hơn 24 giờ trước mà chưa nhận được phản hồi. Có thể máy chủ đã ghi rồi: kiểm tra dữ liệu trước khi gửi lại, vì gửi lại có thể bị trùng.',
+              }
+            : x,
+        );
+        capNhat(true);
+        await luu().catch(() => undefined);
+        continue;
+      }
+      if (m.da_gui_luc === undefined) {
+        // Ghi nhớ lần gửi đầu TRƯỚC khi gửi, để sau khi tắt app còn biết mục này có thể đã tới máy chủ.
+        muc = muc.map((x) => (x.id === m.id ? { ...x, da_gui_luc: bayGio() } : x));
+        try {
+          await luu();
+        } catch {
+          // Không ghi được: vẫn gửi, mục chưa có da_gui_luc nên coi như chưa gửi (key giữ nguyên nên không trùng trong hạn).
+        }
+      }
+      const kq = await guiMotMuc(muc.find((x) => x.id === m.id) ?? m);
       // Mục có thể đã bị bỏ trong lúc chờ gửi.
       const con = muc.find((x) => x.id === m.id);
       if (kq.kq === 'mang') {
+        if (kq.chua_ra_may && con) {
+          // Yêu cầu lần này chưa ra khỏi máy nên không tạo mốc mới, nhưng KHÔNG xóa mốc của một lần gửi trước
+          // đã thật sự ra khỏi máy (`m` là bản trước khi đặt mốc ở vòng này): trả về đúng giá trị cũ.
+          muc = muc.map((x) => (x.id === m.id ? { ...x, da_gui_luc: m.da_gui_luc } : x));
+          await luu().catch(() => undefined);
+        }
         if (dangCho.has(m.id)) ketQuaDau.set(m.id, { kq: 'cho' });
         return;
       }
@@ -243,10 +306,24 @@ export function taoHangDoi(tc: TuyChonHangDoi) {
 
   return {
     /** Nạp từ kho khi mở app. Mục từng ở trạng thái đang gửi vẫn là `cho`, cùng key. */
-    async nap() {
-      muc = docKho(await tc.kho.doc().catch(() => null));
-      capNhat();
+    async nap(): Promise<boolean> {
+      const viec = (async () => {
+        try {
+          muc = docKho(await tc.kho.doc());
+          napLoi = false;
+        } catch {
+          // Lỗi đọc kho (khác với kho trống hay nội dung hỏng): giữ nguyên file, không ghi đè, thử nạp lại sau.
+          napLoi = true;
+        }
+        capNhat();
+        return !napLoi;
+      })();
+      dangNap = viec;
+      return viec;
     },
+
+    /** false khi chưa đọc được kho (xem `napLoi`); khi đó mọi thao tác ghi bị từ chối. */
+    sanSang: () => !napLoi,
 
     /** Lưu rồi gửi ngay; trả kết quả lần gửi đầu để màn hình báo cho người dùng. */
     async xepHang(thao_tac: ThaoTac, if_match: IfMatch = null): Promise<KetQuaDau> {
@@ -261,18 +338,19 @@ export function taoHangDoi(tc: TuyChonHangDoi) {
         trang_thai: 'cho',
         tao_luc: bayGio(),
       };
-      const truoc = muc;
       muc = [...muc, m];
       dangCho.add(m.id);
       try {
         await luu();
       } catch {
         dangCho.delete(m.id);
-        muc = truoc;
+        muc = muc.filter((x) => x.id !== m.id);
         capNhat();
         return {
           kq: 'khong_luu',
-          thong_diep: 'Không lưu được thay đổi vào máy. Kiểm tra dung lượng rồi thử lại.',
+          thong_diep: napLoi
+            ? 'Chưa đọc được dữ liệu đã lưu trên máy (không lấy được khóa mã hóa). Thử lại sau ít giây; thay đổi này chưa được nhận.'
+            : 'Không lưu được thay đổi vào máy. Kiểm tra dung lượng rồi thử lại.',
         };
       }
       capNhat();
@@ -299,6 +377,7 @@ export function taoHangDoi(tc: TuyChonHangDoi) {
               ...x,
               trang_thai: 'cho',
               thong_diep: undefined,
+              da_gui_luc: undefined,
               if_match: typeof x.if_match === 'number' ? 'moi_nhat' : x.if_match,
             }
           : x,
@@ -319,6 +398,13 @@ export function taoHangDoi(tc: TuyChonHangDoi) {
     async xoaCuaToi() {
       const toi = tc.nguoiHienTai();
       muc = muc.filter((x) => x.user_id !== toi);
+      capNhat();
+      await luu().catch(() => undefined);
+    },
+
+    /** Hết phiên hay về màn đăng nhập: không để dữ liệu của ai lại trên máy. */
+    async xoaTatCa() {
+      muc = [];
       capNhat();
       await luu().catch(() => undefined);
     },

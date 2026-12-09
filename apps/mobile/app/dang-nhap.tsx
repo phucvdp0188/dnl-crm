@@ -4,6 +4,7 @@ import { phien } from '../src/lib/he-thong';
 import { LoiApi } from '../src/lib/loi-api';
 import { kiemDangNhap, thongBaoKhoa } from '../src/lib/mat-khau';
 import { TEN_UNG_DUNG } from '../src/lib/ung-dung';
+import { DaiCanhBao } from '../src/ui/ghi';
 import { ManHinhNen, NutChu } from '../src/ui/khung';
 import { useTheme } from '../src/ui/theme';
 
@@ -65,6 +66,7 @@ export default function DangNhap() {
               Đăng nhập bằng tài khoản nhân viên.
             </Text>
           </View>
+          <DaiCanhBao />
           <TextInput
             testID="ten-dang-nhap"
             style={o}

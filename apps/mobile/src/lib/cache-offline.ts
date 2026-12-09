@@ -2,7 +2,7 @@
  * Bộ nhớ đệm đọc offline (S6b): lưu các truy vấn đọc chính xuống file để mở app khi mất mạng vẫn thấy dữ liệu lần trước.
  * Thuần: kho và đồng hồ được tiêm vào. Dữ liệu khách nằm trong file này, nên:
  * - gắn với người dùng, người khác đăng nhập thì không nạp;
- * - hết hạn sau 7 ngày;
+ * - hết hạn sau 24 giờ (dữ liệu khách không nên nằm lâu trên máy);
  * - xóa khi đăng xuất (`xoa`);
  * - chỉ lưu truy vấn thành công thuộc các nhóm đọc trong `NHOM_LUU`, không lưu thao tác ghi.
  */
@@ -10,7 +10,7 @@ import { dehydrate, hydrate, type DehydratedState, type QueryClient } from '@tan
 import type { KhoHangDoi } from './hang-doi';
 
 export const NHOM_LUU: readonly unknown[] = ['viec', 'co-hoi', 'khach', 'thong-bao'];
-export const TUOI_TOI_DA_MS = 7 * 24 * 3600 * 1000;
+export const TUOI_TOI_DA_MS = 24 * 3600 * 1000;
 const VERSION = 1;
 
 interface Goi {
@@ -31,15 +31,29 @@ export interface TuyChonCache {
 export function taoCacheOffline(tc: TuyChonCache) {
   const bayGio = tc.bayGio ?? Date.now;
 
-  async function ghiGoi(qc: QueryClient) {
-    const user_id = tc.nguoiHienTai();
-    if (!user_id) return;
-    const state = dehydrate(qc, {
-      shouldDehydrateQuery: (q) =>
-        q.state.status === 'success' && NHOM_LUU.includes(q.queryKey[0] as string),
+  /**
+   * Mọi lần ghi (và xóa) đi qua một chuỗi tuần tự: `xoa` luôn chờ lần ghi đang bay, và một lần ghi đã xếp hàng
+   * chạy sau khi đăng xuất sẽ thấy không còn người dùng nên không ghi gì.
+   */
+  let chuoi: Promise<void> = Promise.resolve();
+  const xepChuoi = (viec: () => Promise<void>): Promise<void> => {
+    const t = chuoi.then(viec);
+    chuoi = t.catch(() => undefined);
+    return t;
+  };
+
+  function ghiGoi(qc: QueryClient): Promise<void> {
+    return xepChuoi(async () => {
+      // Kiểm lại ngay trước khi ghi: người dùng có thể đã đăng xuất trong lúc chờ.
+      const user_id = tc.nguoiHienTai();
+      if (!user_id) return;
+      const state = dehydrate(qc, {
+        shouldDehydrateQuery: (q) =>
+          q.state.status === 'success' && NHOM_LUU.includes(q.queryKey[0] as string),
+      });
+      const goi: Goi = { v: VERSION, user_id, luc: bayGio(), state };
+      await tc.kho.ghi(JSON.stringify(goi)).catch(() => undefined);
     });
-    const goi: Goi = { v: VERSION, user_id, luc: bayGio(), state };
-    await tc.kho.ghi(JSON.stringify(goi)).catch(() => undefined);
   }
 
   return {
@@ -78,8 +92,8 @@ export function taoCacheOffline(tc: TuyChonCache) {
     },
 
     /** Đăng xuất: bỏ dữ liệu đã lưu. */
-    async xoa(): Promise<void> {
-      await tc.kho.ghi('').catch(() => undefined);
+    xoa(): Promise<void> {
+      return xepChuoi(() => tc.kho.ghi('').catch(() => undefined));
     },
 
     ghiNgay: ghiGoi,

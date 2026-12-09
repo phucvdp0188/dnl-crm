@@ -4,16 +4,55 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { thongDiepKetQua, tomTatChoDongBo } from '../lib/cho-dong-bo';
 import type { KetQuaDau } from '../lib/hang-doi';
-import { useHangDoi } from '../lib/hooks';
+import { canhBao } from '../lib/canh-bao-chung';
+import { useCanhBao, useHangDoi } from '../lib/hooks';
 import { useTheme } from './theme';
+
+/** Thay đổi chưa gửi đã bị bỏ ngoài ý muốn (hết phiên, mất khóa): hiện cho tới khi người dùng đã đọc. */
+export function DaiCanhBao() {
+  const { c, s, f } = useTheme();
+  const ds = useCanhBao();
+  if (ds.length === 0) return null;
+  return (
+    <View
+      testID="dai-canh-bao"
+      style={{ borderColor: c.bad, borderWidth: 1, borderRadius: 10, padding: s.md, gap: s.sm }}
+    >
+      {ds.map((x) => (
+        <Text key={x} style={{ color: c.bad, fontSize: f.md }}>
+          {x}
+        </Text>
+      ))}
+      <Pressable accessibilityRole="button" onPress={() => canhBao.boTatCa()}>
+        <Text style={{ color: c.pri, fontSize: f.md, fontWeight: '600' }}>Đã hiểu</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 /** Dải ở đầu màn hình khi còn thay đổi chưa lên máy chủ; chạm để xem chi tiết. */
 export function DaiDongBo() {
-  const { c, s, f } = useTheme();
   const { cuaToi, dangGui } = useHangDoi();
   const chu = tomTatChoDongBo(cuaToi);
-  if (!chu) return null;
   const can_xem = cuaToi.some((m) => m.trang_thai !== 'cho');
+  return (
+    <>
+      <DaiCanhBao />
+      {chu ? <DaiChiTiet chu={chu} can_xem={can_xem} dangGui={dangGui} /> : null}
+    </>
+  );
+}
+
+function DaiChiTiet({
+  chu,
+  can_xem,
+  dangGui,
+}: {
+  chu: string;
+  can_xem: boolean;
+  dangGui: boolean;
+}) {
+  const { c, s, f } = useTheme();
   return (
     <Pressable
       testID="dai-dong-bo"

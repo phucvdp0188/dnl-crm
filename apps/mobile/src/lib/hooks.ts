@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { phien } from './he-thong';
 import type { AnhChup, IfMatch, KetQuaDau, ThaoTac } from './hang-doi';
+import { canhBao } from './canh-bao-chung';
 import { hangDoi } from './hang-doi-native';
 import type { Me, TrangThaiPhien } from './phien';
 
@@ -74,4 +75,9 @@ export function useGhi() {
     [qc],
   );
   return { ghi, dang };
+}
+
+/** Cảnh báo về dữ liệu chưa gửi bị bỏ (hết phiên, mất khóa mã hóa). */
+export function useCanhBao(): readonly string[] {
+  return useSyncExternalStore(canhBao.theoDoi, canhBao.doc, canhBao.doc);
 }

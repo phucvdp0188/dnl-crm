@@ -35,8 +35,12 @@ async function phienBanViec(api: Api, id: string): Promise<number | KetQuaGui> {
   return (r.data as { version: number }).version;
 }
 
-export function taoGui(api: Api) {
+/** Lỗi ném ra nhanh hơn ngưỡng này (ms) là lỗi mạng tức thì: yêu cầu chưa rời khỏi máy (đang offline). */
+export const NGUONG_LOI_TUC_THI_MS = 1500;
+
+export function taoGui(api: Api, bayGio: () => number = Date.now) {
   return async function gui(m: Muc): Promise<KetQuaGui> {
+    const bat_dau = bayGio();
     try {
       const t = m.thao_tac;
       const header = { 'Idempotency-Key': m.khoa };
@@ -99,7 +103,8 @@ export function taoGui(api: Api) {
           );
       }
     } catch {
-      return { kq: 'mang' };
+      // Heuristic: fetch ném ngay (offline) thì chưa gửi gì; ném sau lâu (hết giờ, ngắt kết nối) thì có thể đã tới máy chủ.
+      return { kq: 'mang', chua_ra_may: bayGio() - bat_dau < NGUONG_LOI_TUC_THI_MS };
     }
   };
 }
