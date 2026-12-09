@@ -4,7 +4,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { jwtVerify, SignJWT } from 'jose';
 import { ENV, type Env } from '../config/env.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { refreshTokens, users } from '../db/schema/index.js';
+import { pushToken, refreshTokens, users } from '../db/schema/index.js';
 
 export type ClientKind = 'web' | 'mobile';
 
@@ -152,6 +152,7 @@ export class TokenService {
       }
       if (!(await isUserActive(tx, row.userId))) {
         await this.revokeFamily(tx, row.familyId, 'user_inactive');
+        await tx.delete(pushToken).where(eq(pushToken.userId, row.userId));
         return { ok: false, reason: 'revoked', userId: row.userId } as const;
       }
       const refresh = await this.issueRefresh(tx, {
@@ -189,8 +190,12 @@ export class TokenService {
       .where(and(eq(refreshTokens.familyId, familyId), isNull(refreshTokens.revokedAt)));
   }
 
-  /** Đổi mật khẩu, khóa tài khoản: thu hồi mọi refresh token của người dùng. */
+  /**
+   * Đổi mật khẩu, khóa tài khoản: thu hồi mọi refresh token của người dùng và xóa token push của họ
+   * (refresh token không gắn với thiết bị; mobile tự đăng ký lại ở lần mở app sau khi đăng nhập).
+   */
   async revokeAllForUser(tx: DbOrTx, userId: string, reason: string): Promise<void> {
+    await tx.delete(pushToken).where(eq(pushToken.userId, userId));
     await tx
       .update(refreshTokens)
       .set({ revokedAt: sql`now()`, revokeReason: reason })

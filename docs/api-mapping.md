@@ -83,7 +83,7 @@ Trạng thái: ✓ xong · ◐ xong một phần · – chưa làm (ghi phiên d
 | `tbList`, `tbRead` | `Workflow.js` | `/v1/notifications` | đăng nhập | ✓ |
 | – | – | `GET /v1/services`, `/v1/users`, `/v1/project-templates` | | mới, cho form web |
 | – | – | `GET /v1/health/ready` | công khai | mới (S6b-api): kiểm Postgres và Redis, 503 khi lỗi |
-| – | – | `POST`, `DELETE /v1/me/push-tokens` | nhân viên đăng nhập | mới (S6b-api): lưu token Expo, chưa gửi push |
+| – | – | `POST`, `DELETE /v1/me/push-tokens` | nhân viên đăng nhập | mới (S6b-api): lưu token Expo; S6i gửi push nền (không đổi API) |
 
 ## Quy tắc khác hệ cũ (S4b)
 

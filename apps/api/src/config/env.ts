@@ -60,6 +60,30 @@ const schema = z.object({
   ),
   SENTRY_ENVIRONMENT: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
   SENTRY_RELEASE: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  /** Push Expo (S6i): mặc định tắt. Bật cần dev build + FCM phía mobile. */
+  PUSH_EXPO_ENABLED: boolean.default(false),
+  PUSH_EXPO_URL: z.url({ protocol: /^https?$/ }).default('https://exp.host/--/api/v2/push/send'),
+  /** Expo "enhanced security" (tùy chọn). Là bí mật: không commit, không log. */
+  PUSH_EXPO_ACCESS_TOKEN: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  /** Nhóm thông báo được gửi push; mặc định tối thiểu: giao việc, đến lượt, nhắc hẹn. */
+  PUSH_LOAI: z
+    .string()
+    .default('cv,buoc,ch')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.enum(['bg', 'hd', 'ch', 'da', 'cv', 'buoc']))),
+  /** Giờ yên lặng `HH:MM-HH:MM` (giờ Việt Nam, có thể qua nửa đêm); rỗng = không có. */
+  PUSH_YEN_LANG: z
+    .string()
+    .default('21:00-07:00')
+    .refine(
+      (v) => v === '' || /^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/.test(v),
+      'PUSH_YEN_LANG phải dạng HH:MM-HH:MM hoặc để trống',
+    ),
 });
 
 export type Env = z.infer<typeof schema>;

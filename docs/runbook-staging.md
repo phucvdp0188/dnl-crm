@@ -999,3 +999,15 @@ pnpm smoke:staging
 Đăng nhập tạo một phiên và một dòng nhật ký rồi đăng xuất; không ghi dữ liệu nghiệp vụ. Thoát với
 mã ≠ 0 khi có mục FAIL. **Không** chạy Playwright e2e vào staging (`pnpm e2e` xóa và tạo lại database `dnl_e2e`
 cục bộ): xem ADR-006.
+
+## 15. Push Expo (S6i)
+
+API gửi push nền cho thông báo mới của nhân viên. **Mặc định tắt**; chỉ bật khi mobile đã có dev build, FCM
+(`google-services.json`) và `extra.eas.projectId` (xem handover S6h). Không dùng được trên Expo Go Android.
+
+1. Trong `.env.staging` đặt `PUSH_EXPO_ENABLED=true` (các biến `PUSH_*` khác xem `.env.staging.example`), rồi `docker compose -f compose.staging.yaml up -d api`.
+2. Nhóm mặc định: `cv`, `buoc`, `ch`. Giờ yên lặng mặc định 21:00–07:00 giờ Việt Nam: tin tạo trong khung này giữ lại và gửi từ 07:00 (nhắc hẹn của `jobs:daily` 06:00 đến lúc 07:00). Tin chờ quá 24 giờ bị bỏ.
+3. Tin push chỉ có tiêu đề cố định theo loại và `data` gồm loại + đường dẫn id; không có tên khách, SĐT, MST, tiền. Token Expo không vào log hay Sentry.
+4. Xem hoạt động: `docker compose -f compose.staging.yaml logs api | grep PushSender` (chỉ có số đếm và mã lỗi như `http_503`). Trạng thái từng thông báo ở cột `sys.thong_bao.push_trang_thai` (`cho`, `da_gui`, `bo_qua`, `loi`).
+5. Token chết: Expo báo `DeviceNotRegistered` thì token bị xóa ngay; đổi/đặt lại mật khẩu, khóa tài khoản xóa mọi token của người đó; `jobs:daily` xóa token quá 90 ngày không thấy thiết bị.
+6. Tắt khẩn: `PUSH_EXPO_ENABLED=false` rồi `up -d api`. Thông báo trong app vẫn hoạt động bình thường.

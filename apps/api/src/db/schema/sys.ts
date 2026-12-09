@@ -281,10 +281,20 @@ export const thongBao = sys.table(
     daDocLuc: timestamp('da_doc_luc', { withTimezone: true }),
     /** Chống tạo trùng khi job chạy lại, ví dụ `ch-hen:<ngày>`. */
     khoaTrung: text('khoa_trung'),
+    /** Hàng đợi push Expo (S6i): `cho` → `da_gui` | `bo_qua` | `loi`. Gửi nền, tách khỏi việc tạo thông báo. */
+    pushTrangThai: text('push_trang_thai', { enum: ['cho', 'da_gui', 'bo_qua', 'loi'] })
+      .notNull()
+      .default('cho'),
+    pushSoLan: integer('push_so_lan').notNull().default(0),
+    /** Lần thử gần nhất, để lùi theo cấp số nhân khi thử lại. */
+    pushLanCuoi: timestamp('push_lan_cuoi', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index('thong_bao_user_idx').on(t.userId, t.code),
+    index('thong_bao_push_cho_idx')
+      .on(t.createdAt)
+      .where(sql`${t.pushTrangThai} = 'cho'`),
     uniqueIndex('thong_bao_khoa_trung_uq').on(t.userId, t.khoaTrung),
   ],
 );
@@ -308,7 +318,7 @@ export const publicLink = sys.table(
 
 export const pushPlatform = sys.enum('push_platform', ['ios', 'android']);
 
-/** Token push Expo của thiết bị mobile (S6b). Chỉ lưu, chưa gửi push. Token là duy nhất toàn hệ. */
+/** Token push Expo của thiết bị mobile (S6b); gửi push ở S6i. Token là duy nhất toàn hệ. */
 export const pushToken = sys.table(
   'push_token',
   {
