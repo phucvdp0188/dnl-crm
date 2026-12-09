@@ -4,6 +4,7 @@ export * from './an-cot.js';
 export * from './dang-nhap.js';
 export * from './enum-cong-no.js';
 export * from './enum-nghiep-vu.js';
+export * from './enum-viec-dinh-ky.js';
 export * from './loi.js';
 export * from './co-hoi.js';
 export * from './lien-lac.js';
