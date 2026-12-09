@@ -85,6 +85,26 @@ Trạng thái: ✓ xong · ◐ xong một phần · – chưa làm (ghi phiên d
 | – | – | `GET /v1/health/ready` | công khai | mới (S6b-api): kiểm Postgres và Redis, 503 khi lỗi |
 | – | – | `POST`, `DELETE /v1/me/push-tokens` | nhân viên đăng nhập | mới (S6b-api): lưu token Expo; S6i gửi push nền (không đổi API) |
 
+## Công nợ, hóa đơn tháng, bậc thang (S7c)
+
+`list`, `save`, `remove` là action chung theo bảng (`Api.js:api_dispatch_`, tham số `t`).
+
+| Action cũ                         | Hàm cũ                        | Endpoint                                    | Quyền       | Trạng thái |
+| --------------------------------- | ----------------------------- | ------------------------------------------- | ----------- | ---------- |
+| `list` `t=CongNo`                 | `debt_view_`                  | `GET /v1/receivables`                       | CN_XEM      | ✓ thêm lọc `tuoi_no`, `con_no`, tổng cả bộ lọc |
+| –                                 | –                             | `GET /v1/receivables/{id}`                  | CN_XEM      | ✓ kèm phiếu thu đã phân bổ |
+| `quickPay`                        | `debt_quickPay_`              | `POST /v1/receivable-payments`              | CN_THU      | ✓ |
+| `cnAdjust`                        | `cn_adjust_`                  | `POST /v1/receivables/{id}:adjust`          | CN_GIAMTRU  | ✓ quyền mới (Q13) |
+| `generateDebts`                   | `debt_generate_`              | `POST /v1/receivables:generate`             | CN_LAP + CN_XEM | ✓ thêm `xem_truoc` |
+| `recalcDebts`                     | `debt_recalc_`                | `POST /v1/receivables:recalculate`          | CN_LAP + CN_XEM | ✓ thêm `xem_truoc` |
+| `list` `t=HoaDonThang`            | –                             | `GET /v1/monthly-invoices`                  | KH_XEM      | ✓ |
+| `save`, `remove` `t=HoaDonThang`  | `api_save_` → `debt_recalc_`  | `POST/PATCH/DELETE /v1/monthly-invoices…`   | HS_SUA      | ✓ tính lại cùng transaction |
+| `list` `t=CH_BacThang`            | –                             | `GET /v1/fee-tiers`                         | CN_XEM      | ✓ |
+| `save` `t=CH_BacThang`            | –                             | `PUT /v1/fee-tiers/{maDv}`                  | CAIDAT      | ✓ thay cả nhóm, kiểm Q2, Q5 |
+| hủy phiếu thu công nợ             | `tc_cnUndo_`                  | –                                           |             | – lát sau |
+| `debtOldPreview`, `debtOldCommit` | nhập nợ cũ                    | –                                           |             | – Q20, để sau |
+| đối chiếu, nhắc nợ, gia hạn, rủi ro | `Finance.js`                | –                                           |             | – lát e |
+
 ## Quy tắc khác hệ cũ (S4b)
 
 | Quy tắc | Hệ cũ | Hệ mới |

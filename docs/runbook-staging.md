@@ -579,6 +579,10 @@ Rồi chép và nạp như 7.2–7.3.
 
 `jobs:daily` lo báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội. Chạy lại an toàn.
 
+Bước `lap_cong_no` (lập phí tháng trước, S7c) **tắt mặc định** (Q11): chỉ chạy khi `sys.cai_dat` có khóa
+`LapPhiTuDong` = `true`. Thiếu khóa là tắt. Chỉ bật khi đã chuyển hẳn module công nợ, để hệ cũ và hệ mới không
+cùng lập phí; kết quả in ở `lap_cong_no_bat`, `cong_no_da_lap` trong log của job.
+
 ```bash
 sudo cp /opt/dnl-crm/ops/staging/dnl-jobs-daily.service /opt/dnl-crm/ops/staging/dnl-jobs-daily.timer /etc/systemd/system/
 sudo systemctl daemon-reload

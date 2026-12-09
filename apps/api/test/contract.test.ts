@@ -101,11 +101,21 @@ describe('OpenAPI khớp API', () => {
         '/v1/health/ready',
         '/v1/me',
         '/v1/me/push-tokens',
+        '/v1/receivables',
+        '/v1/receivables/{id}',
+        '/v1/receivables/{id}:adjust',
+        '/v1/receivables:generate',
+        '/v1/receivables:recalculate',
+        '/v1/receivable-payments',
+        '/v1/monthly-invoices',
+        '/v1/monthly-invoices/{id}',
+        '/v1/fee-tiers',
+        '/v1/fee-tiers/{maDv}',
       ].sort(),
     );
   });
 
-  it('enum MaQuyen trùng 42 mã của domain, VaiTro trùng 6 vai trò', () => {
+  it('enum MaQuyen trùng 44 mã của domain, VaiTro trùng 6 vai trò', () => {
     expect(schemas.MaQuyen!.enum).toEqual([...MA_QUYEN]);
     expect((schemas.VaiTro!.properties!.code as Schema).enum).toEqual(MA_VAI_TRO);
   });

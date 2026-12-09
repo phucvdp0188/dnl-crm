@@ -35,7 +35,7 @@ export interface CallOptions {
 
 export type Call = (
   who: string | null,
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   url: string,
   opts?: CallOptions,
 ) => Promise<Res>;

@@ -41,7 +41,7 @@ export const THUOC_TINH_VAI_TRO: Record<MaVaiTro, { loai: LoaiTacNhan; pham_vi: 
 type CoKhong = 'Có' | 'Không';
 
 /** [mã, mô tả, Nhân viên, Trưởng nhóm, Quản lý, Khách hàng] – chép nguyên `Config.js:PERMISSIONS`. */
-const PERMISSIONS = [
+const PERMISSIONS_HE_CU = [
   ['KH_XEM', 'Xem hồ sơ khách hàng', 'Có', 'Có', 'Có', 'Có'],
   ['KH_SUA', 'Thêm/sửa khách hàng, đổi NV phụ trách', 'Không', 'Có', 'Có', 'Không'],
   ['CV_SUA', 'Tạo/cập nhật công việc', 'Có', 'Có', 'Có', 'Không'],
@@ -107,29 +107,14 @@ const PERMISSIONS = [
   ],
 ] as const satisfies readonly (readonly [string, string, CoKhong, CoKhong, CoKhong, CoKhong])[];
 
-export type MaQuyen = (typeof PERMISSIONS)[number][0];
-
-export const MA_QUYEN: readonly MaQuyen[] = PERMISSIONS.map((p) => p[0]);
-
-export const MO_TA_QUYEN = Object.fromEntries(PERMISSIONS.map((p) => [p[0], p[1]])) as Record<
-  MaQuyen,
-  string
->;
-
-export function la_ma_quyen(gia_tri: string): gia_tri is MaQuyen {
-  return (MA_QUYEN as readonly string[]).includes(gia_tri);
-}
-
 /**
  * Hai mã quyền **mới** của module công nợ (quyết định Q13 đã duyệt): hệ cũ viết cứng tên vai trò
  * (`cn_adjust_` đòi Admin, `rr_isMgr_` đòi Admin/Quản lý), trái ADR-004.
  *
- * **Chưa gộp vào `MA_QUYEN`**: `packages/contracts` (enum `MaQuyen`), seed, ma trận và test
- * `apps/api` đang chốt ở 42 mã, nên việc gộp 42 → 44 làm trong **lát c** cùng một PR với
- * `openapi.yaml`, `db:seed` và các test đó. Lát a chỉ khai báo ở đây và nhận **cờ quyền** trong các
- * hàm thuần (`kiem_giam_tru({ co_quyen })`), không tự tra vai trò.
+ * Lát c gộp vào `MA_QUYEN` (42 → 44), cùng PR với `openapi.yaml`, `db:seed` và test vai trò.
+ * Hàm thuần vẫn nhận **cờ quyền** (`kiem_giam_tru({ co_quyen })`), không tự tra vai trò.
  *
- * Ma trận dự kiến (như hành vi hệ cũ): `CN_GIAMTRU` chỉ Admin; `CN_DUYET` Admin và Quản lý.
+ * Ma trận mặc định (như hành vi hệ cũ): `CN_GIAMTRU` chỉ Admin; `CN_DUYET` Admin và Quản lý.
  */
 export const MA_QUYEN_CONG_NO_MOI = [
   {
@@ -149,6 +134,29 @@ export const MA_QUYEN_CONG_NO_MOI = [
 }[];
 
 export type MaQuyenCongNoMoi = (typeof MA_QUYEN_CONG_NO_MOI)[number]['ma'];
+
+/** 42 mã của hệ cũ (khớp sheet `CH_PhanQuyen`). */
+export const MA_QUYEN_HE_CU: readonly string[] = PERMISSIONS_HE_CU.map((p) => p[0]);
+
+const PERMISSIONS = [
+  ...PERMISSIONS_HE_CU,
+  ...MA_QUYEN_CONG_NO_MOI.map(
+    (q) => [q.ma, q.mo_ta, q.mac_dinh.NV, q.mac_dinh.TN, q.mac_dinh.QL, q.mac_dinh.KH] as const,
+  ),
+];
+
+export type MaQuyen = (typeof PERMISSIONS_HE_CU)[number][0] | MaQuyenCongNoMoi;
+
+export const MA_QUYEN: readonly MaQuyen[] = PERMISSIONS.map((p) => p[0]);
+
+export const MO_TA_QUYEN = Object.fromEntries(PERMISSIONS.map((p) => [p[0], p[1]])) as Record<
+  MaQuyen,
+  string
+>;
+
+export function la_ma_quyen(gia_tri: string): gia_tri is MaQuyen {
+  return (MA_QUYEN as readonly string[]).includes(gia_tri);
+}
 
 /**
  * Ma trận mặc định theo vai trò.
