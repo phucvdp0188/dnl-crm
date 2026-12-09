@@ -15,6 +15,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { dongBoSauGhiTien } from './rui-ro.service.js';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import { can, type UserActor } from '../auth/actor.js';
 import { KH_COLS, khachTrongPhamVi, notFound, outOfScope, text } from '../common/chung.js';
@@ -179,6 +180,8 @@ export class CongNoGhiService {
       pb.phan_bo.map((p) => theoId.get(p.cong_no_id)!),
       actor.id,
     );
+    // `Finance.js:rr_touchFlush_`: đồng bộ hồ sơ rủi ro của khách trong cùng giao dịch (chỉ khi cấu hình rủi ro bật).
+    await dongBoSauGhiTien(tx, this.audit, actor, kh.id, ctx);
     return {
       phieu: {
         id: phieu!.id,
@@ -246,6 +249,7 @@ export class CongNoGhiService {
       },
       tx,
     );
+    await dongBoSauGhiTien(tx, this.audit, actor, row!.khachHangId, ctx);
     return this.receivables.detail(tx, actor, row!);
   }
 

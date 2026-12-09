@@ -10,6 +10,7 @@ import type { DbOrTx } from '../db/client.js';
 import { publicLink } from '../db/schema/index.js';
 
 export const MUC_DICH_BAO_GIA = 'bao_gia';
+export const MUC_DICH_DOI_CHIEU = 'doi_chieu_cong_no';
 
 export function tokenCuaLink(secret: string, id: string): string {
   const khoa = createHmac('sha256', secret).update('dnl:public-link').digest();
@@ -47,7 +48,14 @@ export async function taoLink(
 }
 
 /** Link còn dùng được. Sai hoặc đã thu hồi: 404; quá hạn: 410. */
-export async function moLink(tx: DbOrTx, mucDich: string, token: string, homNay: string) {
+export async function moLink(
+  tx: DbOrTx,
+  mucDich: string,
+  token: string,
+  homNay: string,
+  /** Đối chiếu: link quá hạn vẫn xem được kết quả khi biên bản không còn chờ phản hồi. */
+  choPhepHetHan = false,
+) {
   const [row] = /^[A-Za-z0-9_-]{43}$/.test(token)
     ? await tx
         .select()
@@ -57,7 +65,7 @@ export async function moLink(tx: DbOrTx, mucDich: string, token: string, homNay:
   if (!row || row.thuHoiLuc) {
     throw new ProblemError(404, 'link_khong_hop_le', 'Link không đúng hoặc đã được thay mới.');
   }
-  if (row.hetHan < homNay) {
+  if (!choPhepHetHan && row.hetHan < homNay) {
     throw new ProblemError(410, 'link_het_han', 'Link đã hết hạn. Vui lòng liên hệ công ty.');
   }
   return row;

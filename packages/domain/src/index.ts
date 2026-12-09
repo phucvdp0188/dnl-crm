@@ -24,3 +24,4 @@ export * from './cong-no.js';
 export * from './doi-chieu.js';
 export * from './nhac-no.js';
 export * from './rui-ro-no.js';
+export * from './van-hanh-rui-ro.js';

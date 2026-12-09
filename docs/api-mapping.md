@@ -103,7 +103,34 @@ Trạng thái: ✓ xong · ◐ xong một phần · – chưa làm (ghi phiên d
 | `save` `t=CH_BacThang`            | –                             | `PUT /v1/fee-tiers/{maDv}`                  | CAIDAT      | ✓ thay cả nhóm, kiểm Q2, Q5 |
 | hủy phiếu thu công nợ             | `tc_cnUndo_`                  | –                                           |             | – lát sau |
 | `debtOldPreview`, `debtOldCommit` | nhập nợ cũ                    | –                                           |             | – Q20, để sau |
-| đối chiếu, nhắc nợ, gia hạn, rủi ro | `Finance.js`                | –                                           |             | – lát e |
+| đối chiếu, nhắc nợ, gia hạn, rủi ro | `Finance.js`                | xem mục S7e bên dưới                        |             | ✓ API lát e-API; giao diện lát e-web |
+
+## Đối chiếu, nhắc nợ, gia hạn, rủi ro (S7e-API)
+
+Đối chiếu, nhắc nợ và rủi ro là **ảnh chụp toàn bộ** công nợ của khách, nên người dùng bị giới hạn một mảng nghiệp vụ
+nhận 403 `can_mang_tat_ca`; job không bị giới hạn. Gửi tay (biên bản, nhắc nợ, thông báo rủi ro) trả link và nội dung mẫu
+như `quotes:send`; chỉ job tự động đi qua cổng `EmailSender` (hiện là hộp thư giả, chưa có SMTP).
+
+| Hàm cũ | Endpoint | Quyền | Ghi chú |
+| ------ | -------- | ----- | ------- |
+| `fin_ledger_` | `GET /v1/customers/{id}/ledger` | CN_XEM | sổ chi tiết, có dòng giảm trừ và dòng lưu trữ |
+| `fin_dcPreview_` | `POST /v1/reconciliations:preview` | CN_XEM | chỉ tính |
+| `fin_dcCreate_` | `POST /v1/reconciliations` | CN_LAP | chụp số liệu; khóa chia sẻ các dòng công nợ của khách |
+| `fin_dcSend_` | `POST /v1/reconciliations/{id}:send` | CN_LAP | link 30 ngày (`DC_HanXacNhanNgay`), thu hồi link cũ |
+| `fin_dcResolve_` | `POST /v1/reconciliations/{id}:resolve` | CN_LAP | |
+| `fin_dcByToken_`, `fin_dcRespond_` | `GET`, `POST /v1/public/reconciliations/{token}…` | công khai | giới hạn 60 lần/phút/IP; không tự "coi như đồng ý" khi hết hạn |
+| `fin_nnQueue_` | `GET /v1/dunning/queue` | CN_XEM | gồm đơn hàng quá hạn |
+| `fin_nnSend_`, `fin_nnLog_` | `POST /v1/customers/{id}/dunning:send`, `…/dunning-log` | CN_THU | |
+| `fin_nnDaily_` | bước `nhac_no` của `jobs:daily` | – | mặc định tắt (`NhacNo_CauHinh.bat`) |
+| cấu hình nhắc nợ | `GET/PUT /v1/settings/dunning` | CAIDAT | |
+| `gh_create_`, `gh_decide_`, `gh_cancel_` | `/v1/payment-extensions…` | CN_XEM; duyệt theo `co_the_quyet_dinh_gia_han` | |
+| `rr_need_`, `rr_notice_`, `rr_result_`, `rr_propose_`, `rr_decide_`, `rr_restore_` | `/v1/debt-risk…` | CN_XEM, CN_THU, CN_LAP, CN_DUYET | |
+| `rr_daily_` | bước `rui_ro_no` của `jobs:daily` | – | mặc định tắt (`RuiRoNo_CauHinh.bat`) |
+| cấu hình rủi ro | `GET/PUT /v1/settings/debt-risk` | CAIDAT | |
+
+Khác hệ cũ: `rr_touchFlush_` (đồng bộ hồ sơ sau thu/giảm trừ) chỉ chạy khi cấu hình rủi ro bật, như hệ cũ; hệ mới chạy trong
+cùng transaction với thu/giảm trừ. Danh sách rủi ro chỉ trả hồ sơ đã có (mở bằng job hoặc `POST /v1/debt-risk`), không
+quét trực tiếp khi đọc.
 
 ## Quy tắc khác hệ cũ (S4b)
 

@@ -3030,6 +3030,1065 @@ paths:
         '422':
           $ref: '#/components/responses/Problem'
 
+  /v1/customers/{id}/ledger:
+    get:
+      operationId: getCustomerLedger
+      summary: Sổ chi tiết công nợ của khách (CN_XEM)
+      description: >-
+        `Finance.js:fin_ledger_`: phát sinh, thu, giảm trừ theo thứ tự ngày, có dòng lưu trữ. Chỉ tài khoản không giới hạn mảng (403 `can_mang_tat_ca`).
+      tags:
+        - reconciliations
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: tu
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: den
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ledger'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/reconciliations:preview:
+    post:
+      operationId: previewReconciliation
+      summary: Xem trước biên bản đối chiếu (CN_XEM)
+      description: >-
+        `Finance.js:fin_dcPreview_`: chỉ tính, không ghi.
+      tags:
+        - reconciliations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconciliationRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconciliationPreview'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/reconciliations:
+    get:
+      operationId: listReconciliations
+      summary: Danh sách biên bản đối chiếu (CN_XEM)
+      tags:
+        - reconciliations
+      parameters:
+        - name: khach_hang_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: trang_thai
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [nhap, da_gui, khach_dong_y, co_chenh_lech, da_xu_ly]
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconciliationPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createReconciliation
+      summary: 'Lập biên bản đối chiếu, trạng thái Nháp (CN_LAP)'
+      description: >-
+        `Finance.js:fin_dcCreate_`. Chụp số liệu vào biên bản; chờ các lệnh thu/giảm trừ đang chạy rồi mới đọc sổ.
+      tags:
+        - reconciliations
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconciliationRequest'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconciliationDetail'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/reconciliations/{id}:
+    get:
+      operationId: getReconciliation
+      summary: Chi tiết biên bản (CN_XEM)
+      tags:
+        - reconciliations
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconciliationDetail'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/reconciliations/{id}/pdf:
+    get:
+      operationId: getReconciliationPdf
+      summary: PDF biên bản đối chiếu (CN_XEM)
+      tags:
+        - reconciliations
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/reconciliations/{id}:send:
+    post:
+      operationId: sendReconciliation
+      summary: 'Gửi biên bản cho khách: cấp link 30 ngày (CN_LAP)'
+      description: >-
+        `Finance.js:fin_dcSend_`. Thu hồi link cũ, đổi sang Đã gửi, trả link công khai và nội dung mẫu để nhân viên tự gửi (như báo giá). Biên bản đã chốt chỉ gửi lại khi `gui_lai`.
+      tags:
+        - reconciliations
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconciliationSend'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconciliationSendResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/reconciliations/{id}:resolve:
+    post:
+      operationId: resolveReconciliation
+      summary: Ghi cách xử lý chênh lệch (CN_LAP)
+      description: >-
+        `Finance.js:fin_dcResolve_`. Chỉ biên bản khách báo có chênh lệch.
+      tags:
+        - reconciliations
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconciliationResolve'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconciliationDetail'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/public/reconciliations/{token}:
+    get:
+      operationId: getPublicReconciliation
+      summary: Khách xem biên bản (không đăng nhập)
+      tags:
+        - public
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicReconciliation'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '410':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+  /v1/public/reconciliations/{token}/pdf:
+    get:
+      operationId: getPublicReconciliationPdf
+      summary: Khách tải PDF biên bản (không đăng nhập)
+      tags:
+        - public
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/Problem'
+        '410':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+  /v1/public/reconciliations/{token}:respond:
+    post:
+      operationId: respondReconciliation
+      summary: Khách đồng ý hoặc báo chênh lệch
+      description: >-
+        Chỉ khi Đã gửi và link còn hạn; gửi lại cùng quyết định không đổi gì, quyết định khác là 409. Không tự coi là đồng ý khi hết hạn.
+      tags:
+        - public
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconciliationRespond'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicReconciliation'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '410':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+  /v1/dunning/queue:
+    get:
+      operationId: getDunningQueue
+      summary: Danh sách khách cần đòi nợ (CN_XEM)
+      description: >-
+        `Finance.js:fin_nnQueue_`: khách có khoản quá hạn (gồm đơn hàng), sắp theo số ngày trễ rồi tổng nợ.
+      tags:
+        - dunning
+      parameters:
+        - name: nv
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 200
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DunningQueue'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/customers/{id}/dunning-log:
+    get:
+      operationId: getDunningLog
+      summary: Nhật ký nhắc nợ của khách (CN_XEM)
+      tags:
+        - dunning
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DunningHistory'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createDunningLog
+      summary: 'Ghi nhận gọi điện, Zalo, hẹn trả (CN_THU)'
+      description: >-
+        Chỉ thêm, không sửa. `hen_tra` từ hôm nay trở đi; hẹn trễ mà còn nợ được đếm là một lần lỡ hẹn (Q18a).
+      tags:
+        - dunning
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DunningLogCreate'
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DunningLogEntry'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/customers/{id}/dunning:send:
+    post:
+      operationId: sendDunning
+      summary: Soạn nhắc nợ gửi tay (CN_THU)
+      description: >-
+        Trả nội dung mẫu để nhân viên tự gửi, ghi nhật ký `gui_tay`. Chỉ job tự động đi qua cổng email.
+      tags:
+        - dunning
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DunningSendResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/settings/dunning:
+    get:
+      operationId: getDunningSettings
+      summary: Cấu hình nhắc nợ tự động (CAIDAT)
+      tags:
+        - dunning
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DunningConfig'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: putDunningSettings
+      summary: Lưu cấu hình nhắc nợ tự động (CAIDAT)
+      description: >-
+        Mặc định tắt (`bat = false`). Thay cả cấu hình nên lặp lại an toàn.
+      tags:
+        - dunning
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DunningConfig'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DunningConfig'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/payment-extensions:
+    get:
+      operationId: listPaymentExtensions
+      summary: Danh sách đề nghị gia hạn (CN_XEM)
+      tags:
+        - payment-extensions
+      parameters:
+        - name: khach_hang_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: trang_thai
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [cho_duyet, da_duyet, tu_choi, huy]
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentExtensionPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createPaymentExtension
+      summary: Đề nghị gia hạn thanh toán (CN_XEM)
+      description: >-
+        `Finance.js:gh_create_`. Khóa các dòng công nợ rồi kiểm "đang chờ duyệt", nên hai đề nghị đồng thời cho cùng dòng chỉ một cái thành công. Chỉ chọn được dòng thuộc mảng của người gọi.
+      tags:
+        - payment-extensions
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentExtensionCreate'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentExtension'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/payment-extensions/{id}:
+    get:
+      operationId: getPaymentExtension
+      summary: Chi tiết đề nghị gia hạn (CN_XEM)
+      tags:
+        - payment-extensions
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentExtension'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/payment-extensions/{id}:approve:
+    post:
+      operationId: approvePaymentExtension
+      summary: Duyệt gia hạn (CN_DUYET hoặc đúng cấp)
+      description: >-
+        `Finance.js:gh_decide_`: cập nhật `han_gia_han` và `gia_han_lan` các dòng còn nợ, ghi nhật ký nhắc nợ. Quyền theo `co_the_quyet_dinh_gia_han`.
+      tags:
+        - payment-extensions
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentExtensionApprove'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentExtension'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/payment-extensions/{id}:reject:
+    post:
+      operationId: rejectPaymentExtension
+      summary: Không duyệt gia hạn
+      tags:
+        - payment-extensions
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentExtensionReject'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentExtension'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/payment-extensions/{id}:cancel:
+    post:
+      operationId: cancelPaymentExtension
+      summary: Hủy đề nghị (người đề nghị hoặc CN_DUYET)
+      tags:
+        - payment-extensions
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentExtension'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/debt-risk:
+    get:
+      operationId: listDebtRisk
+      summary: Hồ sơ khách rủi ro nợ phí (CN_XEM)
+      tags:
+        - debt-risk
+      parameters:
+        - name: muc
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 3
+        - name: nv
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: trang_thai
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [dang_xu_ly, cho_gd_duyet_tam_ngung, da_tam_ngung, da_giai_quyet]
+        - name: ca_cu
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [true, false]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 200
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtRiskList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: openDebtRisk
+      summary: Mở hồ sơ rủi ro cho khách trong diện (CN_THU)
+      description: >-
+        `Finance.js:rr_need_`. Mỗi khách một hồ sơ mở; khách không trong diện là 409.
+      tags:
+        - debt-risk
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DebtRiskOpen'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtRiskCaseDetail'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/debt-risk/{id}:
+    get:
+      operationId: getDebtRisk
+      summary: Chi tiết hồ sơ và nhật ký (CN_XEM)
+      tags:
+        - debt-risk
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtRiskCaseDetail'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/debt-risk/{id}:notice:
+    post:
+      operationId: noticeDebtRisk
+      summary: Soạn thông báo nợ lần 1 hoặc 2 (CN_THU)
+      description: >-
+        `Finance.js:rr_notice_`: ghi nhật ký, trả nội dung mẫu cho nhân viên tự gửi.
+      tags:
+        - debt-risk
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DebtRiskNotice'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtRiskNoticeResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/debt-risk/{id}:result:
+    post:
+      operationId: resultDebtRisk
+      summary: Ghi kết quả gặp khách (CN_THU)
+      description: >-
+        `Finance.js:rr_result_`: hẹn trả hoặc cam kết cần ngày; không đạt ở mức 2 trở lên đẩy lên mức 3.
+      tags:
+        - debt-risk
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DebtRiskResult'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtRiskCaseDetail'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/debt-risk/{id}:propose-suspension:
+    post:
+      operationId: proposeDebtRiskSuspension
+      summary: Trình tạm ngừng dịch vụ sớm (CN_LAP)
+      description: >-
+        `Finance.js:rr_propose_`.
+      tags:
+        - debt-risk
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DebtRiskPropose'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtRiskCaseDetail'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/debt-risk/{id}:decide-suspension:
+    post:
+      operationId: decideDebtRiskSuspension
+      summary: Giám đốc duyệt hoặc chưa duyệt tạm ngừng (CN_DUYET)
+      description: >-
+        `Finance.js:rr_decide_`. Duyệt: khách `tam_dung` và `tam_ngung_no` (lập phí kỳ sau bỏ qua). Chưa duyệt: về Đang xử lý, theo dõi 30 ngày.
+      tags:
+        - debt-risk
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DebtRiskDecide'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtRiskDecideResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/debt-risk/{id}:restore:
+    post:
+      operationId: restoreDebtRisk
+      summary: Khôi phục dịch vụ sau tạm ngừng (CN_DUYET)
+      description: >-
+        `Finance.js:rr_restore_`.
+      tags:
+        - debt-risk
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DebtRiskRestore'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtRiskCaseDetail'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/settings/debt-risk:
+    get:
+      operationId: getDebtRiskSettings
+      summary: Cấu hình rủi ro nợ phí (CAIDAT)
+      tags:
+        - debt-risk
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtRiskConfig'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: putDebtRiskSettings
+      summary: Lưu cấu hình rủi ro nợ phí (CAIDAT)
+      description: >-
+        Mặc định tắt (`bat = false`); mốc tháng phải tăng dần.
+      tags:
+        - debt-risk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DebtRiskConfig'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtRiskConfig'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     bearerAuth:
@@ -9393,3 +10452,571 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FeeTier'
+    LedgerLine:
+      type: object
+      additionalProperties: false
+      required: [ngay, loai, ma, tien, ky, so_hd, dien_giai]
+      properties:
+        ngay: { type: string, format: date }
+        loai: { type: string }
+        ma: { type: string }
+        tien: { type: integer }
+        ky: { type: [string, 'null'] }
+        so_hd: { type: [string, 'null'] }
+        dien_giai: { type: string }
+    Ledger:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, dong]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        dong:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerLine'
+    ReconciliationRequest:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        tu: { type: string, format: date }
+        den: { type: string, format: date }
+    ReconciliationPreview:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, tu, den, dau_ky, phat_sinh, da_thu, cuoi_ky, ps, tt, bi_cat]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        tu: { type: [string, 'null'], format: date }
+        den: { type: string, format: date }
+        dau_ky: { type: integer }
+        phat_sinh: { type: integer }
+        da_thu: { type: integer }
+        cuoi_ky: { type: integer }
+        ps:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerLine'
+        tt:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerLine'
+        bi_cat: { type: boolean }
+    Reconciliation:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          khach_hang_id,
+          den_ngay,
+          dau_ky,
+          phat_sinh,
+          da_thu,
+          cuoi_ky,
+          nguoi_lap,
+          ngay_lap,
+          trang_thai,
+          nhac_lan,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        tu_ngay: { type: [string, 'null'], format: date }
+        den_ngay: { type: string, format: date }
+        dau_ky: { type: integer }
+        phat_sinh: { type: integer }
+        da_thu: { type: integer }
+        cuoi_ky: { type: integer }
+        nguoi_lap: { type: [string, 'null'], format: uuid }
+        ngay_lap: { type: [string, 'null'], format: date-time }
+        trang_thai: { type: string, enum: [nhap, da_gui, khach_dong_y, co_chenh_lech, da_xu_ly] }
+        ngay_gui: { type: [string, 'null'], format: date-time }
+        kenh: { type: [string, 'null'] }
+        kh_luc: { type: [string, 'null'], format: date-time }
+        kh_ten: { type: [string, 'null'] }
+        kh_so_tien: { type: [integer, 'null'] }
+        kh_y_kien: { type: [string, 'null'] }
+        kh_file: { type: [string, 'null'] }
+        xu_ly: { type: [string, 'null'] }
+        nhac_lan: { type: integer }
+    ReconciliationDetail:
+      allOf:
+        - $ref: '#/components/schemas/Reconciliation'
+        - type: object
+          required: [chi_tiet]
+          properties:
+            chi_tiet:
+              type: object
+              required: [ps, tt, bi_cat]
+              properties:
+                ps:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/LedgerLine'
+                tt:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/LedgerLine'
+                bi_cat: { type: boolean }
+    ReconciliationPage:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor]
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reconciliation'
+        next_cursor: { type: [string, 'null'] }
+    ReconciliationSend:
+      type: object
+      additionalProperties: false
+      required: [kenh]
+      properties:
+        kenh: { type: string, enum: [email, zalo_tay, ghi_nhan] }
+        gui_lai: { type: boolean, default: false }
+    ReconciliationSendResult:
+      type: object
+      additionalProperties: false
+      required: [doi_chieu, han, email, link, noi_dung_mau]
+      properties:
+        doi_chieu:
+          $ref: '#/components/schemas/Reconciliation'
+        han: { type: string, format: date }
+        email: { type: [string, 'null'] }
+        link: { type: string }
+        noi_dung_mau: { type: string }
+    ReconciliationResolve:
+      type: object
+      additionalProperties: false
+      required: [xu_ly]
+      properties:
+        xu_ly: { type: string, minLength: 1, maxLength: 1000 }
+    ReconciliationRespond:
+      type: object
+      additionalProperties: false
+      required: [quyet_dinh]
+      properties:
+        quyet_dinh: { type: string, enum: [dong_y, chenh_lech] }
+        ten: { type: string, maxLength: 200 }
+        y_kien: { type: string, maxLength: 4000 }
+        so_tien: { type: integer }
+    PublicReconciliation:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          code,
+          cong_ty,
+          den_ngay,
+          dau_ky,
+          phat_sinh,
+          da_thu,
+          cuoi_ky,
+          bang_chu,
+          ps,
+          tt,
+          bi_cat,
+          trang_thai,
+          cho_phep_phan_hoi,
+          han_link,
+        ]
+      properties:
+        code: { type: string }
+        cong_ty: { type: string }
+        ten_khach: { type: [string, 'null'] }
+        mst: { type: [string, 'null'] }
+        tu_ngay: { type: [string, 'null'], format: date }
+        den_ngay: { type: string, format: date }
+        dau_ky: { type: integer }
+        phat_sinh: { type: integer }
+        da_thu: { type: integer }
+        cuoi_ky: { type: integer }
+        bang_chu: { type: string }
+        ps:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerLine'
+        tt:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerLine'
+        bi_cat: { type: boolean }
+        trang_thai: { type: string }
+        cho_phep_phan_hoi: { type: boolean }
+        han_link: { type: string, format: date }
+        kh_luc: { type: [string, 'null'], format: date-time }
+        kh_ten: { type: [string, 'null'] }
+        kh_so_tien: { type: [integer, 'null'] }
+        kh_y_kien: { type: [string, 'null'] }
+    DunningQueue:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                khach_hang_id,
+                ma_khach_hang,
+                ten_khach_hang,
+                email,
+                sdt,
+                nv_phu_trach,
+                trang_thai_khach,
+                tong_no,
+                so_khoan,
+                tre_nhat,
+                han_som_nhat,
+              ]
+            properties:
+              khach_hang_id: { type: string, format: uuid }
+              ma_khach_hang: { type: [string, 'null'] }
+              ten_khach_hang: { type: [string, 'null'] }
+              email: { type: [string, 'null'] }
+              sdt: { type: [string, 'null'] }
+              nv_phu_trach: { type: [string, 'null'], format: uuid }
+              trang_thai_khach: { type: [string, 'null'] }
+              tong_no: { type: integer }
+              so_khoan: { type: integer }
+              tre_nhat: { type: integer }
+              han_som_nhat: { type: string }
+    DunningLogEntry:
+      type: object
+      additionalProperties: false
+      required: [id, code, khach_hang_id, loai]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        khach_hang_id: { type: string, format: uuid }
+        luc: { type: [string, 'null'], format: date-time }
+        loai: { type: string }
+        loai_goc: { type: [string, 'null'] }
+        moc: { type: [integer, 'null'] }
+        so_tien: { type: [integer, 'null'] }
+        kenh: { type: [string, 'null'] }
+        nguoi_thuc_hien: { type: [string, 'null'], format: uuid }
+        ket_qua: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+        hen_tra: { type: [string, 'null'], format: date }
+    DunningHistory:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/DunningLogEntry'
+    DunningLogCreate:
+      type: object
+      additionalProperties: false
+      required: [loai, ghi_chu]
+      properties:
+        loai: { type: string, enum: [goi_dien, zalo, gap_truc_tiep, khac] }
+        ghi_chu: { type: string, minLength: 1, maxLength: 1000 }
+        hen_tra: { type: string, format: date }
+    DunningSendResult:
+      type: object
+      additionalProperties: false
+      required: [nhac_no, email, co_email, tieu_de, noi_dung_mau, tong_no, khoan]
+      properties:
+        nhac_no:
+          $ref: '#/components/schemas/DunningLogEntry'
+        email: { type: [string, 'null'] }
+        co_email: { type: boolean }
+        tieu_de: { type: string }
+        noi_dung_mau: { type: string }
+        tong_no: { type: integer }
+        khoan:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [loai, id, ma, khach_hang_id, han, con_lai, so_ngay_tre, da_gia_han]
+            properties:
+              loai: { type: string, enum: [cong_no, don_hang] }
+              id: { type: string }
+              ma: { type: string }
+              khach_hang_id: { type: string }
+              han: { type: string, format: date }
+              con_lai: { type: integer }
+              so_ngay_tre: { type: integer }
+              ky: { type: string }
+              ten_dv: { type: [string, 'null'] }
+              da_gia_han: { type: boolean }
+    DunningConfig:
+      type: object
+      additionalProperties: false
+      required: [bat, moc, han_don, kem_qr, toi_da_thang]
+      properties:
+        bat: { type: boolean }
+        moc:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: { type: integer, minimum: 1, maximum: 365 }
+        han_don: { type: integer, minimum: 1, maximum: 365 }
+        kem_qr: { type: boolean }
+        toi_da_thang: { type: integer, minimum: 1, maximum: 31 }
+    PaymentExtension:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          khach_hang_id,
+          cong_no,
+          so_tien,
+          han_moi,
+          lan,
+          trang_thai,
+          duoc_quyet_dinh,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        cong_no:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, code, ky, con_lai]
+            properties:
+              id: { type: string, format: uuid }
+              code: { type: string }
+              ky: { type: string }
+              con_lai: { type: [integer, 'null'] }
+        so_tien: { type: [integer, 'null'] }
+        han_cu: { type: [string, 'null'], format: date }
+        han_moi: { type: string, format: date }
+        thoa_thuan: { type: [string, 'null'] }
+        file_dinh_kem: { type: [string, 'null'] }
+        lan: { type: integer }
+        cap_duyet: { type: [string, 'null'], enum: [truong_nhom, giam_doc, null] }
+        nguoi_de_nghi: { type: [string, 'null'], format: uuid }
+        ngay_de_nghi: { type: [string, 'null'], format: date-time }
+        nguoi_duyet_du_kien: { type: [string, 'null'], format: uuid }
+        trang_thai: { type: string, enum: [cho_duyet, da_duyet, tu_choi, huy] }
+        nguoi_quyet_dinh: { type: [string, 'null'], format: uuid }
+        ngay_quyet_dinh: { type: [string, 'null'], format: date-time }
+        y_kien: { type: [string, 'null'] }
+        duoc_quyet_dinh: { type: boolean }
+    PaymentExtensionPage:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor]
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentExtension'
+        next_cursor: { type: [string, 'null'] }
+    PaymentExtensionCreate:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, cong_no_ids, han_moi, thoa_thuan]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        cong_no_ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items: { type: string, format: uuid }
+        han_moi: { type: string, format: date }
+        thoa_thuan: { type: string, maxLength: 2000 }
+    PaymentExtensionApprove:
+      type: object
+      additionalProperties: false
+      properties:
+        y_kien: { type: string, maxLength: 1000 }
+    PaymentExtensionReject:
+      type: object
+      additionalProperties: false
+      required: [y_kien]
+      properties:
+        y_kien: { type: string, minLength: 1, maxLength: 1000 }
+    DebtRiskCase:
+      type: object
+      additionalProperties: false
+      required: [id, code, version, khach_hang_id, muc, trang_thai]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        nv_phu_trach: { type: [string, 'null'], format: uuid }
+        trang_thai_khach: { type: [string, 'null'] }
+        muc: { type: integer, minimum: 1, maximum: 3 }
+        ngay_vao: { type: [string, 'null'], format: date-time }
+        ngay_len_muc: { type: [string, 'null'], format: date-time }
+        so_thang: { type: [integer, 'null'] }
+        tong_no: { type: [integer, 'null'] }
+        buoc_tiep: { type: [string, 'null'] }
+        han_buoc: { type: [string, 'null'], format: date }
+        nguoi_xu_ly: { type: [string, 'null'], format: uuid }
+        trang_thai:
+          { type: string, enum: [dang_xu_ly, cho_gd_duyet_tam_ngung, da_tam_ngung, da_giai_quyet] }
+        ngay_dong: { type: [string, 'null'], format: date-time }
+    DebtRiskCaseDetail:
+      allOf:
+        - $ref: '#/components/schemas/DebtRiskCase'
+        - type: object
+          required: [nhat_ky]
+          properties:
+            nhat_ky:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [stt, noi_dung]
+                properties:
+                  stt: { type: integer }
+                  luc: { type: [string, 'null'], format: date-time }
+                  nguoi: { type: [string, 'null'], format: uuid }
+                  noi_dung: { type: string }
+            tinh_trang_hien_tai:
+              type: [object, 'null']
+              additionalProperties: false
+              properties:
+                muc: { type: [integer, 'null'] }
+                tong_no: { type: integer }
+                so_thang: { type: integer }
+                so_khoan: { type: integer }
+                lo_hen: { type: integer }
+                no_som_nhat: { type: [string, 'null'] }
+    DebtRiskList:
+      type: object
+      additionalProperties: false
+      required: [rows, dem]
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/DebtRiskCase'
+        dem:
+          type: object
+          additionalProperties: false
+          required: [muc_1, muc_2, muc_3, tam_ngung]
+          properties:
+            muc_1: { type: integer }
+            muc_2: { type: integer }
+            muc_3: { type: integer }
+            tam_ngung: { type: integer }
+    DebtRiskOpen:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+    DebtRiskNotice:
+      type: object
+      additionalProperties: false
+      required: [lan]
+      properties:
+        lan: { type: integer, enum: [1, 2] }
+    DebtRiskNoticeResult:
+      type: object
+      additionalProperties: false
+      required: [ho_so, email, co_email, tieu_de, noi_dung_mau]
+      properties:
+        ho_so:
+          $ref: '#/components/schemas/DebtRiskCaseDetail'
+        email: { type: [string, 'null'] }
+        co_email: { type: boolean }
+        tieu_de: { type: string }
+        noi_dung_mau: { type: string }
+    DebtRiskResult:
+      type: object
+      additionalProperties: false
+      required: [ket_qua, ghi_chu]
+      properties:
+        ket_qua: { type: string, enum: [hen_tra, cam_ket_tra, khong_dat, ghi_chu] }
+        ghi_chu: { type: string, minLength: 1, maxLength: 1000 }
+        hen_tra: { type: string, format: date }
+        kenh: { type: string, enum: [dien_thoai, zalo, truc_tiep, email, khac], default: truc_tiep }
+    DebtRiskPropose:
+      type: object
+      additionalProperties: false
+      required: [ly_do]
+      properties:
+        ly_do: { type: string, minLength: 1, maxLength: 1000 }
+    DebtRiskDecide:
+      type: object
+      additionalProperties: false
+      required: [duyet]
+      properties:
+        duyet: { type: boolean }
+        ly_do: { type: string, maxLength: 1000, description: Bắt buộc khi không duyệt. }
+        ngay:
+          { type: string, format: date, description: Ngày bắt đầu tạm ngừng (mặc định hôm nay). }
+    DebtRiskDecideResult:
+      type: object
+      additionalProperties: false
+      required: [ho_so]
+      properties:
+        ho_so:
+          $ref: '#/components/schemas/DebtRiskCaseDetail'
+    DebtRiskRestore:
+      type: object
+      additionalProperties: false
+      properties:
+        ghi_chu: { type: string, maxLength: 1000 }
+    DebtRiskConfig:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          bat,
+          m1,
+          m2,
+          m3,
+          nguong,
+          han1,
+          han2,
+          han3,
+          han_tb2,
+          gui_tb,
+          tao_viec,
+          lo_hen,
+          nguong_gd,
+          ngay_gd,
+          toi_da_lan,
+        ]
+      properties:
+        bat: { type: boolean }
+        m1: { type: integer, minimum: 1, maximum: 120 }
+        m2: { type: integer, minimum: 1, maximum: 120 }
+        m3: { type: integer, minimum: 1, maximum: 120 }
+        nguong: { type: integer, minimum: 0 }
+        han1: { type: integer, minimum: 1, maximum: 60 }
+        han2: { type: integer, minimum: 1, maximum: 60 }
+        han3: { type: integer, minimum: 1, maximum: 60 }
+        han_tb2: { type: integer, minimum: 1, maximum: 60 }
+        gui_tb: { type: boolean }
+        tao_viec: { type: boolean }
+        lo_hen: { type: integer, minimum: 1, maximum: 20 }
+        nguong_gd: { type: integer, minimum: 0 }
+        ngay_gd: { type: integer, minimum: 1, maximum: 3650 }
+        toi_da_lan: { type: integer, minimum: 1, maximum: 20 }
