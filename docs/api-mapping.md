@@ -95,8 +95,8 @@ Trạng thái: ✓ xong · ◐ xong một phần · – chưa làm (ghi phiên d
 | –                                 | –                             | `GET /v1/receivables/{id}`                  | CN_XEM      | ✓ kèm phiếu thu đã phân bổ |
 | `quickPay`                        | `debt_quickPay_`              | `POST /v1/receivable-payments`              | CN_THU      | ✓ |
 | `cnAdjust`                        | `cn_adjust_`                  | `POST /v1/receivables/{id}:adjust`          | CN_GIAMTRU  | ✓ quyền mới (Q13) |
-| `generateDebts`                   | `debt_generate_`              | `POST /v1/receivables:generate`             | CN_LAP      | ✓ thêm `xem_truoc` |
-| `recalcDebts`                     | `debt_recalc_`                | `POST /v1/receivables:recalculate`          | CN_LAP      | ✓ thêm `xem_truoc` |
+| `generateDebts`                   | `debt_generate_`              | `POST /v1/receivables:generate`             | CN_LAP + CN_XEM | ✓ thêm `xem_truoc` |
+| `recalcDebts`                     | `debt_recalc_`                | `POST /v1/receivables:recalculate`          | CN_LAP + CN_XEM | ✓ thêm `xem_truoc` |
 | `list` `t=HoaDonThang`            | –                             | `GET /v1/monthly-invoices`                  | KH_XEM      | ✓ |
 | `save`, `remove` `t=HoaDonThang`  | `api_save_` → `debt_recalc_`  | `POST/PATCH/DELETE /v1/monthly-invoices…`   | HS_SUA      | ✓ tính lại cùng transaction |
 | `list` `t=CH_BacThang`            | –                             | `GET /v1/fee-tiers`                         | CN_XEM      | ✓ |

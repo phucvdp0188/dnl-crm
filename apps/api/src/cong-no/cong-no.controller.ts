@@ -201,7 +201,7 @@ export class ReceivableWritesController {
   /** Xem trước chỉ tính, không ghi, nên không cần Idempotency-Key. */
   @Post('receivables::generate')
   @HttpCode(200)
-  @RequirePermission('CN_LAP')
+  @RequirePermission('CN_LAP', 'CN_XEM')
   generate(
     @CurrentActor() actor: UserActor,
     @Body() body: unknown,
@@ -224,7 +224,7 @@ export class ReceivableWritesController {
 
   @Post('receivables::recalculate')
   @HttpCode(200)
-  @RequirePermission('CN_LAP')
+  @RequirePermission('CN_LAP', 'CN_XEM')
   recalculate(
     @CurrentActor() actor: UserActor,
     @Body() body: unknown,

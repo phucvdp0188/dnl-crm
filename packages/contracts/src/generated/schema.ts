@@ -1158,8 +1158,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Lập phí định kỳ một tháng (CN_LAP)
-         * @description `Billing.js:debt_generate_`. `xem_truoc = true`: chỉ tính, không ghi, không cần Idempotency-Key. Không gửi `khach_hang_id` thì lập cho mọi khách trong phạm vi của người gọi. Chạy lại không tạo thêm dòng (chống trùng theo khách + mã dịch vụ + kỳ, Q6). Dịch vụ "1 lần" được đóng sau khi lập.
+         * Lập phí định kỳ một tháng (CN_LAP + CN_XEM)
+         * @description `Billing.js:debt_generate_`. `xem_truoc = true`: chỉ tính, không ghi, không cần Idempotency-Key. Không gửi `khach_hang_id` thì lập cho mọi khách trong phạm vi của người gọi; chỉ dịch vụ thuộc mảng nghiệp vụ của người gọi (ADR-007 mục 6). Chạy lại không tạo thêm dòng (chống trùng theo khách + mã dịch vụ + kỳ, Q6). Dịch vụ "1 lần" được đóng sau khi lập.
          */
         post: operations["generateReceivables"];
         delete?: never;
@@ -1178,8 +1178,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Tính lại công nợ của một khách trong một kỳ (CN_LAP)
-         * @description `Billing.js:debt_recalc_`. Kỳ tháng kéo theo quý chứa nó (và năm nếu là tháng 12). Chỉ tính lại dòng chưa thu đủ; `con_lai` có thể âm khi phí mới nhỏ hơn số đã thu (Q9). `xem_truoc = true` trả từng dòng cũ/mới, không ghi.
+         * Tính lại công nợ của một khách trong một kỳ (CN_LAP + CN_XEM)
+         * @description `Billing.js:debt_recalc_`. Kỳ tháng kéo theo quý chứa nó (và năm nếu là tháng 12). Chỉ tính lại dòng chưa thu đủ, thuộc mảng nghiệp vụ của người gọi; `con_lai` có thể âm khi phí mới nhỏ hơn số đã thu (Q9). `xem_truoc = true` trả từng dòng cũ/mới, không ghi.
          */
         post: operations["recalculateReceivables"];
         delete?: never;
@@ -1199,7 +1199,7 @@ export interface paths {
         put?: never;
         /**
          * Ghi nhận thu công nợ (CN_THU)
-         * @description `Billing.js:debt_quickPay_`. Một phiếu thu cho một hoặc nhiều dòng của cùng một khách, phân bổ dòng cũ nhất trước. Khóa các dòng trước khi đọc số còn lại nên hai phiếu đồng thời không thu vượt. Không cần If-Match.
+         * @description `Billing.js:debt_quickPay_`. Một phiếu thu cho một hoặc nhiều dòng của cùng một khách, phân bổ dòng cũ nhất trước. Khóa các dòng trước khi đọc số còn lại nên hai phiếu đồng thời không thu vượt. Dòng lưu trữ trả 409 `cong_no_luu_tru`. Không cần If-Match.
          */
         post: operations["payReceivables"];
         delete?: never;
@@ -1220,7 +1220,7 @@ export interface paths {
         put?: never;
         /**
          * Nhập số hóa đơn tháng (HS_SUA)
-         * @description Một dòng mỗi khách mỗi tháng (trùng thì 409 `hoa_don_thang_da_co`). `khong_phat_sinh = true` là tháng không có hóa đơn (số hóa đơn bằng 0). Lưu xong tính lại công nợ của khách trong kỳ, cùng transaction; kết quả ở `tinh_lai`.
+         * @description Một dòng mỗi khách mỗi tháng (trùng thì 409 `hoa_don_thang_da_co`). `khong_phat_sinh = true` là tháng không có hóa đơn (số hóa đơn bằng 0). Lưu xong tính lại công nợ của khách trong kỳ (chỉ dòng thuộc mảng nghiệp vụ của người lưu), cùng transaction; kết quả ở `tinh_lai`, null khi người lưu không có CN_XEM.
          */
         post: operations["createMonthlyInvoice"];
         delete?: never;
@@ -3193,7 +3193,8 @@ export interface components {
         };
         MonthlyInvoiceResult: {
             hoa_don_thang: components["schemas"]["MonthlyInvoice"] | null;
-            tinh_lai: components["schemas"]["RecalculateResult"];
+            /** @description null khi người gọi không có CN_XEM (vẫn tính lại, không trả số tiền). */
+            tinh_lai: components["schemas"]["RecalculateResult"] | null;
         };
         FeeTier: {
             /** Format: uuid */
@@ -5853,6 +5854,7 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
         };
     };

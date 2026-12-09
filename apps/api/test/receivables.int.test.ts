@@ -4,7 +4,7 @@
  * phạm vi 404/403 như S4a, tính lại sau sửa hóa đơn tháng). Dữ liệu giả.
  */
 import { randomUUID } from 'node:crypto';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   bacThang,
@@ -14,8 +14,13 @@ import {
   khachHang,
   khDichVu,
   phanBoThanhToan,
+  rolePermissions,
+  roles,
   thanhToan,
 } from '../src/db/schema/index.js';
+import { AuditService } from '../src/audit/audit.service.js';
+import { defineSystemActor } from '../src/auth/system-actor.js';
+import { lapPhiThang } from '../src/cong-no/lap-phi.js';
 import { chayHangNgay } from '../src/jobs/daily.js';
 import { napDanhMuc } from './support/ban-hang.js';
 import { createCrmWorld, type CrmWorld, type Res } from './support/crm.js';
@@ -241,6 +246,19 @@ describe('ghi nhận thu', () => {
     expect(vuot.body.code).toBe('vuot_so_con_lai');
   });
 
+  it('dòng lưu trữ: 409', async () => {
+    const k3 = await dongCua(dv.K3_KT01!);
+    const luu = (v: boolean) =>
+      w.tdb.db.update(congNo).set({ luuTru: v }).where(eq(congNo.id, k3.id));
+    await luu(true);
+    const r = await w.call('QL', 'POST', '/v1/receivable-payments', {
+      body: { khach_hang_id: w.kh.K3, cong_no_ids: [k3.id] },
+    });
+    await luu(false);
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('cong_no_luu_tru');
+  });
+
   it('dòng chờ số liệu, khách ngoài phạm vi, dòng của khách khác', async () => {
     const cho = await dongCua(dv.K1_KT02!);
     const r = await w.call('NV1', 'POST', '/v1/receivable-payments', {
@@ -420,5 +438,121 @@ describe('job hằng ngày: bước lap_cong_no (Q11)', () => {
     expect(thang11.every((c) => c.createdBy === null)).toBe(true);
     const lan2 = await chayHangNgay(w.tdb.db, '2026-12-09');
     expect(lan2.cong_no_da_lap).toBe(0);
+  });
+});
+
+describe('job: lỗi ở bước lap_cong_no không làm hỏng job', () => {
+  it('bắt lỗi, không lập dòng nào, vẫn dọn push', async () => {
+    // Trigger tạm chặn mọi insert vào fin.cong_no: giả lỗi Postgres khi lập phí.
+    await w.tdb.db.execute(sql`create function test_chan_cn() returns trigger language plpgsql
+      as $$ begin raise exception 'chan'; end $$`);
+    await w.tdb.db.execute(sql`create trigger test_chan_cn before insert on fin.cong_no
+      for each row execute function test_chan_cn()`);
+    try {
+      const kq = await chayHangNgay(w.tdb.db, '2027-01-09');
+      expect(kq).toMatchObject({ lap_cong_no_bat: true, lap_cong_no_loi: true, cong_no_da_lap: 0 });
+      expect(kq.push_token_het_han).toBe(0);
+      expect(await w.tdb.db.select().from(congNo).where(eq(congNo.ky, '2026-12'))).toHaveLength(0);
+    } finally {
+      await w.tdb.db.execute(sql`drop trigger test_chan_cn on fin.cong_no`);
+      await w.tdb.db.execute(sql`drop function test_chan_cn()`);
+    }
+  });
+});
+
+describe('mảng nghiệp vụ khi ghi (ADR-007 mục 6)', () => {
+  const KY11 = '2026-11';
+  let hdt: { id: string; version: number };
+
+  it('NV pháp lý lưu hóa đơn tháng: dòng kế toán không bị tính lại, response không lộ số', async () => {
+    const r = await w.call('PL', 'POST', '/v1/monthly-invoices', {
+      body: { khach_hang_id: w.kh.K1, ky: KY11, so_hd_dau_vao: 10 },
+    });
+    expectSchema('MonthlyInvoiceResult', r, 201);
+    hdt = r.body.hoa_don_thang;
+    expect(r.body.tinh_lai.dong.map((d: { ma_dv: string }) => d.ma_dv)).toEqual([]);
+    expect((await dongCua(dv.K1_KT02!, KY11)).trangThai).toBe('cho_so_lieu');
+  });
+
+  it('NV pháp lý lập phí, tính lại: chỉ dịch vụ thuộc mảng của mình', async () => {
+    const grant = async (them: boolean) => {
+      const [nv] = await w.tdb.db.select().from(roles).where(eq(roles.code, 'NV'));
+      if (them)
+        await w.tdb.db.insert(rolePermissions).values({ roleId: nv!.id, permissionCode: 'CN_LAP' }); // prettier-ignore
+      else
+        await w.tdb.db
+          .delete(rolePermissions)
+          .where(
+            and(eq(rolePermissions.roleId, nv!.id), eq(rolePermissions.permissionCode, 'CN_LAP')),
+          );
+    };
+    await grant(true);
+    try {
+      const lap = ok(
+        await w.call('PL', 'POST', '/v1/receivables:generate', {
+          body: { ky: '2026-12', khach_hang_id: w.kh.K1, xem_truoc: true },
+          key: null,
+        }),
+      );
+      expect(lap.dong).toEqual([]);
+      const tl = ok(
+        await w.call('PL', 'POST', '/v1/receivables:recalculate', {
+          body: { khach_hang_id: w.kh.K1, ky: KY11 },
+        }),
+      );
+      expect(tl.dong).toEqual([]);
+      expect((await dongCua(dv.K1_KT02!, KY11)).trangThai).toBe('cho_so_lieu');
+    } finally {
+      await grant(false);
+    }
+  });
+
+  it('người không có CN_XEM lưu hóa đơn: vẫn tính lại, tinh_lai = null', async () => {
+    const [nv] = await w.tdb.db.select().from(roles).where(eq(roles.code, 'NV'));
+    const dieuKien = and(eq(rolePermissions.roleId, nv!.id), eq(rolePermissions.permissionCode, 'CN_XEM')); // prettier-ignore
+    const cu = await w.tdb.db.select().from(rolePermissions).where(dieuKien);
+    await w.tdb.db.delete(rolePermissions).where(dieuKien);
+    try {
+      const r = await w.call('NV1', 'PATCH', `/v1/monthly-invoices/${hdt.id}`, {
+        body: { so_hd_dau_vao: 12 },
+        version: hdt.version,
+      });
+      expectSchema('MonthlyInvoiceResult', r, 200);
+      expect(r.body.tinh_lai).toBeNull();
+    } finally {
+      await w.tdb.db.insert(rolePermissions).values(cu);
+    }
+    // NV1 không giới hạn mảng nên dòng kế toán đã được tính lại (bậc 0–20: 600.000 + VAT 8%).
+    expect(await dongCua(dv.K1_KT02!, KY11)).toMatchObject({ soLuongHd: 12, soTien: '600000', trangThai: 'chua_thu' }); // prettier-ignore
+  });
+});
+
+describe('khóa chung cong_no.lap', () => {
+  it('hóa đơn tháng lưu trong lúc đang lập phí: chờ lập xong rồi tính lại dòng mới', async () => {
+    const audit = new AuditService(w.tdb.db);
+    const he = defineSystemActor('test-lap', ['CN_LAP']);
+    let luu: Promise<Res> | undefined;
+    let xong = false;
+    await w.tdb.db.transaction(async (tx) => {
+      const kq = await lapPhiThang(tx, audit, he, {
+        thang: '2026-08',
+        khachIds: [w.kh.K1!],
+        xemTruoc: false,
+      });
+      expect(kq.dong.find((d) => d.ma_dv === 'KT02')?.trang_thai).toBe('cho_so_lieu');
+      luu = w
+        .call('NV1', 'POST', '/v1/monthly-invoices', {
+          body: { khach_hang_id: w.kh.K1, ky: '2026-08', so_hd_dau_vao: 5 },
+        })
+        .finally(() => {
+          xong = true;
+        });
+      await new Promise((r) => setTimeout(r, 500));
+      // Lệnh lưu hóa đơn phải đang chờ khóa của lần lập phí.
+      expect(xong).toBe(false);
+    });
+    const r = await luu!;
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(await dongCua(dv.K1_KT02!, '2026-08')).toMatchObject({ soLuongHd: 5, soTien: '600000', trangThai: 'chua_thu' }); // prettier-ignore
   });
 });

@@ -29,6 +29,8 @@ export interface KetQuaHangNgay {
   lap_cong_no_bat: boolean;
   /** Số dòng công nợ vừa lập cho tháng trước (0 khi tắt hoặc đã lập đủ). */
   cong_no_da_lap: number;
+  /** Bước lập phí lỗi (đã rollback riêng bước này). */
+  lap_cong_no_loi: boolean;
 }
 
 export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<KetQuaHangNgay> {
@@ -43,6 +45,7 @@ export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<Ke
       push_dong_qua_han: 0,
       lap_cong_no_bat: false,
       cong_no_da_lap: 0,
+      lap_cong_no_loi: false,
     };
 
     const bg = await tx
@@ -133,18 +136,26 @@ export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<Ke
     }
     return kq;
   });
-  // Transaction riêng: lập phí lỗi không làm mất các bước trên (và ngược lại).
-  await db.transaction(async (tx) => {
-    await khoaGhi(tx, 'jobs.daily.lap_cong_no');
-    ket_qua.lap_cong_no_bat = await lapPhiTuDongBat(tx);
-    if (!ket_qua.lap_cong_no_bat) return;
-    const kq = await lapPhiThang(tx, audit, ACTOR, {
-      thang: thangTruoc(homNay),
-      khachIds: null,
-      xemTruoc: false,
+  // Transaction riêng: lập phí lỗi không làm mất các bước trên, cũng không chặn dọn push phía sau.
+  try {
+    await db.transaction(async (tx) => {
+      await khoaGhi(tx, 'jobs.daily.lap_cong_no');
+      ket_qua.lap_cong_no_bat = await lapPhiTuDongBat(tx);
+      if (!ket_qua.lap_cong_no_bat) return;
+      const kq = await lapPhiThang(tx, audit, ACTOR, {
+        thang: thangTruoc(homNay),
+        khachIds: null,
+        xemTruoc: false,
+      });
+      ket_qua.cong_no_da_lap = kq.so_dong;
     });
-    ket_qua.cong_no_da_lap = kq.so_dong;
-  });
+  } catch (e) {
+    // Không ghi message: lỗi Postgres có thể kèm giá trị dòng (dữ liệu khách).
+    ket_qua.cong_no_da_lap = 0;
+    ket_qua.lap_cong_no_loi = true;
+    process.stderr.write(`Lập phí tháng lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
+`);
+  }
   // Ngoài transaction chính: dọn push không ảnh hưởng việc nghiệp vụ ở trên.
   // Dọn push là việc phụ: lỗi ở đây không được làm job hằng ngày báo thất bại.
   try {

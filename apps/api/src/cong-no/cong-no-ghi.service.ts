@@ -107,6 +107,13 @@ export class CongNoGhiService {
     if (rows.length !== ids.length) {
       throw notFound('Không tìm thấy dòng công nợ hoặc bạn không có quyền.');
     }
+    if (rows.some((r) => r.luuTru)) {
+      throw new ProblemError(
+        409,
+        'cong_no_luu_tru',
+        'Dòng công nợ đã lưu trữ, không ghi nhận thu được.',
+      );
+    }
     const homNay = ngay_viet_nam();
     const ngay = input.ngay ?? homNay;
     if (rows.some((r) => r.khachHangId !== kh.id)) {

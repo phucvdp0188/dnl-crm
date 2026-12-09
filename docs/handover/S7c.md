@@ -50,26 +50,32 @@ Ngoài module: `common/code-sequence.ts` (mã `CN`, `HD`, `BT`), `common/chung.t
 | `GET /v1/receivables`, `GET /v1/receivables/{id}` | CN_XEM | ngoài phạm vi 404 |
 | `POST /v1/receivable-payments` | CN_THU | Idempotency-Key, không If-Match; dòng của khách khác 400 `khac_khach_hang`, khách ngoài phạm vi 403 |
 | `POST /v1/receivables/{id}:adjust` | CN_GIAMTRU | Idempotency-Key + If-Match |
-| `POST /v1/receivables:generate` | CN_LAP | `xem_truoc` không cần key; không gửi khách = mọi khách trong phạm vi người gọi |
-| `POST /v1/receivables:recalculate` | CN_LAP | `xem_truoc` trả từng dòng cũ/mới |
-| `GET/POST /v1/monthly-invoices`, `PATCH/DELETE /v1/monthly-invoices/{id}` | KH_XEM / HS_SUA | trùng khách + tháng 409 `hoa_don_thang_da_co`; trả `{hoa_don_thang, tinh_lai}` |
+| `POST /v1/receivables:generate` | CN_LAP + CN_XEM | `xem_truoc` không cần key; không gửi khách = mọi khách trong phạm vi người gọi |
+| `POST /v1/receivables:recalculate` | CN_LAP + CN_XEM | `xem_truoc` trả từng dòng cũ/mới |
+| `GET/POST /v1/monthly-invoices`, `PATCH/DELETE /v1/monthly-invoices/{id}` | KH_XEM / HS_SUA | trùng khách + tháng 409 `hoa_don_thang_da_co`; trả `{hoa_don_thang, tinh_lai}`; `tinh_lai = null` khi người lưu không có CN_XEM |
 | `GET /v1/fee-tiers`, `PUT /v1/fee-tiers/{maDv}` | CN_XEM / CAIDAT | PUT không cần key (tự lặp an toàn) |
 
 ### Job
 
 `jobs:daily` thêm bước `lap_cong_no`: transaction và khóa riêng (`jobs.daily.lap_cong_no`), lập **tháng trước**,
 actor hệ thống thêm `CN_LAP`. Chỉ chạy khi `sys.cai_dat` `LapPhiTuDong` = `true`/`1`/`có`/`bật`/`on`/`yes`;
-thiếu khóa là tắt, seed **không** chèn khóa này. Kết quả thêm `lap_cong_no_bat`, `cong_no_da_lap`.
+thiếu khóa là tắt, seed **không** chèn khóa này. Kết quả thêm `lap_cong_no_bat`, `cong_no_da_lap`,
+`lap_cong_no_loi`: lỗi ở bước này được bắt (rollback riêng, log chỉ tên lỗi, không message vì lỗi Postgres có
+thể kèm giá trị dòng), job vẫn dọn push và thoát 0.
 Runbook mục 8 có một đoạn về cài đặt này.
 
 ### Test
 
-- `apps/api/test/receivables.int.test.ts` (mới, 20 ca): lập phí xem trước không ghi; lập thật đúng tiền (giá riêng,
+- `apps/api/test/receivables.int.test.ts` (mới, 26 ca): lập phí xem trước không ghi; lập thật đúng tiền (giá riêng,
   VAT 8%, bậc thang chờ số liệu), đóng dịch vụ 1 lần, **chạy lần hai 0 dòng**; phạm vi NV/TN/mảng pháp lý/khách hàng
   (404/403); **hai phiếu thu đồng thời** (`Promise.all`) → một 201, một 400 `da_thu_du`, tổng phân bổ đúng bằng
   tổng tiền; thu một phần, vượt số còn lại, gửi lại cùng key; giảm trừ (403 Quản lý, 428, 409, lý do ngắn, vượt
   khoảng); **nhập/sửa/xóa hóa đơn tháng → tính lại** (dòng đã thu đủ không đổi); "không phát sinh"; tính lại theo
   lệnh xem trước rồi áp dụng; bậc thang 403/422 (lỗ hổng, thu theo năm)/lưu hợp lệ; job tắt/bật/chạy lại.
+  Sau review PR #35: thu vào dòng lưu trữ 409; job bắt lỗi lập phí (trigger tạm chặn insert) vẫn dọn push;
+  NV pháp lý lưu hóa đơn tháng, lập phí, tính lại không chạm dòng kế toán; người không có CN_XEM lưu hóa đơn
+  nhận `tinh_lai = null` (vẫn tính lại); hóa đơn tháng lưu giữa lúc lập phí phải chờ khóa rồi tính lại dòng
+  vừa lập.
 - `contract.test.ts`: thêm 10 path mới. `ops.int.test.ts`: kết quả job thêm hai trường.
   `test/support/crm.ts`: `Call` nhận `PUT`.
 
@@ -91,6 +97,10 @@ Runbook mục 8 có một đoạn về cài đặt này.
 | --- | --- | --- |
 | Hai phiếu thu đồng thời | Khóa dòng `FOR UPDATE` theo id; phiếu sau thấy số còn lại mới và nhận 400 của domain (`da_thu_du`/`vuot_so_con_lai`), không phải 409 | `cong-no-ghi.service.ts` |
 | Lập phí không chỉ định khách | Chỉ khách trong phạm vi người gọi (Admin, job: mọi khách) | `khachDuocLap` |
+| Mảng nghiệp vụ khi ghi (review PR #35) | Lập phí, tính lại (lệnh và sau khi lưu hóa đơn tháng) chỉ chạm dịch vụ/dòng thuộc mảng của người dùng; job không giới hạn | `lap-phi.ts` |
+| Khóa chung | Lập phí, tính lại (không xem trước), lưu/xóa hóa đơn tháng cùng giữ `khoaGhi('cong_no.lap')` trước khi nạp bối cảnh | `lap-phi.ts` |
+| Lập phí, tính lại cần CN_XEM | Route yêu cầu CN_LAP **và** CN_XEM vì response trả số tiền công nợ (ma trận mặc định: ai có CN_LAP đều có CN_XEM) | `cong-no.controller.ts` |
+| Thu vào dòng lưu trữ | 409 `cong_no_luu_tru` | `cong-no-ghi.service.ts` |
 | Đọc bậc thang | `CN_XEM` | plan, mục câu hỏi 2 |
 | Khóa bật job | `LapPhiTuDong` trong `sys.cai_dat`, thiếu = tắt, seed không chèn | Q11 |
 | Xem trước | Không cần Idempotency-Key; chạy trong transaction riêng, không ghi dòng nào | `cong-no.controller.ts` |
@@ -124,7 +134,14 @@ Kết quả đã chạy trong phiên: xem phần "Kết quả kiểm tra" của 
 3. Tính lại trong transaction của hóa đơn tháng: một khách + một kỳ (kéo theo quý/năm) nên nhỏ; nếu khách có rất
    nhiều dịch vụ thì PATCH chậm hơn.
 4. Lệnh lập phí cho mọi khách chạy trong một transaction; với số khách thật (≈ 1.000) nên đo trên staging trước
-   khi bật job.
+   khi bật job. Khi bật, job nạp bối cảnh của mọi khách (`napBoiCanh(khachIds = null)`) **mỗi sáng**, dù sau lần
+   đầu trong tháng hầu như không còn dòng mới; giữ chạy hằng ngày để tự bù dịch vụ thêm muộn (như hệ cũ). Nếu đo
+   thấy nặng thì giới hạn vài ngày đầu tháng.
+5. **NV một mảng lưu hóa đơn tháng thì dòng của mảng kia không được tính lại** (theo review PR #35, để người
+   không có quyền với mảng kia không sửa số tiền của mảng đó). Ví dụ NV pháp lý nhập số hóa đơn thì phí kế toán
+   bậc thang vẫn "chờ số liệu" đến khi người mảng kế toán (hoặc không giới hạn mảng) lưu lại hóa đơn hoặc gọi
+   `:recalculate`. Nếu chủ dự án muốn luôn tính lại toàn bộ (chỉ ẩn kết quả) thì đổi ở `tinhLaiKhach`.
+6. Khóa `cong_no.lap` dùng chung cho mọi khách: lưu hóa đơn tháng phải chờ khi đang lập phí cho cả công ty.
 
 ## Phiên kế tiếp nên bắt đầu bằng
 

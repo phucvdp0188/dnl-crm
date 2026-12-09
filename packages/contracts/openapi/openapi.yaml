@@ -2685,10 +2685,11 @@ paths:
   /v1/receivables:generate:
     post:
       operationId: generateReceivables
-      summary: Lập phí định kỳ một tháng (CN_LAP)
+      summary: Lập phí định kỳ một tháng (CN_LAP + CN_XEM)
       description: >-
         `Billing.js:debt_generate_`. `xem_truoc = true`: chỉ tính, không ghi, không cần Idempotency-Key.
-        Không gửi `khach_hang_id` thì lập cho mọi khách trong phạm vi của người gọi. Chạy lại không tạo
+        Không gửi `khach_hang_id` thì lập cho mọi khách trong phạm vi của người gọi; chỉ dịch vụ thuộc mảng
+        nghiệp vụ của người gọi (ADR-007 mục 6). Chạy lại không tạo
         thêm dòng (chống trùng theo khách + mã dịch vụ + kỳ, Q6). Dịch vụ "1 lần" được đóng sau khi lập.
       tags:
         - receivables
@@ -2723,10 +2724,11 @@ paths:
   /v1/receivables:recalculate:
     post:
       operationId: recalculateReceivables
-      summary: Tính lại công nợ của một khách trong một kỳ (CN_LAP)
+      summary: Tính lại công nợ của một khách trong một kỳ (CN_LAP + CN_XEM)
       description: >-
         `Billing.js:debt_recalc_`. Kỳ tháng kéo theo quý chứa nó (và năm nếu là tháng 12). Chỉ tính lại
-        dòng chưa thu đủ; `con_lai` có thể âm khi phí mới nhỏ hơn số đã thu (Q9). `xem_truoc = true`
+        dòng chưa thu đủ, thuộc mảng nghiệp vụ của người gọi; `con_lai` có thể âm khi phí mới nhỏ hơn số
+        đã thu (Q9). `xem_truoc = true`
         trả từng dòng cũ/mới, không ghi.
       tags:
         - receivables
@@ -2765,7 +2767,7 @@ paths:
       description: >-
         `Billing.js:debt_quickPay_`. Một phiếu thu cho một hoặc nhiều dòng của cùng một khách, phân bổ dòng
         cũ nhất trước. Khóa các dòng trước khi đọc số còn lại nên hai phiếu đồng thời không thu vượt.
-        Không cần If-Match.
+        Dòng lưu trữ trả 409 `cong_no_luu_tru`. Không cần If-Match.
       tags:
         - receivables
       parameters:
@@ -2790,6 +2792,8 @@ paths:
         '403':
           $ref: '#/components/responses/Problem'
         '404':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
         '422':
           $ref: '#/components/responses/Problem'
@@ -2858,8 +2862,9 @@ paths:
       summary: Nhập số hóa đơn tháng (HS_SUA)
       description: >-
         Một dòng mỗi khách mỗi tháng (trùng thì 409 `hoa_don_thang_da_co`). `khong_phat_sinh = true` là
-        tháng không có hóa đơn (số hóa đơn bằng 0). Lưu xong tính lại công nợ của khách trong kỳ, cùng
-        transaction; kết quả ở `tinh_lai`.
+        tháng không có hóa đơn (số hóa đơn bằng 0). Lưu xong tính lại công nợ của khách trong kỳ (chỉ dòng
+        thuộc mảng nghiệp vụ của người lưu), cùng transaction; kết quả ở `tinh_lai`, null khi người lưu
+        không có CN_XEM.
       tags:
         - receivables
       parameters:
@@ -9278,7 +9283,10 @@ components:
             - $ref: '#/components/schemas/MonthlyInvoice'
             - type: 'null'
         tinh_lai:
-          $ref: '#/components/schemas/RecalculateResult'
+          description: null khi người gọi không có CN_XEM (vẫn tính lại, không trả số tiền).
+          oneOf:
+            - $ref: '#/components/schemas/RecalculateResult'
+            - type: 'null'
     FeeTier:
       type: object
       additionalProperties: false

@@ -8,7 +8,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
-import type { UserActor } from '../auth/actor.js';
+import { can, type UserActor } from '../auth/actor.js';
 import { invalid, KH_COLS, notFound, outOfScope, text } from '../common/chung.js';
 import { nextCode } from '../common/code-sequence.js';
 import { chiNhanVien } from '../common/du-lieu.js';
@@ -100,7 +100,8 @@ function vaoCot(input: z.infer<typeof MonthlyInvoicePatchBody>, cu?: Row) {
 
 export interface HoaDonThangKetQua {
   hoa_don_thang: ReturnType<typeof raApi> | null;
-  tinh_lai: KetQuaTinhLai;
+  /** null khi người gọi không có `CN_XEM`: vẫn tính lại, nhưng không trả số tiền công nợ. */
+  tinh_lai: KetQuaTinhLai | null;
 }
 
 @Injectable()
@@ -130,13 +131,18 @@ export class MonthlyInvoicesService {
     return row;
   }
 
+  /**
+   * Tính lại công nợ của khách trong kỳ (`Api.js:api_save_` → `debt_recalc_`), chỉ các dòng thuộc mảng
+   * của người lưu. Không có `CN_XEM` thì không trả kết quả (số tiền công nợ).
+   */
   private async tinhLai(tx: DbOrTx, actor: UserActor, r: Row, ctx: RequestContext) {
-    return tinhLaiKhach(tx, this.audit, actor, {
+    const kq = await tinhLaiKhach(tx, this.audit, actor, {
       khachHangId: r.khachHangId,
       ky: r.ky as `${number}-${number}`,
       xemTruoc: false,
       ctx,
     });
+    return can(actor, 'CN_XEM') ? kq : null;
   }
 
   async list(actor: UserActor, q: z.infer<typeof MonthlyInvoiceQuery>) {

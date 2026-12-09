@@ -2,13 +2,18 @@
  * Lập phí tháng và tính lại công nợ: nối hàm thuần `lap_cong_no_thang`, `tinh_lai_cong_no`
  * (`Billing.js:debt_generate_`, `debt_recalc_`) với bảng `fin.cong_no`. Dùng chung cho API
  * (người dùng có `CN_LAP`), job hằng ngày (system actor) và lưu hóa đơn tháng.
- * Không kiểm phạm vi ở đây: phía gọi truyền danh sách khách đã lọc.
+ * Phạm vi khách do phía gọi lọc; mảng nghiệp vụ (ADR-007 mục 6) lọc ở đây khi actor là người dùng.
+ * Mọi lệnh ghi (lập phí, tính lại, lưu hóa đơn tháng) giữ khóa `cong_no.lap` trước khi nạp bối cảnh,
+ * để hóa đơn tháng lưu giữa lúc lập phí không làm dòng bậc thang mới lập kẹt "chờ số liệu".
  */
 import {
   ky_lien_quan,
   lap_cong_no_thang,
   quy_cua_thang,
+  thuoc_mang,
   tinh_lai_cong_no,
+  type DichVuKhach,
+  type DongGiaDichVu,
   type CongNoDaCo,
   type Ky,
   type KyThu,
@@ -18,14 +23,39 @@ import {
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { AuditService, RequestContext } from '../audit/audit.service.js';
 import type { Actor } from '../auth/actor.js';
-import { khoaGhi } from '../common/chung.js';
+import { khoaGhi, mangCuaActor } from '../common/chung.js';
 import { nextCode } from '../common/code-sequence.js';
 import type { DbOrTx } from '../db/client.js';
 import { congNo, khachHang, khDichVu } from '../db/schema/index.js';
+import { mangCongNo } from '../scope/mang-sql.js';
 import { napBoiCanh } from './boi-canh.js';
 import { dienGiai, soTienDong, type CongNoRow } from './cong-no-view.js';
 
 const nguoi = (actor: Actor) => (actor.kind === 'user' ? actor.id : null);
+/** Mảng của người dùng; actor hệ thống (job) không giới hạn. */
+const mangCua = (actor: Actor) => (actor.kind === 'user' ? mangCuaActor(actor) : null);
+
+/**
+ * Dịch vụ của khách thuộc mảng (nhóm dịch vụ của dòng danh mục chung, giống `mangCongNo`):
+ * người mảng này không lập phí dịch vụ riêng của mảng kia.
+ */
+function locDichVuTheoMang(
+  ds: readonly DichVuKhach[],
+  gia: readonly DongGiaDichVu[],
+  actor: Actor,
+): DichVuKhach[] {
+  const mang = mangCua(actor);
+  if (!mang) return [...ds];
+  // `gia` đã theo thứ tự mã; dòng chung (không khách, không lĩnh vực) được ưu tiên.
+  const nhom = new Map<string, string | null>();
+  for (const g of gia) {
+    if (g.khach_hang_id === null && g.linh_vuc === null && !nhom.has(g.ma_dv)) {
+      nhom.set(g.ma_dv, g.nhom_dv ?? null);
+    }
+  }
+  for (const g of gia) if (!nhom.has(g.ma_dv)) nhom.set(g.ma_dv, g.nhom_dv ?? null);
+  return ds.filter((s) => thuoc_mang(mang, 'NhomDV', nhom.get(s.ma_dv) ?? null));
+}
 
 export interface DongDuKien {
   khach_hang_id: string;
@@ -112,6 +142,7 @@ export async function lapPhiThang(
     await khoaGhi(tx, 'cong_no.lap');
   }
   const bc = await napBoiCanh(tx, p.thang, p.khachIds);
+  bc.dich_vu_khach = locDichVuTheoMang(bc.dich_vu_khach, bc.boi_canh.gia_dich_vu, actor);
   const motLan = new Set(
     bc.boi_canh.gia_dich_vu.filter((g) => g.chu_ky_thu === 'mot_lan').map((g) => g.ma_dv),
   );
@@ -287,6 +318,9 @@ export async function tinhLaiKhach(
   actor: Actor,
   p: { khachHangId: string; ky: KyThu; xemTruoc: boolean; ctx?: RequestContext },
 ): Promise<KetQuaTinhLai> {
+  if (!p.xemTruoc) {
+    await khoaGhi(tx, 'cong_no.lap');
+  }
   const thangGoc = (/^\d{4}-\d{2}$/.test(p.ky) ? p.ky : `${p.ky.slice(0, 4)}-12`) as Ky;
   const bc = await napBoiCanh(tx, thangGoc, [p.khachHangId]);
   const khach = bc.khach[0];
@@ -308,6 +342,7 @@ export async function tinhLaiKhach(
         isNull(congNo.deletedAt),
         eq(congNo.luuTru, false),
         inArray(congNo.ky, ky_lien_quan(p.ky)),
+        mangCongNo(mangCua(actor)),
       ),
     )
     .orderBy(congNo.id)
