@@ -46,9 +46,17 @@ export function khoiDongHangDoi(qc: QueryClient): () => void {
     }
   };
 
+  // Về khách (đăng xuất, hết phiên 401/403) hoặc mở app không còn phiên: không để thay đổi của ai nằm lại trên máy.
+  // Chờ nạp xong để không bị nạp đè lên sau khi xóa. Mất mạng khi mở app KHÔNG phải về khách, hàng đợi giữ nguyên.
+  let daNap: Promise<void> = Promise.resolve();
+  const xoaNeuKhach = () => {
+    if (phien.doc().trang_thai === 'khach') void daNap.then(() => hangDoi.xoaTatCa());
+  };
+
   const goHuyPhien = phien.theoDoi(() => {
     hangDoi.lamMoiAnh();
     if (phien.doc().trang_thai === 'da_dang_nhap') void chay();
+    xoaNeuKhach();
   });
   const goHuyAppState = AppState.addEventListener('change', (s) => {
     if (s === 'active') {
@@ -67,8 +75,10 @@ export function khoiDongHangDoi(qc: QueryClient): () => void {
     }
   });
 
-  void hangDoi.nap().then(() => {
+  daNap = hangDoi.nap();
+  void daNap.then(() => {
     if (nguoiHienTai()) void chay();
+    xoaNeuKhach();
   });
 
   return () => {

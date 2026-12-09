@@ -33,7 +33,14 @@ export type ThaoTac =
 /** Số phiên bản của bản đang xem (If-Match), hoặc 'moi_nhat': gửi lại sau xung đột, lấy bản mới trước khi gửi. */
 export type IfMatch = number | 'moi_nhat' | null;
 
-export type TrangThaiMuc = 'cho' | 'loi' | 'xung_dot';
+/**
+ * `can_xem`: đã từng gửi mà chưa có phản hồi, và quá hạn nhớ key của máy chủ (24 giờ):
+ * không tự gửi lại vì có thể đã ghi rồi (gửi lại sẽ trùng); người dùng chọn gửi lại hoặc bỏ.
+ */
+export type TrangThaiMuc = 'cho' | 'loi' | 'xung_dot' | 'can_xem';
+
+/** Máy chủ nhớ Idempotency-Key 24 giờ (`idempotency.service.ts`); chừa 1 giờ để không sát giờ. */
+export const HAN_KEY_MS = 23 * 3600 * 1000;
 
 export interface Muc {
   id: string;
@@ -44,6 +51,8 @@ export interface Muc {
   trang_thai: TrangThaiMuc;
   thong_diep?: string;
   tao_luc: number;
+  /** Lúc bắt đầu gửi lần đầu (đã lưu trước khi gửi); chưa có nghĩa là chắc chắn chưa tới máy chủ. */
+  da_gui_luc?: number;
 }
 
 export type KetQuaGui =
@@ -177,7 +186,32 @@ export function taoHangDoi(tc: TuyChonHangDoi) {
       const m = muc.find((x) => x.trang_thai === 'cho' && x.user_id === toi && !daThu.has(x.id));
       if (!m) return;
       daThu.add(m.id);
-      const kq = await guiMotMuc(m);
+      if (m.da_gui_luc !== undefined && bayGio() - m.da_gui_luc > HAN_KEY_MS) {
+        // Máy chủ có thể đã quên key này: gửi lại có thể tạo bản ghi trùng.
+        muc = muc.map((x) =>
+          x.id === m.id
+            ? {
+                ...x,
+                trang_thai: 'can_xem',
+                thong_diep:
+                  'Thay đổi này đã thử gửi hơn 24 giờ trước mà chưa nhận được phản hồi. Có thể máy chủ đã ghi rồi: kiểm tra dữ liệu trước khi gửi lại, vì gửi lại có thể bị trùng.',
+              }
+            : x,
+        );
+        capNhat(true);
+        await luu().catch(() => undefined);
+        continue;
+      }
+      if (m.da_gui_luc === undefined) {
+        // Ghi nhớ lần gửi đầu TRƯỚC khi gửi, để sau khi tắt app còn biết mục này có thể đã tới máy chủ.
+        muc = muc.map((x) => (x.id === m.id ? { ...x, da_gui_luc: bayGio() } : x));
+        try {
+          await luu();
+        } catch {
+          // Không ghi được: vẫn gửi, mục chưa có da_gui_luc nên coi như chưa gửi (key giữ nguyên nên không trùng trong hạn).
+        }
+      }
+      const kq = await guiMotMuc(muc.find((x) => x.id === m.id) ?? m);
       // Mục có thể đã bị bỏ trong lúc chờ gửi.
       const con = muc.find((x) => x.id === m.id);
       if (kq.kq === 'mang') {
@@ -261,14 +295,13 @@ export function taoHangDoi(tc: TuyChonHangDoi) {
         trang_thai: 'cho',
         tao_luc: bayGio(),
       };
-      const truoc = muc;
       muc = [...muc, m];
       dangCho.add(m.id);
       try {
         await luu();
       } catch {
         dangCho.delete(m.id);
-        muc = truoc;
+        muc = muc.filter((x) => x.id !== m.id);
         capNhat();
         return {
           kq: 'khong_luu',
@@ -299,6 +332,7 @@ export function taoHangDoi(tc: TuyChonHangDoi) {
               ...x,
               trang_thai: 'cho',
               thong_diep: undefined,
+              da_gui_luc: undefined,
               if_match: typeof x.if_match === 'number' ? 'moi_nhat' : x.if_match,
             }
           : x,
@@ -319,6 +353,13 @@ export function taoHangDoi(tc: TuyChonHangDoi) {
     async xoaCuaToi() {
       const toi = tc.nguoiHienTai();
       muc = muc.filter((x) => x.user_id !== toi);
+      capNhat();
+      await luu().catch(() => undefined);
+    },
+
+    /** Hết phiên hay về màn đăng nhập: không để dữ liệu của ai lại trên máy. */
+    async xoaTatCa() {
+      muc = [];
       capNhat();
       await luu().catch(() => undefined);
     },

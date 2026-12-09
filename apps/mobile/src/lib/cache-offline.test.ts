@@ -31,7 +31,7 @@ describe('bộ nhớ đệm đọc offline', () => {
     expect(qc.getQueryData(['viec', 'cua-toi'])).toBeUndefined();
   });
 
-  it('quá 7 ngày hoặc file hỏng thì bỏ qua', async () => {
+  it('quá 24 giờ hoặc file hỏng thì bỏ qua', async () => {
     const kho = khoHangDoiBoNho();
     let t = 0;
     const c = taoCacheOffline({ kho, nguoiHienTai: () => 'u1', bayGio: () => t });
@@ -57,5 +57,38 @@ describe('bộ nhớ đệm đọc offline', () => {
     await c.ghiNgay(await qcCoDuLieu());
     expect(kho.gia_tri()).toBeNull();
     expect(await c.khoiPhuc(new QueryClient())).toBe(false);
+  });
+});
+
+describe('ghi tuần tự', () => {
+  it('xóa chờ lần ghi đang bay: ghi chậm không ghi đè lên bản đã xóa', async () => {
+    const goc = khoHangDoiBoNho();
+    let mo: () => void = () => undefined;
+    const cho = new Promise<void>((r) => (mo = r));
+    const kho = {
+      doc: goc.doc,
+      ghi: async (s: string) => {
+        if (s !== '') await cho; // lần ghi dữ liệu bị giữ lại
+        await goc.ghi(s);
+      },
+    };
+    const c = taoCacheOffline({ kho, nguoiHienTai: () => 'u1' });
+    const qc = await qcCoDuLieu();
+    const g = c.ghiNgay(qc);
+    const x = c.xoa();
+    mo();
+    await Promise.all([g, x]);
+    expect(goc.gia_tri()).toBe('');
+  });
+
+  it('ghi đã xếp hàng sau khi đăng xuất thì không ghi gì', async () => {
+    const goc = khoHangDoiBoNho();
+    let nguoi: string | null = 'u1';
+    const c = taoCacheOffline({ kho: goc, nguoiHienTai: () => nguoi });
+    const qc = await qcCoDuLieu();
+    const g = c.ghiNgay(qc);
+    nguoi = null;
+    await g;
+    expect(goc.gia_tri()).toBeNull();
   });
 });

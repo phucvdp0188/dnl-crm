@@ -9,7 +9,7 @@ Không đụng api, contracts, domain, web. Theo plan đã duyệt, **lát 4 (pu
 
 ## Đã làm
 
-Nhánh `claude/s06b-mobile-ghi-a2721c`, PR vào `main` (chủ dự án duyệt và merge).
+Nhánh `claude/s06b-mobile-ghi-a2721c` (PR #32, đã merge); bản sửa sau review ở nhánh `s06b2-mobile-bao-mat-offline`, PR vào `main` (chủ dự án duyệt và merge).
 
 1. **Ghi trực tuyến** (endpoint đã có sẵn trong contracts, không cần API mới): đánh dấu đã đọc thông báo và "đọc tất cả";
    đổi trạng thái việc (`:move-status`, If-Match = `version` của bản đang xem); tick checklist; ghi hoạt động cơ hội;
@@ -29,13 +29,29 @@ Nhánh `claude/s06b-mobile-ghi-a2721c`, PR vào `main` (chủ dự án duyệt v
      được áp trước (`cho-dong-bo.ts`); thông báo chờ đọc hiện là đã đọc.
    - Đăng xuất khi còn mục chờ: hỏi xác nhận, đồng ý thì xóa mục của người đó.
 3. **Cache đọc offline** (`cache-offline.ts`, thuần): lưu truy vấn thành công của nhóm `viec`, `co-hoi`, `khach`, `thong-bao`
-   xuống `dnl-cache.json`, gắn với `user_id`, hết hạn 7 ngày, xóa khi về khách (đăng xuất hay hết phiên). Không lưu thao tác ghi.
+   xuống `dnl-cache.json`, gắn với `user_id`, hết hạn **24 giờ** (giảm từ 7 ngày sau review: dữ liệu khách không nên nằm lâu trên máy), xóa khi về khách (đăng xuất hay hết phiên). Ghi và xóa đi qua một chuỗi tuần tự: xóa chờ lần ghi đang bay, ghi xếp hàng sau đăng xuất thấy không còn người dùng nên không ghi. Không lưu thao tác ghi.
    Chi tiết có dữ liệu cũ mà làm mới lỗi thì vẫn hiện dữ liệu kèm dải "Không cập nhật được, dữ liệu lúc …" (trước đây thay cả màn hình bằng lỗi).
 4. **Mở app khi mất mạng** (`phien.ts`, `KhoMe`): hồ sơ người dùng lưu ở `dnl-me.json`; mở app mất mạng/5xx mà còn hồ sơ nhân viên
    (không bị buộc đổi mật khẩu) thì vào app không có access token, yêu cầu đầu bị 401 sẽ tự làm mới phiên khi có mạng. Không có hồ sơ thì vẫn
    là màn "Thử lại" như S6a. 401/403 khi làm mới xóa cả hồ sơ.
-5. **Test**: 94 test Vitest (phần mới: hàng đợi gồm replay cùng key, khởi động lại giữa chừng, 409/428, áp lại, nhiều người dùng; cache; phân loại
+5. **Test**: 109 test Vitest (phần mới: hàng đợi gồm replay cùng key, khởi động lại giữa chừng, 409/428, áp lại, nhiều người dùng; cache; phân loại
    trả lời máy chủ; phiên offline). Kịch bản Maestro `.maestro/ghi-offline.yaml` (tắt mạng → ghi → bật mạng).
+
+## Bổ sung sau review PR #32 (nhánh s06b2-mobile-bao-mat-offline)
+
+- **Mã hóa file ở máy** (`ma-hoa.ts`, `luu-tru-native.ts`): cả ba file (`dnl-hang-doi.json`, `dnl-cache.json`, `dnl-me.json`) được mã hóa bằng
+  XChaCha20-Poly1305 (`@noble/ciphers` 2.4.0, JS thuần, đã có trong lockfile; nonce ngẫu nhiên từ `expo-crypto`), khóa 32 byte sinh ngẫu nhiên một lần
+  và giữ trong `expo-secure-store` (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`: Keychain/Keystore, không theo bản sao lưu). Nên file nằm trong iCloud/iTunes/Android backup
+  vẫn không đọc được. **Lý do chọn mã hóa thay vì "vùng không sao lưu"**: `expo-file-system` SDK 58 không có API đặt cờ loại khỏi sao lưu iOS
+  (`NSURLIsExcludedFromBackupKey`) mà không viết module native; thư mục cache thì hệ điều hành có thể xóa bất kỳ lúc nào (mất hàng đợi chưa gửi, không chấp nhận được).
+  Mất khóa (gỡ app, đổi máy) thì file đọc ra như rỗng. File cũ chưa mã hóa cũng đọc ra rỗng (chưa phát hành bản nào).
+  Đánh đổi: JS thuần chậm hơn native, đủ cho cache cỡ vài MB; nếu cache lớn lên cần đo lại.
+- **Về màn đăng nhập thì xóa hết** (`hang-doi-native.ts`): mọi lần về `khach` (đăng xuất, hết phiên 401/403, mở app không còn phiên) xóa toàn bộ hàng đợi sau khi nạp xong,
+  như cache và hồ sơ. Mất mạng khi mở app không phải về `khach`, hàng đợi giữ nguyên. Hệ quả chấp nhận: thay đổi chưa gửi mà phiên hết hạn (30 ngày không dùng) sẽ mất.
+- **Hạn nhớ Idempotency-Key** (`hang-doi.ts`): mỗi mục lưu `da_gui_luc` (xuống kho trước lần gửi đầu). Đã gửi mà chưa có phản hồi và quá 23 giờ (máy chủ nhớ key 24 giờ, chừa 1 giờ)
+  thì **không tự gửi lại**, chuyển `can_xem` kèm cảnh báo có thể trùng; người dùng chọn "Gửi lại (có thể trùng)" hoặc "Bỏ" ở màn Chờ đồng bộ. Mục chưa từng gửi vẫn đi bình thường.
+- Nit: `xepHang` hoàn tác bằng lọc theo id (không khôi phục snapshot cũ); cache ghi/xóa tuần tự.
+- Thêm phụ thuộc `@noble/ciphers` (2.4.0, đã có trong lockfile qua gói khác) và `expo-crypto` (~58.0.9).
 
 ## Chưa làm / để lại (lý do)
 
@@ -55,7 +71,7 @@ Nhánh `claude/s06b-mobile-ghi-a2721c`, PR vào `main` (chủ dự án duyệt v
 
 ## Đã chạy
 
-`pnpm lint`, `pnpm format:check`, `pnpm --filter @dnl/mobile typecheck`, `pnpm --filter @dnl/mobile test` (94/94) xanh;
+`pnpm lint`, `pnpm format:check`, `pnpm --filter @dnl/mobile typecheck`, `pnpm --filter @dnl/mobile test` (109/109) xanh;
 `expo export --platform android` tạo bundle `.hbc`. **Chưa chạy**: `pnpm test:int`, `pnpm e2e` (không đụng api/web), Maestro (máy không có), Expo Go / emulator / thiết bị thật.
 
 ## Cách kiểm tra tay (chủ dự án, dữ liệu giả, Expo Go)
@@ -81,9 +97,9 @@ Cần tài khoản nhân viên có `CV_SUA` và `CO_HOI` (Admin dữ liệu gi�
 ## Rủi ro, nợ kỹ thuật, câu hỏi cho chủ dự án
 
 - **Chưa thử trên thiết bị thật**; cách gọi `File` của `expo-file-system` (API mới SDK 58) chỉ được typecheck và bundle xác nhận, chưa chạy.
-- Dữ liệu khách nằm trong `dnl-cache.json` và `dnl-hang-doi.json` ở thư mục tài liệu của app (không mã hóa ngoài sandbox của hệ điều hành). Chấp nhận cho pilot 5 người? Nếu cần mã hóa, phải đổi kho.
-- Mục của người dùng khác (phiên hết hạn rồi người khác đăng nhập cùng máy) nằm yên trong file cho tới khi chính người đó đăng nhập lại hoặc đăng xuất có xác nhận.
-- Idempotency-Key ở máy chủ dọn sau 24 giờ: mục kẹt hơn 24 giờ rồi gửi lại có thể tạo bản ghi nếu lần trước thực ra đã thành công mà mất phản hồi. Hiếm; cân nhắc ghi chú hạn này cho người dùng.
+- Dữ liệu khách nằm trong file mã hóa (xem "Sửa sau review"); khóa trong SecureStore. Máy root/jailbreak hoặc malware cùng quyền vẫn có thể lấy khóa.
+- Mục can_xem cần người dùng tự kiểm tra dữ liệu trên máy chủ trước khi gửi lại; app không tự biết bản ghi đã tồn tại hay chưa.
+- Thay đổi chưa gửi bị xóa khi phiên hết hạn (theo quyết định của chủ dự án).
 - Câu hỏi: đồng ý chia PR (lát 1–3 này, lát 4–5 sau khi có dev build/FCM/`eas init`)? Mở phiên API riêng cho gửi push và dọn token?
 
 ## Phiên kế tiếp nên bắt đầu bằng
