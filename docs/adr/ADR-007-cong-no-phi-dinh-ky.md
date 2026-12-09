@@ -1,6 +1,6 @@
 # ADR-007: Mô hình dữ liệu phí định kỳ, công nợ, đối chiếu, nhắc nợ
 
-- Trạng thái: **Đề xuất** (S7-CN thiết kế, chờ chủ dự án duyệt cùng các quyết định Q1–Q20 ở `../s07-cn-ke-hoach.md`)
+- Trạng thái: **Đã duyệt** (chủ dự án, 2026-12-08; cùng đợt với các quyết định Q1–Q10, Q13 ở `../s07-cn-ke-hoach.md` mục 1)
 - Phiên: S7-CN-thiet-ke
 - Liên quan: ADR-004 (quyền, phạm vi, link công khai), ADR-005 (chuyển dữ liệu, golden test), `../legacy-map-cong-no.md`
 
