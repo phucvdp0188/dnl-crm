@@ -239,8 +239,9 @@ export function taoHangDoi(tc: TuyChonHangDoi) {
       const con = muc.find((x) => x.id === m.id);
       if (kq.kq === 'mang') {
         if (kq.chua_ra_may && con) {
-          // Yêu cầu chưa ra khỏi máy: chưa có lý do coi là đã gửi, nên không để đồng hồ 24 giờ chạy.
-          muc = muc.map((x) => (x.id === m.id ? { ...x, da_gui_luc: undefined } : x));
+          // Yêu cầu lần này chưa ra khỏi máy nên không tạo mốc mới, nhưng KHÔNG xóa mốc của một lần gửi trước
+          // đã thật sự ra khỏi máy (`m` là bản trước khi đặt mốc ở vòng này): trả về đúng giá trị cũ.
+          muc = muc.map((x) => (x.id === m.id ? { ...x, da_gui_luc: m.da_gui_luc } : x));
           await luu().catch(() => undefined);
         }
         if (dangCho.has(m.id)) ketQuaDau.set(m.id, { kq: 'cho' });

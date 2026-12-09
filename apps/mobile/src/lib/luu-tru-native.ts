@@ -8,7 +8,7 @@ import * as SecureStore from 'expo-secure-store';
 import { CAU_MAT_KHOA } from './canh-bao';
 import { canhBao } from './canh-bao-chung';
 import type { KhoHangDoi } from './hang-doi';
-import { DO_DAI_KHOA, khoMaHoa, taoMaHoa } from './ma-hoa';
+import { DO_DAI_KHOA, khoMaHoa, laFileMaHoa, taoMaHoa } from './ma-hoa';
 
 const KHOA_FILE = 'dnl.khoa_file';
 const TUY_CHON_KHOA = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
@@ -17,13 +17,39 @@ const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '
 const tuHex = (s: string) =>
   new Uint8Array((s.match(/../g) ?? []).map((x) => Number.parseInt(x, 16)));
 
-/** Các file mã hóa của app: nếu có file khác rỗng mà không có khóa thì khóa đã mất (sao lưu khôi phục sang máy khác, xóa Keystore). */
+/** Các file mã hóa của app. */
 const FILE_MA_HOA = ['dnl-hang-doi.json', 'dnl-cache.json', 'dnl-me.json'];
-const coFileMaHoa = () =>
-  FILE_MA_HOA.some((t) => {
-    const f = new File(Paths.document, t);
-    return f.exists && f.size > 0;
-  });
+const HAU_TO_MAT_KHOA = '.mat-khoa';
+
+/** File mã hóa thật (đúng định dạng của `ma-hoa.ts`, không phải file rỗng hay file chưa mã hóa của bản trước). */
+function fileMaHoaDangCo(): File[] {
+  const kq: File[] = [];
+  for (const ten of FILE_MA_HOA) {
+    try {
+      const f = new File(Paths.document, ten);
+      if (f.exists && f.size > 0 && laFileMaHoa(f.textSync())) kq.push(f);
+    } catch {
+      // Không đọc được file này thì không coi là file mã hóa.
+    }
+  }
+  return kq;
+}
+
+/**
+ * Khóa đã mất mà file mã hóa còn: cất file sang `<tên>.mat-khoa` thay vì để lần ghi kế tiếp đè lên.
+ * Không dùng được nếu không có khóa cũ, nhưng nếu khóa quay lại (Keystore lỗi tạm) thì còn khôi phục thủ công được.
+ */
+function catFileMatKhoa(files: File[]) {
+  for (const f of files) {
+    try {
+      const dich = new File(Paths.document, f.name + HAU_TO_MAT_KHOA);
+      if (dich.exists) dich.delete();
+      f.rename(f.name + HAU_TO_MAT_KHOA);
+    } catch {
+      // Không cất được: lần ghi sau sẽ đè, người dùng vẫn được cảnh báo.
+    }
+  }
+}
 
 let khoaDangCo: Promise<Uint8Array> | null = null;
 
@@ -40,8 +66,12 @@ function layKhoa(): Promise<Uint8Array> {
     const cu = await SecureStore.getItemAsync(KHOA_FILE, TUY_CHON_KHOA);
     if (cu && /^[0-9a-f]{64}$/.test(cu)) return tuHex(cu);
     const moi = getRandomBytes(DO_DAI_KHOA);
+    const cu_con = fileMaHoaDangCo();
     await SecureStore.setItemAsync(KHOA_FILE, hex(moi), TUY_CHON_KHOA);
-    if (coFileMaHoa()) canhBao.them(CAU_MAT_KHOA);
+    if (cu_con.length > 0) {
+      catFileMatKhoa(cu_con);
+      canhBao.them(CAU_MAT_KHOA);
+    }
     return moi;
   })().catch((e: unknown) => {
     khoaDangCo = null;

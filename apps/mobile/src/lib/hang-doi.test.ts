@@ -345,6 +345,24 @@ describe('da_gui_luc chỉ tính khi yêu cầu có thể đã tới máy chủ'
   });
 });
 
+describe('lỗi tức thì không xóa mốc của lần gửi trước đã ra khỏi máy', () => {
+  const GIO = 3600 * 1000;
+  it('timeout (mốc T) rồi lỗi tức thì → mốc vẫn T; quá 23 giờ từ T thì can_xem, không gửi lại', async () => {
+    const { hq, daGui, traLoi, gio } = dung();
+    traLoi.push({ kq: 'mang' }); // lần 1: có thể đã tới máy chủ → mốc T = 1000
+    await hq.xepHang(tick());
+    expect(hq.doc().muc[0]!.da_gui_luc).toBe(1000);
+    gio.v += 1 * GIO;
+    traLoi.push({ kq: 'mang', chua_ra_may: true }); // lần 2: offline tức thì
+    await hq.xa();
+    expect(hq.doc().muc[0]!.da_gui_luc).toBe(1000);
+    gio.v += 24 * GIO;
+    await hq.xa();
+    expect(daGui).toHaveLength(2);
+    expect(hq.doc().muc[0]!.trang_thai).toBe('can_xem');
+  });
+});
+
 describe('mục can_xem chặn các mục sau cùng đối tượng', () => {
   const GIO = 3600 * 1000;
   it('không gửi mục sau trên cùng việc cho tới khi xử lý; việc khác vẫn đi', async () => {

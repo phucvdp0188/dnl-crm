@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { khoHangDoiBoNho } from './hang-doi';
-import { khoMaHoa, sangBase64, taoMaHoa, tuBase64 } from './ma-hoa';
+import { khoMaHoa, laFileMaHoa, sangBase64, taoMaHoa, tuBase64 } from './ma-hoa';
 
 const randomBytes = (n: number) => globalThis.crypto.getRandomValues(new Uint8Array(n));
 const khoa = () => new Uint8Array(randomBytes(32));
@@ -92,5 +92,15 @@ describe('lỗi lấy khóa khác với không giải được', () => {
 
   it('chuỗi sai định dạng thì null mà không cần khóa', async () => {
     expect(await khoaLoi().giai('không phải base64')).toBeNull();
+  });
+});
+
+describe('nhận diện file mã hóa', () => {
+  it('file mã hóa của app: đúng; JSON thường của PR #32, rỗng, hỏng: sai', async () => {
+    expect(laFileMaHoa(await dung().ma('{"v":1,"muc":[]}'))).toBe(true);
+    expect(laFileMaHoa('{"v":1,"muc":[{"id":"a"}]}')).toBe(false);
+    expect(laFileMaHoa('')).toBe(false);
+    expect(laFileMaHoa('QQ==')).toBe(false);
+    expect(laFileMaHoa(sangBase64(new Uint8Array(80).fill(7)))).toBe(false); // sai byte phiên bản
   });
 });

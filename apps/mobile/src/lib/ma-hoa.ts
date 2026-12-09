@@ -82,6 +82,12 @@ export function taoMaHoa(tc: TuyChonMaHoa) {
   };
 }
 
+/** Nội dung có đúng định dạng file mã hóa của app (base64, byte phiên bản = 1, đủ nonce và thẻ xác thực), chưa kiểm khóa. */
+export function laFileMaHoa(noi_dung: string): boolean {
+  const goi = tuBase64(noi_dung);
+  return goi !== null && goi[0] === PHIEN_BAN && goi.length >= 1 + DO_DAI_NONCE + 16;
+}
+
 export type MaHoa = ReturnType<typeof taoMaHoa>;
 
 /**
