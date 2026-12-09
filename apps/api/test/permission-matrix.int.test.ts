@@ -1,6 +1,6 @@
 import { MA_QUYEN, MA_TRAN_MAC_DINH, MA_VAI_TRO, type MaQuyen, type MaVaiTro } from '@dnl/domain';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { can, type UserActor } from '../src/auth/actor.js';
 import { ActorLoader } from '../src/auth/actor-loader.service.js';
@@ -43,8 +43,8 @@ afterAll(async () => {
 const cases = MA_VAI_TRO.flatMap((role) => MA_QUYEN.map((code) => [role, code] as const));
 
 describe('ma trận quyền sau seed: mỗi vai trò × mỗi mã quyền', () => {
-  it('đủ 6 × 42 = 252 ca', () => {
-    expect(cases).toHaveLength(252);
+  it('đủ 6 × 44 = 264 ca', () => {
+    expect(cases).toHaveLength(264);
   });
 
   it.each(cases)('%s × %s', (role, code) => {
@@ -127,5 +127,18 @@ describe('Admin không có ngoại lệ ngầm định', () => {
     expect((await loader.permissionsOfRole(await roleIdByCode(tdb.db, 'TN'))).has('LICH_SUA')).toBe(
       false,
     );
+  });
+
+  it('nâng cấp 42 → 44 mã (Q13): bản cũ chưa có CN_GIAMTRU, CN_DUYET được bổ sung đúng mặc định', async () => {
+    await tdb.db.delete(permissions).where(inArray(permissions.code, ['CN_GIAMTRU', 'CN_DUYET']));
+    const r = await seedRbac(tdb.db);
+    expect([...r.newPermissions].sort()).toEqual(['CN_DUYET', 'CN_GIAMTRU']);
+    expect(r.grantsAdded).toBe(3); // CN_GIAMTRU: AD; CN_DUYET: QL, AD
+    const loader = new ActorLoader(tdb.db);
+    const ql = await loader.permissionsOfRole(await roleIdByCode(tdb.db, 'QL'));
+    expect(ql.has('CN_DUYET')).toBe(true);
+    expect(ql.has('CN_GIAMTRU')).toBe(false);
+    const ad = await loader.permissionsOfRole(await roleIdByCode(tdb.db, 'AD'));
+    expect(ad.has('CN_GIAMTRU') && ad.has('CN_DUYET')).toBe(true);
   });
 });

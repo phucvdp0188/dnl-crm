@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   MA_QUYEN,
+  MA_QUYEN_HE_CU,
   MA_TRAN_MAC_DINH,
   MA_VAI_TRO,
   MO_TA_QUYEN,
@@ -32,9 +33,11 @@ const COT_VAI_TRO: Record<string, MaVaiTro> = {
 };
 
 describe('mã quyền', () => {
-  it('có đúng 42 mã, không trùng', () => {
-    expect(MA_QUYEN).toHaveLength(42);
-    expect(new Set(MA_QUYEN).size).toBe(42);
+  it('có đúng 44 mã (42 hệ cũ + CN_GIAMTRU, CN_DUYET), không trùng', () => {
+    expect(MA_QUYEN).toHaveLength(44);
+    expect(new Set(MA_QUYEN).size).toBe(44);
+    expect(MA_QUYEN_HE_CU).toHaveLength(42);
+    expect(MA_QUYEN.slice(42)).toEqual(['CN_GIAMTRU', 'CN_DUYET']);
   });
 
   it('la_ma_quyen', () => {
@@ -55,7 +58,7 @@ describe('ma trận mặc định khớp sheet CH_PhanQuyen thật', () => {
 
   it('48 dòng, 42 mã sau khi bỏ trùng', () => {
     expect(dong).toHaveLength(48);
-    expect([...theo_ma.keys()].sort()).toEqual([...MA_QUYEN].sort());
+    expect([...theo_ma.keys()].sort()).toEqual([...MA_QUYEN_HE_CU].sort());
   });
 
   it('mô tả trùng', () => {
@@ -72,9 +75,16 @@ describe('ma trận mặc định khớp sheet CH_PhanQuyen thật', () => {
     });
   }
 
-  it('Admin đủ 42 mã, Nhà cung cấp không có mã nào', () => {
-    expect(MA_TRAN_MAC_DINH.AD.size).toBe(42);
+  it('Admin đủ 44 mã, Nhà cung cấp không có mã nào', () => {
+    expect(MA_TRAN_MAC_DINH.AD.size).toBe(44);
     expect(MA_TRAN_MAC_DINH.NCC.size).toBe(0);
+  });
+
+  it('Q13: CN_GIAMTRU chỉ Admin, CN_DUYET Admin và Quản lý', () => {
+    for (const vt of MA_VAI_TRO) {
+      expect(co_quyen_mac_dinh(vt, 'CN_GIAMTRU')).toBe(vt === 'AD');
+      expect(co_quyen_mac_dinh(vt, 'CN_DUYET')).toBe(vt === 'AD' || vt === 'QL');
+    }
   });
 
   it('ND_QL và CAIDAT chỉ Admin có', () => {
