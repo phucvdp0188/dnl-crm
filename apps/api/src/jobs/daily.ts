@@ -2,10 +2,14 @@
  * Việc hằng ngày của pilot, thay các bước tương ứng trong `Setup.js:chayHangNgay`: báo giá hết
  * hiệu lực và trạng thái hợp đồng (`contract_refresh_`), nhắc hẹn cơ hội (`ch_daily_`, trong app
  * thay email). Chạy lại trong ngày không đổi gì thêm.
+ * Bước `lap_cong_no` (ADR-007 mục 5, Q11): lập phí tháng trước, transaction và khóa riêng, chỉ chạy khi
+ * cài đặt `LapPhiTuDong` bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng lập phí.
  */
 import { bao_gia_qua_han, ngay_viet_nam, trang_thai_theo_han } from '@dnl/domain';
 import { and, eq, inArray, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service.js';
+import { lapPhiTuDongBat } from '../cong-no/boi-canh.js';
+import { lapPhiThang, thangTruoc } from '../cong-no/lap-phi.js';
 import { defineSystemActor } from '../auth/system-actor.js';
 import { khoaGhi } from '../common/chung.js';
 import { guiThongBao } from '../common/thong-bao.js';
@@ -13,7 +17,7 @@ import { dongPushQuaHan, xoaPushTokenCu } from '../notifications/push-sender.ser
 import type { Db } from '../db/client.js';
 import { baoGia, coHoi, hopDong, khachHang } from '../db/schema/index.js';
 
-const ACTOR = defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI']);
+const ACTOR = defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI', 'CN_LAP']);
 
 export interface KetQuaHangNgay {
   bao_gia_het_hieu_luc: number;
@@ -21,6 +25,10 @@ export interface KetQuaHangNgay {
   thong_bao_hen: number;
   push_token_het_han: number;
   push_dong_qua_han: number;
+  /** Cài đặt `LapPhiTuDong` có bật không (Q11). */
+  lap_cong_no_bat: boolean;
+  /** Số dòng công nợ vừa lập cho tháng trước (0 khi tắt hoặc đã lập đủ). */
+  cong_no_da_lap: number;
 }
 
 export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<KetQuaHangNgay> {
@@ -33,6 +41,8 @@ export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<Ke
       thong_bao_hen: 0,
       push_token_het_han: 0,
       push_dong_qua_han: 0,
+      lap_cong_no_bat: false,
+      cong_no_da_lap: 0,
     };
 
     const bg = await tx
@@ -122,6 +132,18 @@ export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<Ke
       });
     }
     return kq;
+  });
+  // Transaction riêng: lập phí lỗi không làm mất các bước trên (và ngược lại).
+  await db.transaction(async (tx) => {
+    await khoaGhi(tx, 'jobs.daily.lap_cong_no');
+    ket_qua.lap_cong_no_bat = await lapPhiTuDongBat(tx);
+    if (!ket_qua.lap_cong_no_bat) return;
+    const kq = await lapPhiThang(tx, audit, ACTOR, {
+      thang: thangTruoc(homNay),
+      khachIds: null,
+      xemTruoc: false,
+    });
+    ket_qua.cong_no_da_lap = kq.so_dong;
   });
   // Ngoài transaction chính: dọn push không ảnh hưởng việc nghiệp vụ ở trên.
   // Dọn push là việc phụ: lỗi ở đây không được làm job hằng ngày báo thất bại.

@@ -75,7 +75,16 @@ export const khoaSdtHopLe = (sdt: string | null | undefined) => khoa_sdt(sdt) ||
 
 /** Khóa theo tên đến hết transaction: tuần tự hóa việc kiểm trùng rồi ghi (SĐT, MST). */
 export type TenKhoa =
-  'lien_he.sdt' | 'khach_hang.mst' | 'hop_dong.so' | 'jobs.daily' | 'nguoi_dung';
+  | 'lien_he.sdt'
+  | 'khach_hang.mst'
+  | 'hop_dong.so'
+  | 'jobs.daily'
+  | 'nguoi_dung'
+  /** Lập phí tháng (thủ công và job): một lệnh lập một lúc. */
+  | 'cong_no.lap'
+  | 'jobs.daily.lap_cong_no'
+  /** Thay cả nhóm khung bậc thang của một mã dịch vụ. */
+  | `bac_thang.${string}`;
 
 export async function khoaGhi(tx: DbOrTx, ten: TenKhoa): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${ten}))`);

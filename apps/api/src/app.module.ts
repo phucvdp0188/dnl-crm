@@ -3,6 +3,7 @@ import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { AuthModule } from './auth/auth.module.js';
 import { ProblemFilter } from './common/problem.js';
 import type { Env } from './config/env.js';
+import { CongNoModule } from './cong-no/cong-no.module.js';
 import { CrmModule } from './crm/crm.module.js';
 import { HealthController } from './health/health.controller.js';
 import { InfraModule } from './infra/infra.module.js';
@@ -23,6 +24,7 @@ export class AppModule {
         CrmModule,
         SalesModule,
         OpsModule,
+        CongNoModule,
         UsersModule,
         ...extra,
       ],

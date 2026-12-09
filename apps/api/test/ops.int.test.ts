@@ -283,6 +283,8 @@ describe('job hằng ngày', () => {
       thong_bao_hen: 0,
       push_token_het_han: 0,
       push_dong_qua_han: 0,
+      lap_cong_no_bat: false,
+      cong_no_da_lap: 0,
     });
     const [row] = await w.tdb.db.select().from(hopDong).where(eq(hopDong.id, hd));
     expect(row!.trangThai).toBe('sap_het_han');
