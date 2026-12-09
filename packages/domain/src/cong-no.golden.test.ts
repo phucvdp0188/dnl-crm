@@ -87,7 +87,8 @@ interface Vector {
   hom_nay: string;
   dau_vao: { args: Hang; du_lieu: Record<string, Hang[]> };
   ket_qua: unknown;
-  ghi?: unknown;
+  /** Thao tác ghi mà harness chép lại khi chạy mã cũ (`db_insert_`, `db_update_`…). */
+  ghi?: { bang: string; kieu: string; id?: string; du_lieu?: Hang }[];
 }
 
 const THU_MUC = new URL('../../../docs/input/golden/cong-no/', import.meta.url);
@@ -110,7 +111,16 @@ function doc_file(ten: string): Vector[] {
 const VECTOR: Vector[] = TEN_FILE.flatMap((t) => doc_file(t));
 
 /** Vector hệ mới cố ý khác hệ cũ (phải khớp bảng trong `khac-co-chu-dich.md`). */
-const KHAC_CO_CHU_DICH = new Set(['phi-xnk-phuthu-0-roi-mac-dinh', 'so-co-giam-tru']);
+const KHAC_CO_CHU_DICH = new Set([
+  'phi-xnk-phuthu-0-roi-mac-dinh',
+  'so-co-giam-tru',
+  'ngay-nhap-khong-hop-le',
+]);
+
+/** Vector mà cả bộ ca đều lệch theo một dòng của `khac-co-chu-dich.md`. */
+const VECTOR_KHAC: Record<string, string> = {
+  'no-cu-doc-ky-khong-hop-le': 'ngay-nhap-khong-hop-le',
+};
 
 /** Hàm chỉ dựng câu tiếng Việt để in: hệ mới không port, tầng trình bày lo. */
 const CHI_TRINH_BAY = new Set(['quyVi_', 'fin_kyVi_', 'cn_month_']);
@@ -333,7 +343,7 @@ describe('vector bộ A', () => {
     for (const id of KHAC_CO_CHU_DICH) expect(md, `thiếu ${id}`).toContain(id);
     // Mọi id xuất hiện trong bảng của tài liệu phải nằm trong KHAC_CO_CHU_DICH.
     for (const vt of VECTOR) {
-      if (KHAC_CO_CHU_DICH.has(vt.id)) continue;
+      if (KHAC_CO_CHU_DICH.has(vt.id) || VECTOR_KHAC[vt.id] !== undefined) continue;
       expect(md, `${vt.id} có trong tài liệu nhưng không khai ở test`).not.toMatch(
         new RegExp('^\\|\\s*`?' + vt.id + '`?\\s*\\|', 'm'),
       );
@@ -406,8 +416,11 @@ describe('tiền và nợ cũ', () => {
 
   it('cn_oldKy_ → doc_ky_no_cu', () => {
     for (const vt of v('cn_oldKy_')) {
+      // `ngay-nhap-khong-hop-le`: hệ cũ không kiểm tháng/ngày nên ra kỳ vô lý (`2024-13`);
+      // hệ mới trả null. Toàn bộ ca của vector này lệch có chủ đích.
+      const khac = VECTOR_KHAC[vt.id] !== undefined;
       for (const c of vt.ket_qua as { vao: unknown; ra: string | null }[]) {
-        expect(doc_ky_no_cu(c.vao), JSON.stringify(c)).toBe(c.ra);
+        expect(doc_ky_no_cu(c.vao), JSON.stringify(c)).toBe(khac ? null : c.ra);
       }
     }
   });
@@ -596,6 +609,7 @@ describe('lập và tính lại công nợ', () => {
         ky: s(r['Ky']),
       }));
       const theo_thang: { congNo: number; tongTien: number }[] = [];
+      const dong_dich_vu_dong: { id: string; den_ngay: string }[] = [];
       for (const thang of cac_thang) {
         const ra = lap_cong_no_thang({
           thang: thang as Ky,
@@ -607,6 +621,7 @@ describe('lập và tính lại công nợ', () => {
           chi_khach_hang_id: s(vt.dau_vao.args['maKH']) || null,
         });
         theo_thang.push({ congNo: ra.dong.length, tongTien: ra.tong_tien });
+        dong_dich_vu_dong.push(...ra.dich_vu_ket_thuc);
         for (const d of ra.dong) {
           da_co.push({
             khach_hang_id: d.khach_hang_id,
@@ -625,6 +640,12 @@ describe('lập và tính lại công nợ', () => {
             }))
           : { congNo: cu.congNo, tongTien: cu.tongTien },
       );
+      // Dịch vụ "1 lần" bị đóng: hệ cũ ghi `DenNgay = sv.DenNgay || ymd_(y, m, 31)`, tức ngày
+      // cuối tháng **thật**. So với thao tác ghi `KH_DichVu` mà harness đã chép lại.
+      const cu_dong = (vt.ghi ?? [])
+        .filter((g) => g.bang === 'KH_DichVu' && g.du_lieu?.['TrangThai'] === 'Kết thúc')
+        .map((g) => ({ id: s(g.id), den_ngay: s(g.du_lieu?.['DenNgay']) }));
+      expect(dong_dich_vu_dong, `${vt.id}: đóng dịch vụ 1 lần`).toEqual(cu_dong);
     }
   });
 

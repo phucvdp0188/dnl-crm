@@ -262,7 +262,32 @@ describe('doc_ky_no_cu và doc_ngay_nhap', () => {
     expect(doc_ngay_nhap('15-03-2024')).toBe('2024-03-15');
     expect(doc_ngay_nhap('15.03.2024')).toBe('2024-03-15');
     expect(doc_ngay_nhap('rác')).toBeNull();
+    expect(doc_ngay_nhap('')).toBeNull();
     expect(doc_ngay_nhap(null)).toBeNull();
+  });
+
+  // `imp_date_` khớp từ **đầu** chuỗi (không có `$`), nên ô ngày-giờ của Sheets vẫn đọc được;
+  // năm hai chữ số thành `20yy`; số sê-ri ngày của Sheets tính từ mốc 1899-12-30.
+  it('đọc được ngày kèm giờ, năm hai chữ số và số sê-ri của Sheets', () => {
+    expect(doc_ngay_nhap('2024-03-05 10:00')).toBe('2024-03-05');
+    expect(doc_ngay_nhap('2024-03-05T10:00:00.000Z')).toBe('2024-03-05');
+    expect(doc_ngay_nhap('15/03/24')).toBe('2024-03-15');
+    expect(doc_ngay_nhap('45000')).toBe('2023-03-15');
+    // Ngoài khoảng (20000, 80000) thì không phải ngày.
+    expect(doc_ngay_nhap('19999')).toBeNull();
+    expect(doc_ngay_nhap('80001')).toBeNull();
+  });
+
+  // `khac-co-chu-dich.md` dòng `ngay-nhap-khong-hop-le`: hệ cũ không kiểm gì, `2024-13-05` ra
+  // kỳ `2024-13`. Hệ mới ghi vào cột có kiểu nên phải chặn.
+  it('chặn tháng ngoài 1–12 và ngày không có trong tháng', () => {
+    for (const x of ['2024-13-05', '2024-00-10', '2024-02-30', '2024-04-31', '31/02/2024']) {
+      expect(doc_ngay_nhap(x), x).toBeNull();
+      expect(doc_ky_no_cu(x), x).toBeNull();
+    }
+    // Ngày 29/02 của năm nhuận vẫn hợp lệ.
+    expect(doc_ngay_nhap('2024-02-29')).toBe('2024-02-29');
+    expect(doc_ngay_nhap('2023-02-29')).toBeNull();
   });
 });
 
@@ -383,9 +408,23 @@ describe('lap_cong_no_thang: lý do bỏ qua', () => {
 
   it('dịch vụ 1 lần được đóng lại sau khi lập', () => {
     const ra = chay({ chu_ky: 'mot_lan' });
-    expect(ra.dich_vu_ket_thuc).toEqual([{ id: 'DVK00001', den_ngay: '2026-09-31' }]);
+    expect(ra.dich_vu_ket_thuc).toEqual([{ id: 'DVK00001', den_ngay: '2026-09-30' }]);
     const co_han = chay({ chu_ky: 'mot_lan', dich_vu: [dv({ den_ngay: '2026-09-20' })] });
     expect(co_han.dich_vu_ket_thuc).toEqual([{ id: 'DVK00001', den_ngay: '2026-09-20' }]);
+  });
+
+  // `pEnd = ymd_(y, m, 31)` của hệ cũ kẹp về ngày cuối tháng thật; giá trị này được ghi vào
+  // cột `date` nên không được là ngày không tồn tại.
+  it('ngày đóng dịch vụ 1 lần là ngày cuối tháng thật, kể cả tháng ngắn', () => {
+    for (const [thang, cuoi] of [
+      ['2026-02', '2026-02-28'],
+      ['2024-02', '2024-02-29'],
+      ['2026-04', '2026-04-30'],
+      ['2026-12', '2026-12-31'],
+    ] as const) {
+      const ra = chay({ chu_ky: 'mot_lan', thang });
+      expect(ra.dich_vu_ket_thuc, thang).toEqual([{ id: 'DVK00001', den_ngay: cuoi }]);
+    }
   });
 
   it('dịch vụ Kết thúc còn den_ngay trong tháng vẫn được lập', () => {

@@ -180,6 +180,36 @@ export const KICH_BAN_LAP = [
     chay: (ctx, a) => a.thang.map((t) => ctx.debt_generate_(t, a.maKH)),
   },
   {
+    // `pEnd = ymd_(y, m, 31)` nên `DenNgay` ghi vào dịch vụ phải là ngày cuối tháng **thật**
+    // (2026-02-28), không phải chuỗi `2026-02-31`.
+    id: 'lap-1lan-thang-28-ngay',
+    mo_ta: 'dịch vụ 1 lần không có DenNgay, lập tháng 2 → đóng dịch vụ với ngày cuối tháng thật',
+    ham: 'debt_generate_',
+    hom_nay: '2026-03-05',
+    du_lieu: {
+      ...CO_BAN,
+      CH_DichVu: [dich_vu({ ChuKyThu: '1 lần', DonGia: 3_000_000 })],
+      KhachHang: [khach()],
+      KH_DichVu: [kh_dich_vu({ DenNgay: '' })],
+    },
+    args: { thang: '2026-02', maKH: '' },
+    chay: (ctx, a) => ctx.debt_generate_(a.thang, a.maKH),
+  },
+  {
+    id: 'lap-1lan-thang-30-ngay',
+    mo_ta: 'dịch vụ 1 lần không có DenNgay, lập tháng 4 → đóng dịch vụ ngày 2026-04-30',
+    ham: 'debt_generate_',
+    hom_nay: '2026-05-05',
+    du_lieu: {
+      ...CO_BAN,
+      CH_DichVu: [dich_vu({ ChuKyThu: '1 lần', DonGia: 3_000_000 })],
+      KhachHang: [khach()],
+      KH_DichVu: [kh_dich_vu({ DenNgay: '' })],
+    },
+    args: { thang: '2026-04', maKH: '' },
+    chay: (ctx, a) => ctx.debt_generate_(a.thang, a.maKH),
+  },
+  {
     id: 'lap-chay-bu-hai-lan-cung-thang',
     mo_ta: 'chạy bù: gọi hai lần cùng tháng → lần hai không sinh dòng nào',
     ham: 'debt_generate_',

@@ -180,8 +180,16 @@ export function chon_khung<T extends { khach_hang_id?: string | null; linh_vuc?:
   return dong.filter((r) => !r.khach_hang_id && !r.linh_vuc);
 }
 
+/**
+ * Sắp theo `thu_tu` (ADR-007: thứ tự dòng trên Sheet, để giữ "dòng đầu tiên thắng" của hệ cũ),
+ * rồi theo thứ tự mảng. Dòng **không có** `thu_tu` là dòng tạo trên hệ mới, xếp sau mọi dòng
+ * đã chuyển từ Sheet — không trộn `thu_tu` với chỉ số mảng, vì hai thang số khác nhau.
+ */
 function theo_thu_tu<T extends { thu_tu?: number }>(dong: readonly T[]): T[] {
-  return dong.map((r, i) => ({ r, i })).sort((a, b) => (a.r.thu_tu ?? a.i) - (b.r.thu_tu ?? b.i)).map((x) => x.r); // prettier-ignore
+  return dong
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => (a.r.thu_tu ?? Infinity) - (b.r.thu_tu ?? Infinity) || a.i - b.i)
+    .map((x) => x.r);
 }
 
 /**
@@ -570,6 +578,9 @@ export function han_thanh_toan(
   const y = Number(thang_chay.slice(0, 4));
   const m = Number(thang_chay.slice(5, 7));
   const [ny, nm] = m === 12 ? [y + 1, 1] : [y, m + 1];
+  // `??`, không phải `||`: hệ cũ đọc `Number(setting_('HanThanhToanNgay', 10))`, và `setting_`
+  // chỉ rơi về mặc định khi thiếu dòng hoặc giá trị trống — số 0 đã lưu vẫn là 0.
+  // `han_thu_quy` thì dùng `||` vì `quyDue_` của hệ cũ là chuỗi `||` (0 rơi về mặc định).
   const ngay = cau_hinh?.han_thanh_toan_ngay ?? 10;
   return ngay_lam_viec_ke_tiep(ngay_trong_thang(ny, nm, ngay), ngay_le);
 }
@@ -590,6 +601,8 @@ export function han_thu_quy(
   const m = Number(ky.slice(5, 7));
   const cuoi_quy = Math.ceil(m / 3) * 3;
   const [ny, nm] = cuoi_quy === 12 ? [y + 1, 1] : [y, cuoi_quy + 1];
+  // `||` theo đúng `quyDue_`: `Number(svc.HanThuNgay) || Number(setting_('HanThuQuyNgay', 10)) || 10`,
+  // nên `han_thu_ngay = 0` rơi về cài đặt rồi về 10. Khác `han_thanh_toan` ở trên, có chủ đích.
   const ngay = dich_vu.han_thu_ngay || cau_hinh?.han_thu_quy_ngay || 10;
   return ngay_lam_viec_ke_tiep(ngay_trong_thang(ny, nm, Math.min(28, Math.max(1, ngay))), ngay_le);
 }

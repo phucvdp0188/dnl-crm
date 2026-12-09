@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   doc_giam_gia_quy,
+  gia_co_dinh_dich_vu,
+  han_thanh_toan,
+  han_thu_quy,
   kiem_cau_hinh_bac_thang,
   phu_thu_xnk,
   ty_le_phu_thu_xnk,
   type DongBacThang,
+  type DongGiaDichVu,
 } from './phi-dinh-ky.js';
 
 function bac(p: Partial<DongBacThang> & { tu_so_hd: number }): DongBacThang {
@@ -121,5 +125,75 @@ describe('doc_giam_gia_quy', () => {
     expect(doc_giam_gia_quy(null)).toBeNull();
     expect(doc_giam_gia_quy('0%')).toBeNull();
     expect(doc_giam_gia_quy('rác')).toBeNull();
+  });
+});
+
+describe('thứ tự dòng cấu hình giá (ADR-007 `thu_tu`)', () => {
+  const KHACH = { id: 'KH001', linh_vuc: 'thuong_mai' };
+  const g = (p: Partial<DongGiaDichVu> & { don_gia: number }): DongGiaDichVu => ({
+    ma_dv: 'KT01',
+    ten_dv: 'Kế toán',
+    cach_tinh_phi: 'co_dinh',
+    nhom_dv: null,
+    chu_ky_thu: 'thang',
+    ...p,
+  });
+
+  it('dòng có thu_tu nhỏ hơn thắng, không phụ thuộc thứ tự mảng', () => {
+    expect(
+      gia_co_dinh_dich_vu(
+        [g({ don_gia: 2_000_000, thu_tu: 7 }), g({ don_gia: 1_000_000, thu_tu: 3 })],
+        'KT01',
+        KHACH,
+      ),
+    ).toBe(1_000_000);
+  });
+
+  it('dòng không có thu_tu xếp SAU mọi dòng đã chuyển từ Sheet', () => {
+    // Trộn `thu_tu` với chỉ số mảng sẽ cho 9.000.000 (dòng mới ở chỉ số 0 thắng thu_tu 3).
+    expect(
+      gia_co_dinh_dich_vu(
+        [g({ don_gia: 9_000_000 }), g({ don_gia: 1_000_000, thu_tu: 3 })],
+        'KT01',
+        KHACH,
+      ),
+    ).toBe(1_000_000);
+  });
+
+  it('cùng thu_tu thì giữ thứ tự mảng; không có thu_tu nào thì y nguyên thứ tự mảng', () => {
+    expect(
+      gia_co_dinh_dich_vu(
+        [g({ don_gia: 5_000_000, thu_tu: 2 }), g({ don_gia: 6_000_000, thu_tu: 2 })],
+        'KT01',
+        KHACH,
+      ),
+    ).toBe(5_000_000);
+    expect(
+      gia_co_dinh_dich_vu([g({ don_gia: 4_000_000 }), g({ don_gia: 8_000_000 })], 'KT01', KHACH),
+    ).toBe(4_000_000);
+  });
+});
+
+// Hai hàm hạn cố ý khác nhau ở chỗ số 0: `setting_('HanThanhToanNgay', 10)` của hệ cũ coi 0 là
+// giá trị đã lưu, còn `quyDue_` dùng chuỗi `||` nên 0 rơi về mặc định.
+describe('ngày 0 trong cấu hình hạn (giữ đúng hệ cũ)', () => {
+  const KHONG_LE = new Set<string>();
+
+  it('han_thanh_toan: han_thanh_toan_ngay = 0 KHÔNG rơi về ngày 10', () => {
+    // `ngay_trong_thang` kẹp về [1, số ngày của tháng] nên ra ngày 01 của tháng sau.
+    // Hệ cũ `ymd_` chỉ kẹp đầu trên: `setDate(0)` cho ra ngày cuối **tháng trước** (2026-09-30).
+    // Cấu hình 0 là vô nghĩa và bộ A không có vector nào; ghi ở đây để biết hệ mới làm gì.
+    expect(han_thanh_toan('2026-09', KHONG_LE, { han_thanh_toan_ngay: 0 })).toBe('2026-10-01');
+    expect(han_thanh_toan('2026-09', KHONG_LE, {})).toBe('2026-10-12');
+    expect(han_thanh_toan('2026-09', KHONG_LE, { han_thanh_toan_ngay: 15 })).toBe('2026-10-15');
+  });
+
+  it('han_thu_quy: han_thu_ngay = 0 rơi về cài đặt rồi về ngày 10', () => {
+    expect(han_thu_quy({ han_thu_ngay: 0 }, '2026-09', KHONG_LE, { han_thu_quy_ngay: 20 })).toBe(
+      '2026-10-20',
+    );
+    expect(han_thu_quy({ han_thu_ngay: 0 }, '2026-09', KHONG_LE, {})).toBe('2026-10-12');
+    // Kẹp [1, 28]: ngày 31 thành 28.
+    expect(han_thu_quy({ han_thu_ngay: 31 }, '2026-09', KHONG_LE, {})).toBe('2026-10-28');
   });
 });

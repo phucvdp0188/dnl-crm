@@ -293,11 +293,23 @@ export const KICH_BAN_THU = [
         'năm 2024',
         'tháng 3/2024',
         '15/03/2024',
+        '15/03/24',
+        '2024-03-05 10:00',
+        '45000',
         '2024-13',
         'rác',
         '',
       ],
     },
+    (ctx, a) => a.ds.map((v) => ({ vao: v, ra: ctx.cn_oldKy_(v) })),
+  ),
+  // `imp_date_` của hệ cũ không kiểm tháng/ngày, nên ngày vô lý vẫn ra kỳ (`'2024-13'`).
+  // Hệ mới trả null — một dòng trong `khac-co-chu-dich.md` (`ngay-nhap-khong-hop-le`).
+  thuan(
+    'no-cu-doc-ky-khong-hop-le',
+    'cn_oldKy_: ngày có tháng hoặc ngày vô lý (hệ cũ không kiểm)',
+    'cn_oldKy_',
+    { ds: ['2024-13-05', '2024-00-10', '2024-02-30', '2024-04-31', '31/02/2024'] },
     (ctx, a) => a.ds.map((v) => ({ vao: v, ra: ctx.cn_oldKy_(v) })),
   ),
   thuan(

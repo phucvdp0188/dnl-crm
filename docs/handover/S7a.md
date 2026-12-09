@@ -27,10 +27,10 @@ Phạm vi theo `docs/s07-cn-ke-hoach.md` mục 2 và 3 (lát a).
 
 ### 3. Vector bộ A — `docs/input/golden/cong-no/`
 
-236 vector (16 ca kỳ vọng lỗi): `a-phi.jsonl` 65, `a-ky-han.jsonl` 57, `a-lap-tinh-lai.jsonl` 33,
-`a-thu-trang-thai.jsonl` 30, `a-so-doi-chieu.jsonl` 15, `a-nhac-rui-ro.jsonl` 36.
+239 vector (16 ca kỳ vọng lỗi): `a-phi.jsonl` 65, `a-ky-han.jsonl` 57, `a-lap-tinh-lai.jsonl` 35,
+`a-thu-trang-thai.jsonl` 31, `a-so-doi-chieu.jsonl` 15, `a-nhac-rui-ro.jsonl` 36.
 Dòng đầu mỗi file ghi `sha256` + `BUILD_` của mã cũ đã sinh ra nó.
-`khac-co-chu-dich.md` ghi **đúng hai** chỗ hệ mới cố ý khác (xem "Quyết định phát sinh").
+`khac-co-chu-dich.md` ghi **ba** chỗ hệ mới cố ý khác (xem "Quyết định phát sinh").
 
 ### 4. Domain — `packages/domain/src/`
 
@@ -51,13 +51,13 @@ mỗi hàm ghi nguồn `File.js:hàm` trong JSDoc; **không** trả câu tiếng
 
 ### 5. Test
 
-- Golden: `cong-no.golden.test.ts` — 35 nhóm so, phủ **toàn bộ** 236 vector, khớp 100% (trừ 2 ca cố ý khác).
+- Golden: `cong-no.golden.test.ts` — 35 nhóm so, phủ **toàn bộ** 239 vector, khớp 100% (trừ các ca cố ý khác).
   Test tự kiểm: đủ vector, không trùng id, mọi `ham` của hệ cũ đều được so hoặc được khai là "chỉ trình bày",
   và bảng `khac-co-chu-dich.md` phải khớp danh sách trong test.
 - Unit: `tien.test.ts`, `phi-dinh-ky.test.ts`, `cong-no.test.ts`, `doi-chieu.test.ts`, `nhac-no.test.ts`,
   `rui-ro-no.test.ts`.
 - `packages/domain/vitest.config.ts`: giữ ngưỡng chung 85%, thêm ngưỡng **90% từng file** cho 6 file mới.
-  Thực tế: 343 test xanh, toàn gói 99,2% statements / 95,6% branches / 100% functions.
+  Thực tế: 351 test xanh, toàn gói 99,2% statements / 95,9% branches / 100% functions.
 
 ## Chưa làm / để lại
 
@@ -89,6 +89,11 @@ chỉ chủ dự án được thêm dòng vào bảng đó):
 | --- | --- | --- | --- |
 | `phi-xnk-phuthu-0-roi-mac-dinh` | ghi `PhuThuXNK = 0` rơi về mặc định → tổng 1.188.000 | `0` = miễn phụ thu → tổng 1.080.000 | **Q7**: hệ cũ dùng `Number(…) \|\| mặc định` nên không phân biệt "chưa nhập" với "miễn". |
 | `so-co-giam-tru` | `GiamTru` không vào sổ, cuối kỳ 1.000.000 | thêm dòng `Giảm trừ` phía TT, cuối kỳ 600.000 | **Q10**: 🐞 hệ cũ làm số cuối kỳ của biên bản lệch tổng `ConLai`. |
+| `no-cu-doc-ky-khong-hop-le` | `2024-13-05` → kỳ `2024-13`; `31/02/2024` → kỳ `2024-02` | ngày vô lý → `null` | **Chưa có Q** — phát hiện khi rà soát PR. `imp_date_` không kiểm tháng/ngày; hệ mới ghi `fin.cong_no.ky` có ràng buộc dạng nên một kỳ vô lý làm `load` của ETL dừng cả transaction. |
+
+Dòng thứ ba là dòng duy nhất **không** đến từ một quyết định Q đã duyệt. Nếu chủ dự án muốn giữ đúng hệ cũ: bỏ hàm
+`ngay_hop_le` trong `packages/domain/src/cong-no.ts`, xóa dòng trong `khac-co-chu-dich.md` và id
+`ngay-nhap-khong-hop-le` trong `cong-no.golden.test.ts`; khi đó lát b phải tự chặn kỳ vô lý ở ETL.
 
 Ba điểm đã cân nhắc nhưng **không** tạo chỗ khác: Q5 chỉ chặn khi **lưu** cấu hình bậc thang chu kỳ năm
 (`tinh_phi` vẫn trả `cho_so_lieu` như cũ); Q17 giữ hành vi cũ (khách `tam_dung` không có `tam_ngung_no`
@@ -98,6 +103,20 @@ Một hành vi của hệ cũ được giữ nguyên dù là 🐞, có ghi trong
 `thang_cua_ky('2026')` trả mảng rỗng (chú thích mã cũ ghi "12 tháng"), hệ quả là dịch vụ bậc thang
 chu kỳ năm **luôn** `cho_so_lieu`; `tinh_lai_cong_no` tìm dịch vụ theo `ma_dv` nên ghi đè cả dòng nhập tay
 có `ma_dv`; `doc_giam_gia_quy('1,5tr')` ra 15 đồng.
+
+### 6. Sửa sau rà soát PR #30
+
+| Chỗ | Trước | Sau |
+| --- | --- | --- |
+| `cong-no.ts` `lap_cong_no_thang` | `cuoi_thang` ghép chuỗi `-31` → đóng dịch vụ "1 lần" với `2026-02-31` | ngày cuối tháng **thật**, đúng như `pEnd = ymd_(y, m, 31)` của hệ cũ (đã kiểm: hệ cũ ghi `2026-02-28`) |
+| `cong-no.ts` `doc_ngay_nhap` | không kiểm tháng/ngày; thiếu nhánh năm hai chữ số và số sê-ri Sheets | kiểm tháng `1–12` và ngày theo tháng; thêm `dd/MM/yy` → `20yy` và sê-ri `(20000, 80000)` |
+| `cong-no.ts` | `ky_thu_cua_thang_an_toan` trùng `ky_thu_cua_thang` của `ky.ts` | dùng chung hàm của `ky.ts` (`lap_cong_no_thang` đã kiểm `la_ky(p.thang)` ở đầu nên không ném) |
+| `phi-dinh-ky.ts` `theo_thu_tu` | `(a.thu_tu ?? a.i) - (b.thu_tu ?? b.i)` trộn hai thang số | sắp theo `thu_tu` (thiếu → `Infinity`, tức dòng tạo trên hệ mới xếp sau dòng chuyển từ Sheet), rồi theo chỉ số |
+| `cong-no.golden.test.ts` | không so `dich_vu_ket_thuc` nên bug `-31` lọt | so với thao tác ghi `KH_DichVu` mà harness chép lại; thêm vector tháng 2 và tháng 4 |
+| `phi-dinh-ky.ts` | `han_thanh_toan` dùng `??`, `han_thu_quy` dùng `\|\|` (trông như không nhất quán) | **giữ nguyên** — khác nhau là đúng hệ cũ; đã ghi chú và có test chốt hành vi khi cấu hình là 0 |
+
+Lỗi CI của PR trước đó (`no-useless-assignment` ở `phi-dinh-ky.ts`, `TS2345` ở golden test) lọt qua vì lệnh kiểm nối qua
+`| tail`, nên exit code nhận được là của `tail`. Từ đây chạy ghi ra file rồi đọc `$?` riêng.
 
 ## Cách kiểm tra
 
@@ -123,7 +142,9 @@ Lệnh `sinh.mjs` cần thư mục mã cũ; **test không cần** (chỉ đọc 
 
 ## Rủi ro, nợ kỹ thuật, câu hỏi cho chủ dự án
 
-1. **Xác nhận hai dòng `khac-co-chu-dich.md`** ở trên — đây là hai chỗ số của hệ mới khác hệ cũ.
+1. **Xác nhận ba dòng `khac-co-chu-dich.md`** ở trên — đây là ba chỗ số của hệ mới khác hệ cũ. Hai dòng đầu theo Q7 và Q10
+   đã duyệt; dòng `no-cu-doc-ky-khong-hop-le` **chưa có quyết định nào**, cần chủ dự án chọn: chặn ngày vô lý ở domain
+   (hiện tại) hay giữ đúng hệ cũ và để lát b chặn ở ETL.
 2. **Q11, Q12, Q14–Q20 chưa chốt.** Lát c (API) cần ít nhất Q11 (phân quyền route) và Q14 (kênh nhắc nợ).
    Mặc định đang theo khuyến nghị: nhắc nợ và rủi ro nợ **tắt** trên hệ mới tới khi chuyển hẳn.
 3. **10 điểm ⚠ của `docs/legacy-map-cong-no.md` mục 13 vẫn mở** — phần lớn cần đọc dữ liệu thật hoặc hỏi

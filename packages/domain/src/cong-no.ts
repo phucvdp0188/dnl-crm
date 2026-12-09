@@ -10,7 +10,7 @@
  *
  * Hàm thuần: không I/O. Phía gọi (lát c) chịu trách nhiệm khóa dòng, cấp mã và ghi.
  */
-import { type Ky, type KyQuy, type KyThu, la_ky, loai_ky, ngay_dau_ky, quy_cua_thang, so_ngay_giua, ky_lien_quan } from './ky.js'; // prettier-ignore
+import { type Ky, type KyQuy, type KyThu, la_ky, loai_ky, ngay_dau_ky, ngay_trong_thang, quy_cua_thang, so_ngay_giua, ky_lien_quan, ky_thu_cua_thang } from './ky.js'; // prettier-ignore
 import { LoiNghiepVu } from './loi.js';
 import {
   type BoiCanhTinhPhi,
@@ -199,8 +199,10 @@ export function lap_cong_no_thang(p: {
 }): KetQuaLapPhi {
   if (!la_ky(p.thang)) throw new RangeError(`Kỳ tháng không đúng dạng YYYY-MM: ${p.thang}`);
   const dau_thang = `${p.thang}-01`;
-  // Hệ cũ so chuỗi với `${thang}-31`, không cần số ngày thật của tháng.
-  const cuoi_thang = `${p.thang}-31`;
+  // `Billing.js:debt_generate_` dùng `pEnd = ymd_(y, m, 31)`, và `ymd_` kẹp về ngày cuối tháng
+  // thật (tháng 2 → 28/29). Giá trị này vừa để so khoảng hiệu lực, vừa được ghi vào `DenNgay`
+  // của dịch vụ "1 lần", nên phải là ngày có thật — lát c ghi vào cột `date`.
+  const cuoi_thang = ngay_trong_thang(Number(p.thang.slice(0, 4)), Number(p.thang.slice(5, 7)), 31);
   const han_chung = han_thanh_toan(p.thang, p.ngay_le, p.boi_canh.cau_hinh);
 
   const khoa_da_co = new Set<string>();
@@ -252,7 +254,7 @@ export function lap_cong_no_thang(p: {
       p.boi_canh.gia_dich_vu.find((r) => r.ma_dv === s.ma_dv && !r.khach_hang_id && !r.linh_vuc) ?? // prettier-ignore
       p.boi_canh.gia_dich_vu.find((r) => r.ma_dv === s.ma_dv);
     const chu_ky = danh_muc ? danh_muc.chu_ky_thu : 'thang';
-    const ky = ky_thu_cua_thang_an_toan(chu_ky, p.thang);
+    const ky = ky_thu_cua_thang(chu_ky, p.thang);
     if (!ky) {
       bo(s.id, 'chu_ky_khong_lap');
       continue;
@@ -286,15 +288,6 @@ export function lap_cong_no_thang(p: {
     bo_qua,
     tong_tien: dong.reduce((a, d) => a + d.tong_tien, 0),
   };
-}
-
-/** `ky_thu_cua_thang` nhưng không ném khi chu kỳ lạ (hệ cũ trả null). */
-function ky_thu_cua_thang_an_toan(chu_ky: string | null | undefined, thang: Ky): KyThu | null {
-  if (!chu_ky || chu_ky === 'thang' || chu_ky === 'mot_lan') return thang;
-  const m = Number(thang.slice(5, 7));
-  if (chu_ky === 'quy') return m % 3 === 0 ? quy_cua_thang(thang) : null;
-  if (chu_ky === 'nam') return m === 12 ? (thang.slice(0, 4) as KyThu) : null;
-  return null;
 }
 
 /* ===================== G8: tính lại ===================== */
@@ -577,15 +570,48 @@ export function doc_ky_no_cu(gia_tri: unknown): KyThu | '' | null {
   return ngay ? (ngay.slice(0, 7) as KyThu) : null;
 }
 
-/** `Sales.js:imp_date_` (phần dùng cho nợ cũ): `dd/MM/yyyy`, `yyyy-MM-dd`, `dd-MM-yyyy`. */
+/** Số ngày của một tháng; `nam`/`thang` phải là số nguyên, `thang` trong `[1, 12]`. */
+function so_ngay_cua_thang(nam: number, thang: number): number {
+  return new Date(Date.UTC(nam, thang, 0)).getUTCDate();
+}
+
+/**
+ * Ghép ngày sau khi đã tách số, **có kiểm hợp lệ**: tháng `1–12` và ngày `1–số ngày của tháng`.
+ * Sai thì `null`.
+ *
+ * Khác có chủ đích (`ngay-nhap-khong-hop-le`): `Sales.js:imp_date_` không kiểm gì, nên
+ * `'2024-13-05'` ra `'2024-13-05'` và `cn_oldKy_` biến nó thành kỳ `'2024-13'`. Hệ mới ghi
+ * `fin.cong_no.ky` và `han_tt` vào cột có kiểu, nên phải chặn ngay ở domain.
+ */
+function ngay_hop_le(nam: number, thang: number, ngay: number): string | null {
+  if (thang < 1 || thang > 12) return null;
+  if (ngay < 1 || ngay > so_ngay_cua_thang(nam, thang)) return null;
+  return `${String(nam).padStart(4, '0')}-${String(thang).padStart(2, '0')}-${String(ngay).padStart(2, '0')}`;
+}
+
+/**
+ * `Sales.js:imp_date_`: `yyyy-MM-dd` (khớp từ đầu chuỗi, nên nhận cả `'2024-03-05 10:00'`),
+ * `dd/MM/yyyy` và `dd/MM/yy` (`yy` → `20yy`), và số sê-ri ngày của Sheets (5 chữ số trong
+ * khoảng `(20000, 80000)`, mốc 1899-12-30). Trống hoặc không đọc được → `null` (hệ cũ trả `''`).
+ */
 export function doc_ngay_nhap(gia_tri: unknown): string | null {
   const s = String(gia_tri ?? '').trim();
+  if (!s) return null;
   let m: RegExpExecArray | null;
   if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) {
-    return `${m[1]}-${String(+m[2]!).padStart(2, '0')}-${String(+m[3]!).padStart(2, '0')}`;
+    return ngay_hop_le(+m[1]!, +m[2]!, +m[3]!);
   }
-  if ((m = /^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/.exec(s))) {
-    return `${m[3]}-${String(+m[2]!).padStart(2, '0')}-${String(+m[1]!).padStart(2, '0')}`;
+  if ((m = /^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})$/.exec(s))) {
+    const nam = m[3]!.length === 2 ? 2000 + +m[3]! : +m[3]!;
+    return ngay_hop_le(nam, +m[2]!, +m[1]!);
+  }
+  if (/^\d{5}(\.\d+)?$/.test(s)) {
+    const n = Number(s);
+    if (n > 20000 && n < 80000) {
+      return new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+    }
   }
   return null;
 }
