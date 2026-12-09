@@ -29,6 +29,25 @@ describe('loadEnv', () => {
     }
   });
 
+  it('push Expo: mặc định tắt, nhóm tối thiểu, giờ yên lặng 21:00-07:00; giá trị sai bị từ chối', () => {
+    const env = loadEnv(base);
+    expect(env.PUSH_EXPO_ENABLED).toBe(false);
+    expect(env.PUSH_LOAI).toEqual(['cv', 'buoc', 'ch']);
+    expect(env.PUSH_YEN_LANG).toBe('21:00-07:00');
+    expect(env.PUSH_EXPO_ACCESS_TOKEN).toBeUndefined();
+    const bat = loadEnv({
+      ...base,
+      PUSH_EXPO_ENABLED: 'true',
+      PUSH_LOAI: 'cv, bg',
+      PUSH_YEN_LANG: '',
+    });
+    expect(bat.PUSH_EXPO_ENABLED).toBe(true);
+    expect(bat.PUSH_LOAI).toEqual(['cv', 'bg']);
+    expect(bat.PUSH_YEN_LANG).toBe('');
+    expect(() => loadEnv({ ...base, PUSH_LOAI: 'cv,khac' })).toThrow(/PUSH_LOAI/);
+    expect(() => loadEnv({ ...base, PUSH_YEN_LANG: '25:00-07:00' })).toThrow(/PUSH_YEN_LANG/);
+  });
+
   it('dừng khi thiếu hoặc khóa JWT quá ngắn', () => {
     expect(() => loadEnv({ ...base, JWT_ACCESS_SECRET: 'ngan' })).toThrow(/JWT_ACCESS_SECRET/);
     expect(() =>

@@ -3,7 +3,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { randomPassword } from '../auth/password/random-password.js';
 import { defineSystemActor } from '../auth/system-actor.js';
 import type { Db } from '../db/client.js';
-import { auditLog, refreshTokens, users } from '../db/schema/index.js';
+import { auditLog, pushToken, refreshTokens, users } from '../db/schema/index.js';
 
 const CLI_RESET = defineSystemActor('cli-reset-password', ['ND_QL']);
 
@@ -39,6 +39,7 @@ export async function datLaiMatKhauCli(
       .update(refreshTokens)
       .set({ revokedAt: sql`now()`, revokeReason: 'password_reset' })
       .where(and(eq(refreshTokens.userId, u.id), isNull(refreshTokens.revokedAt)));
+    await tx.delete(pushToken).where(eq(pushToken.userId, u.id));
     await tx.insert(auditLog).values({
       actorType: 'system',
       actorName: CLI_RESET.name,

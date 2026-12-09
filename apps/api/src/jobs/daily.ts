@@ -9,6 +9,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { defineSystemActor } from '../auth/system-actor.js';
 import { khoaGhi } from '../common/chung.js';
 import { guiThongBao } from '../common/thong-bao.js';
+import { dongPushQuaHan, xoaPushTokenCu } from '../notifications/push-sender.service.js';
 import type { Db } from '../db/client.js';
 import { baoGia, coHoi, hopDong, khachHang } from '../db/schema/index.js';
 
@@ -18,16 +19,20 @@ export interface KetQuaHangNgay {
   bao_gia_het_hieu_luc: number;
   hop_dong_doi_trang_thai: number;
   thong_bao_hen: number;
+  push_token_het_han: number;
+  push_dong_qua_han: number;
 }
 
 export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<KetQuaHangNgay> {
   const audit = new AuditService(db);
-  return db.transaction(async (tx) => {
+  const ket_qua = await db.transaction(async (tx) => {
     await khoaGhi(tx, 'jobs.daily');
     const kq: KetQuaHangNgay = {
       bao_gia_het_hieu_luc: 0,
       hop_dong_doi_trang_thai: 0,
       thong_bao_hen: 0,
+      push_token_het_han: 0,
+      push_dong_qua_han: 0,
     };
 
     const bg = await tx
@@ -118,4 +123,8 @@ export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<Ke
     }
     return kq;
   });
+  // Ngoài transaction chính: dọn push không ảnh hưởng việc nghiệp vụ ở trên.
+  ket_qua.push_token_het_han = await xoaPushTokenCu(db);
+  ket_qua.push_dong_qua_han = await dongPushQuaHan(db);
+  return ket_qua;
 }
