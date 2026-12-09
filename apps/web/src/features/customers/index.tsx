@@ -22,6 +22,7 @@ import {
   TrangThai,
   Truong,
 } from '../../components/ui';
+import { CongNoKhach } from '../cong-no/the-khach';
 import { api, lay } from '../../lib/api';
 import { hoacNull, luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
@@ -375,6 +376,7 @@ export function ChiTietKhach({ id }: { id: string }) {
                 />
               </The>
             </div>
+            <CongNoKhach khachId={k.id} />
           </>
         );
       }}

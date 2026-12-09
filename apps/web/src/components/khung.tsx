@@ -17,6 +17,7 @@ const MENU: { href: string; ten: string; quyen?: MaQuyen }[] = [
   { href: '/orders', ten: 'Đơn hàng', quyen: 'DH_XEM' },
   { href: '/projects', ten: 'Dự án', quyen: 'DA_XEM' },
   { href: '/tasks', ten: 'Công việc', quyen: 'KH_XEM' },
+  { href: '/receivables', ten: 'Công nợ', quyen: 'CN_XEM' },
   { href: '/users', ten: 'Người dùng', quyen: 'ND_QL' },
 ];
 
