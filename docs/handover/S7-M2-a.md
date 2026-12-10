@@ -72,6 +72,10 @@ Thêm enum làm bảng sinh tự động trong `docs/migration-mapping.md` đổ
 - Hệ cũ chuyển dữ liệu cũ sang `*_LT`; bộ A không mô phỏng. Điểm và chống trùng ở tháng cũ có thể lệch khi so bộ C.
 - Hệ cũ ghi lịch sử "Gửi duyệt" cả khi gửi lại sau bổ sung (do đọc lại đối tượng đã ghi đè); dữ liệu chuyển sang sẽ không có `gui_lai`.
 - Golden spec nhắc `ThangApDung`, `KyLui` mà mã cũ không có.
+- Có sẵn từ hệ cũ, giữ nguyên chờ chủ dự án quyết:
+  - Người duyệt bấm "Hoàn thành" (`xac_nhan_truc_tiep`) đóng việc nhưng không đụng phiếu báo cáo gắn kèm, nên phiếu vẫn dở dang. Q8 chỉ
+    chặn khi phiếu còn phải nộp cơ quan hoặc khách duyệt.
+  - "Yêu cầu kiểm tra lại" ở bước quản lý xác nhận đưa cả phiếu không nộp cơ quan sang `da_nop_cho_chap_nhan`.
 - Câu hỏi: kế toán xác nhận Q3, Q4, Q7.
 - Câu hỏi (giữ như hệ cũ và đúng Q8 đã duyệt, chưa siết):
   1. Xác nhận trên Bảng việc vẫn hoàn tất được phiếu còn chờ giám đốc duyệt, chờ quản lý xác nhận, đang Trả về hoặc còn Nháp, và phiếu

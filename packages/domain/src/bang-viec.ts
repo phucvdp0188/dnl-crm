@@ -11,6 +11,7 @@ import {
   type QuyTrinhDuyet,
   type TrangThaiBaoCao,
 } from './bao-cao-thue.js';
+import { tien_do_checklist } from './cong-viec.js';
 import { HANH_DONG_TRA_VE } from './enum-viec-dinh-ky.js';
 import { ENUM_NGHIEP_VU } from './enum-nghiep-vu.js';
 import { kiem_chua_khoa_so, type BanGhiKhoa } from './khoa-so.js';
@@ -1323,6 +1324,7 @@ function kiem_phieu_dong_duoc(phieu: PhieuCuaViec | null): void {
 /**
  * `bv_onStatus_`: nhân viên bấm Hoàn thành trên việc cần xác nhận. Người duyệt được tự bấm thì coi là xác
  * nhận luôn (bỏ qua đối chiếu như hệ cũ); đang chờ duyệt thì không đổi gì; còn lại chuyển Chờ duyệt.
+ * Trạng thái muốn đặt trùng trạng thái hiện tại thì không làm gì (`task_save_` không gọi hook).
  */
 export function gui_duyet_viec(p: {
   trang_thai: string;
@@ -1335,6 +1337,7 @@ export function gui_duyet_viec(p: {
   trong_pham_vi: boolean;
   bao_cao: PhieuCuaViec | null;
 }): 'xac_nhan_truc_tiep' | 'giu_nguyen' | 'gui_duyet' {
+  if (p.trang_thai === p.trang_thai_muon) return 'giu_nguyen';
   const con = p.checklist.filter((i) => !i.xong).length;
   if (con) {
     throw new LoiNghiepVu(
@@ -1411,8 +1414,13 @@ export function xac_nhan_viec(p: {
   };
 }
 
-/** `bv_review_` nhánh trả lại: bắt lý do, bỏ tick bước và tài khoản sai, tăng số lần trả lại. */
-export function tra_lai_viec<B extends { xong: boolean }>(p: {
+/**
+ * `bv_review_` nhánh trả lại: bắt lý do, bỏ tick bước (kèm người và giờ tick) và tài khoản sai, tính lại
+ * tiến độ, tăng số lần trả lại. `tien_do` null = việc không có checklist, giữ nguyên tiến độ.
+ */
+export function tra_lai_viec<
+  B extends { xong: boolean; nguoi_tick?: string | null; luc?: string | null },
+>(p: {
   trang_thai: string;
   nguoi_xem: string;
   nguoi_thuc_hien: string | null;
@@ -1428,6 +1436,7 @@ export function tra_lai_viec<B extends { xong: boolean }>(p: {
   trang_thai: 'dang_lam';
   so_lan_tra_lai: number;
   checklist: B[];
+  tien_do: number | null;
   doi_chieu: Record<string, TickDoiChieu>;
 } {
   kiem_duoc_duyet(p);
@@ -1436,12 +1445,14 @@ export function tra_lai_viec<B extends { xong: boolean }>(p: {
   }
   const doi_chieu = { ...p.doi_chieu };
   for (const tk of p.tk_sai) delete doi_chieu[tk];
+  const checklist = p.checklist.map((b, i) =>
+    p.buoc_sai.includes(i) ? { ...b, xong: false, nguoi_tick: null, luc: null } : { ...b },
+  );
   return {
     trang_thai: 'dang_lam',
     so_lan_tra_lai: p.so_lan_tra_lai + 1,
-    checklist: p.checklist.map((b, i) =>
-      p.buoc_sai.includes(i) ? { ...b, xong: false } : { ...b },
-    ),
+    checklist,
+    tien_do: tien_do_checklist(checklist),
     doi_chieu,
   };
 }

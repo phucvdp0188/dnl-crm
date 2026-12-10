@@ -1017,6 +1017,7 @@ describe('golden bộ A: duyệt trên Bảng việc', () => {
       const r = goi();
       const cu = v.ket_qua.cong_viec;
       expect([r.trang_thai, r.so_lan_tra_lai]).toEqual([ma('TT_CV', cu.TrangThai), cu.SoLanTraLai]);
+      expect(r.tien_do ?? t.TienDo).toBe(cu.TienDo);
       expect(r.checklist.map((i) => i.xong)).toEqual(
         json<{ x: boolean }[]>(cu.Checklist, []).map((i) => i.x),
       );

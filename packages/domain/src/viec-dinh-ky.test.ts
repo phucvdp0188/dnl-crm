@@ -8,6 +8,7 @@ import {
   gui_duyet_viec,
   tai_khoan_doi_chieu,
   tick_doi_chieu,
+  tra_lai_viec,
   ten_cot_tu_mau,
   tim_mau_pmkt,
   xac_nhan_viec,
@@ -254,6 +255,32 @@ describe('không tự duyệt và Q8', () => {
     expect(gui_duyet_viec({ ...bam_hoan_thanh, trang_thai: 'dang_lam', nguoi_xem: 'u1' })).toBe(
       'gui_duyet',
     );
+  });
+
+  it('việc đã hoàn thành bấm Hoàn thành lại thì không đổi gì', () => {
+    const r = gui_duyet_viec({
+      ...bam_hoan_thanh,
+      trang_thai: 'hoan_thanh',
+      nguoi_xem: 'u1',
+      bao_cao: null,
+    });
+    expect(r).toBe('giu_nguyen');
+  });
+
+  it('trả lại: bỏ cả người và giờ tick, tính lại tiến độ', () => {
+    const tick = { xong: true, nguoi_tick: 'u1', luc: '2026-12-09T01:00:00Z' };
+    const tra = {
+      ...chung,
+      ly_do: 'sai số',
+      buoc_sai: [1],
+      doi_chieu: {},
+      tk_sai: [],
+      so_lan_tra_lai: 0,
+    };
+    const r = tra_lai_viec({ ...tra, checklist: [tick, tick] });
+    expect(r.checklist).toEqual([tick, { xong: false, nguoi_tick: null, luc: null }]);
+    expect(r.tien_do).toBe(50);
+    expect(tra_lai_viec({ ...tra, checklist: [] }).tien_do).toBeNull();
   });
 
   it('tick đối chiếu: không có quyền hoặc tháng đã khóa thì chặn', () => {
