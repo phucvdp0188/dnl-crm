@@ -8,6 +8,7 @@ import { usePhien } from '../lib/hooks';
 import type { MaQuyen } from '../lib/kieu';
 import { Chuong } from './chuong';
 import { TRANG_CONG_NO } from '../features/cong-no/chung';
+import { TRANG_VIEC_DINH_KY } from '../features/viec-dinh-ky/chung';
 
 const MENU: { href: string; ten: string; quyen?: MaQuyen }[] = [
   { href: '/', ten: 'Tổng quan' },
@@ -18,14 +19,20 @@ const MENU: { href: string; ten: string; quyen?: MaQuyen }[] = [
   { href: '/orders', ten: 'Đơn hàng', quyen: 'DH_XEM' },
   { href: '/projects', ten: 'Dự án', quyen: 'DA_XEM' },
   { href: '/tasks', ten: 'Công việc', quyen: 'KH_XEM' },
+  { href: '/compliance-calendar', ten: 'Việc định kỳ' },
   { href: '/receivables', ten: 'Công nợ', quyen: 'CN_XEM' },
   { href: '/users', ten: 'Người dùng', quyen: 'ND_QL' },
 ];
 
-/** Mục "Công nợ" sáng ở mọi trang của nhóm công nợ. */
+/** Mục đại diện của một nhóm trang sáng ở mọi trang trong nhóm. */
+const NHOM_TRANG: Record<string, readonly string[]> = {
+  '/receivables': TRANG_CONG_NO.map((t) => t.href),
+  '/compliance-calendar': TRANG_VIEC_DINH_KY,
+};
+
 function dangO(duong: string, href: string): boolean {
   if (href === '/') return duong === '/';
-  const nhom = href === '/receivables' ? TRANG_CONG_NO.map((t) => t.href) : [href];
+  const nhom = NHOM_TRANG[href] ?? [href];
   return nhom.some((h) => duong.startsWith(h));
 }
 

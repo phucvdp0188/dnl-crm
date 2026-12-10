@@ -553,3 +553,37 @@ dialog::backdrop {
 .noi-dung-mau .o {
   width: 100%;
 }
+
+.o-tick {
+  display: block;
+}
+
+.ds-tick {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.da-chon {
+  list-style: none;
+  margin: var(--s-sm) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-sm);
+}
+
+.ds-han {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-xs) var(--s-md);
+}
+
+fieldset.khong-vien {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
