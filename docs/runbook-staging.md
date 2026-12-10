@@ -585,9 +585,9 @@ cùng lập phí; kết quả in ở `lap_cong_no_bat`, `cong_no_da_lap` trong l
 
 Hai bước S7e cũng **tắt mặc định**: `nhac_no` (nhắc nợ tự động, khóa `NhacNo_CauHinh` có `bat`) và `rui_ro_no` (hồ sơ rủi ro,
 `RuiRoNo_CauHinh`). Bật qua `PUT /v1/settings/dunning` và `/v1/settings/debt-risk` (CAIDAT). Mỗi bước một transaction
-và khóa riêng, lỗi một bước không chặn bước khác. **Chưa có SMTP**: thư tự động đi vào hộp thư giả của tiến trình và
-mất khi job thoát (nhật ký `nhac_no` vẫn ghi `Đã gửi`), nên chỉ bật khi đã có cổng email thật (phiên tích hợp trước khi
-chuyển hẳn). Kết quả log: `nhac_no_bat`, `nhac_no_da_gui`, `nhac_no_loi`, `rui_ro_bat`, `rui_ro_da_xu_ly`, `rui_ro_loi`.
+và khóa riêng, lỗi một bước không chặn bước khác. **Chưa có SMTP**: job chạy từ CLI không có cổng gửi, nên `nhac_no`
+không gửi, không ghi nhật ký và không tính mốc (stderr báo một dòng); `rui_ro_no` vẫn mở hồ sơ, tạo việc, nhật ký hồ sơ
+ghi "chưa gửi thông báo nợ". Chỉ bật khi đã có cổng email thật (phiên tích hợp trước khi chuyển hẳn). Kết quả log: `nhac_no_bat`, `nhac_no_da_gui`, `nhac_no_loi`, `rui_ro_bat`, `rui_ro_da_xu_ly`, `rui_ro_loi`.
 
 ```bash
 sudo cp /opt/dnl-crm/ops/staging/dnl-jobs-daily.service /opt/dnl-crm/ops/staging/dnl-jobs-daily.timer /etc/systemd/system/

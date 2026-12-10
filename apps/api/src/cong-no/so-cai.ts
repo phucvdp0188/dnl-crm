@@ -3,6 +3,7 @@
  * `nhac-no.ts`, `rui-ro-no.ts`). Chỉ đọc; phía gọi giữ transaction và kiểm phạm vi.
  */
 import {
+  ngay_viet_nam,
   so_chi_tiet,
   type CongNoQuaHan,
   type CongNoSo,
@@ -84,7 +85,7 @@ export async function dungSoCai(tx: DbOrTx, khachId: string, homNay: string): Pr
   }));
   const donSo: DonHangSo[] = don.map((d) => ({
     ma: d.code,
-    ngay: d.ngayDangKy ?? d.createdAt.toISOString().slice(0, 10),
+    ngay: d.ngayDangKy ?? ngay_viet_nam(d.createdAt),
     tong_tien: so(d.tongTien),
     da_thu: so(d.daThu),
     da_huy: d.trangThai === 'huy',

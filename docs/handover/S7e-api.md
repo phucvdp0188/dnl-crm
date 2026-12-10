@@ -20,7 +20,7 @@ Nhánh `s07-cn-e-api`, một PR vào `main` (chủ dự án duyệt và merge).
 | File | Nội dung |
 | --- | --- |
 | `cau-hinh-cn.ts` | Đọc `NhacNo_CauHinh`, `RuiRoNo_CauHinh` (JSON), `DC_HanXacNhanNgay`; `ghiCaiDat`; `nguoiCoQuyen`; `canMangTatCa` (403 `can_mang_tat_ca`) |
-| `email-sender.ts` | Cổng `EmailSender` + `HopThuGia` (ghi thư trong bộ nhớ, **không gửi ra ngoài**) |
+| `email-sender.ts` | Cổng `EmailSender` + `HopThuGia` (ghi thư trong bộ nhớ, chỉ để test tiêm vào) |
 | `so-cai.ts` | Sổ chi tiết `so_chi_tiet`, khoản quá hạn (công nợ + đơn hàng), hẹn trả |
 | `doi-chieu.service.ts`, `doi-chieu-pdf.ts`, `public-doi-chieu.ts` | Sổ, xem trước, lập, gửi, xử lý, PDF; trang công khai (hash token, 60 lần/phút/IP, `no-store`) |
 | `nhac-no.service.ts` | Hàng đợi, nhật ký, gửi tay, cấu hình; `nhacNoTuDong` cho job |
@@ -44,7 +44,7 @@ Rủi ro: `/v1/debt-risk` (`:notice`, `:result`, `:propose-suspension`, `:decide
 `jobs:daily` thêm `nhac_no` và `rui_ro_no`: mỗi bước một transaction, một khóa (`jobs.daily.nhac_no`, `jobs.daily.rui_ro_no`), tự bắt lỗi
 (log chỉ tên lỗi), mặc định tắt. Thư tự động **ghi nhật ký trước, gửi sau khi commit** (tối đa một lần cho mỗi mốc, tiến trình chết giữa chừng
 không gửi trùng). Kết quả: `nhac_no_bat`, `nhac_no_da_gui`, `nhac_no_loi`, `rui_ro_bat`, `rui_ro_da_xu_ly`, `rui_ro_loi`.
-`chayHangNgay(db, homNay?, { email? })` mặc định dùng hộp thư giả.
+`chayHangNgay(db, homNay?, { email? })`: không truyền `email` (CLI) thì không có cổng gửi, nhắc nợ không ghi gì, rủi ro không ghi thông báo nợ.
 
 ### Test
 
@@ -60,8 +60,8 @@ không gửi trùng). Kết quả: `nhac_no_bat`, `nhac_no_da_gui`, `nhac_no_loi
 
 ## Chưa làm / để lại (lý do)
 
-- **SMTP thật**: chỉ có cổng và hộp thư giả (chủ dự án chốt). Thư tự động của job chỉ vào hộp thư giả của tiến trình, nên **không bật
-  `NhacNo_CauHinh`/`RuiRoNo_CauHinh` trên bản thật** trước khi có cổng gửi thật (phiên tích hợp, lát f).
+- **SMTP thật**: chưa có (chủ dự án chốt chỉ làm cổng). Bật `NhacNo_CauHinh` khi chưa có cổng thì job không gửi, không ghi nhật ký, không tính mốc;
+  rủi ro vẫn mở hồ sơ và tạo việc, nhật ký hồ sơ ghi "chưa gửi thông báo nợ". Thông báo nợ của mức đã qua không tự gửi bù khi có SMTP (dùng `:notice`).
 - **Zalo**, **giao diện web** (trang công khai `/doi-chieu/<token>`, màn hình công nợ) → lát e-web.
 - **VietQR trong PDF** (`kem_qr` lưu trong cấu hình nhưng PDF chưa vẽ mã): chờ thư viện QR nội bộ.
 - **Hủy phiếu thu** (`tc_cnUndo_`) và nhập nợ cũ (Q20) như lát c.
@@ -79,8 +79,9 @@ không gửi trùng). Kết quả: `nhac_no_bat`, `nhac_no_da_gui`, `nhac_no_loi
 | Mảng nghiệp vụ | Đối chiếu, nhắc nợ, hồ sơ rủi ro là ảnh chụp toàn bộ công nợ → chỉ tài khoản mảng `tat_ca` (403 `can_mang_tat_ca`); job không giới hạn; gia hạn chỉ chọn dòng thuộc mảng của người gọi | `canMangTatCa` |
 | `rr_touchFlush_` | Chỉ chạy khi `RuiRoNo_CauHinh.bat` (như hệ cũ; plan ghi "luôn chạy" là sai so với `Finance.js`) | `dongBoSauGhiTien` |
 | Gia hạn đồng thời | Khóa dòng `FOR UPDATE` theo id rồi mới kiểm "đang chờ duyệt"; lỗi domain nên là 400 `dang_cho_duyet` (không phải 409) | `gia-han.service.ts` |
-| Biên bản | Khóa `FOR SHARE` các dòng công nợ của khách trước khi đọc sổ; link chỉ khi `da_gui`; 404 cho bản nháp; 410 chỉ khi còn `da_gui` và hết hạn | `doi-chieu.service.ts` |
+| Biên bản | Khóa `FOR SHARE` các dòng công nợ của khách trước khi đọc sổ; link chỉ khi `da_gui`; 404 cho bản nháp; link hết hạn là 410 với mọi trạng thái (Q12, sửa theo review); `:respond` kiểm lại link sau khi giữ khóa | `doi-chieu.service.ts` |
 | Nhắc nợ tự động | Ghi `nhac_no` trước, gửi sau commit, rồi cập nhật `ket_qua` (ngoại lệ nhỏ của "chỉ thêm"); thư lỗi không gửi lại cùng mốc | `nhacNoTuDong` |
+| Thứ tự khóa | Công nợ → hồ sơ rủi ro → đề nghị gia hạn (thu, giảm trừ, duyệt gia hạn, job); job giữ mọi khóa hồ sơ trước khi cấp mã | `gia-han.service.ts`, `ruiRoTuDong` |
 | Mở hồ sơ rủi ro | Route `POST /v1/debt-risk` thay `rr_need_` tạo lười; mỗi khách một hồ sơ mở (partial unique), mở đồng thời trả cùng hồ sơ | `RuiRoService.mo` |
 | Hủy việc hệ thống | Việc tạo bởi hệ thống (`nguoi_giao` rỗng, tiêu đề của `VIEC_RUI_RO`) bị đóng khi hồ sơ đóng hoặc hạ mức | `rui-ro-ho-so.ts` |
 
@@ -106,7 +107,7 @@ Kết quả đã chạy trong phiên: xem phần "Kết quả kiểm tra" của 
 
 ## Rủi ro, nợ kỹ thuật, câu hỏi cho chủ dự án
 
-1. **Không bật hai bước job trên bản thật khi chưa có SMTP**: nhật ký sẽ ghi `Đã gửi` dù thư chỉ vào hộp thư giả (mất khi tiến trình thoát).
+1. Chưa có SMTP: bật hai bước job thì khách **không** nhận thư; cần nối cổng gửi thật trước lát f.
 2. Quét rủi ro và nhắc nợ nạp công nợ của mọi khách mỗi sáng khi bật; đo trên staging (≈ 1.000 khách) trước khi bật.
 3. `sys.thong_bao.loai` là text nên thêm loại `cn` không cần migration; web e-web cần biết loại mới này để chọn biểu tượng.
 4. Quyền route: `POST /v1/debt-risk` (mở hồ sơ) dùng `CN_THU`; trình tạm ngừng dùng `CN_LAP` (trưởng nhóm trở lên). Nếu muốn

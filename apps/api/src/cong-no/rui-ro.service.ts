@@ -224,11 +224,16 @@ export async function dongBoRuiRo(
   const soLieu = { soThang: s?.so_thang ?? 0, tongNo: String(s?.tong_no ?? 0) };
   let ra: Awaited<ReturnType<typeof dongBoRuiRo>> = null;
 
+  // Hết diện rủi ro: đóng việc nhắc nợ, hủy đề nghị đã thu đủ, kể cả khi hồ sơ đang chờ khôi phục.
+  let them = '';
+  if (!s?.muc) {
+    const nv = await huyViecRuiRo(tx, khachId, 1, 'khách đã thanh toán');
+    const ng = await huyGiaHanDaThuDu(tx, khachId, nguoi);
+    them = `${nv ? ` · đóng ${nv} việc nhắc nợ` : ''}${ng ? ` · hủy ${ng} đề nghị gia hạn` : ''}`;
+  }
+
   switch (kq.kieu) {
     case 'dong': {
-      const nv = await huyViecRuiRo(tx, khachId, 1, 'khách đã thanh toán');
-      const ng = await huyGiaHanDaThuDu(tx, khachId, nguoi);
-      const them = `${nv ? ` · đóng ${nv} việc nhắc nợ` : ''}${ng ? ` · hủy ${ng} đề nghị gia hạn` : ''}`;
       await ghiNhatKyRR(
         tx,
         cs,
@@ -252,7 +257,7 @@ export async function dongBoRuiRo(
         tx,
         cs,
         nguoi,
-        `${traTxt(kq.tra)} – hết nợ quá hạn, chờ Giám đốc khôi phục dịch vụ`,
+        `${traTxt(kq.tra)} – hết nợ quá hạn, chờ Giám đốc khôi phục dịch vụ${them}`,
         { buocTiep: BUOC_CHO_KHOI_PHUC, hanBuoc: homNay, ...soLieu },
       );
       await baoGiamDoc(
@@ -381,7 +386,8 @@ async function lamViecCuaMuc(
     muc: 1 | 2 | 3;
     cauHinh: CauHinhRuiRo;
     homNay: string;
-    thu: ThuRuiRoCho[];
+    /** Thư chờ gửi sau commit; null = không có cổng gửi, không ghi nhật ký thông báo. */
+    thu: ThuRuiRoCho[] | null;
   },
 ) {
   const lead = await truongNhomCua(tx, p.k);
@@ -394,7 +400,9 @@ async function lamViecCuaMuc(
     truong_nhom_id: lead,
   });
   const ghi: string[] = [];
-  if (v.thong_bao_khach) {
+  if (v.thong_bao_khach && !p.thu) {
+    ghi.push(`chưa gửi thông báo nợ lần ${v.thong_bao_khach} (chưa có cổng gửi email)`);
+  } else if (v.thong_bao_khach && p.thu) {
     const no = await docKhoanNo(tx, sql`crm.khach_hang.id = ${p.k.id}`, false);
     const khoan = (await import('@dnl/domain')).khoan_qua_han({
       cong_no: no.cong_no,
@@ -535,20 +543,19 @@ export class RuiRoService {
   async list(actor: UserActor, q: z.infer<typeof RiskListQuery>) {
     chiNhanVien(actor);
     canMangTatCa(actor);
+    const loc = and(
+      this.phamVi(actor),
+      q.ca_cu === 'true' ? undefined : sql`${ruiRoNo.trangThai} <> 'da_giai_quyet'`,
+      q.muc ? eq(ruiRoNo.muc, q.muc) : undefined,
+      q.trang_thai ? eq(ruiRoNo.trangThai, q.trang_thai) : undefined,
+      q.nv
+        ? sql`${ruiRoNo.khachHangId} in (select id from crm.khach_hang where nv_phu_trach = ${q.nv})`
+        : undefined,
+    );
     const rows = await this.db
       .select()
       .from(ruiRoNo)
-      .where(
-        and(
-          this.phamVi(actor),
-          q.ca_cu === 'true' ? undefined : sql`${ruiRoNo.trangThai} <> 'da_giai_quyet'`,
-          q.muc ? eq(ruiRoNo.muc, q.muc) : undefined,
-          q.trang_thai ? eq(ruiRoNo.trangThai, q.trang_thai) : undefined,
-          q.nv
-            ? sql`${ruiRoNo.khachHangId} in (select id from crm.khach_hang where nv_phu_trach = ${q.nv})`
-            : undefined,
-        ),
-      )
+      .where(loc)
       .orderBy(
         sql`(${ruiRoNo.trangThai} = 'da_giai_quyet')`,
         sql`${ruiRoNo.muc} desc`,
@@ -556,10 +563,15 @@ export class RuiRoService {
         sql`${ruiRoNo.tongNo} desc nulls last`,
       )
       .limit(q.limit);
+    const nhom = await this.db
+      .select({ muc: ruiRoNo.muc, trang_thai: ruiRoNo.trangThai, so: sql<number>`count(*)::int` })
+      .from(ruiRoNo)
+      .where(loc)
+      .groupBy(ruiRoNo.muc, ruiRoNo.trangThai);
     const dem = { muc_1: 0, muc_2: 0, muc_3: 0, tam_ngung: 0 };
-    for (const r of rows) {
-      if (r.trangThai === 'da_tam_ngung') dem.tam_ngung++;
-      else if (r.trangThai !== 'da_giai_quyet') dem[`muc_${r.muc}` as 'muc_1']++;
+    for (const n of nhom) {
+      if (n.trang_thai === 'da_tam_ngung') dem.tam_ngung += n.so;
+      else if (n.trang_thai !== 'da_giai_quyet') dem[`muc_${n.muc}` as 'muc_1'] += n.so;
     }
     return { rows: await Promise.all(rows.map((r) => this.view(actor, this.db, r))), dem };
   }
@@ -784,7 +796,7 @@ export class RuiRoService {
       muc: 3,
       cauHinh,
       homNay: ngay_viet_nam(),
-      thu: [],
+      thu: null,
     });
     return ghiNhatKyRR(tx, cs, actor.id, `${lyDo}: ${a.note}`, {
       ...a.patch,
@@ -1061,25 +1073,35 @@ export async function ruiRoTuDong(
   db: Db,
   audit: AuditService,
   actor: Actor,
-  email: EmailSender,
+  email: EmailSender | null,
   homNay: string,
 ): Promise<KetQuaRuiRoTuDong> {
   const kq: KetQuaRuiRoTuDong = { bat: false, moi: 0, len_muc: 0, dong_bo: 0, da_gui: 0, loi: 0 };
-  const thu: ThuRuiRoCho[] = [];
+  const thu: ThuRuiRoCho[] | null = email ? [] : null;
   await db.transaction(async (tx) => {
     await khoaGhi(tx, 'jobs.daily.rui_ro_no');
     const cauHinh = await docCauHinhRuiRo(tx);
     if (!cauHinh.bat) return;
     kq.bat = true;
-    const quet = await quetRuiRoDb(tx, cauHinh, homNay, null);
+    const dienRuiRo = await quetRuiRoDb(tx, cauHinh, homNay, null);
 
     const dangMo = await tx
       .select({ khach: ruiRoNo.khachHangId })
       .from(ruiRoNo)
       .where(and(sql`${ruiRoNo.trangThai} <> 'da_giai_quyet'`, isNull(ruiRoNo.deletedAt)))
       .orderBy(ruiRoNo.khachHangId);
+    // Giữ mọi khóa hồ sơ trước khi cấp mã: `nextCode` khóa dòng bộ đếm đến hết transaction, nên người đang
+    // giữ một hồ sơ và chờ cùng bộ đếm sẽ deadlock với job.
+    const canKhoa = new Set(dangMo.map((d) => d.khach));
+    for (const [khachId, s] of dienRuiRo) if (s.muc) canKhoa.add(khachId);
+    for (const khachId of [...canKhoa].sort()) {
+      await khoaGhi(tx, `rui_ro.${khachId}`);
+      await hoSoDangMo(tx, khachId, true);
+    }
+    // Quét lại sau khi giữ khóa: khoản vừa thu trong lúc chờ không còn tính.
+    const quet = await quetRuiRoDb(tx, cauHinh, homNay, null);
+
     for (const d of dangMo) {
-      await khoaGhi(tx, `rui_ro.${d.khach}`);
       const r = await dongBoRuiRo(tx, audit, actor, d.khach, cauHinh, homNay);
       if (r === 'dong' || r === 'ha_muc') kq.dong_bo++;
     }
@@ -1161,10 +1183,10 @@ export async function ruiRoTuDong(
   });
   if (!kq.bat) return kq;
 
-  for (const t of thu) {
+  for (const t of thu ?? []) {
     let ket: string;
     try {
-      const r = await email.gui({ den: t.den, tieuDe: t.tieuDe, noiDung: t.noiDung });
+      const r = await email!.gui({ den: t.den, tieuDe: t.tieuDe, noiDung: t.noiDung });
       ket = r.ok ? 'Đã gửi' : `Lỗi gửi (${r.loi ?? 'khong_ro'})`;
       if (r.ok) kq.da_gui++;
       else kq.loi++;

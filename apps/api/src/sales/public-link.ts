@@ -48,14 +48,7 @@ export async function taoLink(
 }
 
 /** Link còn dùng được. Sai hoặc đã thu hồi: 404; quá hạn: 410. */
-export async function moLink(
-  tx: DbOrTx,
-  mucDich: string,
-  token: string,
-  homNay: string,
-  /** Đối chiếu: link quá hạn vẫn xem được kết quả khi biên bản không còn chờ phản hồi. */
-  choPhepHetHan = false,
-) {
+export async function moLink(tx: DbOrTx, mucDich: string, token: string, homNay: string) {
   const [row] = /^[A-Za-z0-9_-]{43}$/.test(token)
     ? await tx
         .select()
@@ -65,7 +58,7 @@ export async function moLink(
   if (!row || row.thuHoiLuc) {
     throw new ProblemError(404, 'link_khong_hop_le', 'Link không đúng hoặc đã được thay mới.');
   }
-  if (!choPhepHetHan && row.hetHan < homNay) {
+  if (row.hetHan < homNay) {
     throw new ProblemError(410, 'link_het_han', 'Link đã hết hạn. Vui lòng liên hệ công ty.');
   }
   return row;

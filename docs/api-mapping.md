@@ -109,7 +109,7 @@ Trạng thái: ✓ xong · ◐ xong một phần · – chưa làm (ghi phiên d
 
 Đối chiếu, nhắc nợ và rủi ro là **ảnh chụp toàn bộ** công nợ của khách, nên người dùng bị giới hạn một mảng nghiệp vụ
 nhận 403 `can_mang_tat_ca`; job không bị giới hạn. Gửi tay (biên bản, nhắc nợ, thông báo rủi ro) trả link và nội dung mẫu
-như `quotes:send`; chỉ job tự động đi qua cổng `EmailSender` (hiện là hộp thư giả, chưa có SMTP).
+như `quotes:send`; chỉ job tự động đi qua cổng `EmailSender` (chưa có SMTP: không có cổng thì job không gửi, không ghi là đã gửi).
 
 | Hàm cũ | Endpoint | Quyền | Ghi chú |
 | ------ | -------- | ----- | ------- |

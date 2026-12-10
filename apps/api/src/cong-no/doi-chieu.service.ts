@@ -339,7 +339,20 @@ export class DoiChieuService {
         action: cur.trangThai === 'nhap' ? 'doi_chieu.gui' : 'doi_chieu.gui_lai',
         entity: 'fin.doi_chieu',
         entityId: id,
-        before: { trang_thai: cur.trangThai },
+        // Gửi lại xóa phản hồi của vòng trước: giữ giá trị cũ ở đây.
+        before: {
+          trang_thai: cur.trangThai,
+          ...(chot || cur.khLuc
+            ? {
+                kh_luc: cur.khLuc?.toISOString() ?? null,
+                kh_ten: cur.khTen,
+                kh_so_tien: so(cur.khSoTien),
+                kh_y_kien: cur.khYKien,
+                kh_file: cur.khFile,
+                xu_ly: cur.xuLy,
+              }
+            : {}),
+        },
         after: { trang_thai: 'da_gui', kenh: input.kenh, het_han: han },
         ctx,
       },

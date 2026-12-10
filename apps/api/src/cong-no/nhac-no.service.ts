@@ -395,9 +395,11 @@ export async function nhacNoTuDong(
   db: Db,
   audit: AuditService,
   actor: Actor,
-  email: EmailSender,
+  email: EmailSender | null,
   homNay: string,
 ): Promise<KetQuaNhacNoTuDong> {
+  // Không có cổng gửi: không ghi gì, để mốc còn nguyên cho khi gửi được.
+  if (!email) return { bat: (await docCauHinhNhacNo(db)).bat, da_gui: 0, loi: 0 };
   const cho = await db.transaction(async (tx) => {
     await khoaGhi(tx, 'jobs.daily.nhac_no');
     const cauHinh = await docCauHinhNhacNo(tx);

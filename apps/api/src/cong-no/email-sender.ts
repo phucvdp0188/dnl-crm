@@ -1,7 +1,7 @@
 /**
  * Cổng gửi email của nhắc nợ tự động (Q14). Chỉ job dùng; gửi tay trả link và nội dung mẫu cho nhân
- * viên tự gửi (như báo giá `:send`). Chưa có SMTP: bản duy nhất hiện có là hộp thư giả, ghi lại thư
- * trong bộ nhớ và **không gửi ra ngoài**. SMTP thật làm ở phiên tích hợp trước khi chuyển hẳn module.
+ * viên tự gửi (như báo giá `:send`). Chưa có SMTP: job chạy từ CLI **không có cổng gửi**, nên không ghi
+ * "Đã gửi" và không tính mốc đã nhắc. SMTP thật làm ở phiên tích hợp trước khi chuyển hẳn module.
  */
 export interface ThuDiDen {
   den: string;
@@ -21,7 +21,7 @@ export interface EmailSender {
   gui(thu: ThuDiDen): Promise<KetQuaGui>;
 }
 
-/** Hộp thư giả: ghi lại thư, dùng cho staging và test. */
+/** Hộp thư giả: ghi lại thư trong bộ nhớ, không gửi ra ngoài. Chỉ để test tiêm vào job. */
 export class HopThuGia implements EmailSender {
   readonly daGui: ThuDiDen[] = [];
   /** Test đặt true để mô phỏng lỗi gửi. */
@@ -42,6 +42,3 @@ export class HopThuGia implements EmailSender {
     this.gayLoi = false;
   }
 }
-
-/** Hộp thư giả dùng chung của tiến trình (job chạy từ CLI hoặc test). */
-export const hopThuGia = new HopThuGia();

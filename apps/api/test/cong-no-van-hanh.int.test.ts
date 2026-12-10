@@ -6,8 +6,12 @@ import { cong_ngay, ngay_viet_nam } from '@dnl/domain';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  auditLog,
   congNo,
   congViec,
+  doiChieu,
+  donHang,
+  giaHanTt,
   khachHang,
   nhacNo,
   publicLink,
@@ -52,6 +56,31 @@ const doiNo = async (id: string) =>
 const cong = (method: 'GET' | 'POST', url: string, body?: object) =>
   w.call(null, method, url, { key: null, ...(body ? { body } : {}) });
 const tokenCua = (link: string) => link.split('/doi-chieu/')[1]!;
+
+/** Chờ đến khi có một giao dịch đang đứng đợi khóa (yêu cầu song song đã tới chỗ bị chặn). */
+const choBiKhoa = async () => {
+  for (let i = 0; i < 100; i++) {
+    const r = await w.tdb.db.execute<{
+      n: number;
+    }>(sql`select count(*)::int as n from pg_stat_activity
+      where datname = current_database() and wait_event_type = 'Lock'`);
+    if (r.rows[0]!.n > 0) return;
+    await new Promise((x) => setTimeout(x, 50));
+  }
+  throw new Error('Không thấy giao dịch nào đợi khóa');
+};
+const nhatKy = (action: string, entityId: string) =>
+  w.tdb.db
+    .select()
+    .from(auditLog)
+    .where(and(eq(auditLog.action, action), eq(auditLog.entityId, entityId)));
+const taoKhach = async (code: string, them: Partial<typeof khachHang.$inferInsert> = {}) =>
+  (
+    await w.tdb.db
+      .insert(khachHang)
+      .values({ code, tenDn: `Khách ${code}`, nvPhuTrach: w.id.NV1!, ...them })
+      .returning({ id: khachHang.id })
+  )[0]!.id;
 
 let no1: { id: string; version: number };
 let no2: { id: string; version: number };
@@ -179,6 +208,17 @@ describe('biên bản đối chiếu', () => {
     // Báo NV phụ trách (khách K1) trong app.
     const tb = await w.call('NV1', 'GET', '/v1/notifications');
     expect(JSON.stringify(tb.body)).toContain(dc.code);
+    const [a1] = await nhatKy('doi_chieu.khach_dong_y', dc.id);
+    expect(a1!.after).toMatchObject({ kh_ten: 'Kế toán trưởng khách (qua link)' });
+
+    // Đã phản hồi vẫn hết hạn theo link.
+    await w.tdb.db.update(publicLink).set({ hetHan: '2020-01-01' }).where(eq(publicLink.doiTuongId, dc.id)); // prettier-ignore
+    for (const r of [
+      await cong('GET', `/v1/public/reconciliations/${tk}`),
+      await cong('POST', url, body),
+    ]) {
+      expect(r.status).toBe(410);
+    }
   });
 
   it('báo chênh lệch cần ý kiến hoặc số tiền; xử lý chỉ khi có chênh lệch; gửi lại biên bản đã chốt cần gui_lai', async () => {
@@ -212,6 +252,45 @@ describe('biên bản đối chiếu', () => {
     const mo = await w.call('QL', 'POST', guiLai, { body: { kenh: 'email', gui_lai: true }, version: r.body.version }); // prettier-ignore
     expect(mo.status).toBe(200);
     expect(mo.body.doi_chieu).toMatchObject({ trang_thai: 'da_gui', kh_ten: null, xu_ly: null });
+    const gl = await nhatKy('doi_chieu.gui_lai', id);
+    expect(gl.at(-1)!.before).toMatchObject({
+      trang_thai: 'da_xu_ly',
+      kh_so_tien: 600_000,
+      kh_y_kien: 'Đã trả 100k',
+      xu_ly: 'Đã đối soát, khách đúng',
+    });
+  });
+
+  it('link bị thu hồi trong lúc phản hồi đang đợi khóa: 404, không ghi', async () => {
+    const tao = ok(await w.call('QL', 'POST', '/v1/reconciliations', { body: { khach_hang_id: w.kh.K2 } }), 201); // prettier-ignore
+    const gui = await w.call('QL', 'POST', `/v1/reconciliations/${tao.id}:send`, {
+      body: { kenh: 'zalo_tay' },
+      version: tao.version,
+    });
+    const url = `/v1/public/reconciliations/${tokenCua(gui.body.link)}:respond`;
+    let dang!: Promise<Res>;
+    await w.tdb.db.transaction(async (tx) => {
+      await tx.select().from(doiChieu).where(eq(doiChieu.id, tao.id)).for('update');
+      dang = cong('POST', url, { quyet_dinh: 'dong_y' });
+      await choBiKhoa();
+      await tx.update(publicLink).set({ thuHoiLuc: new Date() }).where(eq(publicLink.doiTuongId, tao.id)); // prettier-ignore
+    });
+    expect((await dang).status).toBe(404);
+    const [sau] = await w.tdb.db.select().from(doiChieu).where(eq(doiChieu.id, tao.id));
+    expect(sau!.trangThai).toBe('da_gui');
+  });
+
+  it('sổ chi tiết: đơn không có ngày đăng ký lấy ngày tạo theo giờ Việt Nam', async () => {
+    const khach = await taoKhach('KH9200');
+    await w.tdb.db.insert(donHang).values({
+      code: 'DHV9200',
+      khachHangId: khach,
+      tongTien: '100000',
+      createdAt: new Date('2026-01-01T18:00:00Z'),
+    });
+    const r = ok(await w.call('QL', 'GET', `/v1/customers/${khach}/ledger`));
+    expect(JSON.stringify(r.dong)).toContain('2026-01-02');
+    expect(JSON.stringify(r.dong)).not.toContain('2026-01-01');
   });
 
   it('token sai: 404; link quá hạn: 410', async () => {
@@ -296,6 +375,17 @@ describe('job nhắc nợ tự động', () => {
     w.call('AD', 'PUT', '/v1/settings/dunning', {
       body: { bat, moc: [7, 15, 30], han_don: 30, kem_qr: false, toi_da_thang: 3 },
     });
+
+  it('bật mà chưa có cổng gửi: không ghi "Đã gửi", mốc còn nguyên', async () => {
+    const dem = async () =>
+      (await w.tdb.db.select().from(nhacNo).where(eq(nhacNo.loai, 'tu_dong'))).length;
+    const truoc = await dem();
+    ok(await batNhacNo(true));
+    const r = await chayHangNgay(w.tdb.db, HOM_NAY);
+    expect(r).toMatchObject({ nhac_no_bat: true, nhac_no_da_gui: 0, nhac_no_loi: false });
+    expect(await dem()).toBe(truoc);
+    ok(await batNhacNo(false));
+  });
 
   it('tắt mặc định: không gửi, không ghi; bật: gửi đúng một thư cho khách có email, chạy lại không gửi trùng', async () => {
     const truoc = (await w.tdb.db.select().from(nhacNo).where(eq(nhacNo.loai, 'tu_dong'))).length;
@@ -427,6 +517,29 @@ describe('gia hạn thanh toán', () => {
     });
     expect(tu.body.trang_thai).toBe('tu_choi');
     expect((await doiNo(no2.id)).hanGiaHan).toBeNull();
+  });
+
+  it('duyệt khóa dòng công nợ trước dòng đề nghị (không deadlock với thu, giảm trừ)', async () => {
+    const khach = await taoKhach('KH9201');
+    const no = await taoNo(khach, 800_000, lui(10));
+    const tao = ok(
+      await w.call('NV1', 'POST', '/v1/payment-extensions', {
+        body: { ...body([no.id], cong_ngay(HOM_NAY, 10)), khach_hang_id: khach },
+      }),
+      201,
+    );
+    let dang!: Promise<Res>;
+    await w.tdb.db.transaction(async (tx) => {
+      // Như `pay`: giữ dòng công nợ rồi mới chạm đề nghị.
+      await tx.select().from(congNo).where(eq(congNo.id, no.id)).for('update');
+      dang = w.call('QL', 'POST', `/v1/payment-extensions/${tao.id}:approve`, {
+        body: {},
+        version: tao.version,
+      });
+      await choBiKhoa();
+      await tx.select().from(giaHanTt).where(eq(giaHanTt.id, tao.id)).for('update', { noWait: true }); // prettier-ignore
+    });
+    expect((await dang).status).toBe(200);
   });
 
   it('danh sách và chi tiết theo phạm vi', async () => {
@@ -622,6 +735,53 @@ describe('job rủi ro nợ phí', () => {
         ),
       );
     expect(conMo).toHaveLength(0);
+
+    ok(await w.call('AD', 'PUT', '/v1/settings/debt-risk', { body: { ...g, bat: false } }));
+  });
+
+  it('chưa có cổng gửi: mở hồ sơ, không ghi thông báo nợ; trả đủ khi đã tạm ngừng thì đóng việc, hủy gia hạn', async () => {
+    const khach = await taoKhach('KH9103', { email: 'kh9103@example.test' });
+    const no = await taoNo(khach, 5_000_000, lui(130));
+    const g = ok(await w.call('AD', 'GET', '/v1/settings/debt-risk'));
+    ok(await w.call('AD', 'PUT', '/v1/settings/debt-risk', { body: { ...g, bat: true, m1: 3, m2: 6, m3: 9, nguong: 0, gui_tb: true, tao_viec: true } })); // prettier-ignore
+    const r = await chayHangNgay(w.tdb.db, HOM_NAY);
+    expect(r).toMatchObject({ rui_ro_bat: true, rui_ro_loi: false });
+    expect(await w.tdb.db.select().from(nhacNo).where(eq(nhacNo.khachHangId, khach))).toHaveLength(0); // prettier-ignore
+    const [hs] = await w.tdb.db.select().from(ruiRoNo).where(eq(ruiRoNo.khachHangId, khach));
+    const ct = ok(await w.call('QL', 'GET', `/v1/debt-risk/${hs!.id}`));
+    expect(JSON.stringify(ct.nhat_ky)).toContain('chưa gửi thông báo nợ lần 1');
+
+    const gh = ok(
+      await w.call('NV1', 'POST', '/v1/payment-extensions', {
+        body: {
+          khach_hang_id: khach,
+          cong_no_ids: [no.id],
+          han_moi: cong_ngay(HOM_NAY, 10),
+          thoa_thuan: 'Xin thêm hạn',
+        },
+      }),
+      201,
+    );
+    await w.tdb.db.update(ruiRoNo).set({ trangThai: 'da_tam_ngung' }).where(eq(ruiRoNo.id, hs!.id));
+
+    // Số đếm theo toàn bộ kết quả lọc, không theo trang.
+    const khac = await taoKhach('KH9104');
+    await taoNo(khac, 1_000_000, lui(130));
+    ok(await w.call('QL', 'POST', '/v1/debt-risk', { body: { khach_hang_id: khac } }), 201);
+    const du = ok(await w.call('QL', 'GET', '/v1/debt-risk'));
+    const mot = ok(await w.call('QL', 'GET', '/v1/debt-risk?limit=1'));
+    expect(du.rows.length).toBeGreaterThanOrEqual(2);
+    expect(mot.rows).toHaveLength(1);
+    expect(mot.dem).toEqual(du.dem);
+
+    ok(await w.call('QL', 'POST', '/v1/receivable-payments', { body: { khach_hang_id: khach, cong_no_ids: [no.id] } }), 201); // prettier-ignore
+    const [sau] = await w.tdb.db.select().from(ruiRoNo).where(eq(ruiRoNo.id, hs!.id));
+    expect(sau).toMatchObject({ trangThai: 'da_tam_ngung', buocTiep: 'Khôi phục dịch vụ (khách đã trả)' }); // prettier-ignore
+    const viec = await w.tdb.db.select().from(congViec).where(eq(congViec.khachHangId, khach));
+    expect(viec.length).toBeGreaterThanOrEqual(1);
+    expect(viec.every((v) => v.trangThai === 'huy')).toBe(true);
+    const [ghSau] = await w.tdb.db.select().from(giaHanTt).where(eq(giaHanTt.id, gh.id));
+    expect(ghSau!.trangThai).toBe('huy');
 
     ok(await w.call('AD', 'PUT', '/v1/settings/debt-risk', { body: { ...g, bat: false } }));
   });

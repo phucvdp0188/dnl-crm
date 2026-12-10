@@ -311,6 +311,24 @@ export class GiaHanService {
     yKien: string | null | undefined,
     ctx: RequestContext,
   ) {
+    // Thứ tự khóa chung với thu, giảm trừ và job: công nợ → hồ sơ rủi ro → đề nghị. Ngược lại là deadlock.
+    const { khachHangId } = await this.find(actor, id, tx);
+    const ds = await tx
+      .select({ id: giaHanTtCongNo.congNoId })
+      .from(giaHanTtCongNo)
+      .where(eq(giaHanTtCongNo.giaHanTtId, id));
+    const dongCn = await tx
+      .select()
+      .from(congNo)
+      .where(
+        inArray(
+          congNo.id,
+          ds.map((d) => d.id),
+        ),
+      )
+      .orderBy(congNo.id)
+      .for('update');
+    const cs = await hoSoDangMo(tx, khachHangId, true);
     const cur = await this.find(actor, id, tx, true);
     if (cur.version !== version) throw versionConflict();
     if (cur.trangThai !== 'cho_duyet') {
@@ -342,21 +360,6 @@ export class GiaHanService {
       .where(eq(giaHanTt.id, id))
       .returning();
     if (duyet) {
-      const ds = await tx
-        .select({ id: giaHanTtCongNo.congNoId })
-        .from(giaHanTtCongNo)
-        .where(eq(giaHanTtCongNo.giaHanTtId, id));
-      const dongCn = await tx
-        .select()
-        .from(congNo)
-        .where(
-          inArray(
-            congNo.id,
-            ds.map((d) => d.id),
-          ),
-        )
-        .orderBy(congNo.id)
-        .for('update');
       for (const c of dongCn) {
         if (Number(c.conLai) <= 0) continue;
         await tx
@@ -385,7 +388,6 @@ export class GiaHanService {
         createdBy: actor.id,
         updatedBy: actor.id,
       });
-      const cs = await hoSoDangMo(tx, cur.khachHangId, true);
       if (cs) {
         await ghiNhatKyRR(
           tx,

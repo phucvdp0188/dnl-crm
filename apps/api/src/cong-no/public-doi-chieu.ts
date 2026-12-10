@@ -72,21 +72,19 @@ export class PublicDoiChieuService {
 
   private async mo(tx: DbOrTx, token: string, lock = false) {
     const homNay = ngay_viet_nam();
-    const link = await moLink(tx, MUC_DICH_DOI_CHIEU, token, homNay, true);
+    let link = await moLink(tx, MUC_DICH_DOI_CHIEU, token, homNay);
     const q = tx
       .select()
       .from(doiChieu)
       .where(and(eq(doiChieu.id, link.doiTuongId), isNull(doiChieu.deletedAt)));
     const [row] = await (lock ? q.for('update') : q);
+    // Trong lúc chờ khóa, `:send` có thể đã thu hồi link: kiểm lại.
+    if (lock) link = await moLink(tx, MUC_DICH_DOI_CHIEU, token, homNay);
     // Biên bản nháp chưa gửi hoặc không còn: như link sai (không lộ sự tồn tại).
     if (!row || row.trangThai === 'nhap') {
       throw new ProblemError(404, 'link_khong_hop_le', 'Link không đúng hoặc đã được thay mới.');
     }
-    // Hết hạn chỉ chặn khi còn chờ phản hồi; đã phản hồi thì vẫn xem được kết quả.
-    if (row.trangThai === 'da_gui' && link.hetHan < homNay) {
-      throw new ProblemError(410, 'link_het_han', 'Link đã hết hạn. Vui lòng liên hệ công ty.');
-    }
-    return { link, row, homNay };
+    return { link, row };
   }
 
   private async xem(tx: DbOrTx, row: Row, hanLink: string) {
@@ -132,7 +130,6 @@ export class PublicDoiChieuService {
 
   async respond(token: string, input: z.infer<typeof RespondBody>, ctx: RequestContext) {
     return this.db.transaction(async (tx) => {
-      await this.mo(tx, token);
       const { link, row } = await this.mo(tx, token, true);
       const trangThaiMoi = input.quyet_dinh === 'dong_y' ? 'khach_dong_y' : 'co_chenh_lech';
       if (row.trangThai !== 'da_gui') {
@@ -161,7 +158,12 @@ export class PublicDoiChieuService {
           entity: 'fin.doi_chieu',
           entityId: row.id,
           before: { trang_thai: row.trangThai },
-          after: { trang_thai: trangThaiMoi, kh_so_tien: input.so_tien ?? null },
+          after: {
+            trang_thai: trangThaiMoi,
+            kh_ten: sau!.khTen,
+            kh_so_tien: input.so_tien ?? null,
+            kh_y_kien: sau!.khYKien,
+          },
           ctx,
         },
         tx,

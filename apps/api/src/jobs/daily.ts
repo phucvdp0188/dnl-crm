@@ -5,13 +5,13 @@
  * Bước `lap_cong_no` (ADR-007 mục 5, Q11): lập phí tháng trước, transaction và khóa riêng, chỉ chạy khi
  * cài đặt `LapPhiTuDong` bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng lập phí.
  * Bước `nhac_no` (Q14) và `rui_ro_no` (Q16), lát S7e: mỗi bước một transaction, một khóa, tự bắt lỗi; mặc định tắt
- * (`NhacNo_CauHinh.bat`, `RuiRoNo_CauHinh.bat`). Thư đi qua cổng `EmailSender` (hiện là hộp thư giả).
+ * (`NhacNo_CauHinh.bat`, `RuiRoNo_CauHinh.bat`). Thư đi qua cổng `EmailSender`; chưa có cổng thật thì không gửi và không ghi là đã gửi.
  */
 import { bao_gia_qua_han, ngay_viet_nam, trang_thai_theo_han } from '@dnl/domain';
 import { and, eq, inArray, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service.js';
 import { lapPhiTuDongBat } from '../cong-no/boi-canh.js';
-import { hopThuGia, type EmailSender } from '../cong-no/email-sender.js';
+import type { EmailSender } from '../cong-no/email-sender.js';
 import { lapPhiThang, thangTruoc } from '../cong-no/lap-phi.js';
 import { nhacNoTuDong } from '../cong-no/nhac-no.service.js';
 import { ruiRoTuDong } from '../cong-no/rui-ro.service.js';
@@ -54,7 +54,8 @@ export async function chayHangNgay(
   homNay = ngay_viet_nam(),
   deps: PhuThuocHangNgay = {},
 ): Promise<KetQuaHangNgay> {
-  const email = deps.email ?? hopThuGia;
+  // Chưa có SMTP: CLI không truyền cổng gửi nên không thư nào được ghi là đã gửi.
+  const email = deps.email ?? null;
   const audit = new AuditService(db);
   const ket_qua = await db.transaction(async (tx) => {
     await khoaGhi(tx, 'jobs.daily');
@@ -189,6 +190,9 @@ export async function chayHangNgay(
     ket_qua.nhac_no_bat = kq.bat;
     ket_qua.nhac_no_da_gui = kq.da_gui;
     ket_qua.nhac_no_loi = kq.loi > 0;
+    if (kq.bat && !email) {
+      process.stderr.write('Nhắc nợ đang bật nhưng chưa có cổng gửi email, không gửi\n');
+    }
   } catch (e) {
     ket_qua.nhac_no_loi = true;
     process.stderr.write(`Nhắc nợ tự động lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
