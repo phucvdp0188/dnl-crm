@@ -92,6 +92,7 @@
 - **VietQR**: sinh tại chỗ (`Qr.js:vqr_payload_`), không gọi API ngân hàng.
 - **Nhập dữ liệu**: XML tờ khai HTKK (`TaxData.js:tk_parse_`), danh sách hóa đơn GDT (`hd_import_`), thông báo C12-TS (`nb_c12Save_`), Excel/PDF phân tích phía client (cdnjs xlsx, pdf.js).
 - **Website WordPress**: plugin "DNL Connector" (`Web.js`) và "web nhanh" (`DiaChiAppNhanh`).
+- Chi tiết email, Zalo, website: `legacy-map-tich-hop.md` (S7-M3).
 
 ### 7 Rủi ro trong code hiện tại (cần xử lý khi xây mới)
 1. Mật khẩu admin mặc định hard-code (`Setup.js:62`).
