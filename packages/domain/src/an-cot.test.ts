@@ -22,7 +22,22 @@ describe('bảng ẩn cột', () => {
   it('khách hàng không thấy cột nội bộ', () => {
     expect(AN_COT_KHACH_HANG['bao_gia']).toEqual(['kh_token', 'nguoi_lap']);
     expect(AN_COT_KHACH_HANG['khach_hang']).toContain('thu_muc_drive');
-    expect(Object.keys(AN_COT_KHACH_HANG)).toHaveLength(7);
+    expect(Object.keys(AN_COT_KHACH_HANG)).toHaveLength(8);
+  });
+
+  it('khách không thấy dữ liệu duyệt và chấm điểm trên công việc', () => {
+    expect(AN_COT_KHACH_HANG['cong_viec']).toEqual(
+      expect.arrayContaining([
+        'ghi_chu',
+        'mau_cong_viec_code',
+        'mau_cong_viec_id',
+        'nguoi_thuc_hien',
+        'lich_su_duyet',
+        'so_lan_tra_lai',
+        'nguoi_duyet',
+        'doi_chieu_tk',
+      ]),
+    );
   });
 
   it('không có GIA_NHAP thì không thấy giá nhập', () => {

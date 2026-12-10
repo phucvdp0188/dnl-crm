@@ -67,7 +67,7 @@ Giống `golden-test-cong-no.md` mục 3 (runtime V8, `node:vm`, không `clasp`,
    Kịch bản chấm điểm xuất cả **điểm từng nhóm** chứ không chỉ điểm tổng, để lệch chỉ ra đúng nhóm nào sai.
 5. **Tự kiểm harness**: với bộ C, gọi `bv_compute_` cho 12 tháng gần nhất và so điểm với `bv_board_` đang lưu / báo cáo KPI đã chốt của hệ cũ
    nếu có; gọi `tpl_period_` cho mọi dòng `CongViec` sinh tự động và so `HanHoanThanh` đang lưu. Ghi tỷ lệ khớp vào handover.
-   Lệch cao ở hạn là **dấu hiệu của 🐞 bản đồ 1.2** (hệ cũ cộng tháng từ tháng chạy), không phải harness sai — phân loại theo `Ky` so với tháng tạo dòng.
+   Lệch ở hạn thường do sửa tay hoặc cấu hình mẫu đã đổi (🐞 bản đồ 1.2 đã đính chính ở S7-M2-a: không phải lỗi).
 6. Test phía mới (`packages/domain/src/*.golden.test.ts`): đọc JSONL, ánh xạ nhãn cũ sang enum mới (`'Chờ duyệt'` → `cho_duyet`,
    `'Đã nộp'` → `da_nop`, mức nặng `BV_SEV` → `muc_nang`), gọi hàm mới, so bằng nhau tuyệt đối (số nguyên điểm, chuỗi ngày `yyyy-MM-dd`).
 
@@ -76,8 +76,7 @@ Vector A, B sinh lại bằng `node tools/legacy/golden-viec-dinh-ky/sinh.mjs`; 
 ## 4. Ca biên bắt buộc trong bộ A
 
 - **Kỳ và hạn mẫu việc** (G1): chu kỳ `Tháng`, `Quý`, `Năm`, `1 lần`; `HanNgay` = 20 và = 31 cho tháng 2; `HanCongThang` = 0, 1, 2;
-  `HanCongThang` khi sinh đúng tháng và khi sinh bù tháng trước (**ca cho 🐞 1.2, Q2**); mẫu `ThangApDung` lẻ (1,4,7,10) và trống;
-  mẫu có `KyLui` (kỳ trước tháng chạy).
+  `HanCongThang` khi sinh đúng tháng và khi sinh bù tháng trước (**Q2**); mẫu năm có `ThangSinh` khác 1; ngày lễ lưu kèm giờ.
 - **Áp dụng cho khách** (G2, G3): khách có `chiKhach` và không; dịch vụ hết hạn ngày 15 trong tháng (**ca cho 🐞 1.3, Q3**), hết hạn ngày 01,
   bắt đầu ngày 20; khách `Ngừng`, `Tạm dừng`, `Đã thanh lý`; khách thiếu lĩnh vực; mẫu không điều kiện (áp dụng tất cả).
 - **Chống trùng** (G4): đã có việc cùng `(MaKH, MaMau, Ky)` ở trạng thái `Đang làm`, `Hoàn thành`, `Hủy`; việc tạo tay cùng kỳ không có `MaMau`;
@@ -117,14 +116,14 @@ Ca nào hệ mới cố ý khác hệ cũ (sửa 🐞 sau khi chủ dự án ch�
 `docs/input/golden/viec-dinh-ky/khac-co-chu-dich.md`: id vector, giá trị cũ, giá trị mới, quyết định (Qn), ngày duyệt.
 Test đọc danh sách này và so với **giá trị mới**. Chỉ chủ dự án thêm dòng vào file này (ghi rõ trong PR).
 
-Dự kiến có mặt trong danh sách (tùy Q chốt): Q2 (hạn cộng từ kỳ), Q7 (cờ quy trình mặc định), Q8 (xác nhận nhập liệu không đóng phiếu phải nộp),
+Dự kiến có mặt trong danh sách (tùy Q chốt): Q7 (cờ quy trình mặc định), Q8 (xác nhận nhập liệu không đóng phiếu phải nộp),
 Q9 (enum hành động thay chuỗi), Q11 (cấu hình theo kỳ), Q12 (điểm đã chốt không tính lại).
 
 ## 7. Nghiệm thu
 
 1. Bộ A, B: 100% vector khớp (trừ danh sách mục 6). Mỗi nhánh `tpl_period_`, mỗi trạng thái `BV_SEV`, mỗi nhóm điểm, mỗi tổ hợp cờ quy trình
    báo cáo có ít nhất một vector.
-2. Bộ C: tự kiểm harness ≥ 99% dòng khớp (phần lệch giải thích được: sửa tay, cấu hình đã đổi, 🐞 1.2); hệ mới khớp harness 100% (trừ mục 6).
+2. Bộ C: tự kiểm harness ≥ 99% dòng khớp (phần lệch giải thích được: sửa tay, cấu hình đã đổi); hệ mới khớp harness 100% (trừ mục 6).
 3. Điểm Bảng việc: với mọi nhân viên × 12 tháng của bộ C, điểm tổng lệch **0**. Đây là điều kiện chặn của lát a.
 4. Sau `load` bộ C vào staging: `verify` mục `viec_dinh_ky` PASS.
 5. Chạy song song (trước chuyển hẳn, lát i): hệ mới sinh việc tháng N và chấm điểm tháng N−1 trên dữ liệu đã nạp, so với hệ cũ: lệch 0.

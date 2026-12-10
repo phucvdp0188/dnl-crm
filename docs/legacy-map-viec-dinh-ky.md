@@ -37,8 +37,9 @@ Trả `null` = hôm nay chưa sinh việc cho mẫu này.
 Hạn xử lý: `HanXuLy = nextWorkday_( ngày HanNgay (mặc định 28) của tháng chạy + HanCongThang tháng )`.
 
 - `nextWorkday_` lùi sang ngày làm việc kế tiếp khi trùng thứ 7, CN hoặc `CH_DanhMuc.Nhom='NgayLe'`.
-- 🐞 **Cộng tháng tính từ tháng CHẠY, không phải từ kỳ.** Chạy đúng lịch thì hai cách trùng nhau, nhưng sinh bù hoặc `force` sẽ lệch:
-  ví dụ mẫu `HanCongThang=1, HanNgay=20`, chạy ngày 05/03 cho kỳ `2026-02` → hạn 20/04 (đúng ý là 20/03).
+- Cộng tháng tính từ tháng chạy. Đính chính S7-M2-a: **không phải lỗi**, vì kỳ cũng luôn suy từ tháng chạy (không có đường nào sinh bù
+  một kỳ khác kỳ của tháng chạy), nên tính từ tháng chạy hay từ kỳ cho cùng kết quả. Ví dụ mẫu `HanCongThang=1, HanNgay=20`, chạy 05/03
+  sinh kỳ `2026-02`, hạn 20/04 là đúng cấu hình (hạn lùi thêm một tháng).
 - **Sinh bù:** job chạy mỗi ngày, hễ `ngày >= NgaySinh` là vẫn sinh, nên quên một ngày không mất việc; chống trùng bằng khóa ở 1.4.
 
 Ví dụ (tự bịa) – mẫu `M02` "Khai thuế GTGT tháng", `ChuKy=Tháng`, `NgaySinh=1`, `HanNgay=20`, `HanCongThang=0`, chạy ngày 01/03/2026:
