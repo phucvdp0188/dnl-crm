@@ -46,6 +46,18 @@ test.describe.serial('việc định kỳ', () => {
   });
 
   test('mẫu việc: thêm, cảnh báo lệch lịch, PATCH chỉ trường đã đổi', async ({ page }) => {
+    // Client gửi bản `Request` đã clone nên Playwright không đọc được body: ghi lại ngay trong trang.
+    await page.addInitScript(() => {
+      const goc = window.fetch.bind(window);
+      const daGui: string[] = [];
+      Object.assign(window, { daGui });
+      window.fetch = async (input, init) => {
+        if (input instanceof Request && input.method === 'PATCH') {
+          daGui.push(await input.clone().text());
+        }
+        return goc(input, init);
+      };
+    });
     await dangNhap(page);
     await page.goto('/task-templates');
     await nut(page, 'Thêm mẫu việc').click();
@@ -69,9 +81,10 @@ test.describe.serial('việc định kỳ', () => {
     const gui = page.waitForRequest((r) => r.method() === 'PATCH');
     await nut(sua, 'Lưu mẫu việc').click();
     const r = await gui;
-    expect(r.postDataJSON()).toEqual({ han_ngay: 25 });
     expect(r.headers()['if-match']).toMatch(/^"\d+"$/);
     await expect(sua).toBeHidden();
+    const body = await page.evaluate(() => (window as unknown as { daGui: string[] }).daGui);
+    expect(body.map((x) => JSON.parse(x) as unknown)).toEqual([{ han_ngay: 25 }]);
     await expect(dong).toContainText('ngày 25');
   });
 
@@ -113,6 +126,8 @@ test.describe.serial('việc định kỳ', () => {
     await expect(h).toContainText('Tạo 1 việc');
     await nut(h, 'Xác nhận sinh').click();
     await expect(page.getByRole('status').filter({ hasText: 'Đã sinh 1 việc' })).toBeVisible();
+    // Xác nhận sinh không được gửi kèm một lượt xem trước.
+    await expect(page.getByRole('region', { name: 'Xem trước' })).toHaveCount(0);
     await expect(
       page
         .getByRole('region', { name: 'Việc vừa sinh' })

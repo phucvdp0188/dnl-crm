@@ -3,7 +3,7 @@
 /** Xem trước rồi sinh việc định kỳ. Đổi tham số thì bỏ bản xem trước, nên không sinh khác thứ đã xem. */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ChonNhanVien } from '../../components/chon';
 import {
   Bang,
@@ -66,13 +66,11 @@ function KetQuaSinh({ kq }: { kq: KetQua }) {
           ) : null}
           <Bang
             moTa="Danh sách việc"
-            rows={kq.viec
-              .slice(0, TOI_DA)
-              .map((v) => ({
-                ...v,
-                id: v.id ?? `${v.khach_hang_id}-${v.mau_id}-${v.ky}`,
-                viec: v.id,
-              }))}
+            rows={kq.viec.slice(0, TOI_DA).map((v) => ({
+              ...v,
+              id: v.id ?? `${v.khach_hang_id}-${v.mau_id}-${v.ky}`,
+              viec: v.id,
+            }))}
             cot={[
               {
                 ten: 'Việc',
@@ -99,6 +97,7 @@ function KetQuaSinh({ kq }: { kq: KetQua }) {
 }
 
 function ManSinhViec() {
+  const idForm = useId();
   const mauQ = useQuery({
     queryKey: ['task-templates'],
     queryFn: () => lay(api.GET('/v1/task-templates')),
@@ -140,6 +139,7 @@ function ManSinhViec() {
     <>
       <The ten="Chọn phạm vi">
         <form
+          id={idForm}
           onSubmit={(e) => {
             e.preventDefault();
             setDaSinh(null);
@@ -189,33 +189,33 @@ function ManSinhViec() {
             </div>
           </fieldset>
           <LoiHop loi={xem.error} />
-          <div className="nhom-nut">
-            <button type="submit" disabled={xem.isPending}>
-              {xem.isPending ? 'Đang tính…' : 'Xem trước'}
-            </button>
-            {coGiSinh ? (
-              <NutHop nut="Sinh việc" ten="Sinh việc định kỳ" chinh>
-                {(dong) => (
-                  <Form
-                    nut="Xác nhận sinh"
-                    dangGui={sinh.isPending}
-                    loi={sinh.error}
-                    onGui={() => sinh.mutate(xem.variables!, { onSuccess: dong })}
-                  >
-                    <p className="rong">
-                      Tạo {banXem.so_viec} việc, {banXem.so_bao_cao} phiếu báo cáo nháp và{' '}
-                      {banXem.so_chung_tu} mục chứng từ. Chạy lại không tạo trùng.
-                    </p>
-                  </Form>
-                )}
-              </NutHop>
-            ) : (
-              <button type="button" className="chinh" disabled>
-                Sinh việc
-              </button>
-            )}
-          </div>
         </form>
+        <div className="nhom-nut">
+          <button type="submit" form={idForm} disabled={xem.isPending}>
+            {xem.isPending ? 'Đang tính…' : 'Xem trước'}
+          </button>
+          {coGiSinh ? (
+            <NutHop nut="Sinh việc" ten="Sinh việc định kỳ" chinh>
+              {(dong) => (
+                <Form
+                  nut="Xác nhận sinh"
+                  dangGui={sinh.isPending}
+                  loi={sinh.error}
+                  onGui={() => sinh.mutate(xem.variables!, { onSuccess: dong })}
+                >
+                  <p className="rong">
+                    Tạo {banXem.so_viec} việc, {banXem.so_bao_cao} phiếu báo cáo nháp và{' '}
+                    {banXem.so_chung_tu} mục chứng từ. Chạy lại không tạo trùng.
+                  </p>
+                </Form>
+              )}
+            </NutHop>
+          ) : (
+            <button type="button" className="chinh" disabled>
+              Sinh việc
+            </button>
+          )}
+        </div>
       </The>
       {daSinh ? (
         <>
