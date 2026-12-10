@@ -668,7 +668,7 @@ Các cột `Zalo*` khai báo kiểu `j` nhưng chứa giá trị thường (`Zal
 
 ### 4.17 CongViec (+ CongViec_LT) → ops.cong_viec (+ ops.cong_viec_checklist)
 
-`mau_cong_viec_id`, `bao_cao_id`, `ngay_dau_ky` là cột dẫn xuất (ADR-008). Hai việc **định kỳ** trùng (khách, mẫu, kỳ): giữ cả hai việc, gỡ `mau_cong_viec_id` ở việc mã lớn hơn (cảnh báo `viec_dinh_ky_trung`).
+`mau_cong_viec_id`, `bao_cao_id`, `ngay_dau_ky` là cột dẫn xuất (ADR-008). Hai việc **định kỳ** trùng (khách, mẫu, kỳ): giữ cả hai việc, gỡ `mau_cong_viec_id` ở việc đã hủy, rồi ở việc mã lớn hơn (cảnh báo `viec_dinh_ky_trung`, theo `BangViec.js:pm_tasks_`).
 
 Sheet lưu trữ `CongViec_LT` (`Archive.js`, cùng tiêu đề) nếu có trong export thì gộp vào, `luu_tru = true`. Mã trùng giữa hai sheet → giữ sheet chính, bỏ dòng `_LT` (lỗi). `CongDoanKPI` của việc là chuỗi tự do (khác `CH_MauDuAn.CongDoanKPI`), giữ nguyên.
 
@@ -965,7 +965,7 @@ Việc định kỳ, Bảng việc, báo cáo thuế (mục 4.26–4.39, ADR-008
 
 ### 4.27 CH_MauCongViec → ops.mau_cong_viec
 
-Số ngoài khoảng (`ThangSinh` 1–12, `HanCongThang` 0–6, `NgaySinh`/`HanNgay` 1–31 với việc không phải sự vụ) → để trống, cảnh báo. `ApDung_LinhVuc` đổi sang mã `LINH_VUC` như khách hàng. `sinh_ho_so_chung_tu` bật cho đúng một mẫu theo cài đặt `MauSinhChecklist` (mặc định `M01`). `chi_khach` lấy từ `BangViec_CauHinh.chiKhach`. Cột email chỉ chuyển dữ liệu, chưa bật gửi.
+Số ngoài khoảng (`ThangSinh` 1–12, `HanCongThang` 0–6, `NgaySinh`/`HanNgay` 1–31 với việc không phải sự vụ) → để trống, cảnh báo. `ApDung_LinhVuc` đổi sang mã `LINH_VUC` như khách hàng. `sinh_ho_so_chung_tu` bật cho đúng một mẫu theo cài đặt `MauSinhChecklist` (mặc định `M01`). `chi_khach` lấy từ `BangViec_CauHinh.chiKhach`; danh sách không còn khách nào tồn tại thì tắt mẫu (`chi_khach_rong`) vì cột rỗng nghĩa là mọi khách. Cột email chỉ chuyển dữ liệu, chưa bật gửi.
 
 <!-- sinh:bang:CH_MauCongViec -->
 | Nguồn | Đích | Kiểu đích | Quy tắc |
@@ -994,7 +994,7 @@ Số ngoài khoảng (`ThangSinh` 1–12, `HanCongThang` 0–6, `NgaySinh`/`HanN
 
 ### 4.28 CH_QuyTrinhDuyet → sys.quy_trinh_duyet
 
-Đúng ngữ nghĩa `Reports.js:bc_rule_` (Q7): ô `DuyetGD` trống = Không, các cờ khác trống = Có, trưởng nhóm luôn duyệt (`DuyetTN` không được đọc), `cho_chap_nhan` chỉ bật khi có nộp cơ quan. Trùng (`loai_bc`, `tinh_trang_ps`) giữ dòng mã nhỏ nhất.
+Đúng ngữ nghĩa `Reports.js:bc_rule_` (Q7): ô `DuyetGD` trống = Không, các cờ khác trống = Có, trưởng nhóm luôn duyệt (`DuyetTN` không được đọc), `cho_chap_nhan` chỉ bật khi có nộp cơ quan. Cờ trống trên phiếu: phiếu nháp lấy theo quy trình; phiếu đã gửi duyệt đọc như `Reports.js` (GĐ, khách = không; nộp = có; chấp nhận và xác nhận theo nộp). Trùng (`loai_bc`, `tinh_trang_ps`) giữ dòng mã nhỏ nhất.
 
 ETL **sinh thêm** một dòng `Tất cả` (mã `QT-MD-<loại không dấu>`) cho mọi loại báo cáo chưa có, lấy từ phiếu, mẫu việc, mẫu dự án và danh mục `LoaiBaoCao`, với đúng giá trị mặc định ngầm của hệ cũ. Danh sách loại × cấu hình ghi vào `issues.jsonl` (`ma_loi = quy_trinh`, mức `thong_tin`) để rà trước khi chuyển hẳn.
 
@@ -1051,7 +1051,7 @@ Bộ tài khoản mẫu theo chế độ kế toán và lĩnh vực.
 
 ### 4.31 HoSoChungTu (+ HoSoChungTu_LT) → ops.ho_so_chung_tu
 
-Trùng (khách, kỳ, loại chứng từ) giữ dòng **có file**, rồi dòng mã nhỏ nhất; dòng còn lại bị bỏ (lỗi `bo_dong`).
+Trùng (khách, kỳ, loại chứng từ) giữ dòng **đã nhận / không phát sinh**, rồi dòng có file, rồi dòng mã nhỏ nhất; dòng còn lại bị bỏ (lỗi `bo_dong`).
 
 <!-- sinh:bang:HoSoChungTu -->
 | Nguồn | Đích | Kiểu đích | Quy tắc |
@@ -1151,7 +1151,7 @@ Trùng (khách, kỳ, loại chứng từ) giữ dòng **có file**, rồi dòng
 
 ### 4.35 PMKT_KhoaSo → ops.khoa_so (+ ops.khoa_so_nhat_ky)
 
-Trùng (khách, kỳ) giữ dòng mã nhỏ nhất.
+Trùng (khách, kỳ) giữ dòng **cuối sheet**, là dòng hệ cũ đọc (`BangViec.js:pm_lockMap_`).
 
 <!-- sinh:bang:PMKT_KhoaSo -->
 | Nguồn | Đích | Kiểu đích | Quy tắc |
@@ -1171,7 +1171,7 @@ Trùng (khách, kỳ) giữ dòng mã nhỏ nhất.
 
 ### 4.36 PMKT_ThongTin → ops.pmkt_thong_tin
 
-Một dòng mỗi khách (trùng giữ dòng mã nhỏ nhất). Phân quyền giữ ba giá trị `co`, `chua`, `khong_ap_dung`.
+Một dòng mỗi khách (trùng giữ dòng cuối sheet, là dòng hệ cũ hiển thị). Phân quyền giữ ba giá trị `co`, `chua`, `khong_ap_dung`.
 
 <!-- sinh:bang:PMKT_ThongTin -->
 | Nguồn | Đích | Kiểu đích | Quy tắc |

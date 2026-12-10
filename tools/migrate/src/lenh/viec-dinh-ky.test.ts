@@ -127,6 +127,81 @@ describe('transform việc định kỳ, báo cáo thuế', () => {
     });
   });
 
+  it('chiKhach không còn khách nào: tắt mẫu thay vì áp dụng mọi khách', () => {
+    const s = sheets();
+    const c = dong_cua(s, 'CH_DanhMuc').find((d) => d.GiaTri!.startsWith('BangViec_CauHinh='))!;
+    const cfg = JSON.parse(c.GiaTri!.slice(c.GiaTri!.indexOf('=') + 1)) as {
+      chiKhach: Record<string, string[]>;
+    };
+    cfg.chiKhach.M09 = ['KH999998', 'KH999999'];
+    c.GiaTri = `BangViec_CauHinh=${JSON.stringify(cfg)}`;
+    const k = transform(s, new Map());
+    expect(theo_ma(bang(k, 'ops.mau_cong_viec'), 'M09')).toMatchObject({
+      chi_khach: null,
+      kich_hoat: false,
+    });
+    expect(k.issues.ds.some((i) => i.ma_loi === 'chi_khach_rong')).toBe(true);
+  });
+
+  it('cờ trống: phiếu nháp theo quy trình, phiếu đã gửi đọc như hệ cũ', () => {
+    const s = sheets();
+    const [nhap, gui, khong_nop] = dong_cua(s, 'BaoCao');
+    for (const b of [nhap!, gui!, khong_nop!]) {
+      Object.assign(b, { LoaiBC: 'Loại chưa cấu hình', CanDuyetGD: '', CanDuyetKH: '' });
+      Object.assign(b, {
+        CanXacNhan: '',
+        CanNopCQ: '',
+        CanChapNhan: '',
+        TrangThai: 'Chờ TN duyệt',
+      });
+    }
+    nhap!.TrangThai = 'Nháp';
+    khong_nop!.CanNopCQ = 'Không';
+    const ds = bang(transform(s, new Map()), 'ops.bao_cao');
+    expect(theo_ma(ds, nhap!.MaBC!)).toMatchObject({ can_duyet_kh: true, can_xac_nhan: true });
+    expect(theo_ma(ds, gui!.MaBC!)).toMatchObject({
+      can_duyet_gd: false,
+      can_duyet_kh: false,
+      can_nop_cq: true,
+      can_chap_nhan: true,
+      can_xac_nhan: true,
+    });
+    expect(theo_ma(ds, khong_nop!.MaBC!)).toMatchObject({
+      can_chap_nhan: false,
+      can_xac_nhan: false,
+    });
+  });
+
+  it('khóa sổ, thông tin PMKT trùng giữ dòng cuối; chứng từ trùng ưu tiên đã nhận', () => {
+    const s = sheets();
+    const ks = dong_cua(s, 'PMKT_KhoaSo');
+    ks.unshift({ ...ks[0]!, ID: 'KS999999', TrangThai: 'Đã mở khóa' });
+    const tt = dong_cua(s, 'PMKT_ThongTin');
+    tt.push({ ...tt[0]!, ID: 'TT999999' });
+    const ct = dong_cua(s, 'HoSoChungTu');
+    Object.assign(ct[0]!, { TrangThai: 'Chưa nhận', LinkFile: 'https://example.com/a' });
+    ct.push({ ...ct[0]!, ID: 'CT999999', TrangThai: 'Đã nhận', LinkFile: '' });
+    const k = transform(s, new Map());
+    const co = (ten: string, ma: string) => bang(k, ten).some((b) => b.code === ma);
+    expect(co('ops.khoa_so', 'KS999999')).toBe(false);
+    expect(co('ops.khoa_so', ks[1]!.ID!)).toBe(true);
+    expect(co('ops.pmkt_thong_tin', 'TT999999')).toBe(true);
+    expect(co('ops.pmkt_thong_tin', tt[0]!.ID!)).toBe(false);
+    expect(co('ops.ho_so_chung_tu', 'CT999999')).toBe(true);
+    expect(co('ops.ho_so_chung_tu', ct[0]!.ID!)).toBe(false);
+  });
+
+  it('việc định kỳ trùng: việc còn sống giữ liên kết mẫu, việc đã hủy thì gỡ', () => {
+    const s = sheets();
+    const cv = dong_cua(s, 'CongViec');
+    const goc = cv.find((v) => v.Loai === 'Định kỳ' && v.MaMau && v.Ky)!;
+    goc.TrangThai = 'Hủy';
+    cv.push({ ...goc, MaCV: 'CV999999', TrangThai: 'Đang làm', MaBC: '', MaNo: '' });
+    const ds = bang(transform(s, new Map()), 'ops.cong_viec');
+    expect(theo_ma(ds, 'CV999999').mau_cong_viec_id).toBeTruthy();
+    expect(theo_ma(ds, goc.MaCV!).mau_cong_viec_id).toBeNull();
+  });
+
   it('CongViec.MaNo tách thành bảng nối, mã không có thì cảnh báo', () => {
     const s = sheets();
     const v = dong_cua(s, 'CongViec')[0]!;

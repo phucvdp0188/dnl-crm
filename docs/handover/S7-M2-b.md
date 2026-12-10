@@ -63,6 +63,19 @@ Cần `pnpm db:up`. Kết quả ngày 2026-12-10 trên nhánh này:
 Test tích hợp của ETL chạy `fake → extract → anonymize → transform → load` ba lần (lần sau không đổi gì) `→ verify`
 PASS, có kiểm riêng mục `viec_dinh_ky`, và bộ `--loi`.
 
+## Sửa theo review PR #42 (2026-12-10)
+
+- `chiKhach` không còn khách nào tồn tại → tắt mẫu (`chi_khach_rong`) thay vì để rỗng (rỗng = mọi khách).
+- Cờ trống: chỉ phiếu nháp lấy theo quy trình; phiếu đã gửi duyệt đọc như `Reports.js`.
+- Trùng khóa sổ, thông tin PMKT giữ dòng cuối sheet; việc định kỳ trùng ưu tiên việc chưa hủy; chứng từ trùng ưu
+  tiên dòng đã nhận.
+- `load` nhả khóa cũ trước khi upsert (`mau_cong_viec.sinh_ho_so_chung_tu`, liên kết mẫu của `cong_viec`).
+- `anonymize` giữ số hiệu tài khoản có chữ hoặc dấu chấm.
+
+Sau sửa: unit ETL 332/332, ETL tích hợp 15/15, API tích hợp 526/526 (một lần chạy chung đỏ ở bước dựng
+`customers.int.test.ts`, chạy riêng xanh), `pnpm test`, `typecheck`, `lint`, `format:check` xanh. Không chạy lại e2e
+trên máy (dữ liệu giả không đổi).
+
 ## Rủi ro, nợ kỹ thuật, câu hỏi cho chủ dự án
 
 - Chưa chạy trên dữ liệu thật hay ẩn danh từ dữ liệu thật: định dạng `BangViec_CauHinh`, `CH_QuyTrinhDuyet`,

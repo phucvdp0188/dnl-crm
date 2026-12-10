@@ -263,18 +263,28 @@ function hau_quy_trinh(n: NguonHau) {
     });
   }
 
-  // Cờ trống trên phiếu (nháp, hoặc phiếu cũ trước khi có cột) lấy theo quy trình.
   const tim = (loai_bc: unknown, ps: unknown) =>
     qt.find((r) => r.loai_bc === loai_bc && r.tinh_trang_ps === ps) ??
     qt.find((r) => r.loai_bc === loai_bc && r.tinh_trang_ps === 'tat_ca');
   for (const b of lay(n, 'ops.bao_cao')) {
-    const r = tim(b.loai_bc, b.tinh_trang_ps);
-    b.can_duyet_gd ??= r?.duyet_gd ?? false;
-    b.can_duyet_kh ??= r?.duyet_kh ?? true;
-    b.can_xac_nhan ??= r?.xac_nhan_sau_nop ?? true;
-    // `Reports.js:bc_nop_`: phiếu đã gửi mà ô trống thì coi là có nộp.
-    b.can_nop_cq ??= b.trang_thai === 'nhap' ? (r?.nop_cq ?? true) : true;
-    b.can_chap_nhan ??= !!b.can_nop_cq && (r?.cho_chap_nhan ?? true);
+    // Chỉ phiếu nháp còn theo quy trình: hệ cũ ghi các cờ lên phiếu khi gửi duyệt.
+    if (!b.trang_thai || b.trang_thai === 'nhap') {
+      const r = tim(b.loai_bc, b.tinh_trang_ps);
+      b.can_duyet_gd ??= r?.duyet_gd ?? false;
+      b.can_duyet_kh ??= r?.duyet_kh ?? true;
+      b.can_xac_nhan ??= r?.xac_nhan_sau_nop ?? true;
+      b.can_nop_cq ??= r?.nop_cq ?? true;
+      b.can_chap_nhan ??= !!b.can_nop_cq && (r?.cho_chap_nhan ?? true);
+      continue;
+    }
+    // Đã gửi duyệt mà ô trống, đọc như `Reports.js`: GĐ và khách chỉ khi ghi "Có", nộp và chấp
+    // nhận trừ khi ghi "Không". Xác nhận: sau nộp thì trừ khi ghi "Không" (`bc_filed_`), không nộp
+    // thì chỉ khi ghi "Có" (`bc_afterOK_`).
+    b.can_duyet_gd ??= false;
+    b.can_duyet_kh ??= false;
+    b.can_nop_cq ??= true;
+    b.can_chap_nhan ??= !!b.can_nop_cq;
+    b.can_xac_nhan ??= !!b.can_nop_cq;
   }
 }
 
@@ -319,8 +329,10 @@ function hau_cong_viec(n: NguonHau) {
     }
   }
 
+  // Như `BangViec.js:pm_tasks_`: việc đã hủy chỉ được giữ liên kết khi không còn việc nào khác.
+  const huy = (v: BanGhi) => Number(v.trang_thai === 'huy');
   const da_co = new Map<string, BanGhi>();
-  for (const v of [...ds].sort((a, b) => so_cua_ma(a) - so_cua_ma(b))) {
+  for (const v of [...ds].sort((a, b) => huy(a) - huy(b) || so_cua_ma(a) - so_cua_ma(b))) {
     if (v.loai !== 'dinh_ky' || !v.khach_hang_id || !v.mau_cong_viec_id || !v.ky) continue;
     const k = [v.khach_hang_id, v.mau_cong_viec_id, v.ky].join('|');
     const truoc = da_co.get(k);
@@ -425,6 +437,11 @@ function hau_cau_hinh_bang_viec(n: NguonHau) {
     const ids = ds.flatMap((x) => kh.get(String(x)) ?? []);
     if (ids.length < ds.length) loi('mo_coi', 'chiKhach có khách không tồn tại, bỏ', ma);
     m.chi_khach = ids.length ? ids : null;
+    // Cột rỗng nghĩa là mọi khách, còn hệ cũ (`bv_skipTpl_`) thì không sinh cho ai: tắt mẫu.
+    if (ds.length && !ids.length) {
+      m.kich_hoat = false;
+      loi('chi_khach_rong', 'Không khách nào trong chiKhach tồn tại: tắt mẫu, cần rà lại', ma);
+    }
   }
 
   const ky_co_du_lieu = [
@@ -457,21 +474,40 @@ export function hau_viec_dinh_ky(n: NguonHau): void {
     [b.loai_bc, b.tinh_trang_ps].join('|'),
   );
   bo_trung(n, 'CH_HeThongTK', 'sys.he_thong_tk', (b) => [b.che_do, b.so_hieu].join('|'));
+  const da_xong = (b: BanGhi) => b.trang_thai === 'da_nhan' || b.trang_thai === 'khong_phat_sinh';
   bo_trung(
     n,
     'HoSoChungTu',
     'ops.ho_so_chung_tu',
     (b) => [b.khach_hang_id, b.ky, b.loai_chung_tu].join('|'),
-    (a, b) => Number(!a.link_file) - Number(!b.link_file) || so_cua_ma(a) - so_cua_ma(b),
+    (a, b) =>
+      Number(da_xong(b)) - Number(da_xong(a)) ||
+      Number(!a.link_file) - Number(!b.link_file) ||
+      so_cua_ma(a) - so_cua_ma(b),
   );
-  const khoa_so_bo = bo_trung(n, 'PMKT_KhoaSo', 'ops.khoa_so', (b) =>
-    [b.khach_hang_id, b.ky].join('|'),
+  // Hệ cũ đọc hai sheet này thành map, dòng sau ghi đè dòng trước (`pm_lockMap_`, `pm_infoKH_`).
+  const dong_cuoi = (ten: string) => {
+    const thu_tu = new Map(lay(n, ten).map((b, i) => [b, i]));
+    return (a: BanGhi, b: BanGhi) => thu_tu.get(b)! - thu_tu.get(a)!;
+  };
+  const khoa_so_bo = bo_trung(
+    n,
+    'PMKT_KhoaSo',
+    'ops.khoa_so',
+    (b) => [b.khach_hang_id, b.ky].join('|'),
+    dong_cuoi('ops.khoa_so'),
   );
   n.bang.set(
     'ops.khoa_so_nhat_ky',
     lay(n, 'ops.khoa_so_nhat_ky').filter((c) => !khoa_so_bo.has(c.khoa_so_id)),
   );
-  bo_trung(n, 'PMKT_ThongTin', 'ops.pmkt_thong_tin', (b) => String(b.khach_hang_id));
+  bo_trung(
+    n,
+    'PMKT_ThongTin',
+    'ops.pmkt_thong_tin',
+    (b) => String(b.khach_hang_id),
+    dong_cuoi('ops.pmkt_thong_tin'),
+  );
 
   hau_quy_trinh(n);
   hau_cong_viec(n);

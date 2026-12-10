@@ -602,7 +602,8 @@ export function an_o(bo: BoAnDanh, loai: LoaiGiaTri, s: string): string {
       return s
         .split('\n')
         .map((dong) => {
-          const m = /^(\s*\d+\s*[=:–-]\s*)(.*)$/.exec(dong);
+          // Số hiệu như quy tắc ETL (`quy-tac.ts`), nhưng phải có chữ số để không giữ lại tên người.
+          const m = /^(\s*(?:\d+\s*[–-]|(?=[A-Za-z.]*\d)[0-9A-Za-z.]+\s*[=:])\s*)(.*)$/.exec(dong);
           return m ? m[1] + bo.thay('van_ban', m[2]!) : bo.thay('van_ban', dong);
         })
         .join('\n');

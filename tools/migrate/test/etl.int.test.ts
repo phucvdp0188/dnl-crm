@@ -323,6 +323,66 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
   });
 });
 
+describe('ETL khi khóa duy nhất đổi chủ giữa hai lần export', () => {
+  let db: CsdlThu;
+  let d: (x: string) => string;
+
+  beforeAll(async () => {
+    db = await tao_csdl();
+    d = await chuan_bi('doi_khoa');
+    await lenh_load({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+  });
+  afterAll(async () => {
+    await db?.xoa();
+  });
+
+  it('đổi MauSinhChecklist, hủy việc định kỳ rồi lập việc mới: nạp được, chạy lại không đổi', async () => {
+    const anon2 = d('anon2');
+    lenh_anonymize({ vao: d('extract'), ra: anon2, khoa: KHOA, mat_khau_thu: MAT_KHAU_THU });
+    const sua = (ten: string, fn: (dong: Record<string, string>[]) => void) => {
+      const f = path.join(anon2, `${ten}.csv`);
+      const s = doc_csv(f);
+      fn(s.dong);
+      ghi_csv(f, s.cot, s.dong);
+    };
+    // M22 đứng sau M01, đổi cờ sang M02 rồi sang M22 để cả hai chiều thứ tự upsert đều gặp.
+    const doi_mau = (ma: string) =>
+      sua('CH_DanhMuc', (ds) => {
+        const c = ds.find((x) => x.GiaTri!.startsWith('MauSinhChecklist='))!;
+        c.GiaTri = `MauSinhChecklist=${ma}`;
+      });
+    let cu = '';
+    sua('CongViec', (ds) => {
+      const v = ds.find((x) => x.Loai === 'Định kỳ' && x.MaMau && x.Ky && !x.MaBC)!;
+      cu = v.MaCV!;
+      ds.unshift({ ...v, MaCV: 'CV999999', TrangThai: 'Đang làm', MaNo: '' });
+      v.TrangThai = 'Hủy';
+    });
+    for (const ma of ['M22', 'M01', 'M02']) {
+      doi_mau(ma);
+      lenh_transform({ vao: anon2, ra: d('tf2') });
+      await lenh_load({ vao: d('tf2'), nguon: anon2, database_url: db.url });
+      const { rows } = await db.pool.query(
+        `select code from ops.mau_cong_viec where sinh_ho_so_chung_tu`,
+      );
+      expect(rows).toEqual([{ code: ma }]);
+    }
+    const { rows } = await db.pool.query(
+      `select code, mau_cong_viec_id is not null as noi from ops.cong_viec
+        where code = any($1::text[]) order by code`,
+      [[cu, 'CV999999']],
+    );
+    expect(rows).toEqual([
+      { code: cu, noi: false },
+      { code: 'CV999999', noi: true },
+    ]);
+    const lai = await lenh_load({ vao: d('tf2'), nguon: anon2, database_url: db.url });
+    for (const t of Object.values(lai.thong_ke)) expect(t).toEqual({ them: 0, sua: 0, xoa: 0 });
+    const v = await lenh_verify({ vao: d('tf2'), nguon: anon2, database_url: db.url });
+    expect(v.muc.filter((m) => m.ket_qua === 'FAIL')).toEqual([]);
+  });
+});
+
 /** Hệ mới và hệ cũ chạy song song, cấp cùng một mã (ADR-005, bổ sung S4a). */
 describe('ETL khi hệ mới đã cấp mã mà export sau cũng dùng', () => {
   let db: CsdlThu;

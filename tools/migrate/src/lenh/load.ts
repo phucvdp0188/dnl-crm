@@ -132,6 +132,23 @@ export async function tim_trung_ma(
   return kq;
 }
 
+/**
+ * Unique một phần không hoãn được, mà khóa có thể đổi từ mã này sang mã khác giữa hai lần export:
+ * dòng đang giữ khóa cũ phải nhả trước, nếu không upsert từng dòng sẽ vi phạm unique.
+ */
+const NHUONG_KHOA: Record<string, { khoa: string[]; dang_giu: string; nha: string }> = {
+  'ops.mau_cong_viec': {
+    khoa: ['sinh_ho_so_chung_tu'],
+    dang_giu: 't.sinh_ho_so_chung_tu',
+    nha: 'sinh_ho_so_chung_tu = false',
+  },
+  'ops.cong_viec': {
+    khoa: ['loai', 'khach_hang_id', 'mau_cong_viec_id', 'ky'],
+    dang_giu: `t.loai = 'dinh_ky' and t.mau_cong_viec_id is not null`,
+    nha: 'mau_cong_viec_id = null',
+  },
+};
+
 async function upsert_cha(
   c: pg.ClientBase,
   bang: string,
@@ -170,6 +187,24 @@ async function upsert_cha(
   );
   kq.xoa = xoa.rowCount ?? 0;
 
+  const da_sua = new Set<string>();
+  const nhuong = NHUONG_KHOA[bang];
+  if (nhuong) {
+    const { khoa } = nhuong;
+    const { rows } = await c.query<{ code: string }>(
+      `update ${ten_bang(bang)} t
+          set ${nhuong.nha}, version = t.version + 1, updated_at = now()
+         from jsonb_to_recordset($1::jsonb)
+              as x(code text, ${khoa.map((k) => `${dinh_danh(k)} ${kieu.get(k)!}`).join(', ')})
+        where t.code = x.code and t.deleted_at is null and ${nhuong.dang_giu}
+          and row(${khoa.map((k) => `t.${dinh_danh(k)}`).join(', ')})
+              is distinct from row(${khoa.map((k) => `x.${dinh_danh(k)}`).join(', ')})
+      returning t.code`,
+      [JSON.stringify(ds)],
+    );
+    for (const r of rows) da_sua.add(r.code);
+  }
+
   const sql = `
     insert into ${ten_bang(bang)} as t (${cot.map(dinh_danh).join(', ')})
     select ${chon}
@@ -178,14 +213,17 @@ async function upsert_cha(
     on conflict (code) do update
       set ${dat}, deleted_at = null, version = t.version + 1, updated_at = now()
       where row(${cu}) is distinct from row(${moi}) or t.deleted_at is not null
-    returning (xmax = 0) as them`;
+    returning t.code, (xmax = 0) as them`;
   for (let i = 0; i < ds.length; i += 1000) {
-    const { rows } = await c.query<{ them: boolean }>(sql, [JSON.stringify(ds.slice(i, i + 1000))]);
+    const { rows } = await c.query<{ code: string; them: boolean }>(sql, [
+      JSON.stringify(ds.slice(i, i + 1000)),
+    ]);
     for (const r of rows) {
       if (r.them) kq.them++;
-      else kq.sua++;
+      else da_sua.add(r.code);
     }
   }
+  kq.sua = da_sua.size;
   return kq;
 }
 

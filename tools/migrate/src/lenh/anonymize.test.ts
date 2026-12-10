@@ -248,6 +248,15 @@ describe('việc định kỳ, báo cáo thuế (S7-M2)', () => {
     expect(tk.map((d) => d.split(' = ')[0])).toEqual(['1311', '3311']);
     expect(tk.join(' ')).not.toContain('Bí Mật');
 
+    // Số hiệu có chữ hoặc dấu chấm như quy tắc ETL vẫn giữ; chữ không có số thì không giữ.
+    const tk2 = an_o(bo, 'tk_chi_tiet', '1311A = Bí Mật\n131.01: Bí Mật\nTuấn = Bí Mật').split(
+      '\n',
+    );
+    expect(tk2[0]).toMatch(/^1311A = (?!.*Bí Mật)/);
+    expect(tk2[1]).toMatch(/^131\.01: (?!.*Bí Mật)/);
+    expect(tk2[2]).not.toMatch(/Tuấn|Bí Mật/);
+    expect(an_o(bo, 'tk_chi_tiet', 'An = Bí Mật')).not.toContain('An =');
+
     const moc = an_o(bo, 'moc_gui', '2026-05-02 10:11:12 → khach@congty.vn + ZNS');
     expect(moc.startsWith('2026-05-02 10:11:12 → ')).toBe(true);
     expect(moc.endsWith(' + ZNS')).toBe(true);
