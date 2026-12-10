@@ -333,11 +333,12 @@ async function nap_cau_hinh_bang_viec(
   const kieu = await kieu_cot(c, 'sys.cau_hinh_bang_viec');
   for (const d of ds) {
     const du_lieu = cot.slice(1);
-    // Dữ liệu cũ hơn xuất hiện ở lần chạy sau thì `tu_ky` lùi lại: bỏ dòng ETL trước đó.
+    // Dữ liệu cũ hơn xuất hiện ở lần chạy sau thì `tu_ky` lùi lại: bỏ dòng ETL trước đó (id cố định
+    // `id_cua_ma(…, 'he_cu')`; `ghi_chu` đổi theo có hay không có cài đặt nên không dùng để nhận dòng).
     const xoa = await c.query(
       `delete from sys.cau_hinh_bang_viec
-        where nguoi_tao is null and ghi_chu = $1 and tu_ky <> $2`,
-      [d.ghi_chu, d.tu_ky],
+        where nguoi_tao is null and id = $1 and tu_ky <> $2`,
+      [d.id, d.tu_ky],
     );
     kq.xoa += xoa.rowCount ?? 0;
     const { rows } = await c.query<{ them: boolean }>(

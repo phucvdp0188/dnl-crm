@@ -80,8 +80,90 @@ describe('transform việc định kỳ, báo cáo thuế', () => {
     expect(theo_ma(lich, 'LN0002').ngay).toEqual(['cuoi']);
     const [cfg] = bang(kq, 'sys.cau_hinh_bang_viec');
     expect(cfg!.tu_ky).toMatch(/^\d{4}-\d{2}$/);
-    expect(cfg!.so).toMatchObject({ wCL: 15, pmktMau: 'M04' });
+    expect(cfg!.so).toMatchObject({ w_cl: 15, ql_rieng: 40, ngay_ct: 10, pmkt_mau: 'M04' });
+    expect(cfg!.so).not.toHaveProperty('wCL');
     expect(cfg!.so).not.toHaveProperty('chiKhach');
+  });
+
+  it('Q11: cấu hình Bảng việc lưu bản đã mở rộng như bv_cfg_', () => {
+    const [cfg] = bang(kq, 'sys.cau_hinh_bang_viec');
+    // Nhóm khai trong JSON trước, nhóm gốc còn thiếu nối sau.
+    expect((cfg!.nhom as { id: string }[]).map((g) => g.id)).toEqual([
+      'thue',
+      'pmkt',
+      'bhxh',
+      'ct',
+      'phi',
+      'tb',
+      'ps',
+    ]);
+    const cot = cfg!.cot as { id: string; loai: string; mau: string[] }[];
+    for (const id of ['ct', 'hd', 'phi', 'tb', 'ps']) {
+      expect(cot.find((c) => c.id === id)?.loai, id).toBe(id);
+    }
+    expect(cot.find((c) => c.id === 'c1')!.mau).toEqual(['M02', 'M05']);
+    // Mẫu chưa xếp cột được tự gom: mỗi mẫu có chu kỳ thuộc tối đa một cột.
+    const da_xep = cot.flatMap((c) => c.mau);
+    expect(new Set(da_xep).size).toBe(da_xep.length);
+    expect(cot.some((c) => c.id.startsWith('mau:'))).toBe(true);
+    expect((cfg!.buoc as unknown[]).length).toBe(14);
+    expect((cfg!.duyet_muc as unknown[]).length).toBe(5);
+    expect(cfg!.ghi_chu).toContain('đã mở rộng');
+  });
+
+  it('không có cài đặt hoặc JSON hỏng: lưu mặc định của hệ cũ, có cảnh báo; khóa lạ ghi thông tin', () => {
+    const doi = (gia_tri: string | null) => {
+      const s = sheets();
+      const dm = dong_cua(s, 'CH_DanhMuc');
+      const i = dm.findIndex((d) => d.GiaTri!.startsWith('BangViec_CauHinh='));
+      if (gia_tri === null) dm.splice(i, 1);
+      else dm[i]!.GiaTri = `BangViec_CauHinh=${gia_tri}`;
+      return transform(s, new Map());
+    };
+    const mat = doi(null);
+    const [a] = bang(mat, 'sys.cau_hinh_bang_viec');
+    expect((a!.nhom as unknown[]).length).toBe(7);
+    expect(a!.so).toMatchObject({ w_cl: 15, pmkt_mau: 'M04', pmkt_tu: '' });
+    expect(a!.ghi_chu).toContain('không có cài đặt');
+    expect(mat.issues.ds.some((i) => i.ma_loi === 'thieu_cau_hinh')).toBe(true);
+
+    const hong = doi('{khong phai json');
+    expect(bang(hong, 'sys.cau_hinh_bang_viec')).toHaveLength(1);
+    expect(hong.issues.ds.some((i) => i.ma_loi === 'json_loi')).toBe(true);
+
+    const la = doi('{"wCL":20,"nhom":[],"khoaMoi":1}');
+    expect(bang(la, 'sys.cau_hinh_bang_viec')[0]!.so).toMatchObject({ w_cl: 20 });
+    expect(la.issues.ds.find((i) => i.ma_loi === 'khoa_la')).toMatchObject({
+      muc_do: 'thong_tin',
+      gia_tri: 'khoaMoi',
+    });
+  });
+
+  it('quy trình đọc ô cũ như bc_rule_ (doc_quy_trinh_cu)', () => {
+    const s = sheets();
+    dong_cua(s, 'CH_QuyTrinhDuyet').push(
+      trong('CH_QuyTrinhDuyet', {
+        ID: 'QT999',
+        LoaiBC: 'Loại thử',
+        TinhTrangPS: 'Tất cả',
+        DuyetTN: 'Không',
+        DuyetGD: 'có',
+        DuyetKH: '',
+        XacNhanSauNop: 'Không',
+        NopCQ: 'Không',
+        ChoChapNhan: 'Có',
+        BatBuocFile: '',
+      }),
+    );
+    expect(theo_ma(bang(transform(s, new Map()), 'sys.quy_trinh_duyet'), 'QT999')).toMatchObject({
+      duyet_tn: true,
+      duyet_gd: false,
+      duyet_kh: true,
+      xac_nhan_sau_nop: false,
+      nop_cq: false,
+      cho_chap_nhan: false,
+      bat_buoc_file: true,
+    });
   });
 
   it('trùng khóa nghiệp vụ, hành động lạ, lịch thiếu căn cứ', () => {
