@@ -29,7 +29,7 @@ export function Providers({ children }: { children: ReactNode }) {
       cu = moi;
     });
     // Trang công khai không cần phiên: không gọi refresh bằng cookie của nhân viên.
-    if (!window.location.pathname.startsWith('/bao-gia/')) void phien.lamMoi();
+    if (!/^\/(bao-gia|doi-chieu)\//.test(window.location.pathname)) void phien.lamMoi();
     return bo;
   }, [qc]);
 

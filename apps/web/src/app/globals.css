@@ -523,3 +523,33 @@ dialog::backdrop {
     text-align: left;
   }
 }
+
+.tab {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-xs);
+  border-bottom: 1px solid var(--line);
+}
+
+.tab a {
+  padding: var(--s-sm) var(--s-md);
+  text-decoration: none;
+  color: inherit;
+  border-bottom: 2px solid transparent;
+}
+
+.tab a[aria-current='page'] {
+  border-bottom-color: var(--pri);
+  font-weight: 600;
+}
+
+.noi-dung-mau {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-sm);
+  align-items: flex-start;
+}
+
+.noi-dung-mau .o {
+  width: 100%;
+}

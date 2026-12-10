@@ -6,19 +6,24 @@ import { Bang, LoiHop, NutHop, The } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { ngay, tien } from '../../lib/dinh-dang';
 import { useQuyen } from '../../lib/hooks';
+import { FormLapDoiChieu } from './doi-chieu';
+import { FormGiaHan } from './gia-han';
 import { NhanCongNo, NhanTuoiNo } from './index';
+import { TheNhacNo } from './nhac-no';
+import { NutMoHoSo } from './rui-ro';
 import { FormLapPhi, FormTinhLai } from './form-lap-phi';
 import { FormThu } from './form-thu';
 import { conNo } from './quy-tac';
 import { TheHoaDonThang } from './hoa-don-thang';
 
-/** Phần "Công nợ" của khách 360: dòng còn nợ, thu nhanh, lập và tính lại, hóa đơn tháng. */
+/** Phần "Công nợ" của khách 360: dòng còn nợ, thu, lập, đối chiếu, gia hạn, rủi ro, nhắc nợ, hóa đơn tháng. */
 export function CongNoKhach({ khachId }: { khachId: string }) {
   const coQuyen = useQuyen();
   const xem = coQuyen('CN_XEM');
   return (
     <>
       {xem ? <TheCongNo khachId={khachId} /> : null}
+      {xem ? <TheNhacNo khachId={khachId} /> : null}
       <TheHoaDonThang khachId={khachId} />
     </>
   );
@@ -66,6 +71,18 @@ function TheCongNo({ khachId }: { khachId: string }) {
             </NutHop>
           </>
         ) : null}
+        {coQuyen('CN_LAP') ? (
+          <NutHop nut="Lập biên bản đối chiếu" ten="Lập biên bản đối chiếu">
+            {() => <FormLapDoiChieu khachId={khachId} />}
+          </NutHop>
+        ) : null}
+        {rows.length ? (
+          <NutHop nut="Đề nghị gia hạn" ten="Đề nghị gia hạn thanh toán">
+            {() => <FormGiaHan khachId={khachId} dong={rows} />}
+          </NutHop>
+        ) : null}
+        {coQuyen('CN_THU') ? <NutMoHoSo khachId={khachId} /> : null}
+        <Link href={`/reconciliations?khach_hang_id=${khachId}`}>Biên bản đã lập</Link>
       </div>
       <Bang
         moTa="Công nợ còn lại của khách"

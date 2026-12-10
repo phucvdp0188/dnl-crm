@@ -1,7 +1,7 @@
 /** Kiểm a11y tự động (axe, WCAG 2.1 A/AA). Vi phạm serious và critical làm test fail; mức thấp hơn chỉ in ra. */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { Api, dangNhap, hop, LOAI_DU_AN, nut, taoDon, taoHopDongNhap } from './ho-tro';
+import { Api, dangNhap, hop, khop, LOAI_DU_AN, nut, taoDon, taoHopDongNhap } from './ho-tro';
 
 const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['cơ hội', '/leads', 'Cơ hội'],
@@ -126,4 +126,68 @@ test('a11y: hợp đồng, dự án, công việc, cơ hội, đơn (có hộp t
   );
   await hopThoai('đơn: sửa', `/orders/${don.id}`, /^Đơn hàng/, 'Sửa đơn', 'Sửa đơn hàng');
   await hopThoai('đơn: tạo', '/orders', /^Đơn hàng$/, 'Tạo đơn thủ công', 'Tạo đơn hàng');
+});
+
+/** Lát e: trang chi tiết, hộp thoại và trang công khai xác nhận đối chiếu. */
+test('a11y: đối chiếu, gia hạn, nhắc nợ, trang công khai', async ({ page, playwright }) => {
+  test.slow();
+  const admin = await Api.dangNhap(playwright, 'admin');
+  const dong = (await admin.goi('GET', '/v1/receivables?con_no=true&limit=1')).body.rows[0];
+  const bienBan = (
+    await admin.goi('POST', '/v1/reconciliations', { khach_hang_id: dong.khach_hang_id })
+  ).body;
+  const gui = await admin.goi(
+    'POST',
+    `/v1/reconciliations/${bienBan.id}:send`,
+    { kenh: 'ghi_nhan' },
+    khop(bienBan.version),
+  );
+  expect(gui.status).toBe(200);
+  const giaHan = await admin.goi('POST', '/v1/payment-extensions', {
+    khach_hang_id: dong.khach_hang_id,
+    cong_no_ids: [dong.id],
+    han_moi: new Date(Date.now() + 15 * 86_400_000).toISOString().slice(0, 10),
+    thoa_thuan: 'Đề nghị a11y (giả)',
+  });
+  await admin.dong();
+
+  await page.goto(gui.body.link);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.getByRole('radio', { name: 'Có chênh lệch' }).check();
+  await quet(page, 'xác nhận đối chiếu công khai');
+
+  await dangNhap(page);
+  const trang = async (ten: string, duong: string, tieuDe: RegExp, nutMo?: string, h?: string) =>
+    test.step(ten, async () => {
+      await page.goto(duong);
+      await expect(page.getByRole('heading', { level: 1, name: tieuDe })).toBeVisible();
+      await quet(page, ten);
+      if (!nutMo) return;
+      await nut(page, nutMo).first().click();
+      await expect(hop(page, h!)).toBeVisible();
+      await quet(page, `${ten} (hộp thoại)`);
+      await page.keyboard.press('Escape');
+    });
+  await trang('danh sách đối chiếu', '/reconciliations', /^Đối chiếu công nợ$/);
+  await trang('danh sách gia hạn', '/payment-extensions', /^Gia hạn thanh toán$/);
+  await trang(
+    'chi tiết đối chiếu',
+    `/reconciliations/${bienBan.id}`,
+    /^Đối chiếu /,
+    'Gửi lại',
+    'Gửi biên bản cho khách',
+  );
+  // Khoản này có thể đã nằm trong đề nghị chờ duyệt của test khác: khi đó bỏ qua trang chi tiết.
+  if (giaHan.status === 201) {
+    await trang('chi tiết gia hạn', `/payment-extensions/${giaHan.body.id}`, /^Gia hạn /);
+  }
+  await trang('nhắc nợ', '/dunning', /^Nhắc nợ$/, 'Ghi nhật ký', 'Ghi nhật ký nhắc nợ');
+  await trang('rủi ro: cấu hình', '/debt-risk', /rủi ro/, 'Cấu hình', 'Cấu hình rủi ro nợ phí');
+  await trang(
+    'khách 360: lập biên bản',
+    `/customers/${dong.khach_hang_id}`,
+    /./,
+    'Lập biên bản đối chiếu',
+    'Lập biên bản đối chiếu',
+  );
 });
