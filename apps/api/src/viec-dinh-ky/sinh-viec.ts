@@ -36,6 +36,7 @@ import {
   hoSoChungTu,
   khachHang,
   khDichVu,
+  khoaSo,
   mauCongViec,
   pmktThongTin,
   quyTrinhDuyet,
@@ -280,6 +281,22 @@ export async function sinhViecDinhKy(
   const mauViec = dsMau.map(raMauViec);
 
   const daCo = viecDaCo.map((v) => ({ ma_kh: maKhach.get(v.kh!)!, ma_mau: v.mau, ky: v.ky }));
+  // Tháng đã khóa sổ (S7-M2-d) không sinh việc nhập liệu: việc sinh ra sẽ không sửa, không đóng được.
+  // Coi như "đã có" để kế hoạch bỏ qua (đếm vào `bo_qua.da_co`).
+  if (trongKhach && cauHinh.pmkt_mau) {
+    const daKhoa = await tx
+      .select({ kh: khoaSo.khachHangId, ky: khoaSo.ky })
+      .from(khoaSo)
+      .where(
+        and(
+          inArray(khoaSo.khachHangId, khIds),
+          eq(khoaSo.trangThai, 'da_khoa'),
+          isNull(khoaSo.deletedAt),
+        ),
+      );
+    for (const k of daKhoa)
+      daCo.push({ ma_kh: maKhach.get(k.kh)!, ma_mau: cauHinh.pmkt_mau, ky: k.ky });
+  }
   const keHoach = lap_ke_hoach_viec_dinh_ky({
     ngay_chay: p.ngay,
     ngay_le: le,

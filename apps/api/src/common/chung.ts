@@ -93,7 +93,11 @@ export type TenKhoa =
   /** Một hồ sơ rủi ro nợ của một khách (tạo, đồng bộ, quyết định). */
   | `rui_ro.${string}`
   /** Thay cả nhóm khung bậc thang của một mã dịch vụ. */
-  | `bac_thang.${string}`;
+  | `bac_thang.${string}`
+  /** Khóa sổ một (khách, tháng) và sửa việc nhập liệu của tháng đó (`<khách>|<YYYY-MM>`). */
+  | `khoa_so.${string}`
+  /** Chốt điểm Bảng việc của một tháng. */
+  | `diem_bang_viec.${string}`;
 
 export async function khoaGhi(tx: DbOrTx, ten: TenKhoa): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${ten}))`);

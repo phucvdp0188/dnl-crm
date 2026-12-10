@@ -5,7 +5,13 @@ import {
   cot_cua_mau,
   diem_bang_viec,
   kiem_cau_hinh,
+  kiem_sua_checklist,
   gui_duyet_viec,
+  khach_can_chu_y,
+  nguoi_da_lam_viec,
+  nhom_toan_cong_ty,
+  tong_hop_bang,
+  phieu_khi_dong_viec,
   tai_khoan_doi_chieu,
   tick_doi_chieu,
   tra_lai_viec,
@@ -14,13 +20,17 @@ import {
   xac_nhan_viec,
   xep_loai_kpi,
   type MauChoBang,
+  type PhieuCuaViec,
 } from './bang-viec.js';
 import {
   chon_quy_trinh,
   chot_co_quy_trinh,
+  duoc_duyet_cap_2,
+  duyet_bao_cao,
   nguoi_duyet_cap_1,
   phieu_dong_duoc_qua_bang_viec,
   QUY_TRINH_MAC_DINH,
+  thao_tac_cho_phep,
   type CoQuyTrinh,
 } from './bao-cao-thue.js';
 import { kiem_khoa_so, ky_nhap_lieu_mac_dinh, mo_khoa_so } from './khoa-so.js';
@@ -206,12 +216,22 @@ describe('không tự duyệt và Q8', () => {
     can_nop_cq: true,
     can_chap_nhan: false,
   };
+  const phieu: PhieuCuaViec = {
+    trang_thai: 'cho_tn_duyet',
+    co: chot_co_quy_trinh(QUY_TRINH_MAC_DINH),
+    quy_trinh: QUY_TRINH_MAC_DINH,
+    nguoi_lap: 'u1',
+    co_quyen_duyet_c1: true,
+  };
   const chung = {
     trang_thai: 'cho_duyet',
     nguoi_xem: 'u2',
     nguoi_thuc_hien: 'u1',
+    nguoi_da_lam: ['u1'],
     co_quyen: true,
     trong_pham_vi: true,
+    checklist: [] as { xong: boolean }[],
+    tk_chua_doi_chieu: [] as string[],
     so_muc: 0,
     muc_da_tick: [],
     ngay_gui_duyet: null,
@@ -230,7 +250,7 @@ describe('không tự duyệt và Q8', () => {
   it('phiếu đã hoàn tất thì không đụng lại', () => {
     const r = xac_nhan_viec({
       ...chung,
-      bao_cao: { trang_thai: 'hoan_tat', co: phai_nop, quy_trinh: QUY_TRINH_MAC_DINH },
+      bao_cao: { ...phieu, trang_thai: 'hoan_tat', co: phai_nop },
     });
     expect(r).toMatchObject({ ngay_hoan_thanh: '2026-12-10', hoan_tat_bao_cao: false });
   });
@@ -239,6 +259,7 @@ describe('không tự duyệt và Q8', () => {
 
   const bam_hoan_thanh = {
     ...chung,
+    trang_thai: 'dang_lam',
     trang_thai_muon: 'hoan_thanh' as const,
     checklist: [],
     tk_chua_doi_chieu: [],
@@ -248,7 +269,7 @@ describe('không tự duyệt và Q8', () => {
     expect(() =>
       gui_duyet_viec({
         ...bam_hoan_thanh,
-        bao_cao: { trang_thai: 'da_duyet', co: phai_nop, quy_trinh: QUY_TRINH_MAC_DINH },
+        bao_cao: { ...phieu, trang_thai: 'da_duyet', co: phai_nop },
       }),
     ).toThrow('luồng Báo cáo');
   });
@@ -318,6 +339,196 @@ describe('không tự duyệt và Q8', () => {
   });
 });
 
+describe('điểm kiểm soát 2026-12-10', () => {
+  const co = chot_co_quy_trinh(QUY_TRINH_MAC_DINH);
+  const phieu: PhieuCuaViec = {
+    trang_thai: 'cho_tn_duyet',
+    co,
+    quy_trinh: QUY_TRINH_MAC_DINH,
+    nguoi_lap: 'u1',
+    co_quyen_duyet_c1: true,
+  };
+  const xn = {
+    trang_thai: 'cho_duyet',
+    nguoi_xem: 'u2',
+    nguoi_thuc_hien: 'u1',
+    nguoi_da_lam: ['u1'],
+    co_quyen: true,
+    trong_pham_vi: true,
+    checklist: [] as { xong: boolean }[],
+    tk_chua_doi_chieu: [] as string[],
+    so_muc: 0,
+    muc_da_tick: [],
+    ngay_gui_duyet: '2026-12-09 10:00:00',
+    luc: '2026-12-10 08:00:00',
+    bao_cao: phieu,
+  };
+
+  it('1: phiếu chờ trưởng nhóm, không còn bước sau, người khác lập thì hoàn tất cùng việc', () => {
+    expect(xac_nhan_viec(xn).hoan_tat_bao_cao).toBe(true);
+    expect(phieu_khi_dong_viec(null, 'u2')).toBe(false);
+  });
+
+  it.each([
+    ['nhap', 'Nháp'],
+    ['tra_ve', 'Trả về'],
+    ['cho_gd_duyet', 'Chờ GĐ duyệt'],
+    ['cho_ql_xac_nhan', 'Chờ QL xác nhận'],
+  ] as const)('1: phiếu %s bị chặn', (tt, nhan) => {
+    expect(() => xac_nhan_viec({ ...xn, bao_cao: { ...phieu, trang_thai: tt } })).toThrow(
+      `đang ở bước "${nhan}"`,
+    );
+  });
+
+  it.each([{ can_duyet_gd: true }, { can_xac_nhan: true }])(
+    '1: phiếu chờ trưởng nhóm nhưng còn bước sau (%o) bị chặn',
+    (them) => {
+      expect(() => phieu_khi_dong_viec({ ...phieu, co: { ...co, ...them } }, 'u2')).toThrow(
+        'còn bước duyệt sau',
+      );
+    },
+  );
+
+  it('1: phiếu do chính người xác nhận lập hoặc thiếu quyền duyệt cấp 1 thì chặn', () => {
+    expect(() => phieu_khi_dong_viec({ ...phieu, nguoi_lap: 'u2' }, 'u2')).toThrow('chính bạn lập');
+    expect(() => phieu_khi_dong_viec({ ...phieu, co_quyen_duyet_c1: false }, 'u2')).toThrow(
+      'không có quyền duyệt phiếu',
+    );
+  });
+
+  it('1: nhánh xác nhận trực tiếp cũng xét phiếu', () => {
+    const bam = {
+      ...xn,
+      trang_thai: 'dang_lam',
+      trang_thai_muon: 'hoan_thanh' as const,
+      checklist: [],
+      tk_chua_doi_chieu: [],
+    };
+    expect(gui_duyet_viec(bam)).toBe('xac_nhan_truc_tiep');
+    expect(() => gui_duyet_viec({ ...bam, bao_cao: { ...phieu, trang_thai: 'nhap' } })).toThrow(
+      'Nháp',
+    );
+  });
+
+  it('2: người đã gửi duyệt, tick bước, tick đối chiếu đều không xác nhận được', () => {
+    const da_lam = nguoi_da_lam_viec({
+      nguoi_thuc_hien: 'u9',
+      lich_su_duyet: [
+        { hd: 'gui', at: '2026-12-01', u: 'u1' },
+        { hd: 'tl', at: '2026-12-02', u: 'u2' },
+      ],
+      checklist: [{ nguoi_tick: 'u3' }, { nguoi_tick: null }],
+      doi_chieu: { '111': { x: 1, u: 'u4' }, '112': { u: 'u5' } },
+    });
+    expect(da_lam.sort()).toEqual(['u1', 'u3', 'u4', 'u9']);
+    for (const u of ['u1', 'u3', 'u4']) {
+      expect(() =>
+        xac_nhan_viec({ ...xn, nguoi_xem: u, nguoi_thuc_hien: 'u9', nguoi_da_lam: da_lam }),
+      ).toThrow('đã làm hoặc đã gửi duyệt');
+    }
+    expect(
+      xac_nhan_viec({ ...xn, nguoi_xem: 'u2', nguoi_thuc_hien: 'u9', nguoi_da_lam: da_lam })
+        .trang_thai,
+    ).toBe('hoan_thanh');
+  });
+
+  it('2: người duyệt đã làm bấm Hoàn thành thì chỉ gửi duyệt; vẫn trả lại được', () => {
+    const bam = {
+      ...xn,
+      trang_thai: 'dang_lam',
+      nguoi_da_lam: ['u1', 'u2'],
+      trang_thai_muon: 'hoan_thanh' as const,
+      checklist: [],
+      tk_chua_doi_chieu: [],
+      bao_cao: null,
+    };
+    expect(gui_duyet_viec(bam)).toBe('gui_duyet');
+    const r = tra_lai_viec({
+      ...xn,
+      ly_do: 'sai',
+      checklist: [],
+      buoc_sai: [],
+      doi_chieu: {},
+      tk_sai: [],
+      so_lan_tra_lai: 0,
+    });
+    expect(r.trang_thai).toBe('dang_lam');
+  });
+
+  it('2: người có thao tác trong nhật ký vẫn là người đã làm dù dấu tick đã mất', () => {
+    const da_lam = nguoi_da_lam_viec({
+      nguoi_thuc_hien: 'u9',
+      lich_su_duyet: [],
+      checklist: [{ nguoi_tick: null }],
+      doi_chieu: {},
+      tu_nhat_ky: ['u2', null],
+    });
+    expect(da_lam.sort()).toEqual(['u2', 'u9']);
+    expect(() => xac_nhan_viec({ ...xn, nguoi_da_lam: da_lam, nguoi_thuc_hien: 'u9' })).toThrow(
+      'đã làm hoặc đã gửi duyệt',
+    );
+  });
+
+  it('xác nhận xét lại checklist và đối chiếu; đang chờ duyệt thì không sửa checklist', () => {
+    expect(() => xac_nhan_viec({ ...xn, checklist: [{ xong: true }, { xong: false }] })).toThrow(
+      'Còn 1 bước',
+    );
+    expect(() => xac_nhan_viec({ ...xn, tk_chua_doi_chieu: ['112'] })).toThrow(
+      'Chưa đối chiếu 1 tài khoản',
+    );
+    expect(() => kiem_sua_checklist({ trang_thai: 'cho_duyet', can_xac_nhan: true })).toThrow(
+      'nhờ quản lý Trả lại',
+    );
+    expect(() =>
+      kiem_sua_checklist({ trang_thai: 'cho_duyet', can_xac_nhan: false }),
+    ).not.toThrow();
+    expect(() => kiem_sua_checklist({ trang_thai: 'dang_lam', can_xac_nhan: true })).not.toThrow();
+  });
+
+  it('người duyệt bấm Hoàn thành: phải đối chiếu đủ; việc đã chờ duyệt thì dùng Xác nhận', () => {
+    const bam = {
+      ...xn,
+      trang_thai: 'dang_lam',
+      trang_thai_muon: 'hoan_thanh' as const,
+      bao_cao: null,
+    };
+    expect(() => gui_duyet_viec({ ...bam, tk_chua_doi_chieu: ['111'] })).toThrow('Chưa đối chiếu');
+    expect(() => gui_duyet_viec({ ...bam, trang_thai: 'cho_duyet' })).toThrow('dùng Xác nhận');
+    // Người làm bấm lại Hoàn thành khi đang chờ duyệt: không đổi gì.
+    expect(gui_duyet_viec({ ...bam, trang_thai: 'cho_duyet', nguoi_xem: 'u1' })).toBe('giu_nguyen');
+  });
+
+  it('3: một người không duyệt cả hai cấp, kể cả quản trị', () => {
+    expect(duoc_duyet_cap_2('u2', 'u2')).toBe(false);
+    expect(duoc_duyet_cap_2('u2', null)).toBe(true);
+    expect(duoc_duyet_cap_2('u3', 'u2')).toBe(true);
+    const p = {
+      trang_thai: 'cho_gd_duyet' as const,
+      co: { ...co, can_duyet_gd: true },
+      la_nguoi_lap: false,
+      cho_tu_duyet: true,
+      co_quyen: () => true,
+      nguoi_xem: 'u2',
+      nguoi_duyet_c1: 'u2',
+      hom_nay: '2026-12-10',
+    };
+    expect(() => duyet_bao_cao(p)).toThrow('người khác duyệt cấp 2');
+    expect(duyet_bao_cao({ ...p, nguoi_xem: 'u3' }).trang_thai).toBe('hoan_tat');
+    const thao_tac = (da_duyet_cap_1: boolean) =>
+      thao_tac_cho_phep({
+        trang_thai: 'cho_gd_duyet',
+        can_nop_cq: false,
+        la_khach: false,
+        la_nguoi_lap: false,
+        cho_tu_duyet: true,
+        da_duyet_cap_1,
+        quyen: { lap: false, duyet_1: true, duyet_2: true, xac_nhan: false, khach_duyet: false },
+      });
+    expect(thao_tac(true)).toEqual(['reject']);
+    expect(thao_tac(false)).toEqual(['approve', 'reject']);
+  });
+});
+
 describe('khóa sổ: phạm vi', () => {
   const khoa = { trang_thai: 'da_khoa' as const, ngay_khoa: null };
 
@@ -354,13 +565,14 @@ describe('khóa sổ: phạm vi', () => {
 });
 
 describe('quyền mới của Bảng việc (Q13)', () => {
-  it('5 mã BV_* đã gộp vào MA_QUYEN, nhân viên và khách không có mã nào', () => {
+  it('6 mã BV_* đã gộp vào MA_QUYEN, nhân viên và khách không có mã nào', () => {
     expect(MA_QUYEN_BANG_VIEC_MOI.map((q) => q.ma)).toEqual([
       'BV_DUYET',
       'BV_KHOASO',
       'BV_MOKHOA',
       'BV_XEMNHOM',
       'BV_CHOT',
+      'BV_XEMCTY',
     ]);
     for (const q of MA_QUYEN_BANG_VIEC_MOI) {
       expect(MA_QUYEN).toContain(q.ma);
@@ -386,5 +598,94 @@ describe('quy tắc chứng từ từ cài đặt (ct_rules_)', () => {
     for (const v of ['', null, '{', '1', 'null']) {
       expect(doc_quy_tac_chung_tu(v)).toEqual(QUY_TAC_CHUNG_TU_MAC_DINH);
     }
+  });
+});
+
+describe('tổng hợp bảng, khách cần chú ý, toàn công ty', () => {
+  const cot = [
+    { id: 'ct', loai: 'ct' as const },
+    { id: 'phi', loai: 'phi' as const },
+    { id: 'gtgt', loai: 'mau' as const },
+  ];
+  const hang = [
+    {
+      ma_kh: 'KH1',
+      ten: 'A',
+      loai: 'kt' as const,
+      xong: 0,
+      tong: 3,
+      nang_nhat: 'over7' as const,
+      o: {
+        ct: { st: 'over7' as const, xong: 1, tong: 3 },
+        phi: { st: 'over' as const },
+        gtgt: { st: 'soon' as const, ma_viec: 'CV1' },
+      },
+    },
+    {
+      ma_kh: 'KH2',
+      ten: 'B',
+      loai: 'kt' as const,
+      xong: 2,
+      tong: 2,
+      nang_nhat: 'late' as const,
+      o: { ct: { st: 'done' as const }, phi: { st: 'na' as const }, gtgt: { st: 'late' as const } },
+    },
+  ];
+
+  it('tổng đầu bảng, tổng cột, việc cần làm ngay', () => {
+    const t = tong_hop_bang(
+      { hang, khac: [{ st: 'ret', ma_kh: 'KH9', cot: 'ps', ma_viec: 'CV9' }] },
+      cot,
+    );
+    expect(t.tong).toEqual({ viec: 5, xong: 2, dung_han: 1, dang_lam: 1, qua_han: 2, ty_le: 50 });
+    expect(t.cot).toEqual({
+      ct: { xong: 1, tong: 2 },
+      phi: { xong: 0, tong: 1 },
+      gtgt: { xong: 1, tong: 2 },
+    });
+    expect(t.can_lam.map((x) => x.st)).toEqual(['over7', 'over', 'ret', 'soon']);
+    expect(t.can_lam.at(-1)).toMatchObject({ ma_kh: 'KH1', ten_kh: 'A', ma_viec: 'CV1' });
+    expect(tong_hop_bang({ hang: [], khac: [] }, cot).tong.ty_le).toBeNull();
+  });
+
+  it('khách cần chú ý: quá hạn, chứng từ, phí, rủi ro nợ', () => {
+    const rr = new Map([
+      ['KH1', { muc: 3, trang_thai: 'cho_gd_duyet_tam_ngung' }],
+      ['KH2', { muc: 1, trang_thai: 'dang_xu_ly' }],
+    ]);
+    const ds = khach_can_chu_y([{ nv: 'u1', hang }], cot, rr);
+    expect(ds).toEqual([
+      {
+        ma_kh: 'KH1',
+        ten: 'A',
+        nv: 'u1',
+        qua_han: 2,
+        ly_do: [
+          '2 việc quá hạn',
+          'chứng từ chưa đủ 1/3',
+          'phí quá hạn',
+          'rủi ro nợ mức 3 – chờ GĐ duyệt tạm ngừng',
+        ],
+      },
+      { ma_kh: 'KH2', ten: 'B', nv: 'u1', qua_han: 0, ly_do: ['rủi ro nợ phí mức 1'] },
+    ]);
+    const mot = khach_can_chu_y(
+      [{ nv: 'u1', hang: [{ ma_kh: 'K', ten: 'K', o: { ct: { st: 'over' } } }] }],
+      cot,
+      new Map(),
+    );
+    expect(mot[0]!.ly_do).toEqual(['chứng từ chưa đủ']);
+  });
+
+  it('gom nhóm toàn công ty theo trưởng nhóm, rồi quản lý trực tiếp', () => {
+    const m = nhom_toan_cong_ty([
+      { id: 'tn', co_thanh_vien: true, quan_ly_truc_tiep: 'gd' },
+      { id: 'a', co_thanh_vien: false, quan_ly_truc_tiep: 'tn' },
+      { id: 'b', co_thanh_vien: false, quan_ly_truc_tiep: null },
+    ]);
+    expect([...m.entries()]).toEqual([
+      ['tn', ['tn', 'a']],
+      ['b', ['b']],
+    ]);
   });
 });

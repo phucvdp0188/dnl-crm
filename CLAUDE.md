@@ -54,7 +54,7 @@ API cần env (xem `.env.example`; `JWT_ACCESS_SECRET` tự sinh, không commit)
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `db:generate`               | Sinh migration SQL từ `src/db/schema` vào `apps/api/drizzle/` (commit, CI kiểm tra khớp)                                                           |
 | `db:migrate`                | Chạy migration                                                                                                                                     |
-| `db:seed`                   | Seed vai trò, 49 mã quyền, ma trận mặc định (chạy lại an toàn)                                                                                     |
+| `db:seed`                   | Seed vai trò, 50 mã quyền, ma trận mặc định (chạy lại an toàn)                                                                                     |
 | `db:seed-he-thong-tk`       | Danh mục tài khoản TT 133 / TT 99 cho chế độ đang trống; chạy sau khi nạp dữ liệu cũ (`seed-he-thong-tk`)                                          |
 | `create-admin <username>`   | Tạo Admin, in mật khẩu ngẫu nhiên một lần, bắt buộc đổi khi đăng nhập                                                                              |
 | `reset-password <username>` | Cứu hộ: đặt lại mật khẩu, in mật khẩu tạm một lần, đăng xuất mọi thiết bị                                                                          |

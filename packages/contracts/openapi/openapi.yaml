@@ -2118,6 +2118,175 @@ paths:
           $ref: '#/components/responses/Problem'
         '422':
           $ref: '#/components/responses/Problem'
+  /v1/tasks/{id}/review:
+    get:
+      operationId: getTaskReview
+      summary: Mục kiểm tra, đối chiếu tài khoản, lịch sử duyệt của việc (KH_XEM)
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskReview' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/tasks/{id}:submit:
+    post:
+      operationId: submitTask
+      summary: Gửi quản lý duyệt (CV_SUA)
+      description: >-
+        Chỉ việc cần quản lý xác nhận (cột Bảng việc có duyệt). Phải xong checklist; việc nhập liệu phải đối chiếu đủ tài khoản. Đang chờ duyệt thì checklist không sửa được. `move-status` sang `hoan_thanh` / `cho_duyet` của việc này đi chung logic: người duyệt hợp lệ chưa từng làm việc thì xác nhận luôn (vẫn phải đủ checklist, đối chiếu); việc đã chờ duyệt thì phải dùng `:confirm`.
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/tasks/{id}:confirm:
+    post:
+      operationId: confirmTask
+      summary: Quản lý xác nhận việc (BV_DUYET)
+      description: >-
+        Tick đủ mục kiểm tra; checklist và đối chiếu được xét lại. Không tự duyệt: người thực hiện, người đã gửi duyệt, đã tick / bỏ tick bước hoặc đối chiếu (theo nhật ký kiểm toán) không xác nhận được (2026-12-10). Phiếu báo cáo gắn việc chỉ hoàn tất cùng việc khi đang chờ trưởng nhóm duyệt, không còn bước sau, không do người xác nhận lập; còn lại bị chặn.
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskConfirm' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/tasks/{id}:return:
+    post:
+      operationId: returnTask
+      summary: Trả lại việc (BV_DUYET)
+      description: >-
+        Bắt lý do; bỏ tick các bước và tài khoản làm sai; việc về Đang làm.
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskReturn' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/tasks/{id}:reconcile:
+    post:
+      operationId: reconcileTaskAccount
+      summary: Tick / bỏ tick tài khoản đã đối chiếu (CV_SUA)
+      description: >-
+        Chỉ việc nhập liệu PMKT; không sửa khi việc đã gửi duyệt, đã xác nhận hoặc tháng đã khóa sổ.
+      tags: [tasks]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskReconcile' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
   /v1/notifications:
     get:
       operationId: listNotifications
@@ -4520,6 +4689,220 @@ paths:
           $ref: '#/components/responses/Problem'
         '428':
           $ref: '#/components/responses/Problem'
+  /v1/work-board:
+    get:
+      operationId: getWorkBoard
+      summary: Bảng việc tháng của một nhân viên (KH_XEM)
+      description: >-
+        Mặc định của chính mình, tháng hiện tại. Xem người khác cần BV_XEMNHOM và người đó trong phạm vi. Số tiền ô phí chỉ có khi có CN_XEM. Ô luôn là hiện trạng; điểm là bản đã chốt nếu tháng đã chốt, không thì tạm tính (`tam_tinh`).
+      tags: [work-board]
+      parameters:
+        - {
+            name: ky,
+            in: query,
+            required: false,
+            schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' },
+          }
+        - { name: nhan_vien_id, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkBoard' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/work-board/team:
+    get:
+      operationId: getWorkBoardTeam
+      summary: 'Tab Nhóm: nhân viên trong phạm vi × nhóm việc (BV_XEMNHOM)'
+      description: >-
+        Kèm khách cần chú ý và việc đang chờ mình duyệt.
+      tags: [work-board]
+      parameters:
+        - {
+            name: ky,
+            in: query,
+            required: false,
+            schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' },
+          }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkBoardTeam' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/work-board/company:
+    get:
+      operationId: getWorkBoardCompany
+      summary: Tab Toàn công ty (BV_XEMCTY)
+      description: >-
+        Mọi nhân viên có khách đang hợp tác, gom theo nhóm.
+      tags: [work-board]
+      parameters:
+        - {
+            name: ky,
+            in: query,
+            required: false,
+            schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' },
+          }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkBoardCompany' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/work-board/review-queue:
+    get:
+      operationId: getWorkBoardReviewQueue
+      summary: Việc đang chờ tôi xác nhận (BV_DUYET)
+      description: >-
+        Không gồm việc mình đã làm hoặc đã gửi duyệt. Hạn duyệt sớm trước.
+      tags: [work-board]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewQueue' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/work-board:close-month:
+    post:
+      operationId: closeWorkBoardMonth
+      summary: Chốt điểm Bảng việc một tháng đã qua (BV_CHOT)
+      description: >-
+        Ghi điểm mọi nhân viên có khách trong phạm vi người chốt; người đã chốt giữ nguyên. Chưa có bỏ chốt. Còn việc của tháng đang chờ quản lý duyệt thì từ chối (`con_viec_cho_duyet`).
+      tags: [work-board]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CloseMonth' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CloseMonthResult' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/period-locks:
+    get:
+      operationId: listPeriodLocks
+      summary: Trạng thái nhập liệu, khóa sổ một tháng (KH_XEM)
+      description: >-
+        Khách đang hợp tác trong phạm vi. Mặc định tháng trước.
+      tags: [work-board]
+      parameters:
+        - {
+            name: ky,
+            in: query,
+            required: false,
+            schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' },
+          }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PeriodLockList' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/period-locks:lock:
+    post:
+      operationId: lockPeriods
+      summary: Khóa sổ nhiều (khách, tháng) (BV_KHOASO)
+      description: >-
+        Chỉ khi việc nhập liệu đã xác nhận, đã hủy hoặc không có. Dòng lỗi trả trong `loi`, không làm hỏng dòng khác.
+      tags: [work-board]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PeriodLock' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PeriodLockResult' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/period-locks:unlock:
+    post:
+      operationId: unlockPeriod
+      summary: Mở khóa sổ (BV_MOKHOA)
+      description: >-
+        Bắt lý do; việc nhập liệu đã hoàn thành quay về Đang làm và người làm được báo.
+      tags: [work-board]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PeriodUnlock' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PeriodUnlockResult' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     bearerAuth:
@@ -4787,6 +5170,7 @@ components:
         - BV_MOKHOA
         - BV_XEMNHOM
         - BV_CHOT
+        - BV_XEMCTY
 
     Me:
       type: object
@@ -11912,3 +12296,565 @@ components:
         ngay_nhan: { type: [string, 'null'], format: date }
         link_file: { type: [string, 'null'] }
         ghi_chu: { type: [string, 'null'] }
+    TaskConfirm:
+      type: object
+      additionalProperties: false
+      properties:
+        muc:
+          {
+            type: array,
+            maxItems: 50,
+            items: { type: integer, minimum: 0, maximum: 49 },
+            description: Chỉ số mục kiểm tra đã tick.,
+          }
+        ghi_chu: { type: string, maxLength: 500 }
+    TaskReturn:
+      type: object
+      additionalProperties: false
+      required: [ly_do]
+      properties:
+        ly_do: { type: string, minLength: 1, maxLength: 500 }
+        buoc:
+          {
+            type: array,
+            maxItems: 200,
+            items: { type: integer, minimum: 0, maximum: 199 },
+            description: Chỉ số (từ 0) bước checklist làm sai.,
+          }
+        tai_khoan:
+          { type: array, maxItems: 50, items: { type: string, minLength: 1, maxLength: 20 } }
+    TaskReconcile:
+      type: object
+      additionalProperties: false
+      required: [tai_khoan, xong]
+      properties:
+        tai_khoan: { type: string, minLength: 1, maxLength: 20 }
+        xong: { type: boolean }
+    TaskReview:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          trang_thai,
+          can_xac_nhan,
+          duoc_xac_nhan,
+          nguoi_duyet_mac_dinh,
+          ten_nguoi_duyet_mac_dinh,
+          ngay_gui_duyet,
+          han_duyet,
+          so_lan_tra_lai,
+          muc_kiem_tra,
+          la_viec_nhap_lieu,
+          ky_nhap_lieu,
+          da_khoa_so,
+          doi_chieu,
+          lich_su,
+          bao_cao,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        trang_thai: { type: [string, 'null'] }
+        can_xac_nhan: { type: boolean, description: Việc thuộc cột Bảng việc cần quản lý xác nhận. }
+        duoc_xac_nhan:
+          { type: boolean, description: Người gọi xác nhận / trả lại được ngay lúc này. }
+        nguoi_duyet_mac_dinh: { type: [string, 'null'], format: uuid }
+        ten_nguoi_duyet_mac_dinh: { type: [string, 'null'] }
+        ngay_gui_duyet: { type: [string, 'null'] }
+        han_duyet: { type: [string, 'null'], format: date }
+        so_lan_tra_lai: { type: integer }
+        muc_kiem_tra: { type: array, items: { type: string } }
+        la_viec_nhap_lieu: { type: boolean }
+        ky_nhap_lieu: { type: [string, 'null'] }
+        da_khoa_so: { type: boolean }
+        doi_chieu:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [tai_khoan, xong, nguoi, ten_nguoi, luc]
+            properties:
+              tai_khoan: { type: string }
+              xong: { type: boolean }
+              nguoi: { type: [string, 'null'] }
+              ten_nguoi: { type: [string, 'null'] }
+              luc: { type: [string, 'null'] }
+        lich_su:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [hanh_dong, luc, nguoi, ten_nguoi, ly_do]
+            properties:
+              hanh_dong: { type: string, description: 'gui · xn · tl · khoa · mo' }
+              luc: { type: string }
+              nguoi: { type: [string, 'null'] }
+              ten_nguoi: { type: [string, 'null'] }
+              ly_do: { type: [string, 'null'] }
+        bao_cao:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [id, code, trang_thai]
+          properties:
+            id: { type: string, format: uuid }
+            code: { type: string }
+            trang_thai: { type: [string, 'null'] }
+    TrangThaiO:
+      type: string
+      description: 'Mức nặng giảm dần: over7, over, ret, soon, todo, doing, wait, late, done, kps, q, na.'
+      enum: [over7, over, ret, soon, todo, doing, wait, late, done, kps, q, na]
+    OBangViec:
+      type: object
+      description: >-
+        Một ô của Bảng việc. Ô việc có `ma_viec`, `viec_id`; ô dữ liệu (chứng từ, hóa đơn, phí, thông báo nợ) có các
+        trường riêng. `con_lai` (tiền phí còn phải thu) chỉ có khi có CN_XEM.
+      additionalProperties: false
+      required: [st, viec_id]
+      properties:
+        st: { $ref: '#/components/schemas/TrangThaiO' }
+        han: { type: string }
+        tre: { type: integer }
+        con_lai_ngay: { type: integer }
+        ngay_xong: { type: string }
+        xac_nhan: { type: boolean }
+        cho: { type: string, enum: [duyet, khach] }
+        xong: { type: integer }
+        tong: { type: integer }
+        ma_viec: { type: string }
+        viec_id: { type: [string, 'null'], format: uuid }
+        ton: { type: boolean }
+        so_viec: { type: integer }
+        so_hoa_don: { type: integer }
+        con_lai: { type: number }
+        no_cu: { type: boolean }
+        so_gia_han: { type: integer }
+        thu_ngay: { type: string }
+    NhomDiemBangViec:
+      type: object
+      additionalProperties: false
+      required: [id, ten, w, ok, fail, pend, xong, tong, diem, tinh, w_thuc]
+      properties:
+        id: { type: string }
+        ten: { type: string }
+        w: { type: number }
+        ok: { type: integer }
+        fail: { type: integer }
+        pend: { type: integer }
+        xong: { type: integer }
+        tong: { type: integer }
+        diem: { type: [number, 'null'] }
+        tinh: { type: boolean }
+        w_thuc: { type: number }
+    DiemBangViecThang:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          diem,
+          xep_loai,
+          tam_tinh,
+          chot_luc,
+          nhom,
+          chat_luong,
+          w_cl_thuc,
+          quan_ly,
+          diem_duyet,
+          so_thanh_vien,
+        ]
+      properties:
+        diem: { type: number }
+        xep_loai: { type: [string, 'null'], enum: [A, B, C, D, null] }
+        tam_tinh: { type: boolean, description: Tháng chưa chốt điểm. }
+        chot_luc: { type: [string, 'null'], format: date-time }
+        nhom: { type: array, items: { $ref: '#/components/schemas/NhomDiemBangViec' } }
+        chat_luong: { type: [number, 'null'] }
+        w_cl_thuc: { type: [number, 'null'] }
+        quan_ly:
+          type: [array, 'null']
+          items:
+            type: object
+            additionalProperties: false
+            required: [phan, w, diem, w_thuc]
+            properties:
+              phan: { type: string, enum: [rieng, nhom, duyet] }
+              w: { type: number }
+              diem: { type: number }
+              w_thuc: { type: number }
+        diem_duyet: { type: [number, 'null'] }
+        so_thanh_vien: { type: integer }
+    NhomBangViec:
+      type: object
+      additionalProperties: false
+      required: [id, ten]
+      properties:
+        id: { type: string }
+        ten: { type: string }
+    WorkBoard:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          ky,
+          nhan_vien_id,
+          ten_nhan_vien,
+          cau_hinh_tu_ky,
+          pmkt_mau,
+          nhom,
+          cot,
+          hang,
+          khac,
+          tong,
+          tong_cot,
+          can_lam,
+          diem,
+          cho_duyet,
+        ]
+      properties:
+        ky: { type: string }
+        nhan_vien_id: { type: string, format: uuid }
+        ten_nhan_vien: { type: [string, 'null'] }
+        cau_hinh_tu_ky:
+          {
+            type: [string, 'null'],
+            description: '`tu_ky` của dòng cấu hình đã dùng; null = mặc định.',
+          }
+        pmkt_mau: { type: [string, 'null'] }
+        nhom: { type: array, items: { $ref: '#/components/schemas/NhomBangViec' } }
+        cot:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, ten, nhom, loai, duyet]
+            properties:
+              id: { type: string }
+              ten: { type: string }
+              nhom: { type: string }
+              loai: { type: string, enum: [ct, hd, phi, tb, ps, mau] }
+              duyet: { type: boolean }
+        hang:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [khach_hang_id, ma_khach_hang, ten_khach_hang, loai, xong, tong, nang_nhat, o]
+            properties:
+              khach_hang_id: { type: string, format: uuid }
+              ma_khach_hang: { type: [string, 'null'] }
+              ten_khach_hang: { type: string }
+              loai: { type: string, enum: [kt, ngung, gp] }
+              xong: { type: integer }
+              tong: { type: integer }
+              nang_nhat: { $ref: '#/components/schemas/TrangThaiO' }
+              o: { type: object, additionalProperties: { $ref: '#/components/schemas/OBangViec' } }
+        khac:
+          type: array
+          description: Việc của nhân viên ở khách do người khác phụ trách.
+          items:
+            allOf:
+              - $ref: '#/components/schemas/OBangViec'
+              - type: object
+                required: [cot, khach_hang_id, ten_khach_hang]
+                properties:
+                  cot: { type: string }
+                  khach_hang_id: { type: [string, 'null'], format: uuid }
+                  ten_khach_hang: { type: [string, 'null'] }
+        tong:
+          type: object
+          additionalProperties: false
+          required: [viec, xong, dung_han, dang_lam, qua_han, ty_le]
+          properties:
+            viec: { type: integer }
+            xong: { type: integer }
+            dung_han: { type: integer }
+            dang_lam: { type: integer }
+            qua_han: { type: integer }
+            ty_le: { type: [integer, 'null'] }
+        tong_cot:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: [xong, tong]
+            properties:
+              xong: { type: integer }
+              tong: { type: integer }
+        can_lam:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [khach_hang_id, ten_khach_hang, cot, st, ma_viec, viec_id]
+            properties:
+              khach_hang_id: { type: [string, 'null'], format: uuid }
+              ten_khach_hang: { type: [string, 'null'] }
+              cot: { type: string }
+              st: { $ref: '#/components/schemas/TrangThaiO' }
+              ma_viec: { type: [string, 'null'] }
+              viec_id: { type: [string, 'null'], format: uuid }
+        diem: { $ref: '#/components/schemas/DiemBangViecThang' }
+        cho_duyet: { type: integer, description: Số việc đang chờ người gọi xác nhận. }
+    DongNhanVienBangViec:
+      type: object
+      additionalProperties: false
+      required:
+        [nhan_vien_id, ho_ten, so_khach, nhom, diem, xep_loai, tam_tinh, qua_han, la_quan_ly]
+      properties:
+        nhan_vien_id: { type: string, format: uuid }
+        ho_ten: { type: string }
+        so_khach: { type: integer }
+        nhom:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: [xong, tong, fail, diem]
+            properties:
+              xong: { type: integer }
+              tong: { type: integer }
+              fail: { type: integer }
+              diem: { type: [number, 'null'] }
+        diem: { type: number }
+        xep_loai: { type: [string, 'null'] }
+        tam_tinh: { type: boolean }
+        qua_han: { type: integer }
+        la_quan_ly: { type: boolean }
+    KhachCanChuY:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, ma_khach_hang, ten_khach_hang, nhan_vien_id, ly_do, qua_han]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: [string, 'null'] }
+        ten_khach_hang: { type: string }
+        nhan_vien_id: { type: string, format: uuid }
+        ly_do: { type: array, items: { type: string } }
+        qua_han: { type: integer }
+    ReviewQueueItem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          tieu_de,
+          khach_hang_id,
+          ma_khach_hang,
+          ten_khach_hang,
+          nguoi_thuc_hien,
+          ten_nguoi_thuc_hien,
+          ngay_gui_duyet,
+          han_duyet,
+          checklist_xong,
+          checklist_tong,
+          tien_do,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        tieu_de: { type: [string, 'null'] }
+        khach_hang_id: { type: [string, 'null'], format: uuid }
+        ma_khach_hang: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        nguoi_thuc_hien: { type: [string, 'null'], format: uuid }
+        ten_nguoi_thuc_hien: { type: [string, 'null'] }
+        ngay_gui_duyet: { type: [string, 'null'] }
+        han_duyet: { type: [string, 'null'], format: date }
+        checklist_xong: { type: integer }
+        checklist_tong: { type: integer }
+        tien_do: { type: [number, 'null'] }
+    ReviewQueue:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/ReviewQueueItem' } }
+    WorkBoardTeam:
+      type: object
+      additionalProperties: false
+      required: [ky, nhom, hang, chu_y, cho_duyet]
+      properties:
+        ky: { type: string }
+        nhom: { type: array, items: { $ref: '#/components/schemas/NhomBangViec' } }
+        hang: { type: array, items: { $ref: '#/components/schemas/DongNhanVienBangViec' } }
+        chu_y: { type: array, items: { $ref: '#/components/schemas/KhachCanChuY' } }
+        cho_duyet: { type: array, items: { $ref: '#/components/schemas/ReviewQueueItem' } }
+    WorkBoardCompany:
+      type: object
+      additionalProperties: false
+      required: [ky, nhom, doi, chu_y]
+      properties:
+        ky: { type: string }
+        nhom: { type: array, items: { $ref: '#/components/schemas/NhomBangViec' } }
+        doi:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [truong_nhom_id, ten, nhom, diem, thanh_vien]
+            properties:
+              truong_nhom_id: { type: string, format: uuid }
+              ten: { type: string }
+              nhom:
+                type: object
+                additionalProperties:
+                  type: object
+                  additionalProperties: false
+                  required: [xong, tong, fail]
+                  properties:
+                    xong: { type: integer }
+                    tong: { type: integer }
+                    fail: { type: integer }
+              diem: { type: [number, 'null'] }
+              thanh_vien:
+                { type: array, items: { $ref: '#/components/schemas/DongNhanVienBangViec' } }
+        chu_y: { type: array, items: { $ref: '#/components/schemas/KhachCanChuY' } }
+    CloseMonth:
+      type: object
+      additionalProperties: false
+      required: [ky]
+      properties:
+        ky: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+    CloseMonthResult:
+      type: object
+      additionalProperties: false
+      required: [ky, da_chot, da_co]
+      properties:
+        ky: { type: string }
+        da_chot: { type: integer, description: Số người vừa chốt. }
+        da_co: { type: integer, description: Số người đã chốt từ trước (giữ nguyên). }
+    PeriodLockRow:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          khach_hang_id,
+          ma_khach_hang,
+          ten_khach_hang,
+          nv_phu_trach,
+          ten_nv_phu_trach,
+          viec_id,
+          ma_viec,
+          trang_thai_viec,
+          o,
+          khoa,
+        ]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: string }
+        ten_khach_hang: { type: [string, 'null'] }
+        nv_phu_trach: { type: [string, 'null'], format: uuid }
+        ten_nv_phu_trach: { type: [string, 'null'] }
+        viec_id: { type: [string, 'null'], format: uuid }
+        ma_viec: { type: [string, 'null'] }
+        trang_thai_viec: { type: [string, 'null'] }
+        o:
+          type: object
+          additionalProperties: false
+          required: [st, ngay, tre, tra_lai]
+          properties:
+            st:
+              {
+                type: string,
+                enum: [khoa, none, kps, late, done, wait, sua, over, ret, doing, todo],
+              }
+            ngay: { type: [string, 'null'] }
+            tre: { type: boolean }
+            tra_lai: { type: boolean }
+        khoa:
+          type: [object, 'null']
+          additionalProperties: false
+          required:
+            [
+              trang_thai,
+              nguoi_khoa,
+              ten_nguoi_khoa,
+              ngay_khoa,
+              nguoi_mo,
+              ten_nguoi_mo,
+              ngay_mo,
+              ly_do_mo,
+            ]
+          properties:
+            trang_thai: { type: [string, 'null'], enum: [da_khoa, da_mo_khoa, null] }
+            nguoi_khoa: { type: [string, 'null'], format: uuid }
+            ten_nguoi_khoa: { type: [string, 'null'] }
+            ngay_khoa: { type: [string, 'null'], format: date-time }
+            nguoi_mo: { type: [string, 'null'], format: uuid }
+            ten_nguoi_mo: { type: [string, 'null'] }
+            ngay_mo: { type: [string, 'null'], format: date-time }
+            ly_do_mo: { type: [string, 'null'] }
+    PeriodLockList:
+      type: object
+      additionalProperties: false
+      required: [ky, duoc_khoa, duoc_mo, rows]
+      properties:
+        ky: { type: string }
+        duoc_khoa: { type: boolean }
+        duoc_mo: { type: boolean }
+        rows: { type: array, items: { $ref: '#/components/schemas/PeriodLockRow' } }
+    PeriodLock:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 300
+          items:
+            type: object
+            additionalProperties: false
+            required: [khach_hang_id, ky]
+            properties:
+              khach_hang_id: { type: string, format: uuid }
+              ky: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+    PeriodLockResult:
+      type: object
+      additionalProperties: false
+      required: [da_khoa, loi]
+      properties:
+        da_khoa:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [khach_hang_id, ky]
+            properties:
+              khach_hang_id: { type: string, format: uuid }
+              ky: { type: string }
+        loi:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [khach_hang_id, ky, code, detail]
+            properties:
+              khach_hang_id: { type: string, format: uuid }
+              ky: { type: string }
+              code: { type: string }
+              detail: { type: string }
+    PeriodUnlock:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, ky, ly_do]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ky: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+        ly_do: { type: string, minLength: 1, maxLength: 300 }
+    PeriodUnlockResult:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, ky, trang_thai, viec_id, trang_thai_viec]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ky: { type: string }
+        trang_thai: { type: [string, 'null'] }
+        viec_id: { type: [string, 'null'], format: uuid }
+        trang_thai_viec: { type: [string, 'null'] }

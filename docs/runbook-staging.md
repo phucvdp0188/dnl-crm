@@ -403,7 +403,8 @@ cd /opt/dnl-crm && docker compose -f compose.staging.yaml exec api node dist/cli
 docker compose -f compose.staging.yaml exec api node dist/cli.js seed
 ```
 
-`seed` đặt vai trò, 42 mã quyền và ma trận mặc định; chạy lại an toàn.
+`seed` đặt vai trò, 50 mã quyền và ma trận mặc định; chạy lại an toàn. Mỗi lần cập nhật bản có mã quyền mới (ví dụ
+`BV_XEMCTY` của S7-M2-d) chạy lại `seed` để thêm mã và ma trận mặc định cho mã đó; quyền đã chỉnh tay không bị ghi đè.
 
 ```bash
 docker compose -f compose.staging.yaml exec api node dist/cli.js create-admin quantri

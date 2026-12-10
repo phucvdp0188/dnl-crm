@@ -191,9 +191,23 @@ Unique `(khach_hang_id, ky, loai_chung_tu)` where `deleted_at is null` — khóa
   | `BV_DUYET`  | Xác nhận / trả lại việc nhập liệu            | Trưởng nhóm, Quản lý         |
   | `BV_KHOASO` | Khóa sổ tháng                                | Trưởng nhóm, Quản lý         |
   | `BV_MOKHOA` | Mở khóa sổ (bắt buộc lý do)                  | Quản lý                      |
-  | `BV_XEMNHOM`| Xem bảng việc của nhóm / toàn công ty        | Trưởng nhóm, Quản lý         |
+  | `BV_XEMNHOM`| Xem bảng việc của nhóm                       | Trưởng nhóm, Quản lý         |
   | `BV_CHOT`   | Chốt điểm Bảng việc theo tháng               | Quản lý                      |
+  | `BV_XEMCTY` | Xem Bảng việc toàn công ty (S7-M2-d)         | Quản lý                      |
 - Quy tắc "không tự duyệt việc của mình", "người nộp không tự xác nhận" giữ nguyên, kiểm trong `@dnl/domain` (có test), không trong controller.
+- **Siết ba điểm kiểm soát** (chủ dự án quyết 2026-12-10, khác hệ cũ có chủ đích, mỗi điểm một dòng ở
+  `docs/input/golden/viec-dinh-ky/khac-co-chu-dich.md`):
+  1. Xác nhận việc trên Bảng việc (cả nhánh người duyệt bấm Hoàn thành trực tiếp) **không đóng phiếu báo cáo dở dang**: chỉ hoàn tất
+     phiếu đang chờ trưởng nhóm duyệt, không còn bước sau (giám đốc duyệt, xác nhận sau nộp, nộp cơ quan, khách duyệt), người xác nhận
+     khác người lập phiếu và có `BC_DUYET1`. Phiếu Nháp, Trả về, đang chờ cấp khác thì chặn (`phieu_khi_dong_viec`).
+  2. **Không tự duyệt** so cả người đã làm: người thực hiện hiện tại, mọi người đã gửi duyệt, người đã tick bước checklist, người đã tick
+     đối chiếu tài khoản (`nguoi_da_lam_viec`). Người duyệt đã làm mà bấm Hoàn thành thì thành gửi duyệt. Trả lại vẫn được.
+  3. **Hai cấp hai người**: người đã duyệt cấp 1 phiếu báo cáo không duyệt cấp 2 (`duoc_duyet_cap_2`), không ngoại lệ cho Admin.
+     Lát d chỉ có hàm thuần và test; route duyệt phiếu ở lát e.
+  Bổ sung khi rà plan cùng ngày: người duyệt bấm Hoàn thành cũng phải đủ checklist và đối chiếu, việc đã Chờ duyệt phải qua
+  Xác nhận (tick mục kiểm tra); "người đã làm" đọc thêm nhật ký kiểm toán; khóa theo thứ tự advisory khóa sổ → việc → phiếu.
+  Hệ quả chấp nhận: việc có phiếu kẹt tới lát e (chưa có API gửi duyệt phiếu); ít người đủ quyền thì việc nằm ở Chờ duyệt đến khi người
+  khác (ví dụ Admin) xác nhận.
 - Phạm vi: `ScopeService` lọc `kh` cho `ho_so_chung_tu`, `bao_cao`, `khoa_so`, `pmkt_thong_tin`; `cv` cho `cong_viec`;
   `bc` cho `bao_cao_lich_su`, `bao_cao_yeu_cau`. Cột ẩn với khách qua `an-cot.ts` (`bao_cao`: ghi chú, người duyệt, người xác nhận).
 

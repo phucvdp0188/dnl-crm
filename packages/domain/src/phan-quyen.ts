@@ -137,7 +137,8 @@ export type MaQuyenCongNoMoi = (typeof MA_QUYEN_CONG_NO_MOI)[number]['ma'];
 
 /**
  * S7-M2 (Q13): quyền mới của Bảng việc, thay chỗ hệ cũ viết cứng vai trò (`bv_canReview_`, `pm_canLock_`,
- * `pm_canUnlock_`, `bv_company_`). Gộp vào `MA_QUYEN` ở lát c (44 → 49). Ma trận mặc định đúng như hệ cũ.
+ * `pm_canUnlock_`, `bv_company_`). Gộp vào `MA_QUYEN` ở lát c (44 → 49); lát d thêm `BV_XEMCTY` cho tab toàn công ty
+ * (hệ cũ chỉ Admin / Quản lý, không gộp với `BV_XEMNHOM`): 50 mã. Ma trận mặc định đúng như hệ cũ.
  */
 export const MA_QUYEN_BANG_VIEC_MOI = [
   {
@@ -163,6 +164,11 @@ export const MA_QUYEN_BANG_VIEC_MOI = [
   {
     ma: 'BV_CHOT',
     mo_ta: 'Chốt điểm Bảng việc của tháng',
+    mac_dinh: { NV: 'Không', TN: 'Không', QL: 'Có', AD: 'Có', KH: 'Không' },
+  },
+  {
+    ma: 'BV_XEMCTY',
+    mo_ta: 'Xem Bảng việc toàn công ty (mọi nhóm)',
     mac_dinh: { NV: 'Không', TN: 'Không', QL: 'Có', AD: 'Có', KH: 'Không' },
   },
 ] as const satisfies readonly {
