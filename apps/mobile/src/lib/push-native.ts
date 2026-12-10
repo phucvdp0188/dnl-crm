@@ -4,7 +4,7 @@ import * as Notifications from 'expo-notifications';
 import type { QueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
-import { api } from './he-thong';
+import { api, phien } from './he-thong';
 import { lay } from './loi-api';
 import { taoPush } from './push';
 import { duongDan, taoBoDieuHuong } from './push-dieu-huong';
@@ -62,7 +62,13 @@ Notifications.setNotificationHandler({
   }),
 });
 
-const boDieuHuong = taoBoDieuHuong((d) => router.push(duongDan(d) as never));
+const hienTai = () => {
+  const p = phien.doc();
+  return p.trang_thai === 'da_dang_nhap' ? p.me : null;
+};
+const boDieuHuong = taoBoDieuHuong((d) =>
+  router.push(duongDan(d, hienTai()?.permissions ?? []) as never),
+);
 const datSanSang = boDieuHuong.datSanSang;
 export { datSanSang as datSanSangDieuHuongPush };
 
@@ -72,12 +78,20 @@ export function khoiDongNhanPush(qc: QueryClient): () => void {
   const nhan = Notifications.addNotificationReceivedListener(lamMoi);
   const cham = Notifications.addNotificationResponseReceivedListener((r) => {
     lamMoi();
-    boDieuHuong.nhan(r.notification.request.identifier, r.notification.request.content.data);
+    boDieuHuong.nhan(
+      r.notification.request.identifier,
+      r.notification.request.content.data,
+      hienTai()?.id ?? null,
+    );
   });
   // App tắt hẳn rồi mở từ thông báo: phản hồi cuối nằm sẵn ở đây.
   const cuoi = Notifications.getLastNotificationResponse();
   if (cuoi) {
-    boDieuHuong.nhan(cuoi.notification.request.identifier, cuoi.notification.request.content.data);
+    boDieuHuong.nhan(
+      cuoi.notification.request.identifier,
+      cuoi.notification.request.content.data,
+      hienTai()?.id ?? null,
+    );
   }
   return () => {
     nhan.remove();

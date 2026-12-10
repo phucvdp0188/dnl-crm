@@ -40,8 +40,10 @@
 - Kỳ của việc định kỳ dùng chung kiểu `KyThu` mà ADR-007 thêm vào `ky.ts` (`YYYY-MM`, `YYYY-Qn`, `YYYY`) vì mẫu việc có chu kỳ quý và năm.
   `ops.cong_viec.ky` đã là `text`, chỉ thêm CHECK và cột `ngay_dau_ky date` để sắp xếp, lọc khoảng.
 - **Một nguồn hạn duy nhất** (Q4): hạn của việc sinh ra luôn tính từ **kỳ**, không từ ngày chạy:
-  `han = ngay_lam_viec_ke_tiep( cong_thang(<ngày đầu kỳ tiếp theo>, han_cong_thang) đặt ngày = han_ngay )`.
-  Khác hệ cũ ở ca sinh bù / `force` (🐞 bản đồ 1.2) → một dòng "khác có chủ đích" trong golden test.
+  `han = ngay_lam_viec_ke_tiep( cong_thang(<tháng sinh việc đúng lịch của kỳ>, han_cong_thang) đặt ngày = han_ngay )`.
+  Tháng sinh việc đúng lịch: kỳ tháng → tháng sau kỳ; kỳ quý → tháng đầu quý sau; kỳ năm → `thang_sinh` (mặc định 1) của năm sau.
+- Đính chính S7-M2-a (2026-12-10): hệ cũ luôn suy kỳ từ tháng chạy nên công thức trên **khớp hệ cũ hoàn toàn**; 🐞 bản đồ 1.2 không xảy ra
+  và Q2 không sinh dòng "khác có chủ đích". Bản trước ghi "ngày đầu kỳ tiếp theo" cho ra sai hạn với mẫu năm có `thang_sinh` khác 1.
 - `ops.lich_nghia_vu` (mục 3.2) là **nguồn tham chiếu**: mỗi mẫu việc có thể trỏ tới một dòng lịch; khi hạn tính từ mẫu lệch hạn của lịch
   thì API trả cảnh báo (không chặn), và màn cài đặt hiện cảnh báo đó.
 - Hạn suy từ tờ khai XML (`tk_han_`) thuộc module nhập dữ liệu (P7 mục 6), không nằm trong module này; hàm thuần vẫn đặt ở

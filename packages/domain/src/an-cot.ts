@@ -88,7 +88,34 @@ function doi_ten(nguon: Record<string, readonly string[]>): Record<string, reado
   );
 }
 
+/**
+ * Cột mới của hệ mới mà khách cũng không được xem (ADR-008, ADR-009). **Chặt hơn hệ cũ có chủ đích**: lịch sử
+ * duyệt, số lần trả lại, người duyệt và đối chiếu tài khoản là dữ liệu chấm điểm nội bộ.
+ */
+const AN_THEM_CHO_KHACH: Record<string, readonly string[]> = {
+  cong_viec: [
+    'mau_cong_viec_id',
+    'nguoi_thuc_hien',
+    'lich_su_duyet',
+    'so_lan_tra_lai',
+    'nguoi_duyet',
+    'doi_chieu_tk',
+  ],
+  ho_so_chung_tu: ['nguoi_cap_nhat'],
+};
+
+function gop(
+  a: Record<string, readonly string[]>,
+  b: Record<string, readonly string[]>,
+): Record<string, readonly string[]> {
+  const out = { ...a };
+  for (const [bang, cot] of Object.entries(b)) out[bang] = [...(out[bang] ?? []), ...cot];
+  return out;
+}
+
 /** Theo tên bảng snake_case của hệ mới. */
-export const AN_COT_KHACH_HANG: Readonly<Record<string, readonly string[]>> =
-  doi_ten(HIDDEN_FOR_CUSTOMER);
+export const AN_COT_KHACH_HANG: Readonly<Record<string, readonly string[]>> = gop(
+  doi_ten(HIDDEN_FOR_CUSTOMER),
+  AN_THEM_CHO_KHACH,
+);
 export const AN_COT_GIA_NHAP: Readonly<Record<string, readonly string[]>> = doi_ten(HIDDEN_NO_COST);

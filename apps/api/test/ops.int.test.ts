@@ -285,6 +285,12 @@ describe('job hằng ngày', () => {
       push_dong_qua_han: 0,
       lap_cong_no_bat: false,
       cong_no_da_lap: 0,
+      nhac_no_bat: false,
+      nhac_no_da_gui: 0,
+      nhac_no_loi: false,
+      rui_ro_bat: false,
+      rui_ro_da_xu_ly: 0,
+      rui_ro_loi: false,
       lap_cong_no_loi: false,
     });
     const [row] = await w.tdb.db.select().from(hopDong).where(eq(hopDong.id, hd));

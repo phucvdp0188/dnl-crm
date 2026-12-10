@@ -1287,6 +1287,528 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/customers/{id}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sổ chi tiết công nợ của khách (CN_XEM)
+         * @description `Finance.js:fin_ledger_`: phát sinh, thu, giảm trừ theo thứ tự ngày, có dòng lưu trữ. Chỉ tài khoản không giới hạn mảng (403 `can_mang_tat_ca`).
+         */
+        get: operations["getCustomerLedger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reconciliations:preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xem trước biên bản đối chiếu (CN_XEM)
+         * @description `Finance.js:fin_dcPreview_`: chỉ tính, không ghi.
+         */
+        post: operations["previewReconciliation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reconciliations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách biên bản đối chiếu (CN_XEM) */
+        get: operations["listReconciliations"];
+        put?: never;
+        /**
+         * Lập biên bản đối chiếu, trạng thái Nháp (CN_LAP)
+         * @description `Finance.js:fin_dcCreate_`. Chụp số liệu vào biên bản; chờ các lệnh thu/giảm trừ đang chạy rồi mới đọc sổ.
+         */
+        post: operations["createReconciliation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reconciliations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết biên bản (CN_XEM) */
+        get: operations["getReconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reconciliations/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PDF biên bản đối chiếu (CN_XEM) */
+        get: operations["getReconciliationPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reconciliations/{id}:send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi biên bản cho khách: cấp link 30 ngày (CN_LAP)
+         * @description `Finance.js:fin_dcSend_`. Thu hồi link cũ, đổi sang Đã gửi, trả link công khai và nội dung mẫu để nhân viên tự gửi (như báo giá). Biên bản đã chốt chỉ gửi lại khi `gui_lai`.
+         */
+        post: operations["sendReconciliation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reconciliations/{id}:resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ghi cách xử lý chênh lệch (CN_LAP)
+         * @description `Finance.js:fin_dcResolve_`. Chỉ biên bản khách báo có chênh lệch.
+         */
+        post: operations["resolveReconciliation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/reconciliations/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khách xem biên bản (không đăng nhập) */
+        get: operations["getPublicReconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/reconciliations/{token}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khách tải PDF biên bản (không đăng nhập) */
+        get: operations["getPublicReconciliationPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/reconciliations/{token}:respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Khách đồng ý hoặc báo chênh lệch
+         * @description Chỉ khi Đã gửi và link còn hạn; gửi lại cùng quyết định không đổi gì, quyết định khác là 409. Không tự coi là đồng ý khi hết hạn.
+         */
+        post: operations["respondReconciliation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/dunning/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách khách cần đòi nợ (CN_XEM)
+         * @description `Finance.js:fin_nnQueue_`: khách có khoản quá hạn (gồm đơn hàng), sắp theo số ngày trễ rồi tổng nợ.
+         */
+        get: operations["getDunningQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{id}/dunning-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhật ký nhắc nợ của khách (CN_XEM) */
+        get: operations["getDunningLog"];
+        put?: never;
+        /**
+         * Ghi nhận gọi điện, Zalo, hẹn trả (CN_THU)
+         * @description Chỉ thêm, không sửa. `hen_tra` từ hôm nay trở đi; hẹn trễ mà còn nợ được đếm là một lần lỡ hẹn (Q18a).
+         */
+        post: operations["createDunningLog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{id}/dunning:send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Soạn nhắc nợ gửi tay (CN_THU)
+         * @description Trả nội dung mẫu để nhân viên tự gửi, ghi nhật ký `gui_tay`. Chỉ job tự động đi qua cổng email.
+         */
+        post: operations["sendDunning"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/settings/dunning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cấu hình nhắc nợ tự động (CAIDAT) */
+        get: operations["getDunningSettings"];
+        /**
+         * Lưu cấu hình nhắc nợ tự động (CAIDAT)
+         * @description Mặc định tắt (`bat = false`). Thay cả cấu hình nên lặp lại an toàn.
+         */
+        put: operations["putDunningSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payment-extensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách đề nghị gia hạn (CN_XEM) */
+        get: operations["listPaymentExtensions"];
+        put?: never;
+        /**
+         * Đề nghị gia hạn thanh toán (CN_XEM)
+         * @description `Finance.js:gh_create_`. Khóa các dòng công nợ rồi kiểm "đang chờ duyệt", nên hai đề nghị đồng thời cho cùng dòng chỉ một cái thành công. Chỉ chọn được dòng thuộc mảng của người gọi.
+         */
+        post: operations["createPaymentExtension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payment-extensions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết đề nghị gia hạn (CN_XEM) */
+        get: operations["getPaymentExtension"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payment-extensions/{id}:approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duyệt gia hạn (CN_DUYET hoặc đúng cấp)
+         * @description `Finance.js:gh_decide_`: cập nhật `han_gia_han` và `gia_han_lan` các dòng còn nợ, ghi nhật ký nhắc nợ. Quyền theo `co_the_quyet_dinh_gia_han`.
+         */
+        post: operations["approvePaymentExtension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payment-extensions/{id}:reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Không duyệt gia hạn */
+        post: operations["rejectPaymentExtension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payment-extensions/{id}:cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy đề nghị (người đề nghị hoặc CN_DUYET) */
+        post: operations["cancelPaymentExtension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/debt-risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hồ sơ khách rủi ro nợ phí (CN_XEM) */
+        get: operations["listDebtRisk"];
+        put?: never;
+        /**
+         * Mở hồ sơ rủi ro cho khách trong diện (CN_THU)
+         * @description `Finance.js:rr_need_`. Mỗi khách một hồ sơ mở; khách không trong diện là 409.
+         */
+        post: operations["openDebtRisk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/debt-risk/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết hồ sơ và nhật ký (CN_XEM) */
+        get: operations["getDebtRisk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/debt-risk/{id}:notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Soạn thông báo nợ lần 1 hoặc 2 (CN_THU)
+         * @description `Finance.js:rr_notice_`: ghi nhật ký, trả nội dung mẫu cho nhân viên tự gửi.
+         */
+        post: operations["noticeDebtRisk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/debt-risk/{id}:result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ghi kết quả gặp khách (CN_THU)
+         * @description `Finance.js:rr_result_`: hẹn trả hoặc cam kết cần ngày; không đạt ở mức 2 trở lên đẩy lên mức 3.
+         */
+        post: operations["resultDebtRisk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/debt-risk/{id}:propose-suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trình tạm ngừng dịch vụ sớm (CN_LAP)
+         * @description `Finance.js:rr_propose_`.
+         */
+        post: operations["proposeDebtRiskSuspension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/debt-risk/{id}:decide-suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Giám đốc duyệt hoặc chưa duyệt tạm ngừng (CN_DUYET)
+         * @description `Finance.js:rr_decide_`. Duyệt: khách `tam_dung` và `tam_ngung_no` (lập phí kỳ sau bỏ qua). Chưa duyệt: về Đang xử lý, theo dõi 30 ngày.
+         */
+        post: operations["decideDebtRiskSuspension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/debt-risk/{id}:restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Khôi phục dịch vụ sau tạm ngừng (CN_DUYET)
+         * @description `Finance.js:rr_restore_`.
+         */
+        post: operations["restoreDebtRisk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/settings/debt-risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cấu hình rủi ro nợ phí (CAIDAT) */
+        get: operations["getDebtRiskSettings"];
+        /**
+         * Lưu cấu hình rủi ro nợ phí (CAIDAT)
+         * @description Mặc định tắt (`bat = false`); mốc tháng phải tăng dần.
+         */
+        put: operations["putDebtRiskSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3235,6 +3757,395 @@ export interface components {
             khach_hang_id: string | null;
             linh_vuc: string | null;
             rows: components["schemas"]["FeeTier"][];
+        };
+        LedgerLine: {
+            /** Format: date */
+            ngay: string;
+            loai: string;
+            ma: string;
+            tien: number;
+            ky: string | null;
+            so_hd: string | null;
+            dien_giai: string;
+        };
+        Ledger: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            dong: components["schemas"]["LedgerLine"][];
+        };
+        ReconciliationRequest: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            /** Format: date */
+            tu?: string;
+            /** Format: date */
+            den?: string;
+        };
+        ReconciliationPreview: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            /** Format: date */
+            tu: string | null;
+            /** Format: date */
+            den: string;
+            dau_ky: number;
+            phat_sinh: number;
+            da_thu: number;
+            cuoi_ky: number;
+            ps: components["schemas"]["LedgerLine"][];
+            tt: components["schemas"]["LedgerLine"][];
+            bi_cat: boolean;
+        };
+        Reconciliation: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_khach_hang?: string | null;
+            ten_khach_hang?: string | null;
+            /** Format: date */
+            tu_ngay?: string | null;
+            /** Format: date */
+            den_ngay: string;
+            dau_ky: number;
+            phat_sinh: number;
+            da_thu: number;
+            cuoi_ky: number;
+            /** Format: uuid */
+            nguoi_lap: string | null;
+            /** Format: date-time */
+            ngay_lap: string | null;
+            /** @enum {string} */
+            trang_thai: "nhap" | "da_gui" | "khach_dong_y" | "co_chenh_lech" | "da_xu_ly";
+            /** Format: date-time */
+            ngay_gui?: string | null;
+            kenh?: string | null;
+            /** Format: date-time */
+            kh_luc?: string | null;
+            kh_ten?: string | null;
+            kh_so_tien?: number | null;
+            kh_y_kien?: string | null;
+            kh_file?: string | null;
+            xu_ly?: string | null;
+            nhac_lan: number;
+        };
+        ReconciliationDetail: components["schemas"]["Reconciliation"] & {
+            chi_tiet: {
+                ps: components["schemas"]["LedgerLine"][];
+                tt: components["schemas"]["LedgerLine"][];
+                bi_cat: boolean;
+            };
+        };
+        ReconciliationPage: {
+            rows: components["schemas"]["Reconciliation"][];
+            next_cursor: string | null;
+        };
+        ReconciliationSend: {
+            /** @enum {string} */
+            kenh: "email" | "zalo_tay" | "ghi_nhan";
+            /** @default false */
+            gui_lai: boolean;
+        };
+        ReconciliationSendResult: {
+            doi_chieu: components["schemas"]["Reconciliation"];
+            /** Format: date */
+            han: string;
+            email: string | null;
+            link: string;
+            noi_dung_mau: string;
+        };
+        ReconciliationResolve: {
+            xu_ly: string;
+        };
+        ReconciliationRespond: {
+            /** @enum {string} */
+            quyet_dinh: "dong_y" | "chenh_lech";
+            ten?: string;
+            y_kien?: string;
+            so_tien?: number;
+        };
+        PublicReconciliation: {
+            code: string;
+            cong_ty: string;
+            ten_khach?: string | null;
+            mst?: string | null;
+            /** Format: date */
+            tu_ngay?: string | null;
+            /** Format: date */
+            den_ngay: string;
+            dau_ky: number;
+            phat_sinh: number;
+            da_thu: number;
+            cuoi_ky: number;
+            bang_chu: string;
+            ps: components["schemas"]["LedgerLine"][];
+            tt: components["schemas"]["LedgerLine"][];
+            bi_cat: boolean;
+            trang_thai: string;
+            cho_phep_phan_hoi: boolean;
+            /** Format: date */
+            han_link: string;
+            /** Format: date-time */
+            kh_luc?: string | null;
+            kh_ten?: string | null;
+            kh_so_tien?: number | null;
+            kh_y_kien?: string | null;
+        };
+        DunningQueue: {
+            rows: {
+                /** Format: uuid */
+                khach_hang_id: string;
+                ma_khach_hang: string | null;
+                ten_khach_hang: string | null;
+                email: string | null;
+                sdt: string | null;
+                /** Format: uuid */
+                nv_phu_trach: string | null;
+                trang_thai_khach: string | null;
+                tong_no: number;
+                so_khoan: number;
+                tre_nhat: number;
+                han_som_nhat: string;
+            }[];
+        };
+        DunningLogEntry: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: uuid */
+            khach_hang_id: string;
+            /** Format: date-time */
+            luc?: string | null;
+            loai: string;
+            loai_goc?: string | null;
+            moc?: number | null;
+            so_tien?: number | null;
+            kenh?: string | null;
+            /** Format: uuid */
+            nguoi_thuc_hien?: string | null;
+            ket_qua?: string | null;
+            ghi_chu?: string | null;
+            /** Format: date */
+            hen_tra?: string | null;
+        };
+        DunningHistory: {
+            rows: components["schemas"]["DunningLogEntry"][];
+        };
+        DunningLogCreate: {
+            /** @enum {string} */
+            loai: "goi_dien" | "zalo" | "gap_truc_tiep" | "khac";
+            ghi_chu: string;
+            /** Format: date */
+            hen_tra?: string;
+        };
+        DunningSendResult: {
+            nhac_no: components["schemas"]["DunningLogEntry"];
+            email: string | null;
+            co_email: boolean;
+            tieu_de: string;
+            noi_dung_mau: string;
+            tong_no: number;
+            khoan: {
+                /** @enum {string} */
+                loai: "cong_no" | "don_hang";
+                id: string;
+                ma: string;
+                khach_hang_id: string;
+                /** Format: date */
+                han: string;
+                con_lai: number;
+                so_ngay_tre: number;
+                ky?: string;
+                ten_dv?: string | null;
+                da_gia_han: boolean;
+            }[];
+        };
+        DunningConfig: {
+            bat: boolean;
+            moc: number[];
+            han_don: number;
+            kem_qr: boolean;
+            toi_da_thang: number;
+        };
+        PaymentExtension: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_khach_hang?: string | null;
+            ten_khach_hang?: string | null;
+            cong_no: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                ky: string;
+                con_lai: number | null;
+            }[];
+            so_tien: number | null;
+            /** Format: date */
+            han_cu?: string | null;
+            /** Format: date */
+            han_moi: string;
+            thoa_thuan?: string | null;
+            file_dinh_kem?: string | null;
+            lan: number;
+            /** @enum {string|null} */
+            cap_duyet?: "truong_nhom" | "giam_doc" | null;
+            /** Format: uuid */
+            nguoi_de_nghi?: string | null;
+            /** Format: date-time */
+            ngay_de_nghi?: string | null;
+            /** Format: uuid */
+            nguoi_duyet_du_kien?: string | null;
+            /** @enum {string} */
+            trang_thai: "cho_duyet" | "da_duyet" | "tu_choi" | "huy";
+            /** Format: uuid */
+            nguoi_quyet_dinh?: string | null;
+            /** Format: date-time */
+            ngay_quyet_dinh?: string | null;
+            y_kien?: string | null;
+            duoc_quyet_dinh: boolean;
+        };
+        PaymentExtensionPage: {
+            rows: components["schemas"]["PaymentExtension"][];
+            next_cursor: string | null;
+        };
+        PaymentExtensionCreate: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            cong_no_ids: string[];
+            /** Format: date */
+            han_moi: string;
+            thoa_thuan: string;
+        };
+        PaymentExtensionApprove: {
+            y_kien?: string;
+        };
+        PaymentExtensionReject: {
+            y_kien: string;
+        };
+        DebtRiskCase: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_khach_hang?: string | null;
+            ten_khach_hang?: string | null;
+            /** Format: uuid */
+            nv_phu_trach?: string | null;
+            trang_thai_khach?: string | null;
+            muc: number;
+            /** Format: date-time */
+            ngay_vao?: string | null;
+            /** Format: date-time */
+            ngay_len_muc?: string | null;
+            so_thang?: number | null;
+            tong_no?: number | null;
+            buoc_tiep?: string | null;
+            /** Format: date */
+            han_buoc?: string | null;
+            /** Format: uuid */
+            nguoi_xu_ly?: string | null;
+            /** @enum {string} */
+            trang_thai: "dang_xu_ly" | "cho_gd_duyet_tam_ngung" | "da_tam_ngung" | "da_giai_quyet";
+            /** Format: date-time */
+            ngay_dong?: string | null;
+        };
+        DebtRiskCaseDetail: components["schemas"]["DebtRiskCase"] & {
+            nhat_ky: {
+                stt: number;
+                /** Format: date-time */
+                luc?: string | null;
+                /** Format: uuid */
+                nguoi?: string | null;
+                noi_dung: string;
+            }[];
+            tinh_trang_hien_tai?: {
+                muc?: number | null;
+                tong_no?: number;
+                so_thang?: number;
+                so_khoan?: number;
+                lo_hen?: number;
+                no_som_nhat?: string | null;
+            } | null;
+        };
+        DebtRiskList: {
+            rows: components["schemas"]["DebtRiskCase"][];
+            dem: {
+                muc_1: number;
+                muc_2: number;
+                muc_3: number;
+                tam_ngung: number;
+            };
+        };
+        DebtRiskOpen: {
+            /** Format: uuid */
+            khach_hang_id: string;
+        };
+        DebtRiskNotice: {
+            /** @enum {integer} */
+            lan: 1 | 2;
+        };
+        DebtRiskNoticeResult: {
+            ho_so: components["schemas"]["DebtRiskCaseDetail"];
+            email: string | null;
+            co_email: boolean;
+            tieu_de: string;
+            noi_dung_mau: string;
+        };
+        DebtRiskResult: {
+            /** @enum {string} */
+            ket_qua: "hen_tra" | "cam_ket_tra" | "khong_dat" | "ghi_chu";
+            ghi_chu: string;
+            /** Format: date */
+            hen_tra?: string;
+            /**
+             * @default truc_tiep
+             * @enum {string}
+             */
+            kenh: "dien_thoai" | "zalo" | "truc_tiep" | "email" | "khac";
+        };
+        DebtRiskPropose: {
+            ly_do: string;
+        };
+        DebtRiskDecide: {
+            duyet: boolean;
+            /** @description Bắt buộc khi không duyệt. */
+            ly_do?: string;
+            /**
+             * Format: date
+             * @description Ngày bắt đầu tạm ngừng (mặc định hôm nay).
+             */
+            ngay?: string;
+        };
+        DebtRiskDecideResult: {
+            ho_so: components["schemas"]["DebtRiskCaseDetail"];
+        };
+        DebtRiskRestore: {
+            ghi_chu?: string;
+        };
+        DebtRiskConfig: {
+            bat: boolean;
+            m1: number;
+            m2: number;
+            m3: number;
+            nguong: number;
+            han1: number;
+            han2: number;
+            han3: number;
+            han_tb2: number;
+            gui_tb: boolean;
+            tao_viec: boolean;
+            lo_hen: number;
+            nguong_gd: number;
+            ngay_gd: number;
+            toi_da_lan: number;
         };
     };
     responses: {
@@ -6043,6 +6954,1015 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    getCustomerLedger: {
+        parameters: {
+            query?: {
+                tu?: string;
+                den?: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ledger"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    previewReconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconciliationRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationPreview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listReconciliations: {
+        parameters: {
+            query?: {
+                khach_hang_id?: string;
+                trang_thai?: "nhap" | "da_gui" | "khach_dong_y" | "co_chenh_lech" | "da_xu_ly";
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createReconciliation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconciliationRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getReconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationDetail"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getReconciliationPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    sendReconciliation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconciliationSend"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationSendResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    resolveReconciliation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconciliationResolve"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    getPublicReconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReconciliation"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            410: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
+    getPublicReconciliationPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            404: components["responses"]["Problem"];
+            410: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
+    respondReconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconciliationRespond"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReconciliation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            410: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
+    getDunningQueue: {
+        parameters: {
+            query?: {
+                nv?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DunningQueue"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getDunningLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DunningHistory"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createDunningLog: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DunningLogCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DunningLogEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    sendDunning: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DunningSendResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getDunningSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DunningConfig"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    putDunningSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DunningConfig"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DunningConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listPaymentExtensions: {
+        parameters: {
+            query?: {
+                khach_hang_id?: string;
+                trang_thai?: "cho_duyet" | "da_duyet" | "tu_choi" | "huy";
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentExtensionPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createPaymentExtension: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentExtensionCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentExtension"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getPaymentExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentExtension"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    approvePaymentExtension: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentExtensionApprove"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentExtension"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    rejectPaymentExtension: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentExtensionReject"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentExtension"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    cancelPaymentExtension: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentExtension"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listDebtRisk: {
+        parameters: {
+            query?: {
+                muc?: number;
+                nv?: string;
+                trang_thai?: "dang_xu_ly" | "cho_gd_duyet_tam_ngung" | "da_tam_ngung" | "da_giai_quyet";
+                ca_cu?: true | false;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtRiskList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    openDebtRisk: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebtRiskOpen"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtRiskCaseDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getDebtRisk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtRiskCaseDetail"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    noticeDebtRisk: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebtRiskNotice"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtRiskNoticeResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    resultDebtRisk: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebtRiskResult"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtRiskCaseDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    proposeDebtRiskSuspension: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebtRiskPropose"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtRiskCaseDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    decideDebtRiskSuspension: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebtRiskDecide"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtRiskDecideResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    restoreDebtRisk: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebtRiskRestore"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtRiskCaseDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    getDebtRiskSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtRiskConfig"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    putDebtRiskSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebtRiskConfig"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtRiskConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
 }
