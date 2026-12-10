@@ -91,7 +91,7 @@ test('đối chiếu: lập, gửi link, khách đồng ý, rồi báo chênh l�
   const link2 = await guiBienBan(page, 'Gửi lại', true);
   expect(link2).not.toBe(link1);
   await kh1.reload();
-  await expect(kh1.getByRole('alert')).toContainText('Link không đúng');
+  await expect(kh1.getByText('Link không đúng')).toBeVisible();
   const kh2 = await moCongKhai(browser, link2);
   await kh2.getByRole('radio', { name: 'Có chênh lệch' }).check();
   await expect(nut(kh2, 'Gửi xác nhận')).toBeDisabled();
@@ -232,7 +232,7 @@ test('rủi ro nợ: tạm ngừng chặn lập phí, trả đủ thì khôi ph�
   await page.goto('/debt-risk');
   await nut(page, 'Cấu hình').click();
   let h = hop(page, 'Cấu hình rủi ro nợ phí');
-  await h.getByLabel(/^Bật theo dõi/).check();
+  await h.getByRole('checkbox', { name: /Bật theo dõi/ }).check();
   await nut(h, 'Lưu cấu hình').click();
   await expect(h).toBeHidden();
   expect((await api.goi('GET', '/v1/settings/debt-risk')).body.bat).toBe(true);

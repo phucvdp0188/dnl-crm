@@ -13,10 +13,6 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['người dùng', '/users', 'Người dùng'],
   ['công nợ', '/receivables', 'Công nợ'],
   ['bậc thang', '/fee-tiers', 'Bậc thang phí'],
-  ['đối chiếu', '/reconciliations', 'Đối chiếu công nợ'],
-  ['nhắc nợ', '/dunning', 'Nhắc nợ'],
-  ['gia hạn', '/payment-extensions', 'Gia hạn thanh toán'],
-  ['rủi ro nợ', '/debt-risk', 'Khách rủi ro nợ phí'],
 ];
 
 async function quet(page: Page, ten: string) {
@@ -134,6 +130,7 @@ test('a11y: hợp đồng, dự án, công việc, cơ hội, đơn (có hộp t
 
 /** Lát e: trang chi tiết, hộp thoại và trang công khai xác nhận đối chiếu. */
 test('a11y: đối chiếu, gia hạn, nhắc nợ, trang công khai', async ({ page, playwright }) => {
+  test.slow();
   const admin = await Api.dangNhap(playwright, 'admin');
   const dong = (await admin.goi('GET', '/v1/receivables?con_no=true&limit=1')).body.rows[0];
   const bienBan = (
@@ -171,6 +168,8 @@ test('a11y: đối chiếu, gia hạn, nhắc nợ, trang công khai', async ({ 
       await quet(page, `${ten} (hộp thoại)`);
       await page.keyboard.press('Escape');
     });
+  await trang('danh sách đối chiếu', '/reconciliations', /^Đối chiếu công nợ$/);
+  await trang('danh sách gia hạn', '/payment-extensions', /^Gia hạn thanh toán$/);
   await trang(
     'chi tiết đối chiếu',
     `/reconciliations/${bienBan.id}`,

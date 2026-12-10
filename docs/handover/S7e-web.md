@@ -55,7 +55,8 @@ pnpm lint; pnpm format:check; pnpm typecheck; pnpm test; pnpm build
 pnpm e2e
 ```
 
-(`pnpm e2e` cần cổng 3000 và 3001 trống.) Kết quả đã chạy: xem phần kiểm tra của PR.
+(`pnpm e2e` cần cổng 3000 và 3001 trống.) Đã chạy ngày 2026-12-10: lint, format:check, typecheck, test, build xanh;
+e2e 56/56 đạt, a11y không lỗi serious.
 
 ## Rủi ro, nợ kỹ thuật, câu hỏi cho chủ dự án
 
