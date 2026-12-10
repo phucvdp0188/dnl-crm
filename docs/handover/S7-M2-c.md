@@ -62,6 +62,14 @@ pnpm --filter @dnl/api exec vitest run --config vitest.int.config.ts --maxWorker
 
 Không chạy e2e (không đổi web; mã quyền mới chỉ thêm vào enum, typecheck và test web xanh).
 
+## Sửa theo review PR #44 (2026-12-10)
+
+- Đọc mẫu nhập liệu và tháng bắt đầu từ `sys.cau_hinh_bang_viec.so` theo cả hai dạng khóa: `pmkt_mau`, `pmkt_tu`
+  (ETL ở PR #43) và `pmktMau`, `pmktTu` (ETL đang trên `main`).
+- Bật cờ sinh chứng từ: lấy khóa `mau_cong_viec.ho_so` trước khóa dòng để hai lệnh đồng thời không deadlock.
+
+Sau sửa: `viec-dinh-ky.int.test.ts` 14/14, typecheck API, lint API, `format:check` xanh; không chạy lại toàn bộ bộ test.
+
 ## Rủi ro, nợ kỹ thuật, câu hỏi cho chủ dự án
 
 - Trước khi bật `SinhViecTuDong` phải tắt trigger sinh việc của hệ cũ, nếu không hai hệ cùng sinh.

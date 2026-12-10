@@ -148,7 +148,11 @@ const raKhach = (k: Khach): KhachSinhViec => ({
   ky_kiem_ke: k.kyKiemKe,
 });
 
-/** Cấu hình Bảng việc hiệu lực ở `thang`: dòng `tu_ky` lớn nhất không sau tháng đó (Q11). */
+/**
+ * Cấu hình Bảng việc hiệu lực ở `thang`: dòng `tu_ky` lớn nhất không sau tháng đó (Q11). ETL ghi mẫu
+ * nhập liệu vào `so` bằng `pmkt_mau`, `pmkt_tu` (bản cấu hình mở rộng) hoặc `pmktMau`, `pmktTu`
+ * (chép nguyên hệ cũ); domain đọc tên cũ.
+ */
 async function cauHinhThang(tx: DbOrTx, thang: string): Promise<CauHinhBangViecCu> {
   const [row] = await tx
     .select()
@@ -157,8 +161,11 @@ async function cauHinhThang(tx: DbOrTx, thang: string): Promise<CauHinhBangViecC
     .orderBy(desc(cauHinhBangViec.tuKy))
     .limit(1);
   if (!row) return {};
+  const { pmkt_mau, pmkt_tu, ...so } = (row.so ?? {}) as Record<string, unknown>;
   return {
-    ...((row.so ?? {}) as Record<string, unknown>),
+    ...so,
+    ...(typeof pmkt_mau === 'string' ? { pmktMau: pmkt_mau } : {}),
+    ...(typeof pmkt_tu === 'string' ? { pmktTu: pmkt_tu } : {}),
     ...(row.nhom ? { nhom: row.nhom } : {}),
     ...(row.cot ? { cot: row.cot } : {}),
     ...(row.buoc ? { buoc: row.buoc } : {}),

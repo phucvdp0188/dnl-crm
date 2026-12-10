@@ -271,6 +271,8 @@ export class TaskTemplatesService {
   ) {
     chiNhanVien(actor);
     return this.db.transaction(async (tx) => {
+      // Khóa cờ chứng từ trước khóa dòng: hai lệnh bật cờ cùng lúc giữ chéo dòng của nhau sẽ deadlock.
+      if (input.sinh_ho_so_chung_tu) await khoaGhi(tx, 'mau_cong_viec.ho_so');
       const cur = await this.find(tx, id, true);
       if (cur.version !== version) throw versionConflict();
       const patch = vaoCot<Mau>(input);

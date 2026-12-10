@@ -4,6 +4,7 @@ import { seedHeThongTk } from '../src/db/he-thong-tk.js';
 import {
   baoCao,
   caiDat,
+  cauHinhBangViec,
   congViec,
   congViecChecklist,
   danhMuc,
@@ -255,6 +256,35 @@ describe('sinh việc định kỳ', () => {
     );
     await w.tdb.db.update(khachHang).set({ deletedAt: new Date() }).where(eq(khachHang.id, k4));
     expect((await xemTruoc({ ngay: NGAY, mau_ids: [m.id] })).so_viec).toBe(0);
+    ok(
+      await w.call('AD', 'PATCH', `/v1/task-templates/${m.id}`, {
+        body: { kich_hoat: false },
+        version: m.version,
+      }),
+    );
+  });
+
+  it('đọc mẫu nhập liệu và tháng bắt đầu từ cấu hình đúng dạng ETL ghi', async () => {
+    // Tên không chứa "nhập liệu": domain chỉ nhận ra mẫu này nếu đọc được khóa cấu hình.
+    const m = ok(
+      await w.call('AD', 'POST', '/v1/task-templates', {
+        body: { ten_viec: 'Ghi sổ phần mềm', chu_ky: 'thang', checklist: ['Bước của mẫu'] },
+      }),
+      201,
+    );
+    const buoc = [{ t: 'Bước theo cấu hình', lv: [], dk: '', ky: '', bat: true }];
+    for (const so of [
+      { w_cl: 15, pmkt_mau: m.code, pmkt_tu: '2026-04' },
+      { wCL: 15, pmktMau: m.code, pmktTu: '2026-04' },
+    ]) {
+      await w.tdb.db.insert(cauHinhBangViec).values({ tuKy: '2026-01', buoc, so });
+      // Kỳ 2026-03 trước tháng bắt đầu; kỳ 2026-04 sinh với các bước của cấu hình.
+      expect((await xemTruoc({ ngay: NGAY, mau_ids: [m.id] })).so_viec).toBe(0);
+      const sau = await xemTruoc({ ngay: '2026-05-05', mau_ids: [m.id] });
+      expect(sau.so_viec).toBe(3);
+      expect(sau.viec[0].checklist).toEqual(['Bước theo cấu hình']);
+      await w.tdb.db.delete(cauHinhBangViec);
+    }
     ok(
       await w.call('AD', 'PATCH', `/v1/task-templates/${m.id}`, {
         body: { kich_hoat: false },
