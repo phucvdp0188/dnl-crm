@@ -83,6 +83,10 @@ export type TenKhoa =
   /** Lập phí tháng (thủ công và job): một lệnh lập một lúc. */
   | 'cong_no.lap'
   | 'jobs.daily.lap_cong_no'
+  | 'jobs.daily.nhac_no'
+  | 'jobs.daily.rui_ro_no'
+  /** Một hồ sơ rủi ro nợ của một khách (tạo, đồng bộ, quyết định). */
+  | `rui_ro.${string}`
   /** Thay cả nhóm khung bậc thang của một mã dịch vụ. */
   | `bac_thang.${string}`;
 

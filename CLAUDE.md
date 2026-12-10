@@ -57,7 +57,7 @@ API cần env (xem `.env.example`; `JWT_ACCESS_SECRET` tự sinh, không commit)
 | `db:seed`                   | Seed vai trò, 44 mã quyền, ma trận mặc định (chạy lại an toàn)                                                        |
 | `create-admin <username>`   | Tạo Admin, in mật khẩu ngẫu nhiên một lần, bắt buộc đổi khi đăng nhập                                                 |
 | `reset-password <username>` | Cứu hộ: đặt lại mật khẩu, in mật khẩu tạm một lần, đăng xuất mọi thiết bị                                             |
-| `jobs:daily`                | Báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội, lập phí tháng (tắt mặc định, `LapPhiTuDong`); chạy lại an toàn |
+| `jobs:daily`                | Báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội, lập phí, nhắc nợ, rủi ro (đều tắt mặc định); chạy lại an toàn. |
 
 Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-mapping.md`): `pnpm --filter @dnl/migrate build`, rồi `pnpm --filter @dnl/migrate start <lệnh>`. Thư mục dữ liệu phải ngoài repo (`E:\Home_PC\dnl-data\…`); công cụ từ chối thư mục trong repo và từ chối dữ liệu chưa ẩn danh nếu không có `--cho-phep-du-lieu-that` (chỉ dùng khi chuyển hẳn).
 

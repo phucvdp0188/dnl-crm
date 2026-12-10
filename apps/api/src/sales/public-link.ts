@@ -10,6 +10,7 @@ import type { DbOrTx } from '../db/client.js';
 import { publicLink } from '../db/schema/index.js';
 
 export const MUC_DICH_BAO_GIA = 'bao_gia';
+export const MUC_DICH_DOI_CHIEU = 'doi_chieu_cong_no';
 
 export function tokenCuaLink(secret: string, id: string): string {
   const khoa = createHmac('sha256', secret).update('dnl:public-link').digest();

@@ -4,12 +4,17 @@
  * thay email). Chạy lại trong ngày không đổi gì thêm.
  * Bước `lap_cong_no` (ADR-007 mục 5, Q11): lập phí tháng trước, transaction và khóa riêng, chỉ chạy khi
  * cài đặt `LapPhiTuDong` bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng lập phí.
+ * Bước `nhac_no` (Q14) và `rui_ro_no` (Q16), lát S7e: mỗi bước một transaction, một khóa, tự bắt lỗi; mặc định tắt
+ * (`NhacNo_CauHinh.bat`, `RuiRoNo_CauHinh.bat`). Thư đi qua cổng `EmailSender`; chưa có cổng thật thì không gửi và không ghi là đã gửi.
  */
 import { bao_gia_qua_han, ngay_viet_nam, trang_thai_theo_han } from '@dnl/domain';
 import { and, eq, inArray, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service.js';
 import { lapPhiTuDongBat } from '../cong-no/boi-canh.js';
+import type { EmailSender } from '../cong-no/email-sender.js';
 import { lapPhiThang, thangTruoc } from '../cong-no/lap-phi.js';
+import { nhacNoTuDong } from '../cong-no/nhac-no.service.js';
+import { ruiRoTuDong } from '../cong-no/rui-ro.service.js';
 import { defineSystemActor } from '../auth/system-actor.js';
 import { khoaGhi } from '../common/chung.js';
 import { guiThongBao } from '../common/thong-bao.js';
@@ -17,7 +22,7 @@ import { dongPushQuaHan, xoaPushTokenCu } from '../notifications/push-sender.ser
 import type { Db } from '../db/client.js';
 import { baoGia, coHoi, hopDong, khachHang } from '../db/schema/index.js';
 
-const ACTOR = defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI', 'CN_LAP']);
+const ACTOR = defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI', 'CN_LAP', 'CN_THU', 'CN_DUYET']);
 
 export interface KetQuaHangNgay {
   bao_gia_het_hieu_luc: number;
@@ -31,9 +36,26 @@ export interface KetQuaHangNgay {
   cong_no_da_lap: number;
   /** Bước lập phí lỗi (đã rollback riêng bước này). */
   lap_cong_no_loi: boolean;
+  nhac_no_bat: boolean;
+  nhac_no_da_gui: number;
+  nhac_no_loi: boolean;
+  rui_ro_bat: boolean;
+  /** Hồ sơ mở, lên mức hoặc đồng bộ (đóng, hạ mức) trong lần chạy này. */
+  rui_ro_da_xu_ly: number;
+  rui_ro_loi: boolean;
 }
 
-export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<KetQuaHangNgay> {
+export interface PhuThuocHangNgay {
+  email?: EmailSender;
+}
+
+export async function chayHangNgay(
+  db: Db,
+  homNay = ngay_viet_nam(),
+  deps: PhuThuocHangNgay = {},
+): Promise<KetQuaHangNgay> {
+  // Chưa có SMTP: CLI không truyền cổng gửi nên không thư nào được ghi là đã gửi.
+  const email = deps.email ?? null;
   const audit = new AuditService(db);
   const ket_qua = await db.transaction(async (tx) => {
     await khoaGhi(tx, 'jobs.daily');
@@ -46,6 +68,12 @@ export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<Ke
       lap_cong_no_bat: false,
       cong_no_da_lap: 0,
       lap_cong_no_loi: false,
+      nhac_no_bat: false,
+      nhac_no_da_gui: 0,
+      nhac_no_loi: false,
+      rui_ro_bat: false,
+      rui_ro_da_xu_ly: 0,
+      rui_ro_loi: false,
     };
 
     const bg = await tx
@@ -154,6 +182,31 @@ export async function chayHangNgay(db: Db, homNay = ngay_viet_nam()): Promise<Ke
     ket_qua.cong_no_da_lap = 0;
     ket_qua.lap_cong_no_loi = true;
     process.stderr.write(`Lập phí tháng lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
+`);
+  }
+  // Nhắc nợ tự động (Q14): ghi nhật ký trước, gửi sau commit; lỗi chỉ làm hỏng bước này.
+  try {
+    const kq = await nhacNoTuDong(db, audit, ACTOR, email, homNay);
+    ket_qua.nhac_no_bat = kq.bat;
+    ket_qua.nhac_no_da_gui = kq.da_gui;
+    ket_qua.nhac_no_loi = kq.loi > 0;
+    if (kq.bat && !email) {
+      process.stderr.write('Nhắc nợ đang bật nhưng chưa có cổng gửi email, không gửi\n');
+    }
+  } catch (e) {
+    ket_qua.nhac_no_loi = true;
+    process.stderr.write(`Nhắc nợ tự động lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
+`);
+  }
+  // Rủi ro nợ phí (Q16): đồng bộ hồ sơ, mở và lên mức, tạo việc, báo Giám đốc.
+  try {
+    const kq = await ruiRoTuDong(db, audit, ACTOR, email, homNay);
+    ket_qua.rui_ro_bat = kq.bat;
+    ket_qua.rui_ro_da_xu_ly = kq.moi + kq.len_muc + kq.dong_bo;
+    ket_qua.rui_ro_loi = kq.loi > 0;
+  } catch (e) {
+    ket_qua.rui_ro_loi = true;
+    process.stderr.write(`Rủi ro nợ phí lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
 `);
   }
   // Ngoài transaction chính: dọn push không ảnh hưởng việc nghiệp vụ ở trên.
