@@ -1,16 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { Text } from 'react-native';
+import { CongNoKhach } from '../../src/ui/cong-no-khach';
+import { coQuyenCongNo } from '../../src/lib/cong-no';
+import { useMe } from '../../src/lib/hooks';
 import { api } from '../../src/lib/he-thong';
 import { hoacGach, ngay, nhan, tien } from '../../src/lib/dinh-dang';
 import { lay } from '../../src/lib/loi-api';
 import { ChiTiet, Dong, Muc, Nhan, The, TieuDeThe } from '../../src/ui/khung';
 import { useTheme } from '../../src/ui/theme';
 
-/** Khách 360 chỉ đọc: hồ sơ, liên hệ, dịch vụ, hợp đồng, đơn hàng, dự án. */
+/** Khách 360 chỉ đọc: hồ sơ, liên hệ, dịch vụ, hợp đồng, đơn hàng, công nợ (khi có CN_XEM), dự án. */
 export default function ChiTietKhach() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { c, f } = useTheme();
+  const me = useMe();
   const q = useQuery({
     queryKey: ['khach', 'chi-tiet', id],
     queryFn: () => lay(api.GET('/v1/customers/{id}', { params: { path: { id } } })),
@@ -98,6 +102,7 @@ export default function ChiTietKhach() {
                   </The>
                 ))}
           </Muc>
+          {coQuyenCongNo(me.permissions) ? <CongNoKhach khachHangId={id} /> : null}
           <Muc tieu_de={`Dự án (${d.du_an.length})`}>
             {d.du_an.length === 0
               ? rong('Chưa có dự án.')

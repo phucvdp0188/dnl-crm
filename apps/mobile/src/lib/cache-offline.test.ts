@@ -23,6 +23,23 @@ describe('bộ nhớ đệm đọc offline', () => {
     expect(qc2.getQueryData(['khac'])).toBeUndefined();
   });
 
+  it('công nợ khách được lưu và nạp lại (gắn người dùng như dữ liệu khách)', async () => {
+    const kho = khoHangDoiBoNho();
+    const a = taoCacheOffline({ kho, nguoiHienTai: () => 'u1' });
+    const qc = new QueryClient();
+    const key = ['cong-no', 'khach', 'k1'];
+    await qc.prefetchQuery({
+      queryKey: key,
+      queryFn: async () => ({ rows: [], tong: { so_dong: 0 } }),
+    });
+    await a.ghiNgay(qc);
+    const qc2 = new QueryClient();
+    expect(await a.khoiPhuc(qc2)).toBe(true);
+    expect(qc2.getQueryData(key)).toEqual({ rows: [], tong: { so_dong: 0 } });
+    const b = taoCacheOffline({ kho, nguoiHienTai: () => 'u2' });
+    expect(await b.khoiPhuc(new QueryClient())).toBe(false);
+  });
+
   it('người khác đăng nhập thì không nạp dữ liệu của người trước', async () => {
     const kho = khoHangDoiBoNho();
     await taoCacheOffline({ kho, nguoiHienTai: () => 'u1' }).ghiNgay(await qcCoDuLieu());
