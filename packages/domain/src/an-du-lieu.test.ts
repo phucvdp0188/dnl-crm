@@ -10,6 +10,18 @@ describe('an_chuoi', () => {
       'MST [đã ẩn] chi nhánh [đã ẩn] CCCD [đã ẩn]',
     );
   });
+  it('che token trang và API công khai, giữ phần còn lại của đường dẫn', () => {
+    expect(an_chuoi('/doi-chieu/abc.DEF-1 và /bao-gia/t1?x=1')).toBe(
+      '/doi-chieu/:token và /bao-gia/:token?x=1',
+    );
+    expect(an_chuoi('POST /v1/public/reconciliations/xyz_0912345678:respond')).toBe(
+      'POST /v1/public/reconciliations/:token:respond',
+    );
+    expect(an_chuoi('http://api/v1/public/quotes/q9/pdf')).toBe(
+      'http://api/v1/public/quotes/:token/pdf',
+    );
+    expect(an_chuoi('/reconciliations/123 /v1/quotes/9')).toBe('/reconciliations/123 /v1/quotes/9');
+  });
   it('giữ số ngắn và dài hơn', () => {
     expect(an_chuoi('đơn 12345 tổng 1234567890123456')).toBe('đơn 12345 tổng 1234567890123456');
   });
@@ -49,6 +61,17 @@ describe('an_du_lieu_su_kien', () => {
   it('ẩn token báo giá công khai trong url', () => {
     const ra = an_du_lieu_su_kien({ request: { url: 'https://crm/bao-gia/abcDEF123?x=1' } });
     expect((ra as { request: { url: string } }).request.url).toBe('https://crm/bao-gia/:token');
+  });
+  it('che token công khai ở url, breadcrumb và thông điệp lỗi', () => {
+    const ra = JSON.stringify(
+      an_du_lieu_su_kien({
+        message: 'lỗi tại /v1/public/reconciliations/bimat1:respond',
+        request: { url: 'https://api/v1/public/quotes/bimat2' },
+        breadcrumbs: [{ data: { url: '/v1/public/reconciliations/bimat3/pdf' } }],
+        transaction: '/doi-chieu/bimat4',
+      }),
+    );
+    expect(ra).not.toContain('bimat');
   });
   it('chịu được null và cấu trúc sâu', () => {
     let s: unknown = 'x';

@@ -21,7 +21,7 @@ import { api, lay } from '../../lib/api';
 import { homNay, ngay, nhan, thoiDiem, tien } from '../../lib/dinh-dang';
 import { useGhi, useNhanVien, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
-import { NoiDungMau, TabCongNo, useTenNhanVien } from './chung';
+import { GhiChuGioiHan, GIOI_HAN_DONG, NoiDungMau, TabCongNo, useTenNhanVien } from './chung';
 import { docMoc, LOAI_NHAT_KY, soTrongKhoang } from './quy-tac-van-hanh';
 import { tuOptions } from './quy-tac';
 
@@ -33,7 +33,11 @@ export function HangDoiNhacNo() {
   const q = useQuery({
     queryKey: ['dunning-queue', nv],
     queryFn: () =>
-      lay(api.GET('/v1/dunning/queue', { params: { query: { nv: nv || undefined } } })),
+      lay(
+        api.GET('/v1/dunning/queue', {
+          params: { query: { nv: nv || undefined, limit: GIOI_HAN_DONG } },
+        }),
+      ),
   });
   return (
     <>
@@ -57,33 +61,36 @@ export function HangDoiNhacNo() {
       <The ten="Khách cần đòi nợ">
         <Tai q={q}>
           {(d) => (
-            <Bang
-              moTa="Khách cần đòi nợ"
-              rows={d.rows.map((r) => ({ ...r, id: r.khach_hang_id }))}
-              rong="Không có khoản quá hạn."
-              cot={[
-                {
-                  ten: 'Khách',
-                  o: (r) => (
-                    <Link href={`/customers/${r.khach_hang_id}`}>
-                      {r.ten_khach_hang ?? r.ma_khach_hang}
-                    </Link>
-                  ),
-                },
-                {
-                  ten: 'Liên hệ',
-                  o: (r) => [r.sdt, r.email].filter(Boolean).join(' · ') || '—',
-                },
-                { ten: 'Trễ nhất (ngày)', so: true, o: (r) => r.tre_nhat },
-                { ten: 'Số khoản', so: true, o: (r) => r.so_khoan },
-                { ten: 'Nợ quá hạn', so: true, o: (r) => tien(r.tong_no) },
-                { ten: 'Phụ trách', o: (r) => ten(r.nv_phu_trach) },
-                {
-                  ten: 'Thao tác',
-                  o: (r) => (coQuyen('CN_THU') ? <NutNhacNo khachId={r.khach_hang_id} /> : '—'),
-                },
-              ]}
-            />
+            <>
+              <GhiChuGioiHan soDong={d.rows.length} />
+              <Bang
+                moTa="Khách cần đòi nợ"
+                rows={d.rows.map((r) => ({ ...r, id: r.khach_hang_id }))}
+                rong="Không có khoản quá hạn."
+                cot={[
+                  {
+                    ten: 'Khách',
+                    o: (r) => (
+                      <Link href={`/customers/${r.khach_hang_id}`}>
+                        {r.ten_khach_hang ?? r.ma_khach_hang}
+                      </Link>
+                    ),
+                  },
+                  {
+                    ten: 'Liên hệ',
+                    o: (r) => [r.sdt, r.email].filter(Boolean).join(' · ') || '—',
+                  },
+                  { ten: 'Trễ nhất (ngày)', so: true, o: (r) => r.tre_nhat },
+                  { ten: 'Số khoản', so: true, o: (r) => r.so_khoan },
+                  { ten: 'Nợ quá hạn', so: true, o: (r) => tien(r.tong_no) },
+                  { ten: 'Phụ trách', o: (r) => ten(r.nv_phu_trach) },
+                  {
+                    ten: 'Thao tác',
+                    o: (r) => (coQuyen('CN_THU') ? <NutNhacNo khachId={r.khach_hang_id} /> : '—'),
+                  },
+                ]}
+              />
+            </>
           )}
         </Tai>
       </The>
@@ -223,6 +230,8 @@ export function TheNhacNo({ khachId }: { khachId: string }) {
 function CauHinhNhacNo({ xong }: { xong: () => void }) {
   const q = useQuery({
     queryKey: ['settings', 'dunning'],
+    // Không giữ đệm: form chép giá trị một lần nên mỗi lần mở phải tải bản mới.
+    gcTime: 0,
     queryFn: () => lay(api.GET('/v1/settings/dunning')),
   });
   return <Tai q={q}>{(c) => <FormCauHinh c={c} xong={xong} />}</Tai>;

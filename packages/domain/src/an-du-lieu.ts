@@ -9,6 +9,10 @@ const DA_AN = '[đã ẩn]';
 /** Tên khóa có giá trị là bí mật: bỏ nguyên giá trị. */
 const KHOA_BI_MAT = /pass|mat_khau|token|authorization|cookie|secret|api[_-]?key|dsn|otp/i;
 
+/** Token của trang và API công khai nằm trong đường dẫn: ai có token là mở được. */
+const TOKEN_CONG_KHAI =
+  /(\/(?:bao-gia|doi-chieu|public\/(?:quotes|reconciliations))\/)[^/?#:\s"']+/g;
+
 // Thứ tự quan trọng: dài trước ngắn để không cắt dở.
 const MAU: readonly RegExp[] = [
   /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, // email
@@ -19,7 +23,7 @@ const MAU: readonly RegExp[] = [
 ];
 
 export function an_chuoi(s: string): string {
-  let r = s;
+  let r = s.replace(TOKEN_CONG_KHAI, '$1:token');
   for (const m of MAU) r = r.replace(m, DA_AN);
   return r;
 }
@@ -47,11 +51,8 @@ export function an_du_lieu_su_kien<T extends SuKienLoi>(su_kien: T): T {
   const req = ra['request'];
   if (req && typeof req === 'object') {
     const { url, method } = req as Record<string, unknown>;
-    // URL có thể chứa token báo giá công khai: bỏ query và đoạn sau /bao-gia/.
-    const sach =
-      typeof url === 'string'
-        ? url.replace(/[?#].*$/, '').replace(/(\/bao-gia\/)[^/]+/, '$1:token')
-        : undefined;
+    // Token trong đường dẫn đã được `an_chuoi` che; ở đây chỉ bỏ query.
+    const sach = typeof url === 'string' ? url.replace(/[?#].*$/, '') : undefined;
     ra['request'] = { ...(sach ? { url: sach } : {}), ...(method ? { method } : {}) };
   }
   const user = (su_kien as SuKienLoi)['user'];

@@ -25,7 +25,7 @@ import { api, khop, lay } from '../../lib/api';
 import { homNay, luaChon, ngay, nhan, thoiDiem, tien } from '../../lib/dinh-dang';
 import { useGhi, useNhanVien, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
-import { NoiDungMau, TabCongNo, useTenNhanVien } from './chung';
+import { GhiChuGioiHan, GIOI_HAN_DONG, NoiDungMau, TabCongNo, useTenNhanVien } from './chung';
 import { FormThu } from './form-thu';
 import { conNo, tuOptions } from './quy-tac';
 import {
@@ -85,6 +85,7 @@ export function DanhSachRuiRo() {
               muc: loc.muc ? Number(loc.muc) : undefined,
               trang_thai: (loc.trang_thai || undefined) as HoSo['trang_thai'] | undefined,
               nv: loc.nv || undefined,
+              limit: GIOI_HAN_DONG,
               ca_cu: loc.ca_cu || loc.trang_thai === 'da_giai_quyet' || undefined,
             },
           },
@@ -142,6 +143,7 @@ export function DanhSachRuiRo() {
                 Mức 1: <strong>{d.dem.muc_1}</strong> · Mức 2: <strong>{d.dem.muc_2}</strong> · Mức
                 3: <strong>{d.dem.muc_3}</strong> · Đã tạm ngừng: <strong>{d.dem.tam_ngung}</strong>
               </p>
+              <GhiChuGioiHan soDong={d.rows.length} />
               <Bang
                 moTa="Hồ sơ rủi ro nợ phí"
                 rows={d.rows}
@@ -521,6 +523,8 @@ function FormKhoiPhuc({ d, xong }: { d: ChiTiet; xong: () => void }) {
 function CauHinhRuiRo({ xong }: { xong: () => void }) {
   const q = useQuery({
     queryKey: ['settings', 'debt-risk'],
+    // Không giữ đệm: form chép giá trị một lần nên mỗi lần mở phải tải bản mới.
+    gcTime: 0,
     queryFn: () => lay(api.GET('/v1/settings/debt-risk')),
   });
   return <Tai q={q}>{(c) => <FormCauHinh c={c} xong={xong} />}</Tai>;

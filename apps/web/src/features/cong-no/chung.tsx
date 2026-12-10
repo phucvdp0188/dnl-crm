@@ -28,6 +28,17 @@ export function TabCongNo() {
   );
 }
 
+/** Số dòng tối đa của hàng đợi nhắc nợ và danh sách rủi ro (API không phân trang hai danh sách này). */
+export const GIOI_HAN_DONG = 500;
+
+export function GhiChuGioiHan({ soDong }: { soDong: number }) {
+  return soDong >= GIOI_HAN_DONG ? (
+    <p className="mo" role="note">
+      Chỉ hiện {GIOI_HAN_DONG} dòng đầu, có thể còn nữa: lọc theo nhân viên phụ trách để xem hết.
+    </p>
+  ) : null;
+}
+
 export function useTenNhanVien() {
   const ds = useNhanVien();
   return (id: string | null | undefined) =>

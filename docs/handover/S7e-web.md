@@ -3,7 +3,8 @@
 ## Mục tiêu
 
 Lát e-web của S7-CN (`docs/s07-cn-ke-hoach.md`): giao diện cho API của S7e-API và trang công khai `/doi-chieu/<token>`.
-Chỉ sửa `apps/web` và `docs`. Không sửa `packages/contracts`, `packages/domain`, `apps/api`, `apps/mobile`.
+Chỉ sửa `apps/web` và `docs`; sau review sửa thêm đúng phần che token trong `packages/domain/src/an-du-lieu.ts`.
+Không sửa `packages/contracts`, `apps/api`, `apps/mobile`.
 
 ## Đã làm
 
@@ -21,11 +22,11 @@ Không thêm mục menu. Các trang công nợ có chung hàng liên kết **Ph�
 | Khách xác nhận: đồng ý hoặc báo chênh lệch, PDF; không đăng nhập, noindex, no-referrer | `/doi-chieu/[token]` | công khai | `features/public-reconciliation/` |
 
 Khác: thông báo loại `cn` có biểu tượng 💰 và bấm vào mở đúng trang (`lib/lien-ket.ts`); trang công khai không gọi refresh phiên;
-`lib/an-token.ts` che token công khai trong sự kiện Sentry của web (domain mới che `/bao-gia/`).
+`an_du_lieu_su_kien` (domain) che token công khai ở mọi chuỗi của sự kiện Sentry, dùng chung cho api, web, mobile.
 
 ### Test
 
-- Vitest: `quy-tac-van-hanh.test.ts`, `an-token.test.ts`, bổ sung `tien-ich.test.ts`.
+- Vitest: `quy-tac-van-hanh.test.ts`, bổ sung `tien-ich.test.ts` và `an-du-lieu.test.ts` (domain).
 - e2e `apps/web/e2e/cong-no-van-hanh.spec.ts` (API thật, dữ liệu giả): đối chiếu hai vòng qua trang công khai, nhắc tay và hẹn trả,
   gia hạn (NV đề nghị, Admin duyệt), rủi ro (tạm ngừng chặn lập phí, thu đủ rồi khôi phục, hồ sơ khác tự đóng), nút theo vai trò.
 - `a11y.spec.ts`: thêm bốn trang, chi tiết đối chiếu và gia hạn, hộp thoại, trang công khai.
@@ -60,9 +61,9 @@ e2e 56/56 đạt, a11y không lỗi serious.
 
 ## Rủi ro, nợ kỹ thuật, câu hỏi cho chủ dự án
 
-1. Phiên API: `an_du_lieu_su_kien` (domain) nên che cả `/doi-chieu/` và `/v1/public/{quotes,reconciliations}/` để Sentry phía API không nhận token.
+1. Che token theo mẫu đường dẫn: thêm route công khai mới có token thì thêm vào `TOKEN_CONG_KHAI` (`an-du-lieu.ts`).
 2. Tài khoản giới hạn mảng thấy câu 403 `can_mang_tat_ca` trên đối chiếu, nhắc nợ, rủi ro, kể cả thẻ nhật ký trong khách 360.
-3. Hàng đợi nhắc nợ và danh sách rủi ro không phân trang (API giới hạn 200 dòng).
+3. Hàng đợi nhắc nợ và danh sách rủi ro không phân trang: web lấy tối đa 500 dòng và báo khi chạm giới hạn.
 4. Chưa có SMTP: bật "nhắc tự động" hoặc "gửi thông báo nợ" thì khách vẫn không nhận thư (giao diện có ghi chú).
 
 ## Phiên kế tiếp nên bắt đầu bằng
