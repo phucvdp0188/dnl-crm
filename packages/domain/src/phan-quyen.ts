@@ -135,6 +135,45 @@ export const MA_QUYEN_CONG_NO_MOI = [
 
 export type MaQuyenCongNoMoi = (typeof MA_QUYEN_CONG_NO_MOI)[number]['ma'];
 
+/**
+ * S7-M2 (Q13): quyền mới của Bảng việc, thay chỗ hệ cũ viết cứng vai trò (`bv_canReview_`, `pm_canLock_`,
+ * `pm_canUnlock_`, `bv_company_`). **Chưa gộp vào `MA_QUYEN`**: gộp cần sửa `openapi.yaml` và seed, làm ở
+ * phiên API (lát c). Ma trận mặc định đúng như hệ cũ.
+ */
+export const MA_QUYEN_BANG_VIEC_MOI = [
+  {
+    ma: 'BV_DUYET',
+    mo_ta: 'Xác nhận hoặc trả lại việc trên Bảng việc (không tự duyệt việc của mình)',
+    mac_dinh: { NV: 'Không', TN: 'Có', QL: 'Có', AD: 'Có', KH: 'Không' },
+  },
+  {
+    ma: 'BV_KHOASO',
+    mo_ta: 'Khóa sổ nhập liệu phần mềm kế toán theo tháng',
+    mac_dinh: { NV: 'Không', TN: 'Có', QL: 'Có', AD: 'Có', KH: 'Không' },
+  },
+  {
+    ma: 'BV_MOKHOA',
+    mo_ta: 'Mở khóa sổ (bắt buộc ghi lý do)',
+    mac_dinh: { NV: 'Không', TN: 'Không', QL: 'Có', AD: 'Có', KH: 'Không' },
+  },
+  {
+    ma: 'BV_XEMNHOM',
+    mo_ta: 'Xem Bảng việc và điểm của nhân viên trong nhóm',
+    mac_dinh: { NV: 'Không', TN: 'Có', QL: 'Có', AD: 'Có', KH: 'Không' },
+  },
+  {
+    ma: 'BV_CHOT',
+    mo_ta: 'Chốt điểm Bảng việc của tháng',
+    mac_dinh: { NV: 'Không', TN: 'Không', QL: 'Có', AD: 'Có', KH: 'Không' },
+  },
+] as const satisfies readonly {
+  ma: string;
+  mo_ta: string;
+  mac_dinh: Record<'NV' | 'TN' | 'QL' | 'AD' | 'KH', CoKhong>;
+}[];
+
+export type MaQuyenBangViecMoi = (typeof MA_QUYEN_BANG_VIEC_MOI)[number]['ma'];
+
 /** 42 mã của hệ cũ (khớp sheet `CH_PhanQuyen`). */
 export const MA_QUYEN_HE_CU: readonly string[] = PERMISSIONS_HE_CU.map((p) => p[0]);
 

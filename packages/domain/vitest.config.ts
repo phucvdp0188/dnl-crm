@@ -16,6 +16,12 @@ export default defineConfig({
         functions: 85,
         branches: 85,
         statements: 85,
+        'src/{viec-dinh-ky,lich-nghia-vu,bang-viec,bao-cao-thue,khoa-so}.ts': {
+          lines: 90,
+          functions: 90,
+          branches: 90,
+          statements: 90,
+        },
         'src/{tien,phi-dinh-ky,cong-no,doi-chieu,nhac-no,rui-ro-no}.ts': {
           lines: 90,
           functions: 90,

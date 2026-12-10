@@ -9,6 +9,7 @@
  */
 
 import { ENUM_CONG_NO } from './enum-cong-no.js';
+import { ENUM_VIEC_DINH_KY } from './enum-viec-dinh-ky.js';
 import { tao_enum } from './enum-tao.js';
 
 export { ma_khong_dau, tao_enum, type EnumNghiepVu } from './enum-tao.js';
@@ -180,6 +181,8 @@ export const ENUM_NGHIEP_VU = {
   CACH_THANH_TOAN: tao_enum(['', 'Trả trước từng vụ', 'Đối soát cuối tháng']),
   // Phí định kỳ, công nợ, đối chiếu, nhắc nợ (S7-CN, ADR-007) – xem `enum-cong-no.ts`.
   ...ENUM_CONG_NO,
+  // Việc định kỳ, Bảng việc, báo cáo thuế (S7-M2, ADR-008) – xem `enum-viec-dinh-ky.ts`.
+  ...ENUM_VIEC_DINH_KY,
 } as const;
 
 export type TenEnum = keyof typeof ENUM_NGHIEP_VU;
