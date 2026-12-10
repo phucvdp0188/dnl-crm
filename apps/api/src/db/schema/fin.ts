@@ -364,3 +364,58 @@ export const ruiRoNoNhatKy = fin.table(
   },
   (t) => [unique('rui_ro_no_nhat_ky_cha_stt_uq').on(t.ruiRoNoId, t.stt)],
 );
+
+/** NoThue – nợ thuế của khách (ADR-008 mục 3.7). Module này chỉ đọc. */
+export const noThue = fin.table(
+  'no_thue',
+  {
+    ...cotChuan(),
+    khachHangId: uuid('khach_hang_id').references((): AnyPgColumn => khachHang.id),
+    loaiThue: enumText('loai_thue'),
+    ky: text('ky'),
+    soPhaiNop: tien('so_phai_nop'),
+    soDaNop: tien('so_da_nop'),
+    conNo: tien('con_no'),
+    hanNop: date('han_nop'),
+    tienPhat: tien('tien_phat'),
+    trangThai: enumText('trang_thai'),
+    ghiChu: text('ghi_chu'),
+  },
+  (t) => [
+    kiemEnum('no_thue', t.loaiThue, 'LOAI_THUE'),
+    kiemEnum('no_thue', t.trangThai, 'TT_NO'),
+    index('no_thue_khach_hang_idx').on(t.khachHangId),
+  ],
+);
+
+/** NoBaoHiem – nợ BHXH, KPCĐ, kèm số liệu thông báo C12-TS. */
+export const noBaoHiem = fin.table(
+  'no_bao_hiem',
+  {
+    ...cotChuan(),
+    khachHangId: uuid('khach_hang_id').references((): AnyPgColumn => khachHang.id),
+    ky: text('ky'),
+    soLaoDong: integer('so_lao_dong'),
+    soPhaiNop: tien('so_phai_nop'),
+    soDaNop: tien('so_da_nop'),
+    conNo: tien('con_no'),
+    hanNop: date('han_nop'),
+    trangThai: enumText('trang_thai'),
+    ghiChu: text('ghi_chu'),
+    khoan: enumText('khoan'),
+    kyTruocNo: tien('ky_truoc_no'),
+    phatSinh: tien('phat_sinh'),
+    tienLai: tien('tien_lai'),
+    soThua: tien('so_thua'),
+    quyLuong: tien('quy_luong'),
+    chiTiet: jsonb('chi_tiet'),
+    maDonVi: text('ma_don_vi'),
+    ngayThongBao: date('ngay_thong_bao'),
+    fileThongBao: text('file_thong_bao').array(),
+  },
+  (t) => [
+    kiemEnum('no_bao_hiem', t.trangThai, 'TT_NO_BH'),
+    kiemEnum('no_bao_hiem', t.khoan, 'KHOAN_BH'),
+    index('no_bao_hiem_khach_hang_idx').on(t.khachHangId),
+  ],
+);

@@ -50,6 +50,21 @@ export const BANG_CHA = [
   'ops.du_an',
   'ops.cong_viec',
   'ops.mau_du_an',
+  // Việc định kỳ, báo cáo thuế (ADR-008). `ops.cong_viec` trỏ mẫu và phiếu: FK hoãn tới cuối.
+  'ops.lich_nghia_vu',
+  'ops.mau_cong_viec',
+  'sys.quy_trinh_duyet',
+  'sys.he_thong_tk',
+  'sys.mau_tk',
+  'ops.ho_so_chung_tu',
+  'ops.bao_cao',
+  'ops.bao_cao_lich_su',
+  'ops.bao_cao_yeu_cau',
+  'ops.khoa_so',
+  'ops.pmkt_thong_tin',
+  'fin.no_thue',
+  'fin.no_bao_hiem',
+  'ops.cong_viec_email_kh',
 ] as const;
 
 /** Bảng con: tên → [bảng cha, cột khóa ngoại về cha]. */
@@ -117,6 +132,23 @@ export async function tim_trung_ma(
   return kq;
 }
 
+/**
+ * Unique một phần không hoãn được, mà khóa có thể đổi từ mã này sang mã khác giữa hai lần export:
+ * dòng đang giữ khóa cũ phải nhả trước, nếu không upsert từng dòng sẽ vi phạm unique.
+ */
+const NHUONG_KHOA: Record<string, { khoa: string[]; dang_giu: string; nha: string }> = {
+  'ops.mau_cong_viec': {
+    khoa: ['sinh_ho_so_chung_tu'],
+    dang_giu: 't.sinh_ho_so_chung_tu',
+    nha: 'sinh_ho_so_chung_tu = false',
+  },
+  'ops.cong_viec': {
+    khoa: ['loai', 'khach_hang_id', 'mau_cong_viec_id', 'ky'],
+    dang_giu: `t.loai = 'dinh_ky' and t.mau_cong_viec_id is not null`,
+    nha: 'mau_cong_viec_id = null',
+  },
+};
+
 async function upsert_cha(
   c: pg.ClientBase,
   bang: string,
@@ -155,6 +187,24 @@ async function upsert_cha(
   );
   kq.xoa = xoa.rowCount ?? 0;
 
+  const da_sua = new Set<string>();
+  const nhuong = NHUONG_KHOA[bang];
+  if (nhuong) {
+    const { khoa } = nhuong;
+    const { rows } = await c.query<{ code: string }>(
+      `update ${ten_bang(bang)} t
+          set ${nhuong.nha}, version = t.version + 1, updated_at = now()
+         from jsonb_to_recordset($1::jsonb)
+              as x(code text, ${khoa.map((k) => `${dinh_danh(k)} ${kieu.get(k)!}`).join(', ')})
+        where t.code = x.code and t.deleted_at is null and ${nhuong.dang_giu}
+          and row(${khoa.map((k) => `t.${dinh_danh(k)}`).join(', ')})
+              is distinct from row(${khoa.map((k) => `x.${dinh_danh(k)}`).join(', ')})
+      returning t.code`,
+      [JSON.stringify(ds)],
+    );
+    for (const r of rows) da_sua.add(r.code);
+  }
+
   const sql = `
     insert into ${ten_bang(bang)} as t (${cot.map(dinh_danh).join(', ')})
     select ${chon}
@@ -163,14 +213,17 @@ async function upsert_cha(
     on conflict (code) do update
       set ${dat}, deleted_at = null, version = t.version + 1, updated_at = now()
       where row(${cu}) is distinct from row(${moi}) or t.deleted_at is not null
-    returning (xmax = 0) as them`;
+    returning t.code, (xmax = 0) as them`;
   for (let i = 0; i < ds.length; i += 1000) {
-    const { rows } = await c.query<{ them: boolean }>(sql, [JSON.stringify(ds.slice(i, i + 1000))]);
+    const { rows } = await c.query<{ code: string; them: boolean }>(sql, [
+      JSON.stringify(ds.slice(i, i + 1000)),
+    ]);
     for (const r of rows) {
       if (r.them) kq.them++;
-      else kq.sua++;
+      else da_sua.add(r.code);
     }
   }
+  kq.sua = da_sua.size;
   return kq;
 }
 
@@ -265,6 +318,47 @@ async function nap_ma_tran(c: pg.ClientBase, mt: MaTranQuyen): Promise<number> {
     doi += r.rowCount ?? 0;
   }
   return doi + (ad.rowCount ?? 0) + (ncc.rowCount ?? 0);
+}
+
+/**
+ * Cấu hình Bảng việc không có mã: khóa theo `tu_ky`. Chỉ ghi đè dòng do ETL tạo (`nguoi_tao` trống),
+ * không đụng cấu hình người dùng lưu trên hệ mới.
+ */
+async function nap_cau_hinh_bang_viec(
+  c: pg.ClientBase,
+  ds: readonly BanGhi[],
+): Promise<ThongKeNap> {
+  const kq: ThongKeNap = { them: 0, sua: 0, xoa: 0 };
+  const cot = ['tu_ky', 'nhom', 'cot', 'buoc', 'duyet_muc', 'so', 'ghi_chu'];
+  const kieu = await kieu_cot(c, 'sys.cau_hinh_bang_viec');
+  for (const d of ds) {
+    const du_lieu = cot.slice(1);
+    // Dữ liệu cũ hơn xuất hiện ở lần chạy sau thì `tu_ky` lùi lại: bỏ dòng ETL trước đó.
+    const xoa = await c.query(
+      `delete from sys.cau_hinh_bang_viec
+        where nguoi_tao is null and ghi_chu = $1 and tu_ky <> $2`,
+      [d.ghi_chu, d.tu_ky],
+    );
+    kq.xoa += xoa.rowCount ?? 0;
+    const { rows } = await c.query<{ them: boolean }>(
+      `insert into sys.cau_hinh_bang_viec as t (id, ${cot.map(dinh_danh).join(', ')})
+       select x.id, ${cot.map((k) => `x.${dinh_danh(k)}`).join(', ')}
+         from jsonb_to_recordset($1::jsonb)
+              as x(id uuid, ${cot.map((k) => `${dinh_danh(k)} ${kieu.get(k)!}`).join(', ')})
+       on conflict (tu_ky) do update
+         set ${du_lieu.map((k) => `${dinh_danh(k)} = excluded.${dinh_danh(k)}`).join(', ')}
+         where t.nguoi_tao is null
+           and row(${du_lieu.map((k) => `t.${dinh_danh(k)}`).join(', ')})
+               is distinct from row(${du_lieu.map((k) => `excluded.${dinh_danh(k)}`).join(', ')})
+       returning (xmax = 0) as them`,
+      [JSON.stringify([d])],
+    );
+    for (const r of rows) {
+      if (r.them) kq.them++;
+      else kq.sua++;
+    }
+  }
+  return kq;
 }
 
 async function nap_seq(c: pg.ClientBase, ds: readonly SeqBang[]): Promise<void> {
@@ -399,6 +493,10 @@ export async function lenh_load(tc: TuyChonLoad): Promise<KetQuaLoad> {
         const id_cha = du_lieu.get(cha)!.map((d) => String(d.id));
         thong_ke[b] = await upsert_con(c, b, cot, du_lieu.get(b)!, id_cha);
       }
+      thong_ke['sys.cau_hinh_bang_viec'] = await nap_cau_hinh_bang_viec(
+        c,
+        doc_jsonl<BanGhi>(path.join(tc.vao, 'sys.cau_hinh_bang_viec.jsonl')),
+      );
       const mt = JSON.parse(
         readFileSync(path.join(tc.vao, TEN_MA_TRAN), 'utf8'),
       ) as MaTranQuyen | null;

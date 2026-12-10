@@ -41,7 +41,19 @@ export type LoaiGiaTri =
   | 'ten_dang_nhap'
   | 'zalo_uid'
   | 'link'
+  /** Nhiều link, mỗi dòng một link (cột file của hệ cũ): thay từng link, giữ số dòng. */
+  | 'ds_link'
   | 'van_ban'
+  /** Văn bản tự do, giữ các mã `BC…`, `CV…`, `DA…`, `DH…` nhắc trong câu (ADR-008 mục 7). */
+  | 'van_ban_giu_ma'
+  /** `PMKT_ThongTin.TKChiTiet`: mỗi dòng "số hiệu = tên"; giữ số hiệu, thay tên. */
+  | 'tk_chi_tiet'
+  /** `CV_EmailKH.GuiToi`: danh sách email hoặc tên người nhận. */
+  | 'ds_nguoi_nhan'
+  /** `BaoCao.NgayGuiKetQua`: "yyyy-MM-dd HH:mm:ss → email + kênh"; giữ thời điểm và tên kênh. */
+  | 'moc_gui'
+  /** `CV_EmailKH.KetQua`: giữ "Đã gửi" / "Lỗi" (hệ cũ lọc theo tiền tố), thay phần còn lại. */
+  | 'ket_qua_gui'
   /** Văn bản tự do nhưng giữ tiền tố/hậu tố có nghĩa (`CongNo.DienGiai`, `LyDoGiamTru`). */
   | 'van_ban_giu_tien_to'
   | 'chuoi_cung_dang'
@@ -158,6 +170,135 @@ export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGi
   NhacNo: { KetQua: 'van_ban', GhiChu: 'van_ban' },
   GiaHanTT: { ThoaThuan: 'van_ban', FileDinhKem: 'link', YKien: 'van_ban' },
   RuiRoNo: { BuocTiep: 'van_ban', NhatKy: 'json_van_ban' },
+  // Việc định kỳ, Bảng việc, báo cáo thuế (S7-M2). Bảng `CH_*` giữ nguyên (D11).
+  HoSoChungTu: { LinkFile: 'ds_link', GhiChu: 'van_ban' },
+  BaoCao: {
+    FileDinhKem: 'ds_link',
+    // Token duyệt qua email còn hiệu lực trên hệ cũ; hệ mới không chuyển (ADR-008 mục 7).
+    KH_Token: 'xoa',
+    KH_DuyetBoi: 'ten_nguoi',
+    KH_YKien: 'van_ban',
+    MaGiaoDich: 'chuoi_cung_dang',
+    SoTiepNhan: 'chuoi_cung_dang',
+    FileDaKy: 'ds_link',
+    FileTiepNhan: 'ds_link',
+    FileChapNhan: 'ds_link',
+    NgayGuiKetQua: 'moc_gui',
+    GhiChu: 'van_ban',
+    BoHoSo: 'json_van_ban',
+  },
+  BaoCao_LichSu: { NoiDung: 'van_ban_giu_ma', FileDinhKem: 'ds_link' },
+  BaoCao_YeuCau: { NoiDung: 'van_ban_giu_ma', GhiChuXuLy: 'van_ban' },
+  PMKT_KhoaSo: { LyDoMo: 'van_ban', LichSu: 'json_lich_su' },
+  PMKT_ThongTin: { TenCSDL: 'van_ban', GhiChu: 'van_ban', TKChiTiet: 'tk_chi_tiet' },
+  NoThue: { GhiChu: 'van_ban' },
+  NoBaoHiem: {
+    GhiChu: 'van_ban',
+    ChiTiet: 'json_van_ban',
+    MaDonVi: 'chuoi_cung_dang',
+    FileThongBao: 'ds_link',
+  },
+  CV_EmailKH: { GuiToi: 'ds_nguoi_nhan', TieuDe: 'van_ban', KetQua: 'ket_qua_gui' },
+};
+
+/**
+ * Cột của các sheet dữ liệu S7-M2 được **cố ý giữ nguyên** (mã, ngày, số, enum). Test bắt mỗi cột
+ * phải nằm ở đây hoặc ở `COT_AN_DANH`, để cột mới không lọt qua ẩn danh vì quên khai.
+ */
+export const COT_GIU_NGUYEN: Readonly<Record<string, readonly string[]>> = {
+  HoSoChungTu: ['ID', 'MaKH', 'Ky', 'LoaiChungTu', 'TrangThai', 'NgayNhan', 'NguoiCapNhat'],
+  BaoCao: [
+    'MaBC',
+    'MaKH',
+    'LoaiBC',
+    'Ky',
+    'TinhTrangPS',
+    'NguoiLap',
+    'NgayLap',
+    'HanNop',
+    'CanDuyetGD',
+    'TrangThai',
+    'NguoiDuyetC1',
+    'NgayDuyetC1',
+    'NguoiDuyetC2',
+    'NgayDuyetC2',
+    'CanDuyetKH',
+    'NgayGuiKH',
+    'KH_DuyetLuc',
+    'LanNop',
+    'NgayNopCQ',
+    'KetQuaCQ',
+    'NgayChapNhan',
+    'CanXacNhan',
+    'CanNopCQ',
+    'CanChapNhan',
+    'NguoiXacNhan',
+    'NgayXacNhan',
+    'MaCV',
+  ],
+  // `HanhDong` là chuỗi cố định do mã cũ ghi (`Reports.js`, `Hoso.js`), ETL cần để ánh xạ enum.
+  BaoCao_LichSu: ['ID', 'MaBC', 'ThoiGian', 'NguoiThaoTac', 'HanhDong'],
+  BaoCao_YeuCau: ['ID', 'MaBC', 'Cap', 'HanXuLy', 'NguoiYeuCau', 'TrangThai', 'NgayXuLy'],
+  PMKT_KhoaSo: [
+    'ID',
+    'MaKH',
+    'Ky',
+    'TrangThai',
+    'NguoiKhoa',
+    'NgayKhoa',
+    'NguoiMo',
+    'NgayMo',
+    'MaCV',
+  ],
+  PMKT_ThongTin: [
+    'ID',
+    'MaKH',
+    'PhanMem',
+    'HinhThuc',
+    'HanBanQuyen',
+    'PQ_TaiKhoanRieng',
+    'PQ_QuanLyKhoaSo',
+    'PQ_DoiMKQuanTri',
+    'PQ_KhachChiXem',
+    'PQ_KhoaNVNghi',
+    'NgaySaoLuu',
+    'CapNhatLuc',
+    'CapNhatBoi',
+    'CheDoKT',
+    'TaiKhoan',
+    'TKDoiChieu',
+  ],
+  NoThue: [
+    'ID',
+    'MaKH',
+    'LoaiThue',
+    'Ky',
+    'SoPhaiNop',
+    'SoDaNop',
+    'ConNo',
+    'HanNop',
+    'TienPhat',
+    'TrangThai',
+  ],
+  NoBaoHiem: [
+    'ID',
+    'MaKH',
+    'Ky',
+    'SoLaoDong',
+    'SoPhaiNop',
+    'SoDaNop',
+    'ConNo',
+    'HanNop',
+    'TrangThai',
+    'Khoan',
+    'KyTruocNo',
+    'PhatSinh',
+    'TienLai',
+    'SoThua',
+    'QuyLuong',
+    'NgayThongBao',
+  ],
+  CV_EmailKH: ['ID', 'MaCV', 'MaKH', 'MaMau', 'Thang', 'LanGui', 'ThoiGian', 'NguoiGui', 'Kieu'],
 };
 // Sheet lưu trữ dùng cùng quy tắc với sheet chính.
 const QUY_TAC: Record<string, Readonly<Record<string, LoaiGiaTri>>> = { ...COT_AN_DANH };
@@ -388,7 +529,9 @@ const GIU_NGUYEN_JSON =
 
 function an_json_van_ban(bo: BoAnDanh, v: unknown): unknown {
   if (typeof v === 'string') {
-    return v.trim() === '' || GIU_NGUYEN_JSON.test(v.trim()) ? v : bo.thay('van_ban', v);
+    const t = v.trim();
+    if (t === '' || GIU_NGUYEN_JSON.test(t)) return v;
+    return bo.thay(/^https?:\/\//i.test(t) ? 'link' : 'van_ban', v);
   }
   if (Array.isArray(v)) return v.map((x) => an_json_van_ban(bo, x));
   if (v !== null && typeof v === 'object') {
@@ -436,6 +579,67 @@ function an_json(
   return s;
 }
 
+/** Mã nghiệp vụ nhắc trong văn bản, giữ lại để còn lần theo được. */
+const MAU_MA_TRONG_CAU = /\b(?:BC|CV|DA|DH)\d{3,}\b/g;
+const MAU_EMAIL = /[^\s,;+→]+@[^\s,;+→]+/g;
+
+/** Ẩn danh một ô không phải JSON. */
+export function an_o(bo: BoAnDanh, loai: LoaiGiaTri, s: string): string {
+  if (s.trim() === '') return s;
+  switch (loai) {
+    case 'van_ban_giu_tien_to':
+      return an_van_ban_giu_tien_to(bo, s);
+    case 'ds_link':
+      return s
+        .split('\n')
+        .map((x) => bo.thay('link', x))
+        .join('\n');
+    case 'van_ban_giu_ma': {
+      const ma = s.match(MAU_MA_TRONG_CAU);
+      return bo.thay('van_ban', s) + (ma ? ` ${ma.join(' ')}` : '');
+    }
+    case 'tk_chi_tiet':
+      return s
+        .split('\n')
+        .map((dong) => {
+          // Số hiệu như quy tắc ETL (`quy-tac.ts`), nhưng phải có chữ số để không giữ lại tên người.
+          const m = /^(\s*(?:\d+\s*[–-]|(?=[A-Za-z.]*\d)[0-9A-Za-z.]+\s*[=:])\s*)(.*)$/.exec(dong);
+          return m ? m[1] + bo.thay('van_ban', m[2]!) : bo.thay('van_ban', dong);
+        })
+        .join('\n');
+    case 'ds_nguoi_nhan':
+      return s
+        .split(/[,;]/)
+        .map((x) => x.trim())
+        .filter((x) => x !== '')
+        .map((x) => bo.thay(x.includes('@') ? 'email' : 'ten_nguoi', x))
+        .join(', ');
+    case 'moc_gui': {
+      const m = /^(\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}(?::\d{2})?)?)(?:\s*→\s*(.*))?$/.exec(s.trim());
+      if (!m) return bo.thay('van_ban', s);
+      if (!m[2]) return m[1]!;
+      const toi = m[2]
+        .split(' + ')
+        .map((x) =>
+          x.includes('@')
+            ? x.replace(MAU_EMAIL, (e) => bo.thay('email', e))
+            : /^(?:Zalo(?: tư vấn| lỗi)?|ZNS|Email)$/.test(x.trim())
+              ? x
+              : bo.thay('van_ban', x),
+        )
+        .join(' + ');
+      return `${m[1]!} → ${toi}`;
+    }
+    case 'ket_qua_gui': {
+      const m = /^(Đã gửi|Lỗi)(.*)$/s.exec(s);
+      if (!m) return bo.thay('van_ban', s);
+      return m[2]!.trim() === '' ? s : `${m[1]!}: ${bo.thay('van_ban', m[2]!)}`;
+    }
+    default:
+      return bo.thay(loai, s);
+  }
+}
+
 /** Ẩn danh toàn bộ sheet. Trả sheet mới (không sửa đầu vào). */
 export function an_danh(
   sheets: Map<string, Sheet>,
@@ -477,9 +681,7 @@ export function an_danh(
               thong_diep,
             }),
           );
-        } else if (loai === 'van_ban_giu_tien_to') {
-          moi[cot] = an_van_ban_giu_tien_to(bo, v);
-        } else moi[cot] = bo.thay(loai, v);
+        } else moi[cot] = an_o(bo, loai, v);
       }
       if (ten === 'NguoiDung') {
         const hash = (d.MatKhauHash ?? '').trim();

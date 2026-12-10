@@ -13,10 +13,11 @@ import { SHEET_LUU_TRU, TIEU_DE_SHEET, sheet_goc } from '../legacy/sheets.js';
 import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
 import { BANG } from '../mapping/spec.js';
 import { trang_thai_tu_so } from './cong-no.js';
+import { gay_loi_viec_dinh_ky, sinh_viec_dinh_ky } from './fake-viec-dinh-ky.js';
 import { ghi_xlsx } from '../xlsx.js';
 
 /**
- * Bộ dữ liệu giả theo đúng tiêu đề 25 sheet pilot (`docs/input/headers.csv`), dùng khi chưa có
+ * Bộ dữ liệu giả theo đúng tiêu đề 39 sheet đã chuyển (`docs/input/headers.csv`), dùng khi chưa có
  * export ẩn danh. Tỉ lệ số dòng giữa các bảng theo số dòng thật (schema-legacy.md, 151 khách).
  * Tất định theo `seed`. Không chứa dữ liệu thật.
  */
@@ -1180,6 +1181,17 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   }
   dat('CH_MauDuAn', mda);
 
+  // Việc định kỳ, báo cáo thuế (S7-M2): Faker riêng nên dãy ngẫu nhiên ở trên không đổi.
+  sinh_viec_dinh_ky({
+    seed: tc.seed,
+    sheet,
+    khach: so_kh,
+    thang: tc.thang ?? 24,
+    nv: NV,
+    tn: TN,
+    ql: QL,
+  });
+
   // ── Bộ đếm seq_*: một số bảng đã cấp mã vượt quá dòng hiện có (dòng đã xóa) ────────
   const seq = new Map<string, number>();
   for (const b of BANG) {
@@ -1246,6 +1258,7 @@ function gay_loi(sheet: Map<string, Dong[]>, o_so_hoa: BoDuLieuGia['o_so_hoa']):
   // 14. Gia hạn trỏ vào khoản công nợ không tồn tại → bỏ dòng con (lỗi)
   const gh = lay('GiaHanTT');
   if (gh[0]) gh[0].DsCN = `${gh[0].DsCN}, CN999999`;
+  gay_loi_viec_dinh_ky(sheet);
 }
 
 /** Lệnh `fake --out <dir> --khach 200 --seed 42 [--thang 24] [--dinh-dang xlsx|csv] [--loi]`. */

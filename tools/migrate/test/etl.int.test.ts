@@ -182,6 +182,23 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
     expect(run.rows[0].ket_qua).toBe('pass');
   });
 
+  it('việc định kỳ: mục viec_dinh_ky PASS, việc ↔ phiếu và cấu hình đã nạp', async () => {
+    const v = await lenh_verify({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+    const muc = v.muc.find((m) => m.ten === 'viec_dinh_ky')!;
+    expect(muc.ket_qua, muc.chi_tiet.join('; ')).toBe('PASS');
+    const { rows } = await db.pool.query<Record<string, number>>(
+      `select
+         (select count(*)::int from ops.cong_viec where bao_cao_id is not null) as viec_co_phieu,
+         (select count(*)::int from ops.bao_cao where luu_tru) as phieu_luu_tru,
+         (select count(*)::int from ops.khoa_so_nhat_ky) as nhat_ky_khoa,
+         (select count(*)::int from ops.cong_viec_khoan_no) as khoan_no,
+         (select count(*)::int from sys.cau_hinh_bang_viec) as cau_hinh,
+         (select count(*)::int from sys.quy_trinh_duyet where code like 'QT-MD-%') as qt_sinh`,
+    );
+    for (const [ten, n] of Object.entries(rows[0]!)) expect(n, ten).toBeGreaterThan(0);
+    expect(rows[0]!.cau_hinh).toBe(1);
+  });
+
   it('công nợ: cột sinh con_lai khớp nguồn, FK phân bổ đã điền, mục cong_no chỉ cảnh báo', async () => {
     const cn = doc_csv(path.join(d('anon'), 'CongNo.csv'));
     const lt = doc_csv(path.join(d('anon'), 'CongNo_LT.csv'));
@@ -303,6 +320,66 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
       [bo.ID],
     );
     expect(lai.rows[0].con).toBe(true);
+  });
+});
+
+describe('ETL khi khóa duy nhất đổi chủ giữa hai lần export', () => {
+  let db: CsdlThu;
+  let d: (x: string) => string;
+
+  beforeAll(async () => {
+    db = await tao_csdl();
+    d = await chuan_bi('doi_khoa');
+    await lenh_load({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+  });
+  afterAll(async () => {
+    await db?.xoa();
+  });
+
+  it('đổi MauSinhChecklist, hủy việc định kỳ rồi lập việc mới: nạp được, chạy lại không đổi', async () => {
+    const anon2 = d('anon2');
+    lenh_anonymize({ vao: d('extract'), ra: anon2, khoa: KHOA, mat_khau_thu: MAT_KHAU_THU });
+    const sua = (ten: string, fn: (dong: Record<string, string>[]) => void) => {
+      const f = path.join(anon2, `${ten}.csv`);
+      const s = doc_csv(f);
+      fn(s.dong);
+      ghi_csv(f, s.cot, s.dong);
+    };
+    // M22 đứng sau M01, đổi cờ sang M02 rồi sang M22 để cả hai chiều thứ tự upsert đều gặp.
+    const doi_mau = (ma: string) =>
+      sua('CH_DanhMuc', (ds) => {
+        const c = ds.find((x) => x.GiaTri!.startsWith('MauSinhChecklist='))!;
+        c.GiaTri = `MauSinhChecklist=${ma}`;
+      });
+    let cu = '';
+    sua('CongViec', (ds) => {
+      const v = ds.find((x) => x.Loai === 'Định kỳ' && x.MaMau && x.Ky && !x.MaBC)!;
+      cu = v.MaCV!;
+      ds.unshift({ ...v, MaCV: 'CV999999', TrangThai: 'Đang làm', MaNo: '' });
+      v.TrangThai = 'Hủy';
+    });
+    for (const ma of ['M22', 'M01', 'M02']) {
+      doi_mau(ma);
+      lenh_transform({ vao: anon2, ra: d('tf2') });
+      await lenh_load({ vao: d('tf2'), nguon: anon2, database_url: db.url });
+      const { rows } = await db.pool.query(
+        `select code from ops.mau_cong_viec where sinh_ho_so_chung_tu`,
+      );
+      expect(rows).toEqual([{ code: ma }]);
+    }
+    const { rows } = await db.pool.query(
+      `select code, mau_cong_viec_id is not null as noi from ops.cong_viec
+        where code = any($1::text[]) order by code`,
+      [[cu, 'CV999999']],
+    );
+    expect(rows).toEqual([
+      { code: cu, noi: false },
+      { code: 'CV999999', noi: true },
+    ]);
+    const lai = await lenh_load({ vao: d('tf2'), nguon: anon2, database_url: db.url });
+    for (const t of Object.values(lai.thong_ke)) expect(t).toEqual({ them: 0, sua: 0, xoa: 0 });
+    const v = await lenh_verify({ vao: d('tf2'), nguon: anon2, database_url: db.url });
+    expect(v.muc.filter((m) => m.ket_qua === 'FAIL')).toEqual([]);
   });
 });
 
@@ -456,6 +533,10 @@ describe('ETL trên dữ liệu có lỗi chủ đích', () => {
     expect(co('lech_tong_tien_cn', 'CongNo')).toBe(true);
     expect(co('dvk_mo_coi', 'CongNo')).toBe(true);
     expect(co('bo_dong', 'HoaDonThang')).toBe(true);
+    expect(co('bo_dong', 'HoSoChungTu')).toBe(true);
+    expect(co('bo_dong', 'BaoCao_LichSu')).toBe(true);
+    expect(co('hanh_dong_la', 'BaoCao_LichSu')).toBe(true);
+    expect(co('viec_dinh_ky_trung', 'CongViec')).toBe(true);
     expect(rows.filter((x) => x.ma_loi === 'lech_tong_tien_cn').map((x) => x.muc_do)).toEqual([
       'canh_bao',
     ]);

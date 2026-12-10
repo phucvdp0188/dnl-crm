@@ -1,9 +1,9 @@
-import { da_thu, ma_enum, tinh_don } from '@dnl/domain';
+import { da_thu, HANH_DONG_TRA_VE, ma_enum, tinh_don } from '@dnl/domain';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type pg from 'pg';
-import { chuan_ky_thu, chuan_tien } from '../chuan-hoa.js';
+import { chuan_ky_thang, chuan_ky_thu, chuan_tien } from '../chuan-hoa.js';
 import { bat_dau_run, ghi_issue, ket_thuc_run, tao_pool, ten_bang } from '../db.js';
 import { doc_jsonl, doc_thu_muc_csv, type Dong, type Sheet } from '../io.js';
 import { SoIssue, type Issue } from '../issue.js';
@@ -39,7 +39,7 @@ const lay_sheet = (nguon: Map<string, Sheet>, ten: string): Dong[] => {
   return [...(nguon.get(ten)?.dong ?? []), ...(lt ? (nguon.get(lt)?.dong ?? []) : [])];
 };
 
-/** Đếm dòng: nguồn = nạp + bỏ (có issue); DB = kết quả transform; không còn dòng ETL thừa. */
+/** Đếm dòng: nguồn = nạp + bỏ (có issue) − ETL sinh thêm; DB = kết quả transform; không còn dòng ETL thừa. */
 async function kiem_so_dong(
   c: pg.ClientBase,
   nguon: Map<string, Sheet>,
@@ -54,8 +54,12 @@ async function kiem_so_dong(
     const bang = bang_cua_sheet(b.sheet, b.dich);
     const so_tf = bang.reduce((s, x) => s + (tf.get(x)?.length ?? 0), 0);
     const so_bo = tk[b.sheet]?.so_bo ?? 0;
-    if (so_nguon !== so_tf + so_bo) {
-      loi.push(`${b.sheet}: nguồn ${so_nguon} ≠ nạp ${so_tf} + bỏ ${so_bo}`);
+    const so_sinh = tk[b.sheet]?.so_sinh ?? 0;
+    if (so_nguon !== so_tf + so_bo - so_sinh) {
+      loi.push(
+        `${b.sheet}: nguồn ${so_nguon} ≠ nạp ${so_tf} + bỏ ${so_bo}` +
+          (so_sinh ? ` − sinh ${so_sinh}` : ''),
+      );
     }
     for (const x of bang) {
       const codes = (tf.get(x) ?? []).map((d) => String(d.code));
@@ -249,6 +253,29 @@ async function kiem_tong_tien(
     (d) => (d.MaDV ?? '').trim() || '-',
     `coalesce(t.ma_dv, '-')`,
   );
+
+  for (const [sheet, bang, cot] of [
+    ['NoThue', 'fin.no_thue', ['SoPhaiNop:so_phai_nop', 'SoDaNop:so_da_nop', 'ConNo:con_no']],
+    [
+      'NoBaoHiem',
+      'fin.no_bao_hiem',
+      ['SoPhaiNop:so_phai_nop', 'SoDaNop:so_da_nop', 'ConNo:con_no'],
+    ],
+  ] as const) {
+    for (const cap of cot) {
+      const [cn, cd] = cap.split(':') as [string, string];
+      await kiem(
+        `${sheet}.${cn}`,
+        sheet,
+        'ID',
+        bang,
+        cn,
+        cd,
+        (d) => `${(d.Ky ?? '').trim() || '-'}|${ma_kh(d)}`,
+        `coalesce(btrim(t.ky), '-') || '|' || coalesce(kh.code, '-')`,
+      );
+    }
+  }
 
   // Dòng báo giá và phân bổ thanh toán: tổng theo phiếu cha khớp JSON nguồn.
   const con = async (ten: string, bang: string, cha: string, cot_cha: string, tf_con: string) => {
@@ -485,6 +512,115 @@ async function kiem_cong_no(
   return { ten: 'cong_no', ket_qua: 'PASS', chi_tiet: chi_tiet.slice(0, 50) };
 }
 
+/** `BangViec.js:bv_qIdx_`: chuỗi hành động hệ cũ tính là "bị trả về". */
+const TRA_VE_CU = /^(Trả về|Khách yêu cầu chỉnh sửa|Cơ quan KHÔNG chấp nhận)/;
+
+/**
+ * Việc định kỳ, báo cáo, chứng từ, khóa sổ (ADR-008 mục 7): đếm theo nhóm giữa nguồn (chỉ dòng được nạp)
+ * và DB, và các liên kết mà Postgres không ràng buộc. So điểm Bảng việc chưa làm (cần `bang-viec.ts`).
+ */
+async function kiem_viec_dinh_ky(
+  c: pg.ClientBase,
+  nguon: Map<string, Sheet>,
+  tf: Map<string, BanGhi[]>,
+): Promise<MucKiem> {
+  const loi: string[] = [];
+  const chi_tiet: string[] = [];
+  const ma_nap = (bang: string) => (tf.get(bang) ?? []).map((d) => String(d.code));
+  const dong_nap = (sheet: string, khoa: string, bang: string) => {
+    const nap = new Set(ma_nap(bang));
+    return lay_sheet(nguon, sheet).filter((d) => nap.has((d[khoa] ?? '').trim()));
+  };
+  const dem = (ds: readonly string[]) => {
+    const m: TongNhom = new Map();
+    for (const k of ds) cong(m, k, '1');
+    return m;
+  };
+  const dem_db = async (bang: string, nhom: string, dieu_kien = 'true') => {
+    const { rows } = await c.query<{ k: string; s: string }>(
+      `select ${nhom} as k, count(*)::text as s from ${ten_bang(bang)} t
+        where t.code = any($1::text[]) and t.deleted_at is null and ${dieu_kien} group by 1`,
+      [ma_nap(bang)],
+    );
+    const m: TongNhom = new Map();
+    for (const r of rows) cong(m, r.k, r.s);
+    return m;
+  };
+
+  // Việc sinh từ mẫu theo (kỳ × mẫu): liên kết trong DB khớp kết quả transform.
+  const mau_theo_id = new Map(
+    (tf.get('ops.mau_cong_viec') ?? []).map((d) => [String(d.id), String(d.code)]),
+  );
+  const viec = (tf.get('ops.cong_viec') ?? []).filter((v) => v.mau_cong_viec_id);
+  const viec_tf = dem(
+    viec.map((v) => `${String(v.ky ?? '-')}|${mau_theo_id.get(String(v.mau_cong_viec_id))}`),
+  );
+  const { rows: viec_db } = await c.query<{ k: string; s: string }>(
+    `select coalesce(t.ky, '-') || '|' || m.code as k, count(*)::text as s
+       from ops.cong_viec t join ops.mau_cong_viec m on m.id = t.mau_cong_viec_id
+      where t.code = any($1::text[]) and t.deleted_at is null group by 1`,
+    [ma_nap('ops.cong_viec')],
+  );
+  so_sanh_tong('Việc theo kỳ × mẫu', viec_tf, new Map(viec_db.map((r) => [r.k, BigInt(r.s)])), loi);
+  chi_tiet.push(`${viec.length} việc nối mẫu, ${viec_tf.size} nhóm (kỳ × mẫu)`);
+
+  const bc = dong_nap('BaoCao', 'MaBC', 'ops.bao_cao');
+  so_sanh_tong(
+    'Phiếu báo cáo theo trạng thái',
+    dem(bc.map((d) => ma_enum('TT_BC', d.TrangThai ?? '') ?? '-')),
+    await dem_db('ops.bao_cao', `coalesce(t.trang_thai, '-')`),
+    loi,
+  );
+  const ct = dong_nap('HoSoChungTu', 'ID', 'ops.ho_so_chung_tu');
+  so_sanh_tong(
+    'Chứng từ theo kỳ',
+    dem(ct.map((d) => chuan_ky_thang(d.Ky ?? '').gia_tri ?? '-')),
+    await dem_db('ops.ho_so_chung_tu', 't.ky'),
+    loi,
+  );
+  const ks = dong_nap('PMKT_KhoaSo', 'ID', 'ops.khoa_so');
+  const da_khoa = ks.filter((d) => ma_enum('TT_KHOA_SO', d.TrangThai ?? '') === 'da_khoa').length;
+  so_sanh_tong(
+    'Tháng đã khóa sổ',
+    new Map([['da_khoa', BigInt(da_khoa)]]),
+    await dem_db('ops.khoa_so', `'da_khoa'::text`, `t.trang_thai = 'da_khoa'`),
+    loi,
+  );
+  chi_tiet.push(`${bc.length} phiếu, ${ct.length} dòng chứng từ, ${da_khoa} tháng đã khóa sổ`);
+
+  const ls = dong_nap('BaoCao_LichSu', 'ID', 'ops.bao_cao_lich_su');
+  const tra_ve = ls.filter((d) => TRA_VE_CU.test((d.HanhDong ?? '').normalize('NFC'))).length;
+  const { rows: tv } = await c.query<{ n: number }>(
+    `select count(*)::int as n from ops.bao_cao_lich_su
+      where code = any($1::text[]) and deleted_at is null and hanh_dong = any($2::text[])`,
+    [ma_nap('ops.bao_cao_lich_su'), HANH_DONG_TRA_VE],
+  );
+  if (tv[0]!.n !== tra_ve) loi.push(`Lần bị trả về: nguồn ${tra_ve} ≠ DB ${tv[0]!.n}`);
+  chi_tiet.push(`${tra_ve} lần bị trả về`);
+
+  const { rows: lien_ket } = await c.query<{ ten: string; n: number }>(
+    `select 'phiếu có việc nhưng việc không trỏ phiếu' as ten, count(*)::int as n
+       from ops.bao_cao b join ops.cong_viec v on v.id = b.cong_viec_id
+      where b.deleted_at is null and v.deleted_at is null and v.bao_cao_id is null
+     union all
+     select 'việc có phiếu nhưng phiếu không trỏ việc', count(*)::int
+       from ops.cong_viec v join ops.bao_cao b on b.id = v.bao_cao_id
+      where b.deleted_at is null and v.deleted_at is null and b.cong_viec_id is null
+     union all
+     select 'khoản nợ của việc không tồn tại', count(*)::int from ops.cong_viec_khoan_no k
+      where not exists (select 1 from fin.no_thue t where k.loai = 'thue' and t.id = k.khoan_no_id)
+        and not exists
+            (select 1 from fin.no_bao_hiem t where k.loai = 'bao_hiem' and t.id = k.khoan_no_id)`,
+  );
+  for (const r of lien_ket) if (r.n > 0) loi.push(`${r.ten}: ${r.n}`);
+
+  return {
+    ten: 'viec_dinh_ky',
+    ket_qua: loi.length ? 'FAIL' : 'PASS',
+    chi_tiet: [...chi_tiet, ...loi.slice(0, 50)],
+  };
+}
+
 /** Khóa ngoại dạng mảng (Postgres không ràng buộc) và mã tham chiếu không có FK. */
 async function kiem_khoa_ngoai(c: pg.ClientBase, issues: SoIssue): Promise<MucKiem> {
   const loi: string[] = [];
@@ -492,6 +628,7 @@ async function kiem_khoa_ngoai(c: pg.ClientBase, issues: SoIssue): Promise<MucKi
     ['ops.du_an', 'thanh_vien', 'sys.users'],
     ['ops.cong_viec', 'nguoi_phoi_hop', 'sys.users'],
     ['ops.cong_viec', 'cho_viec', 'ops.cong_viec'],
+    ['ops.mau_cong_viec', 'chi_khach', 'crm.khach_hang'],
   ];
   for (const [bang, cot, dich] of mang) {
     const { rows } = await c.query<{ n: number }>(
@@ -562,6 +699,17 @@ export function giong_nhau(db: unknown, tf: unknown, kieu: string): boolean {
   return String(db) === String(tf);
 }
 
+/** Cột spec ghi `giu` nhưng ETL còn dẫn xuất tiếp (`viec-dinh-ky.ts`): không so với chuỗi gốc. */
+const DAN_XUAT = new Set([
+  'ops.cong_viec.ky',
+  'ops.lich_nghia_vu.thang',
+  'ops.lich_nghia_vu.ngay',
+  'ops.lich_nghia_vu.can_cu',
+  'ops.bao_cao.ngay_gui_ket_qua',
+  'ops.bao_cao_lich_su.hanh_dong',
+  'ops.bao_cao_lich_su.noi_dung',
+]);
+
 /** Mẫu tất định ~1% mỗi bảng (ít nhất 1 dòng): so từng trường DB với kết quả transform và nguồn. */
 async function kiem_mau(
   c: pg.ClientBase,
@@ -628,7 +776,7 @@ async function kiem_mau(
         for (const [nguon_cot, dich, , qt] of b.cot) {
           if (!dich || !goc || dich === 'code') continue;
           if (qt !== 'giu' && qt !== 'giu!') continue;
-          if (bang === 'sys.cai_dat') continue;
+          if (bang === 'sys.cai_dat' || DAN_XUAT.has(`${bang}.${dich}`)) continue;
           const s = goc[nguon_cot] ?? '';
           const mong = s.trim() === '' ? null : s;
           if ((r[dich] ?? null) !== mong) {
@@ -782,6 +930,7 @@ export async function lenh_verify(tc: TuyChonVerify): Promise<KetQuaVerify> {
       muc.push(await kiem_tong_tien(c, nguon, tf));
       muc.push(await kiem_cong_thuc_don(c, tf, issues));
       muc.push(await kiem_cong_no(c, nguon, tf, issues));
+      muc.push(await kiem_viec_dinh_ky(c, nguon, tf));
       muc.push(await kiem_khoa_ngoai(c, issues));
       muc.push(await kiem_mau(c, nguon, tf, tc.mau ?? 1));
       muc.push(await kiem_pham_vi(c, nguon, tf));
