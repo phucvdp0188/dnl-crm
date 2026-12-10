@@ -332,9 +332,15 @@ export interface DiemNhanVien {
 
 /**
  * Điểm cơ bản (`bv_score_`) của mọi nhân viên có mặt trong tháng: phụ trách khách đang hợp tác hoặc thực
- * hiện việc của tháng. Chưa có khảo sát hài lòng ở hệ mới nên phần cộng khảo sát luôn trống.
+ * hiện việc của tháng. Hệ mới chưa chuyển sheet `KhaoSat`, nên mặc định không có phần cộng khảo sát;
+ * `khao_sat(nv)` (điểm các phiếu trong tháng) cho phép tính kèm khi so với điểm hệ cũ.
  */
-export function diem_thang(n: NguonBangViec, ky: string, hom_nay: string): DiemNhanVien[] | null {
+export function diem_thang(
+  n: NguonBangViec,
+  ky: string,
+  hom_nay: string,
+  khao_sat: (nv: string) => readonly number[] = () => [],
+): DiemNhanVien[] | null {
   const cfg = cau_hinh_cua_ky(n, ky);
   if (!cfg) return null;
   const dl = du_lieu_thang(n, ky, hom_nay, cfg);
@@ -347,9 +353,77 @@ export function diem_thang(n: NguonBangViec, ky: string, hom_nay: string): DiemN
   }
   return [...nv].sort().map((id) => {
     const tra = dem_bi_tra_ve({ nv: id, ky, lich_su_bao_cao: n.lich_su_bao_cao, viec: n.viec });
-    const cl = diem_chat_luong(tra.bao_cao + tra.viec, [], cfg.so.tra_ve_toi_da);
+    const cl = diem_chat_luong(tra.bao_cao + tra.viec, khao_sat(id), cfg.so.tra_ve_toi_da);
     return { nv: id, diem: diem_bang_viec(bang_cua_nhan_vien(id, dl).don_vi, cfg, cl.diem) };
   });
+}
+
+/**
+ * So điểm hệ cũ (`BangViec_Diem.csv`: `Ky, MaND, Diem`, tùy chọn `KhaoSatTB`) với điểm hệ mới.
+ * Điểm chất lượng hệ cũ cộng 10 khi khảo sát hài lòng trung bình từ 4 sao (`bv_quality_`), mà hệ mới chưa
+ * chuyển sheet `KhaoSat`. Có cột `KhaoSatTB` (trung bình của nhân viên trong tháng, trống = không có phiếu)
+ * thì tính kèm và so đúng; không có cột thì dòng chỉ khớp khi cộng thưởng khảo sát không tính là lệch, được
+ * đếm riêng (`nho_thuong`) để người rà biết.
+ */
+export function so_diem_he_cu(p: {
+  n: NguonBangViec;
+  cu: readonly Record<string, string | undefined>[];
+  co_cot_ks: boolean;
+  /** Mã người dùng → id. */
+  id_nd: ReadonlyMap<string, string>;
+  hom_nay: string;
+  /** Điểm không có khảo sát theo kỳ (để dùng lại kết quả đã tính); mặc định tính mới. */
+  diem_goc?: (ky: string) => DiemNhanVien[] | null;
+}): { lech: string[]; nho_thuong: number; tom_tat: string } {
+  const { n, cu, co_cot_ks, id_nd, hom_nay } = p;
+  const so_csv = (x: string | undefined) => Number((x ?? '').trim().replace(',', '.'));
+  const ks = new Map<string, number[]>();
+  for (const d of cu) {
+    const tb = so_csv(d.KhaoSatTB);
+    const id = id_nd.get((d.MaND ?? '').trim());
+    if (id && tb > 0) ks.set(`${(d.Ky ?? '').trim()}|${id}`, [tb]);
+  }
+  const nho = new Map<string, DiemNhanVien[] | null>();
+  const tinh = (ky: string, cach: 'goc' | 'csv' | 'thuong') => {
+    const k = `${cach}|${ky}`;
+    if (!nho.has(k)) {
+      nho.set(
+        k,
+        cach === 'goc'
+          ? (p.diem_goc?.(ky) ?? diem_thang(n, ky, hom_nay))
+          : diem_thang(n, ky, hom_nay, (nv) =>
+              cach === 'csv' ? (ks.get(`${ky}|${nv}`) ?? []) : [5],
+            ),
+      );
+    }
+    return nho.get(k)!;
+  };
+  const lech: string[] = [];
+  let nho_thuong = 0;
+  for (const d of cu) {
+    const ky = (d.Ky ?? '').trim();
+    const ma = (d.MaND ?? '').trim();
+    const diem_cu = so_csv(d.Diem);
+    const tim = (ds: DiemNhanVien[] | null) => ds?.find((r) => r.nv === id_nd.get(ma));
+    const x = /^\d{4}-\d{2}$/.test(ky) ? tim(tinh(ky, co_cot_ks ? 'csv' : 'goc')) : undefined;
+    if (x?.diem.diem === diem_cu) continue;
+    if (x && !co_cot_ks && tim(tinh(ky, 'thuong'))?.diem.diem === diem_cu) {
+      nho_thuong++;
+      continue;
+    }
+    lech.push(
+      `Điểm hệ cũ ${ky} ${ma}: ${d.Diem ?? ''} ≠ hệ mới ${x ? String(x.diem.diem) : 'không có'}`,
+    );
+  }
+  return {
+    lech,
+    nho_thuong,
+    tom_tat:
+      `So ${cu.length} điểm hệ cũ: ${lech.length} lệch` +
+      (co_cot_ks
+        ? ', đã tính khảo sát theo cột KhaoSatTB'
+        : `, ${nho_thuong} chỉ khớp khi cộng thưởng khảo sát (thiếu cột KhaoSatTB; hệ mới chưa có KhaoSat)`),
+  };
 }
 
 /** Rút gọn điểm để so: điểm tổng, chất lượng, từng nhóm (`ok`, `fail`, `pend`, điểm, trọng số thực). */

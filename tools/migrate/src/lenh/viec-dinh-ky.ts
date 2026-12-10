@@ -11,6 +11,7 @@ import {
   ma_enum,
   ma_khong_dau,
   phan_loai_hanh_dong,
+  type CauHinhBangViec,
   type CauHinhBangViecCu,
   type DongQuyTrinhCu,
   type QuyTrinhDuyet,
@@ -444,6 +445,40 @@ const KHOA_DA_BIET = new Set([
   'ngayCT',
 ]);
 
+const la_object = (x: unknown): x is Record<string, unknown> =>
+  !!x && typeof x === 'object' && !Array.isArray(x);
+const chuoi_hoac_trong = (x: unknown) => x === undefined || x === null || typeof x === 'string';
+const mang_object = (x: unknown, phan_tu: (o: Record<string, unknown>) => boolean = () => true) =>
+  Array.isArray(x) && x.every((o) => la_object(o) && phan_tu(o));
+const mang_chuoi_hoac_trong = (x: unknown) =>
+  x === undefined || x === null || (Array.isArray(x) && x.every((s) => typeof s === 'string'));
+
+/**
+ * Hình dạng mỗi khóa mà `chuan_hoa_cau_hinh` (và `bv_cfg_`) cần; khóa số thì giá trị nào cũng được (không
+ * phải số thì domain lấy mặc định). JSON hợp lệ nhưng sai hình dạng làm hệ cũ lỗi khi mở bảng: ETL bỏ khóa đó.
+ */
+const HINH_DANG_CAU_HINH: Record<string, (x: unknown) => boolean> = {
+  nhom: (x) => mang_object(x),
+  cot: (x) =>
+    mang_object(
+      x,
+      (c) =>
+        chuoi_hoac_trong(c.id) &&
+        chuoi_hoac_trong(c.ten) &&
+        chuoi_hoac_trong(c.nhom) &&
+        mang_chuoi_hoac_trong(c.mau),
+    ),
+  buoc: (x) =>
+    mang_object(
+      x,
+      (b) => mang_chuoi_hoac_trong(b.lv) && chuoi_hoac_trong(b.dk) && chuoi_hoac_trong(b.ky),
+    ),
+  duyetMuc: (x) => Array.isArray(x),
+  pmktMau: chuoi_hoac_trong,
+  pmktTu: chuoi_hoac_trong,
+  chiKhach: la_object,
+};
+
 /**
  * `BangViec_CauHinh` (JSON trong cài đặt) → một dòng cấu hình **đã mở rộng** (`chuan_hoa_cau_hinh`, như
  * `bv_cfg_` dựng mỗi lần mở bảng) có hiệu lực từ tháng (Q11). Lưu bản mở rộng thì điểm tháng cũ không còn
@@ -481,21 +516,30 @@ function hau_cau_hinh_bang_viec(n: NguonHau) {
       loi('json_loi', 'Không đọc được cấu hình Bảng việc, lưu mặc định của hệ cũ như bv_raw_');
     }
   }
-  for (const k of Object.keys(cfg)) {
+  const da_kiem: CauHinhBangViecCu = {};
+  for (const [k, v] of Object.entries(cfg)) {
     if (!KHOA_DA_BIET.has(k)) {
       loi('khoa_la', 'Khóa cấu hình hệ cũ không đọc, không chuyển', k, 'thong_tin');
-    }
+    } else if (HINH_DANG_CAU_HINH[k] && !HINH_DANG_CAU_HINH[k](v)) {
+      loi('sai_hinh_dang', 'Khóa cấu hình Bảng việc sai hình dạng, bỏ khóa này, dùng mặc định', k);
+    } else da_kiem[k] = v;
   }
+  cfg = da_kiem;
 
   const ds_mau = lay(n, 'ops.mau_cong_viec');
   const cai_dat = (ten: string) =>
     lay(n, 'sys.cai_dat').find((c) => c.ten === ten)?.gia_tri as string | undefined;
   // Trước khi `chiKhach` tắt mẫu: `bv_cfg_` đọc `KichHoat` của Sheet.
-  const mo_rong = chuan_hoa_cau_hinh(
-    cfg,
-    ds_mau.map(mau_cho_bang),
-    (cai_dat('MauSinhChecklist') ?? '').trim() || 'M01',
-  );
+  const mau_ct = (cai_dat('MauSinhChecklist') ?? '').trim() || 'M01';
+  let mo_rong: CauHinhBangViec;
+  try {
+    mo_rong = chuan_hoa_cau_hinh(cfg, ds_mau.map(mau_cho_bang), mau_ct);
+  } catch (e) {
+    // Lưới an toàn cho hình dạng chưa lường trước: không để `transform` chết.
+    loi('sai_hinh_dang', `Không mở rộng được cấu hình (${String(e)}), lưu mặc định của hệ cũ`);
+    ghi_chu = 'BangViec_CauHinh của hệ cũ sai hình dạng: cấu hình mặc định của hệ cũ, đã mở rộng';
+    mo_rong = chuan_hoa_cau_hinh({}, ds_mau.map(mau_cho_bang), mau_ct);
+  }
 
   const mau = new Map(ds_mau.map((m) => [String(m.code), m]));
   const kh = new Map(lay(n, 'crm.khach_hang').map((k) => [String(k.code), String(k.id)]));

@@ -8,6 +8,7 @@ import {
   dong_cau_hinh,
   dung_nguon,
   gio_vn,
+  so_diem_he_cu,
   tom_tat_diem,
   type CacBang,
   type Dong,
@@ -103,6 +104,53 @@ describe('bang-viec-du-lieu', () => {
 
   it('kỳ trước cấu hình đầu tiên: không tính điểm', () => {
     expect(diem_thang(dung_nguon(tf), '1999-01', HOM_NAY)).toBeNull();
+  });
+
+  it('so điểm hệ cũ: thưởng khảo sát không bị báo lệch giả', () => {
+    // Một lượt trả về (`hd: 'tl'`) để điểm chất lượng dưới 100, khi đó thưởng khảo sát mới đổi điểm.
+    const n0 = dung_nguon(tf);
+    const ky = thang[thang.length - 1]!;
+    const v = n0.viec.find(
+      (x) =>
+        x.nguoi_thuc_hien && diem_thang(n0, ky, HOM_NAY)!.some((r) => r.nv === x.nguoi_thuc_hien),
+    )!;
+    const nv = v.nguoi_thuc_hien!;
+    const n = {
+      ...n0,
+      viec: n0.viec.map((x) =>
+        x === v
+          ? { ...x, lich_su_duyet: [...x.lich_su_duyet, { hd: 'tl', at: `${ky}-15 10:00:00` }] }
+          : x,
+      ),
+    } as typeof n0;
+    const diem = (ks: readonly number[]) =>
+      diem_thang(n, ky, HOM_NAY, () => ks)!.find((x) => x.nv === nv)!.diem.diem;
+    const goc = diem([]);
+    const thuong = diem([4.5]);
+    expect(thuong).toBeGreaterThan(goc);
+    expect(diem([3])).toBe(goc);
+
+    const so = (cu: Record<string, string>[], co_cot_ks: boolean) =>
+      so_diem_he_cu({ n, cu, co_cot_ks, id_nd: new Map([['ND_X', nv]]), hom_nay: HOM_NAY });
+    const dong = (d: number, ks?: string) => ({
+      Ky: ky,
+      MaND: 'ND_X',
+      Diem: String(d).replace('.', ','),
+      ...(ks === undefined ? {} : { KhaoSatTB: ks }),
+    });
+    // Không có cột KhaoSatTB: điểm có thưởng được chấp nhận, đếm riêng.
+    const a = so([dong(goc), dong(thuong)], false);
+    expect(a.lech).toEqual([]);
+    expect(a.nho_thuong).toBe(1);
+    expect(a.tom_tat).toContain('1 chỉ khớp khi cộng thưởng khảo sát');
+    // Có cột: tính đúng theo khảo sát của dòng.
+    expect(so([dong(thuong, '4,5')], true).lech).toEqual([]);
+    expect(so([dong(goc, '')], true).lech).toEqual([]);
+    expect(so([dong(thuong, '')], true).lech).toHaveLength(1);
+    expect(so([dong(goc, '4.2')], true).lech).toHaveLength(1);
+    // Lệch thật vẫn báo.
+    expect(so([dong(1)], false).lech).toEqual([`Điểm hệ cũ ${ky} ND_X: 1 ≠ hệ mới ${String(goc)}`]);
+    expect(so([{ Ky: ky, MaND: 'ND_KHONG_CO', Diem: '50' }], false).lech).toHaveLength(1);
   });
 
   it('checklist nhập liệu của dữ liệu giả khớp buoc_cua_viec', () => {

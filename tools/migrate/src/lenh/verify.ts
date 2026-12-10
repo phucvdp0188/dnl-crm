@@ -13,6 +13,7 @@ import {
   checklist_nhap_lieu,
   diem_thang,
   dung_nguon,
+  so_diem_he_cu,
   tom_tat_diem,
   type DiemNhanVien,
   type NguonBangViec,
@@ -579,7 +580,8 @@ const hom_nay_vn = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice
 /**
  * Điểm Bảng việc (ADR-008 mục 7, Q11): tính lại bằng `@dnl/domain` từ kết quả transform và từ DB đã nạp,
  * với cấu hình theo `tu_ky`, rồi so điểm tổng và từng nhóm của mọi nhân viên × tối đa 12 tháng gần nhất.
- * Có `BangViec_Diem.csv` (`Ky, MaND, Diem`: điểm hệ cũ) trong thư mục nguồn thì so thêm với điểm DB.
+ * Có `BangViec_Diem.csv` (`Ky, MaND, Diem`, tùy chọn `KhaoSatTB`: điểm hệ cũ) trong thư mục nguồn thì so
+ * thêm với điểm DB.
  * Checklist việc nhập liệu: số bước DB = transform (FAIL), khác `buoc_cua_viec` theo cấu hình chỉ cảnh báo.
  */
 function kiem_bang_viec(
@@ -644,21 +646,16 @@ function kiem_bang_viec(
   const cu = lay_sheet(nguon, 'BangViec_Diem');
   if (cu.length === 0) chi_tiet.push('Chưa có điểm hệ cũ (BangViec_Diem.csv), bỏ qua so với hệ cũ');
   else {
-    const id_nd = new Map([...ma_nd].map(([id, ma]) => [ma, id]));
-    let lech = 0;
-    for (const d of cu) {
-      const ky = (d.Ky ?? '').trim();
-      const ma = (d.MaND ?? '').trim();
-      const x = /^\d{4}-\d{2}$/.test(ky)
-        ? tinh_db(ky)?.find((r) => r.nv === id_nd.get(ma))
-        : undefined;
-      if (x?.diem.diem === Number((d.Diem ?? '').trim().replace(',', '.'))) continue;
-      lech++;
-      loi.push(
-        `Điểm hệ cũ ${ky} ${ma}: ${d.Diem ?? ''} ≠ hệ mới ${x ? String(x.diem.diem) : 'không có'}`,
-      );
-    }
-    chi_tiet.push(`So ${cu.length} điểm hệ cũ: ${lech} lệch`);
+    const kq = so_diem_he_cu({
+      n: n_db,
+      cu,
+      co_cot_ks: nguon.get('BangViec_Diem')?.cot.includes('KhaoSatTB') ?? false,
+      id_nd: new Map([...ma_nd].map(([id, ma]) => [ma, id])),
+      hom_nay,
+      diem_goc: tinh_db,
+    });
+    loi.push(...kq.lech);
+    chi_tiet.push(kq.tom_tat);
   }
 
   // Checklist việc nhập liệu.

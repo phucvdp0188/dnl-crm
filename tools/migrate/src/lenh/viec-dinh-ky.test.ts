@@ -137,6 +137,39 @@ describe('transform việc định kỳ, báo cáo thuế', () => {
       muc_do: 'thong_tin',
       gia_tri: 'khoaMoi',
     });
+
+    // JSON hợp lệ nhưng sai hình dạng: không làm transform chết; bỏ đúng khóa sai, giữ khóa đúng.
+    const sai = doi(
+      JSON.stringify({
+        wCL: 30,
+        cot: {},
+        nhom: [1],
+        buoc: [{ t: 'Bước', lv: 'abc' }],
+        duyetMuc: 'abc',
+        pmktMau: 4,
+        chiKhach: 'M09',
+      }),
+    );
+    const [c] = bang(sai, 'sys.cau_hinh_bang_viec');
+    expect(c!.so).toMatchObject({ w_cl: 30 });
+    expect((c!.nhom as unknown[]).length).toBe(7);
+    expect((c!.buoc as unknown[]).length).toBe(14);
+    expect((c!.duyet_muc as unknown[]).length).toBe(5);
+    expect(
+      sai.issues.ds
+        .filter((i) => i.ma_loi === 'sai_hinh_dang')
+        .map((i) => i.gia_tri)
+        .sort(),
+    ).toEqual(['buoc', 'chiKhach', 'cot', 'duyetMuc', 'nhom', 'pmktMau']);
+    expect(sai.issues.ds.filter((i) => i.muc_do === 'loi' && i.cot === 'BangViec_CauHinh')).toEqual(
+      [],
+    );
+    // Phần tử `cot` sai (mau không phải mảng) cũng bỏ cả khóa.
+    const cot_sai = doi('{"cot":[{"id":"c1","mau":"M02"}]}');
+    expect(bang(cot_sai, 'sys.cau_hinh_bang_viec')).toHaveLength(1);
+    expect(cot_sai.issues.ds.some((i) => i.ma_loi === 'sai_hinh_dang' && i.gia_tri === 'cot')).toBe(
+      true,
+    );
   });
 
   it('quy trình đọc ô cũ như bc_rule_ (doc_quy_trinh_cu)', () => {
