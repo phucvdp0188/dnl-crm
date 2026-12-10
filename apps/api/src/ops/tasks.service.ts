@@ -1,10 +1,13 @@
 /**
  * Công việc, viết lại `Tasks.js:task_save_`, `task_check_`, `Workflow.js:cv_assertUnlocked_`,
  * `wf_onTaskDone_`, `Projects.js:da_onTaskAdd_`.
- * Ngoài phạm vi v1: duyệt nhiều cấp, khóa sổ tháng, báo cáo gắn việc, việc nối tiếp tự động.
+ * Việc cần quản lý xác nhận và khóa sổ nhập liệu đi qua `DuyetViecService` (S7-M2-d, `BangViec.js`).
+ * Ngoài phạm vi v1: việc nối tiếp tự động.
  */
 import {
   cong_viec_da_dong,
+  kiem_roi_cho_duyet,
+  kiem_sua_checklist,
   ENUM_NGHIEP_VU,
   kiem_buoc_truoc,
   kiem_hoan_thanh,
@@ -17,6 +20,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, ilike, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
+import {
+  ConfirmBody,
+  DuyetViecService,
+  ReconcileBody,
+  ReturnBody,
+} from '../bang-viec/duyet-viec.service.js';
 import { can, type UserActor } from '../auth/actor.js';
 import {
   invalid,
@@ -101,6 +110,7 @@ export class TasksService {
     private readonly scope: ScopeService,
     private readonly audit: AuditService,
     private readonly projects: ProjectsService,
+    private readonly duyet: DuyetViecService,
   ) {}
 
   private trongPhamVi(actor: UserActor) {
@@ -113,6 +123,8 @@ export class TasksService {
   }
 
   private async find(actor: UserActor, id: string, tx: DbOrTx, lock = false): Promise<CongViec> {
+    // Thứ tự khóa: advisory khóa sổ (khách, tháng) trước dòng việc, như lệnh khóa sổ (tránh deadlock).
+    if (lock) await this.duyet.khoaSoTruoc(tx, id);
     const query = tx
       .select()
       .from(congViec)
@@ -467,7 +479,10 @@ export class TasksService {
   ) {
     return this.db.transaction(async (tx) => {
       const cur = await this.khoa(actor, id, version, tx);
+      const n = await this.duyet.kiemChuaKhoa(tx, cur);
       const { checklist, ...rest } = input;
+      if (checklist)
+        kiem_sua_checklist({ trang_thai: cur.trangThai, can_xac_nhan: n.can_xac_nhan });
       if (rest.nguoi_thuc_hien === null) throw invalid('Công việc phải có người thực hiện.');
       const doiNguoi = !!rest.nguoi_thuc_hien && rest.nguoi_thuc_hien !== cur.nguoiThucHien;
       const doiHan = rest.han_xu_ly !== undefined && rest.han_xu_ly !== cur.hanXuLy;
@@ -556,6 +571,17 @@ export class TasksService {
     const moi = input.trang_thai;
     if (moi === cur.trangThai) return this.view(tx, cur);
     kiem_buoc_truoc(moi, await this.buoc(tx, cur.choViec ?? []));
+    if (moi === 'hoan_thanh' || moi === 'cho_duyet') {
+      // Việc cần quản lý xác nhận: như `bv_onStatus_` (Chờ duyệt, hoặc người duyệt hợp lệ xác nhận luôn).
+      const kq = await this.duyet.doiTrangThai(tx, actor, cur, moi, ctx);
+      if (kq) {
+        if (kq.dong) await this.moBuocSau(tx, actor, kq.row, ctx);
+        return this.view(tx, kq.row);
+      }
+    } else {
+      const n = await this.duyet.kiemChuaKhoa(tx, cur);
+      kiem_roi_cho_duyet({ trang_thai: cur.trangThai, can_xac_nhan: n.can_xac_nhan });
+    }
     const patch: Partial<typeof congViec.$inferInsert> = { trangThai: moi, ngayHoanThanh: null };
     if (moi === 'hoan_thanh') {
       kiem_hoan_thanh(await this.checklist(tx, id));
@@ -577,6 +603,8 @@ export class TasksService {
     ctx: RequestContext,
   ) {
     const cur = await this.find(actor, id, tx, true);
+    const n = await this.duyet.kiemChuaKhoa(tx, cur);
+    kiem_sua_checklist({ trang_thai: cur.trangThai, can_xac_nhan: n.can_xac_nhan });
     const moi = trang_thai_sau_tick(cur.trangThai, input.xong);
     if (moi) kiem_buoc_truoc(moi, await this.buoc(tx, cur.choViec ?? []));
     const [muc] = await tx
@@ -600,5 +628,56 @@ export class TasksService {
       ctx,
     );
     return this.view(tx, row);
+  }
+  /** `bv_submit_`: gửi quản lý duyệt (việc cần xác nhận). */
+  async submit(tx: DbOrTx, actor: UserActor, id: string, version: number, ctx: RequestContext) {
+    const cur = await this.khoa(actor, id, version, tx);
+    kiem_buoc_truoc('cho_duyet', await this.buoc(tx, cur.choViec ?? []));
+    return this.view(tx, await this.duyet.guiDuyet(tx, actor, cur, ctx));
+  }
+
+  /** `bv_review_` xác nhận: việc đóng, mở các bước sau. */
+  async confirm(
+    tx: DbOrTx,
+    actor: UserActor,
+    id: string,
+    version: number,
+    input: z.infer<typeof ConfirmBody>,
+    ctx: RequestContext,
+  ) {
+    const cur = await this.khoa(actor, id, version, tx);
+    const row = await this.duyet.xacNhan(tx, actor, cur, input, ctx);
+    await this.moBuocSau(tx, actor, row, ctx);
+    return this.view(tx, row);
+  }
+
+  /** `bv_review_` trả lại. */
+  async returnTask(
+    tx: DbOrTx,
+    actor: UserActor,
+    id: string,
+    version: number,
+    input: z.infer<typeof ReturnBody>,
+    ctx: RequestContext,
+  ) {
+    const cur = await this.khoa(actor, id, version, tx);
+    return this.view(tx, await this.duyet.traLai(tx, actor, cur, input, ctx));
+  }
+
+  /** `pm_tick_`. Không cần If-Match, như tick checklist. */
+  async reconcile(
+    tx: DbOrTx,
+    actor: UserActor,
+    id: string,
+    input: z.infer<typeof ReconcileBody>,
+    ctx: RequestContext,
+  ) {
+    const cur = await this.find(actor, id, tx, true);
+    return this.view(tx, await this.duyet.doiChieuTaiKhoan(tx, actor, cur, input, ctx));
+  }
+
+  /** Mục kiểm tra, đối chiếu tài khoản, lịch sử duyệt của một việc. */
+  async review(actor: UserActor, id: string) {
+    return this.duyet.chiTiet(this.db, actor, await this.find(actor, id, this.db));
   }
 }

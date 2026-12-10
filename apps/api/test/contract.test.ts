@@ -147,11 +147,24 @@ describe('OpenAPI khớp API', () => {
         '/v1/recurring-tasks:generate',
         '/v1/document-checklists',
         '/v1/document-checklists/{id}',
+        '/v1/tasks/{id}/review',
+        '/v1/tasks/{id}:submit',
+        '/v1/tasks/{id}:confirm',
+        '/v1/tasks/{id}:return',
+        '/v1/tasks/{id}:reconcile',
+        '/v1/work-board',
+        '/v1/work-board/team',
+        '/v1/work-board/company',
+        '/v1/work-board/review-queue',
+        '/v1/work-board:close-month',
+        '/v1/period-locks',
+        '/v1/period-locks:lock',
+        '/v1/period-locks:unlock',
       ].sort(),
     );
   });
 
-  it('enum MaQuyen trùng 49 mã của domain, VaiTro trùng 6 vai trò', () => {
+  it('enum MaQuyen trùng 50 mã của domain, VaiTro trùng 6 vai trò', () => {
     expect(schemas.MaQuyen!.enum).toEqual([...MA_QUYEN]);
     expect((schemas.VaiTro!.properties!.code as Schema).enum).toEqual(MA_VAI_TRO);
   });

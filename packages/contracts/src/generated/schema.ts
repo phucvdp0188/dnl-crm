@@ -875,7 +875,7 @@ export interface paths {
         put?: never;
         /**
          * Đổi trạng thái việc (CV_SUA)
-         * @description Bước chờ bị chặn khi bước trước chưa đóng; hoàn thành cần xong checklist.
+         * @description Bước chờ bị chặn khi bước trước chưa đóng; hoàn thành cần xong checklist. Việc cần quản lý xác nhận đang chờ duyệt chỉ rời trạng thái qua `:confirm` hoặc `:return` (`viec_dang_cho_duyet`; sang `hoan_thanh` thì `dung_xac_nhan`).
          */
         post: operations["moveTaskStatus"];
         delete?: never;
@@ -895,6 +895,103 @@ export interface paths {
         put?: never;
         /** Đánh dấu đầu mục (CV_SUA) */
         post: operations["checkTaskItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mục kiểm tra, đối chiếu tài khoản, lịch sử duyệt của việc (KH_XEM) */
+        get: operations["getTaskReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}:submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi quản lý duyệt (CV_SUA)
+         * @description Chỉ việc cần quản lý xác nhận (cột Bảng việc có duyệt). Phải xong checklist; việc nhập liệu phải đối chiếu đủ tài khoản. Đang chờ duyệt thì checklist không sửa được. `move-status` sang `hoan_thanh` / `cho_duyet` của việc này đi chung logic: người duyệt hợp lệ chưa từng làm việc thì xác nhận luôn (vẫn phải đủ checklist, đối chiếu); việc đã chờ duyệt thì phải dùng `:confirm`.
+         */
+        post: operations["submitTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}:confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quản lý xác nhận việc (BV_DUYET)
+         * @description Tick đủ mục kiểm tra; checklist và đối chiếu được xét lại. Không tự duyệt: người thực hiện, người đã gửi duyệt, đã tick / bỏ tick bước hoặc đối chiếu (theo nhật ký kiểm toán) không xác nhận được (2026-12-10). Phiếu báo cáo gắn việc chỉ hoàn tất cùng việc khi đang chờ trưởng nhóm duyệt, không còn bước sau, không do người xác nhận lập; còn lại bị chặn.
+         */
+        post: operations["confirmTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}:return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trả lại việc (BV_DUYET)
+         * @description Bắt lý do; bỏ tick các bước và tài khoản làm sai; việc về Đang làm.
+         */
+        post: operations["returnTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}:reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tick / bỏ tick tài khoản đã đối chiếu (CV_SUA)
+         * @description Chỉ việc nhập liệu PMKT; không sửa khi việc đã gửi duyệt, đã xác nhận hoặc tháng đã khóa sổ.
+         */
+        post: operations["reconcileTaskAccount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1986,6 +2083,166 @@ export interface paths {
         patch: operations["updateDocumentChecklist"];
         trace?: never;
     };
+    "/v1/work-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bảng việc tháng của một nhân viên (KH_XEM)
+         * @description Mặc định của chính mình, tháng hiện tại. Xem người khác cần BV_XEMNHOM và người đó trong phạm vi. Số tiền ô phí chỉ có khi có CN_XEM. Ô luôn là hiện trạng; điểm là bản đã chốt nếu tháng đã chốt, không thì tạm tính (`tam_tinh`).
+         */
+        get: operations["getWorkBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/work-board/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tab Nhóm: nhân viên trong phạm vi × nhóm việc (BV_XEMNHOM)
+         * @description Kèm khách cần chú ý và việc đang chờ mình duyệt.
+         */
+        get: operations["getWorkBoardTeam"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/work-board/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tab Toàn công ty (BV_XEMCTY)
+         * @description Mọi nhân viên có khách đang hợp tác, gom theo nhóm.
+         */
+        get: operations["getWorkBoardCompany"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/work-board/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Việc đang chờ tôi xác nhận (BV_DUYET)
+         * @description Không gồm việc mình đã làm, đã gửi duyệt hoặc từng được giao. Hạn duyệt sớm trước.
+         */
+        get: operations["getWorkBoardReviewQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/work-board:close-month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chốt điểm Bảng việc một tháng đã qua (BV_CHOT)
+         * @description Ghi điểm mọi nhân viên có khách trong phạm vi người chốt; người đã chốt giữ nguyên. Chưa có bỏ chốt. Còn việc đang chờ quản lý duyệt mà điểm tháng xét tới (hạn trong tháng hoặc việc tồn, của người được chốt và thành viên của họ) thì từ chối (`con_viec_cho_duyet`). Tháng đã chốt: tab Nhóm, Toàn công ty giữ người đã chốt dù khách đã đổi người phụ trách.
+         */
+        post: operations["closeWorkBoardMonth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/period-locks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trạng thái nhập liệu, khóa sổ một tháng (KH_XEM)
+         * @description Khách đang hợp tác trong phạm vi. Mặc định tháng trước.
+         */
+        get: operations["listPeriodLocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/period-locks:lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Khóa sổ nhiều (khách, tháng) (BV_KHOASO)
+         * @description Chỉ khi việc nhập liệu đã xác nhận, đã hủy hoặc không có. Dòng lỗi trả trong `loi`, không làm hỏng dòng khác.
+         */
+        post: operations["lockPeriods"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/period-locks:unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mở khóa sổ (BV_MOKHOA)
+         * @description Bắt lý do; việc nhập liệu đã hoàn thành quay về Đang làm và người làm được báo.
+         */
+        post: operations["unlockPeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2055,7 +2312,7 @@ export interface components {
          * @description Mã quyền giữ nguyên hệ cũ (`Config.js:PERMISSIONS`), thêm `CN_GIAMTRU`, `CN_DUYET` cho các thao tác hệ cũ viết cứng vai trò (Q13, S7-CN), và `BV_*` cho Bảng việc (S7-M2).
          * @enum {string}
          */
-        MaQuyen: "KH_XEM" | "KH_SUA" | "CV_SUA" | "CV_GIAO" | "HS_SUA" | "KH_UPLOAD" | "BC_LAP" | "BC_DUYET1" | "BC_DUYET2" | "BC_XACNHAN" | "KH_DUYETBC" | "CN_XEM" | "CN_THU" | "CN_LAP" | "HD_XEM" | "HD_SUA" | "TK_XEM" | "TK_SUA" | "TD_GUI" | "BCNV_LAP" | "BCNV_XEM" | "BG_NV" | "BG_KH" | "SAOLUU" | "ND_QL" | "CAIDAT" | "DH_XEM" | "DH_SUA" | "GIA_NHAP" | "DT_QL" | "HH_QL" | "GH_XEM" | "CO_HOI" | "DA_XEM" | "DA_TAO" | "DX_TAO" | "DX_XEM" | "DX_CHI" | "HQ_XEM" | "KPI_XEM" | "KPI_CHOT" | "LICH_SUA" | "CN_GIAMTRU" | "CN_DUYET" | "BV_DUYET" | "BV_KHOASO" | "BV_MOKHOA" | "BV_XEMNHOM" | "BV_CHOT";
+        MaQuyen: "KH_XEM" | "KH_SUA" | "CV_SUA" | "CV_GIAO" | "HS_SUA" | "KH_UPLOAD" | "BC_LAP" | "BC_DUYET1" | "BC_DUYET2" | "BC_XACNHAN" | "KH_DUYETBC" | "CN_XEM" | "CN_THU" | "CN_LAP" | "HD_XEM" | "HD_SUA" | "TK_XEM" | "TK_SUA" | "TD_GUI" | "BCNV_LAP" | "BCNV_XEM" | "BG_NV" | "BG_KH" | "SAOLUU" | "ND_QL" | "CAIDAT" | "DH_XEM" | "DH_SUA" | "GIA_NHAP" | "DT_QL" | "HH_QL" | "GH_XEM" | "CO_HOI" | "DA_XEM" | "DA_TAO" | "DX_TAO" | "DX_XEM" | "DX_CHI" | "HQ_XEM" | "KPI_XEM" | "KPI_CHOT" | "LICH_SUA" | "CN_GIAMTRU" | "CN_DUYET" | "BV_DUYET" | "BV_KHOASO" | "BV_MOKHOA" | "BV_XEMNHOM" | "BV_CHOT" | "BV_XEMCTY";
         /** @description Tương đương `Auth.js:auth_publicUser_`. */
         Me: {
             /** Format: uuid */
@@ -4652,6 +4909,361 @@ export interface components {
             link_file?: string | null;
             ghi_chu?: string | null;
         };
+        TaskConfirm: {
+            /** @description Chỉ số mục kiểm tra đã tick. */
+            muc?: number[];
+            ghi_chu?: string;
+        };
+        TaskReturn: {
+            ly_do: string;
+            /** @description Chỉ số (từ 0) bước checklist làm sai. */
+            buoc?: number[];
+            tai_khoan?: string[];
+        };
+        TaskReconcile: {
+            tai_khoan: string;
+            xong: boolean;
+        };
+        TaskReview: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            trang_thai: string | null;
+            /** @description Việc thuộc cột Bảng việc cần quản lý xác nhận. */
+            can_xac_nhan: boolean;
+            /** @description Người gọi xác nhận / trả lại được ngay lúc này. */
+            duoc_xac_nhan: boolean;
+            /** Format: uuid */
+            nguoi_duyet_mac_dinh: string | null;
+            ten_nguoi_duyet_mac_dinh: string | null;
+            ngay_gui_duyet: string | null;
+            /** Format: date */
+            han_duyet: string | null;
+            so_lan_tra_lai: number;
+            muc_kiem_tra: string[];
+            la_viec_nhap_lieu: boolean;
+            ky_nhap_lieu: string | null;
+            da_khoa_so: boolean;
+            doi_chieu: {
+                tai_khoan: string;
+                xong: boolean;
+                nguoi: string | null;
+                ten_nguoi: string | null;
+                luc: string | null;
+            }[];
+            lich_su: {
+                /** @description gui · xn · tl · khoa · mo */
+                hanh_dong: string;
+                luc: string;
+                nguoi: string | null;
+                ten_nguoi: string | null;
+                ly_do: string | null;
+            }[];
+            bao_cao: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                trang_thai: string | null;
+            } | null;
+        };
+        /**
+         * @description Mức nặng giảm dần: over7, over, ret, soon, todo, doing, wait, late, done, kps, q, na.
+         * @enum {string}
+         */
+        TrangThaiO: "over7" | "over" | "ret" | "soon" | "todo" | "doing" | "wait" | "late" | "done" | "kps" | "q" | "na";
+        /** @description Một ô của Bảng việc. Ô việc có `ma_viec`, `viec_id`; ô dữ liệu (chứng từ, hóa đơn, phí, thông báo nợ) có các trường riêng. `con_lai` (tiền phí còn phải thu) chỉ có khi có CN_XEM. */
+        OBangViec: {
+            st: components["schemas"]["TrangThaiO"];
+            han?: string;
+            tre?: number;
+            con_lai_ngay?: number;
+            ngay_xong?: string;
+            xac_nhan?: boolean;
+            /** @enum {string} */
+            cho?: "duyet" | "khach";
+            xong?: number;
+            tong?: number;
+            ma_viec?: string;
+            /** Format: uuid */
+            viec_id: string | null;
+            ton?: boolean;
+            so_viec?: number;
+            so_hoa_don?: number;
+            con_lai?: number;
+            no_cu?: boolean;
+            so_gia_han?: number;
+            thu_ngay?: string;
+        };
+        NhomDiemBangViec: {
+            id: string;
+            ten: string;
+            w: number;
+            ok: number;
+            fail: number;
+            pend: number;
+            xong: number;
+            tong: number;
+            diem: number | null;
+            tinh: boolean;
+            w_thuc: number;
+        };
+        DiemBangViecThang: {
+            diem: number;
+            /** @enum {string|null} */
+            xep_loai: "A" | "B" | "C" | "D" | null;
+            /** @description Tháng chưa chốt điểm. */
+            tam_tinh: boolean;
+            /** Format: date-time */
+            chot_luc: string | null;
+            nhom: components["schemas"]["NhomDiemBangViec"][];
+            chat_luong: number | null;
+            w_cl_thuc: number | null;
+            quan_ly: {
+                /** @enum {string} */
+                phan: "rieng" | "nhom" | "duyet";
+                w: number;
+                diem: number;
+                w_thuc: number;
+            }[] | null;
+            diem_duyet: number | null;
+            so_thanh_vien: number;
+        };
+        NhomBangViec: {
+            id: string;
+            ten: string;
+        };
+        WorkBoard: {
+            ky: string;
+            /** Format: uuid */
+            nhan_vien_id: string;
+            ten_nhan_vien: string | null;
+            /** @description `tu_ky` của dòng cấu hình đã dùng; null = mặc định. */
+            cau_hinh_tu_ky: string | null;
+            pmkt_mau: string | null;
+            nhom: components["schemas"]["NhomBangViec"][];
+            cot: {
+                id: string;
+                ten: string;
+                nhom: string;
+                /** @enum {string} */
+                loai: "ct" | "hd" | "phi" | "tb" | "ps" | "mau";
+                duyet: boolean;
+            }[];
+            hang: {
+                /** Format: uuid */
+                khach_hang_id: string;
+                ma_khach_hang: string | null;
+                ten_khach_hang: string;
+                /** @enum {string} */
+                loai: "kt" | "ngung" | "gp";
+                xong: number;
+                tong: number;
+                nang_nhat: components["schemas"]["TrangThaiO"];
+                o: {
+                    [key: string]: components["schemas"]["OBangViec"];
+                };
+            }[];
+            /** @description Việc của nhân viên ở khách do người khác phụ trách. */
+            khac: (components["schemas"]["OBangViec"] & {
+                cot: string;
+                /** Format: uuid */
+                khach_hang_id: string | null;
+                ten_khach_hang: string | null;
+            })[];
+            tong: {
+                viec: number;
+                xong: number;
+                dung_han: number;
+                dang_lam: number;
+                qua_han: number;
+                ty_le: number | null;
+            };
+            tong_cot: {
+                [key: string]: {
+                    xong: number;
+                    tong: number;
+                };
+            };
+            can_lam: {
+                /** Format: uuid */
+                khach_hang_id: string | null;
+                ten_khach_hang: string | null;
+                cot: string;
+                st: components["schemas"]["TrangThaiO"];
+                ma_viec: string | null;
+                /** Format: uuid */
+                viec_id: string | null;
+            }[];
+            diem: components["schemas"]["DiemBangViecThang"];
+            /** @description Số việc đang chờ người gọi xác nhận. */
+            cho_duyet: number;
+        };
+        DongNhanVienBangViec: {
+            /** Format: uuid */
+            nhan_vien_id: string;
+            ho_ten: string;
+            so_khach: number;
+            nhom: {
+                [key: string]: {
+                    xong: number;
+                    tong: number;
+                    fail: number;
+                    diem: number | null;
+                };
+            };
+            diem: number;
+            xep_loai: string | null;
+            tam_tinh: boolean;
+            qua_han: number;
+            la_quan_ly: boolean;
+        };
+        KhachCanChuY: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_khach_hang: string | null;
+            ten_khach_hang: string;
+            /** Format: uuid */
+            nhan_vien_id: string;
+            ly_do: string[];
+            qua_han: number;
+        };
+        ReviewQueueItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            tieu_de: string | null;
+            /** Format: uuid */
+            khach_hang_id: string | null;
+            ma_khach_hang: string | null;
+            ten_khach_hang: string | null;
+            /** Format: uuid */
+            nguoi_thuc_hien: string | null;
+            ten_nguoi_thuc_hien: string | null;
+            ngay_gui_duyet: string | null;
+            /** Format: date */
+            han_duyet: string | null;
+            checklist_xong: number;
+            checklist_tong: number;
+            tien_do: number | null;
+        };
+        ReviewQueue: {
+            rows: components["schemas"]["ReviewQueueItem"][];
+        };
+        WorkBoardTeam: {
+            ky: string;
+            nhom: components["schemas"]["NhomBangViec"][];
+            hang: components["schemas"]["DongNhanVienBangViec"][];
+            chu_y: components["schemas"]["KhachCanChuY"][];
+            cho_duyet: components["schemas"]["ReviewQueueItem"][];
+        };
+        WorkBoardCompany: {
+            ky: string;
+            nhom: components["schemas"]["NhomBangViec"][];
+            doi: {
+                /** Format: uuid */
+                truong_nhom_id: string;
+                ten: string;
+                nhom: {
+                    [key: string]: {
+                        xong: number;
+                        tong: number;
+                        fail: number;
+                    };
+                };
+                diem: number | null;
+                thanh_vien: components["schemas"]["DongNhanVienBangViec"][];
+            }[];
+            chu_y: components["schemas"]["KhachCanChuY"][];
+        };
+        CloseMonth: {
+            ky: string;
+        };
+        CloseMonthResult: {
+            ky: string;
+            /** @description Số người vừa chốt. */
+            da_chot: number;
+            /** @description Số người đã chốt từ trước (giữ nguyên). */
+            da_co: number;
+        };
+        PeriodLockRow: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_khach_hang: string;
+            ten_khach_hang: string | null;
+            /** Format: uuid */
+            nv_phu_trach: string | null;
+            ten_nv_phu_trach: string | null;
+            /** Format: uuid */
+            viec_id: string | null;
+            ma_viec: string | null;
+            trang_thai_viec: string | null;
+            o: {
+                /** @enum {string} */
+                st: "khoa" | "none" | "kps" | "late" | "done" | "wait" | "sua" | "over" | "ret" | "doing" | "todo";
+                ngay: string | null;
+                tre: boolean;
+                tra_lai: boolean;
+            };
+            khoa: {
+                /** @enum {string|null} */
+                trang_thai: "da_khoa" | "da_mo_khoa" | null;
+                /** Format: uuid */
+                nguoi_khoa: string | null;
+                ten_nguoi_khoa: string | null;
+                /** Format: date-time */
+                ngay_khoa: string | null;
+                /** Format: uuid */
+                nguoi_mo: string | null;
+                ten_nguoi_mo: string | null;
+                /** Format: date-time */
+                ngay_mo: string | null;
+                ly_do_mo: string | null;
+            } | null;
+        };
+        PeriodLockList: {
+            ky: string;
+            duoc_khoa: boolean;
+            duoc_mo: boolean;
+            rows: components["schemas"]["PeriodLockRow"][];
+        };
+        PeriodLock: {
+            items: {
+                /** Format: uuid */
+                khach_hang_id: string;
+                ky: string;
+            }[];
+        };
+        PeriodLockResult: {
+            da_khoa: {
+                /** Format: uuid */
+                khach_hang_id: string;
+                ky: string;
+            }[];
+            loi: {
+                /** Format: uuid */
+                khach_hang_id: string;
+                ky: string;
+                code: string;
+                detail: string;
+            }[];
+        };
+        PeriodUnlock: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            ky: string;
+            ly_do: string;
+        };
+        PeriodUnlockResult: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            ky: string;
+            trang_thai: string | null;
+            /** Format: uuid */
+            viec_id: string | null;
+            trang_thai_viec: string | null;
+        };
     };
     responses: {
         /** @description Lỗi theo RFC 7807 */
@@ -6687,6 +7299,181 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getTaskReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    submitTask: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    confirmTask: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskConfirm"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    returnTask: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskReturn"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    reconcileTaskAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskReconcile"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
         };
     };
@@ -8929,6 +9716,226 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             428: components["responses"]["Problem"];
+        };
+    };
+    getWorkBoard: {
+        parameters: {
+            query?: {
+                ky?: string;
+                nhan_vien_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkBoard"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getWorkBoardTeam: {
+        parameters: {
+            query?: {
+                ky?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkBoardTeam"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getWorkBoardCompany: {
+        parameters: {
+            query?: {
+                ky?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkBoardCompany"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getWorkBoardReviewQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewQueue"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    closeWorkBoardMonth: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseMonth"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseMonthResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    listPeriodLocks: {
+        parameters: {
+            query?: {
+                ky?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodLockList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    lockPeriods: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeriodLock"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodLockResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    unlockPeriod: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeriodUnlock"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodUnlockResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
 }

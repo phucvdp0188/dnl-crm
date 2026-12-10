@@ -3,6 +3,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { UserActor } from '../auth/actor.js';
 import { requestContext } from '../auth/auth.controller.js';
 import { CurrentActor, RequirePermission } from '../auth/decorators.js';
+import { ConfirmBody, ReconcileBody, ReturnBody } from '../bang-viec/duyet-viec.service.js';
 import { parseId } from '../common/chung.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
 import { parseBody } from '../common/problem.js';
@@ -237,6 +238,100 @@ export class TasksController {
       reply,
       status: 200,
       run: (tx) => this.tasks.check(tx, actor, taskId, muc, input, requestContext(req)),
+    });
+    setETag(reply, out.version);
+    return out;
+  }
+  @Get(':id/review')
+  @RequirePermission('KH_XEM')
+  review(@CurrentActor() actor: UserActor, @Param('id') id: string) {
+    return this.tasks.review(actor, parseId(id));
+  }
+
+  @Post(':id([^:/]+)::submit')
+  @RequirePermission('CV_SUA')
+  async submit(
+    @CurrentActor() actor: UserActor,
+    @Param('id') id: string,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const taskId = parseId(id);
+    const version = requireIfMatch(req);
+    const out = await this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 200,
+      run: (tx) => this.tasks.submit(tx, actor, taskId, version, requestContext(req)),
+    });
+    setETag(reply, out.version);
+    return out;
+  }
+
+  @Post(':id([^:/]+)::confirm')
+  @RequirePermission('BV_DUYET')
+  async confirm(
+    @CurrentActor() actor: UserActor,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const taskId = parseId(id);
+    const version = requireIfMatch(req);
+    const input = parseBody(ConfirmBody, body);
+    const out = await this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 200,
+      run: (tx) => this.tasks.confirm(tx, actor, taskId, version, input, requestContext(req)),
+    });
+    setETag(reply, out.version);
+    return out;
+  }
+
+  @Post(':id([^:/]+)::return')
+  @RequirePermission('BV_DUYET')
+  async returnTask(
+    @CurrentActor() actor: UserActor,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const taskId = parseId(id);
+    const version = requireIfMatch(req);
+    const input = parseBody(ReturnBody, body);
+    const out = await this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 200,
+      run: (tx) => this.tasks.returnTask(tx, actor, taskId, version, input, requestContext(req)),
+    });
+    setETag(reply, out.version);
+    return out;
+  }
+
+  @Post(':id([^:/]+)::reconcile')
+  @RequirePermission('CV_SUA')
+  async reconcile(
+    @CurrentActor() actor: UserActor,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const taskId = parseId(id);
+    const input = parseBody(ReconcileBody, body);
+    const out = await this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 200,
+      run: (tx) => this.tasks.reconcile(tx, actor, taskId, input, requestContext(req)),
     });
     setETag(reply, out.version);
     return out;

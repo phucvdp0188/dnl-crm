@@ -183,8 +183,17 @@ function cap_dang_cho(trang_thai: TrangThaiBaoCao): 1 | 2 {
 }
 
 /**
+ * Điểm kiểm soát 3 (2026-12-10, khác hệ cũ có chủ đích): một người không duyệt cả cấp 1 và cấp 2 của cùng
+ * phiếu, kể cả quản trị (`cho_tu_duyet` không miễn). Phiếu chưa có người duyệt cấp 1 thì không chặn.
+ */
+export function duoc_duyet_cap_2(nguoi_xem: string, nguoi_duyet_c1: string | null): boolean {
+  return !nguoi_duyet_c1 || nguoi_duyet_c1 !== nguoi_xem;
+}
+
+/**
  * `bc_approve_`. `cho_tu_duyet`: luồng báo cáo cho quản trị hệ thống duyệt cả phiếu mình lập (khác Bảng
- * việc, nơi không ai tự duyệt được). `co_quyen` là quyền của đúng cấp đang chờ.
+ * việc, nơi không ai tự duyệt được). `co_quyen` là quyền của đúng cấp đang chờ. Cấp 2 xét thêm
+ * `duoc_duyet_cap_2`.
  */
 export function duyet_bao_cao(p: {
   trang_thai: TrangThaiBaoCao;
@@ -192,11 +201,18 @@ export function duyet_bao_cao(p: {
   la_nguoi_lap: boolean;
   cho_tu_duyet: boolean;
   co_quyen: (cap: 1 | 2) => boolean;
+  nguoi_xem: string;
+  nguoi_duyet_c1: string | null;
   hom_nay: string;
 }): ChuyenBaoCao & { cap: 1 | 2 } {
   can(!p.la_nguoi_lap || p.cho_tu_duyet, 'tu_duyet', 'Không thể tự duyệt báo cáo do mình lập.');
   const cap = cap_dang_cho(p.trang_thai);
   can_quyen(p.co_quyen(cap));
+  can(
+    cap === 1 || duoc_duyet_cap_2(p.nguoi_xem, p.nguoi_duyet_c1),
+    'hai_cap_mot_nguoi',
+    'Bạn đã duyệt cấp 1 của báo cáo này – người khác duyệt cấp 2.',
+  );
   if (cap === 1 && p.co.can_duyet_gd) return { cap, trang_thai: 'cho_gd_duyet' };
   if (p.co.can_duyet_kh) return { cap, trang_thai: 'cho_kh_duyet' };
   return { cap, ...sau_khi_duyet_du(p.co, p.hom_nay) };
@@ -411,6 +427,8 @@ export function thao_tac_cho_phep(p: {
   la_khach: boolean;
   la_nguoi_lap: boolean;
   cho_tu_duyet: boolean;
+  /** Người xem là người đã duyệt cấp 1 (`duoc_duyet_cap_2`): ở cấp 2 chỉ còn trả về. */
+  da_duyet_cap_1: boolean;
   quyen: QuyenBaoCao;
 }): ThaoTacBaoCao[] {
   const tt = p.trang_thai;
@@ -423,7 +441,10 @@ export function thao_tac_cho_phep(p: {
   const a: ThaoTacBaoCao[] = [];
   if ((tt === 'nhap' || tt === 'tra_ve') && q.lap) a.push('submit', 'edit');
   if (tt === 'cho_tn_duyet' && q.duyet_1 && !tu_minh) a.push('approve', 'reject');
-  if (tt === 'cho_gd_duyet' && q.duyet_2 && !tu_minh) a.push('approve', 'reject');
+  if (tt === 'cho_gd_duyet' && q.duyet_2 && !tu_minh) {
+    if (!p.da_duyet_cap_1) a.push('approve');
+    a.push('reject');
+  }
   if (tt === 'tra_ve' && q.lap) a.push('resolve');
   if (tt === 'cho_kh_duyet' && q.lap) a.push('sendKH', 'khManual');
   if (tt === 'da_duyet' && q.lap) a.push('filed');

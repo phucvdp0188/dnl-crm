@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { DuyetViecService } from '../bang-viec/duyet-viec.service.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
 import { NotificationsController } from '../notifications/notifications.js';
 import { PushTokensController } from '../notifications/push-tokens.js';
@@ -12,6 +13,12 @@ import { TasksService } from './tasks.service.js';
 @Module({
   imports: [AuthModule],
   controllers: [ProjectsController, TasksController, NotificationsController, PushTokensController],
-  providers: [ProjectsService, TasksService, IdempotencyService, PushSenderService],
+  providers: [
+    ProjectsService,
+    TasksService,
+    DuyetViecService,
+    IdempotencyService,
+    PushSenderService,
+  ],
 })
 export class OpsModule {}

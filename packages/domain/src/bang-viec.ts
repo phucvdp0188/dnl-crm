@@ -1111,14 +1111,48 @@ export function nguoi_duyet_mac_dinh(
 /**
  * `bv_canReview_`. `co_quyen` = có `BV_DUYET`; `trong_pham_vi` = là trưởng nhóm của khách hoặc quản lý người
  * làm (quản trị toàn công ty thì luôn đúng). **Không ai tự duyệt việc của mình**, kể cả quản trị.
+ * `nguoi_da_lam` (`nguoi_da_lam_viec`): khác hệ cũ có chủ đích (2026-12-10), người đã gửi duyệt hoặc đã làm
+ * cũng không xác nhận được, kể cả khi người thực hiện đã đổi.
  */
 export function duoc_duyet_viec(p: {
   nguoi_xem: string;
   nguoi_thuc_hien: string | null;
   co_quyen: boolean;
   trong_pham_vi: boolean;
+  nguoi_da_lam?: readonly string[];
 }): boolean {
-  return p.nguoi_xem !== p.nguoi_thuc_hien && p.co_quyen && p.trong_pham_vi;
+  return (
+    p.nguoi_xem !== p.nguoi_thuc_hien &&
+    !(p.nguoi_da_lam ?? []).includes(p.nguoi_xem) &&
+    p.co_quyen &&
+    p.trong_pham_vi
+  );
+}
+
+/**
+ * Điểm kiểm soát 2 (2026-12-10): người đã góp tay vào việc = người thực hiện hiện tại, mọi người đã gửi duyệt
+ * (`lich_su_duyet` `hd='gui'`), người đã tick một bước checklist, người đã tick đối chiếu tài khoản.
+ * `tu_nhat_ky`: từ nhật ký kiểm toán (bền, không mất khi bỏ tick, trả lại hay khi `lich_su_duyet` bị cắt):
+ * người có thao tác tick / đối chiếu / gửi duyệt (bỏ tick cũng tính) và mọi người **từng là người thực hiện**
+ * (kể cả người chỉ được giao rồi đổi, theo `/security-review` 2026-12-10).
+ */
+export function nguoi_da_lam_viec(p: {
+  nguoi_thuc_hien: string | null;
+  lich_su_duyet: readonly MucLichSuDuyet[];
+  checklist: readonly { nguoi_tick?: string | null }[];
+  doi_chieu: DoiChieuTk;
+  tu_nhat_ky?: readonly (string | null)[];
+}): string[] {
+  const out = new Set<string>();
+  const them = (u: string | null | undefined) => {
+    if (u) out.add(u);
+  };
+  them(p.nguoi_thuc_hien);
+  for (const u of p.tu_nhat_ky ?? []) them(u);
+  for (const e of p.lich_su_duyet) if (e.hd === 'gui') them(e.u);
+  for (const b of p.checklist) them(b.nguoi_tick);
+  for (const t of Object.values(p.doi_chieu)) if (t.x) them(t.u);
+  return [...out];
 }
 
 /** `bv_reviewScore_`: tỷ lệ duyệt đúng hạn của `nguoi_duyet` trên các lần gửi duyệt trong tháng. */
@@ -1221,6 +1255,163 @@ export function kpi_thang(p: {
   return { diem, xep_loai: xep_loai_kpi(diem), quan_ly: phan };
 }
 
+/* ======================= Tổng hợp, chú ý, toàn công ty ======================= */
+
+const O_KHONG_TINH: readonly TrangThaiO[] = ['na', 'q', 'kps'];
+const O_DANG_LAM: readonly TrangThaiO[] = ['doing', 'soon', 'todo', 'ret', 'wait'];
+const O_CAN_LAM_NGAY: readonly TrangThaiO[] = ['over', 'over7', 'soon', 'ret'];
+const qua_han = (st: TrangThaiO) => st === 'over' || st === 'over7';
+
+export interface ViecCanLam {
+  ma_kh: string | null;
+  ten_kh: string | null;
+  cot: string;
+  st: TrangThaiO;
+  ma_viec: string | null;
+}
+
+export interface TongHopBang {
+  tong: {
+    viec: number;
+    xong: number;
+    dung_han: number;
+    dang_lam: number;
+    qua_han: number;
+    /** % xong đúng hạn trên số đã xong; null khi chưa xong việc nào. */
+    ty_le: number | null;
+  };
+  cot: Record<string, { xong: number; tong: number }>;
+  /** Ô cần làm ngay (quá hạn, sắp tới hạn, bị trả lại), nặng trước, tối đa 60. */
+  can_lam: ViecCanLam[];
+}
+
+/** `bv_board_`: số tổng đầu bảng, tổng theo cột và danh sách việc cần làm ngay. */
+export function tong_hop_bang(
+  bang: Pick<BangNhanVien, 'hang' | 'khac'>,
+  cot: readonly Pick<CotBangViec, 'id'>[],
+): TongHopBang {
+  const tat_ca: OBang[] = [];
+  const can_lam: ViecCanLam[] = [];
+  const theo_cot: TongHopBang['cot'] = {};
+  for (const c of cot) theo_cot[c.id] = { xong: 0, tong: 0 };
+  for (const h of bang.hang) {
+    for (const c of cot) {
+      const o = h.o[c.id];
+      if (!o) continue;
+      if (!O_KHONG_TINH.includes(o.st)) {
+        tat_ca.push(o);
+        theo_cot[c.id]!.tong++;
+        if (o.st === 'done' || o.st === 'late') theo_cot[c.id]!.xong++;
+      }
+      if (O_CAN_LAM_NGAY.includes(o.st)) {
+        can_lam.push({
+          ma_kh: h.ma_kh,
+          ten_kh: h.ten,
+          cot: c.id,
+          st: o.st,
+          ma_viec: o.ma_viec ?? null,
+        });
+      }
+    }
+  }
+  for (const o of bang.khac) {
+    if (O_CAN_LAM_NGAY.includes(o.st)) {
+      can_lam.push({
+        ma_kh: o.ma_kh,
+        ten_kh: null,
+        cot: o.cot,
+        st: o.st,
+        ma_viec: o.ma_viec ?? null,
+      });
+    }
+  }
+  can_lam.sort((a, b) => MUC_NANG[b.st] - MUC_NANG[a.st]);
+  const xong = tat_ca.filter((o) => o.st === 'done' || o.st === 'late').length;
+  const dung_han = tat_ca.filter((o) => o.st === 'done').length;
+  return {
+    tong: {
+      viec: tat_ca.length,
+      xong,
+      dung_han,
+      dang_lam: tat_ca.filter((o) => O_DANG_LAM.includes(o.st)).length,
+      qua_han: tat_ca.filter((o) => qua_han(o.st)).length,
+      ty_le: xong ? Math.round((dung_han / xong) * 100) : null,
+    },
+    cot: theo_cot,
+    can_lam: can_lam.slice(0, 60),
+  };
+}
+
+/** Hồ sơ rủi ro nợ đang mở của khách (`fin.rui_ro_no`, trạng thái khác `da_giai_quyet`). */
+export interface RuiRoCuaKhach {
+  muc: number;
+  trang_thai: string;
+}
+
+export interface KhachCanChuY {
+  ma_kh: string;
+  ten: string;
+  nv: string;
+  ly_do: string[];
+  qua_han: number;
+}
+
+/**
+ * `bv_attention_`: khách có từ 2 ô quá hạn, chứng từ chưa đủ sau hạn, phí quá hạn hoặc đang ở hồ sơ rủi ro nợ.
+ * Nhiều ô quá hạn trước, tối đa 80.
+ */
+export function khach_can_chu_y(
+  bang: readonly { nv: string; hang: readonly Pick<HangBang, 'ma_kh' | 'ten' | 'o'>[] }[],
+  cot: readonly Pick<CotBangViec, 'id' | 'loai'>[],
+  rui_ro: ReadonlyMap<string, RuiRoCuaKhach>,
+): KhachCanChuY[] {
+  const out: KhachCanChuY[] = [];
+  for (const b of bang) {
+    for (const h of b.hang) {
+      const ly: string[] = [];
+      let qh = 0;
+      for (const c of cot) {
+        const o = h.o[c.id];
+        if (!o || !qua_han(o.st)) continue;
+        qh++;
+        if (c.loai === 'ct') {
+          ly.push(o.tong ? `chứng từ chưa đủ ${o.xong ?? 0}/${o.tong}` : 'chứng từ chưa đủ');
+        }
+        if (c.loai === 'phi') ly.push('phí quá hạn');
+      }
+      if (qh >= 2) ly.unshift(`${qh} việc quá hạn`);
+      const rr = rui_ro.get(h.ma_kh);
+      if (rr) {
+        ly.push(
+          rr.trang_thai === 'cho_gd_duyet_tam_ngung'
+            ? 'rủi ro nợ mức 3 – chờ GĐ duyệt tạm ngừng'
+            : `rủi ro nợ phí mức ${rr.muc}`,
+        );
+      }
+      if (ly.length)
+        out.push({ ma_kh: h.ma_kh, ten: h.ten, nv: b.nv, ly_do: [...new Set(ly)], qua_han: qh });
+    }
+  }
+  return out.sort((a, b) => b.qua_han - a.qua_han).slice(0, 80);
+}
+
+/**
+ * `bv_company_`: gom nhân viên theo nhóm. Người có thành viên (`co_thanh_vien`, theo `thanh_vien_nhom`) đứng
+ * đầu nhóm của chính mình; người khác vào nhóm của quản lý trực tiếp, không có thì đứng riêng.
+ */
+export function nhom_toan_cong_ty(
+  nhan_vien: readonly { id: string; co_thanh_vien: boolean; quan_ly_truc_tiep: string | null }[],
+): Map<string, string[]> {
+  const m = new Map<string, string[]>();
+  for (const u of nhan_vien) {
+    const truong = u.co_thanh_vien ? u.id : (u.quan_ly_truc_tiep ?? u.id);
+    const a = m.get(truong);
+    if (a) a.push(u.id);
+    else m.set(truong, [u.id]);
+  }
+  return m;
+}
+
 /* ======================= Gửi duyệt, xác nhận, trả lại ======================= */
 
 export interface TickDoiChieu {
@@ -1302,23 +1493,63 @@ export function tick_doi_chieu(p: {
   return out;
 }
 
-/** Phiếu báo cáo gắn với việc, để domain tự xét Q8. */
+/** Phiếu báo cáo gắn với việc, để domain tự xét Q8 và điểm kiểm soát 1. */
 export interface PhieuCuaViec {
   trang_thai: TrangThaiBaoCao;
   /** Cờ đã chốt trên phiếu. */
   co: CoQuyTrinh;
   /** Quy trình hiện hành, dùng khi phiếu còn `nhap`. */
   quy_trinh: Readonly<QuyTrinhDuyet>;
+  nguoi_lap: string | null;
+  /** Người xác nhận có quyền duyệt báo cáo cấp 1 (`BC_DUYET1`): hoàn tất phiếu thay cho bước trưởng nhóm. */
+  co_quyen_duyet_c1: boolean;
 }
 
-/** Q8: chặn mọi đường đóng việc trên Bảng việc khi phiếu còn phải đi tiếp trên luồng Báo cáo. */
-function kiem_phieu_dong_duoc(phieu: PhieuCuaViec | null): void {
-  if (phieu && !phieu_dong_duoc_qua_bang_viec(phieu)) {
+const NHAN_TT_BC: Readonly<Record<TrangThaiBaoCao, string>> = {
+  nhap: 'Nháp',
+  cho_tn_duyet: 'Chờ TN duyệt',
+  cho_gd_duyet: 'Chờ GĐ duyệt',
+  cho_kh_duyet: 'Chờ KH duyệt',
+  tra_ve: 'Trả về',
+  da_duyet: 'Đã duyệt',
+  da_nop_cho_chap_nhan: 'Đã nộp – chờ chấp nhận',
+  cho_ql_xac_nhan: 'Chờ QL xác nhận',
+  hoan_tat: 'Hoàn tất',
+};
+
+/**
+ * Mọi đường đóng việc trên Bảng việc (xác nhận, người duyệt bấm Hoàn thành) đi qua đây. Trả true khi phiếu
+ * phải hoàn tất cùng việc, false khi không có phiếu hoặc phiếu đã hoàn tất.
+ * - Q8: phiếu còn phải nộp cơ quan hoặc khách duyệt thì chặn.
+ * - Điểm kiểm soát 1 (2026-12-10, khác hệ cũ có chủ đích): chỉ hoàn tất phiếu đang chờ trưởng nhóm duyệt mà
+ *   không còn bước nào sau (giám đốc duyệt, quản lý xác nhận); phiếu Nháp, Trả về, đang chờ cấp khác thì
+ *   chặn; người xác nhận phải khác người lập phiếu và có quyền duyệt cấp 1.
+ */
+export function phieu_khi_dong_viec(phieu: PhieuCuaViec | null, nguoi_xem: string): boolean {
+  if (!phieu || phieu.trang_thai === 'hoan_tat') return false;
+  if (!phieu_dong_duoc_qua_bang_viec(phieu)) {
     throw new LoiNghiepVu(
       'phai_qua_luong_bao_cao',
       'Phiếu báo cáo của việc này còn phải nộp cơ quan hoặc khách duyệt. Hoàn tất trên luồng Báo cáo, công việc sẽ tự đóng.',
     );
   }
+  if (phieu.trang_thai !== 'cho_tn_duyet' || phieu.co.can_duyet_gd || phieu.co.can_xac_nhan) {
+    const sau = phieu.trang_thai === 'cho_tn_duyet' ? ' và còn bước duyệt sau' : '';
+    throw new LoiNghiepVu(
+      'phieu_do_dang',
+      `Phiếu báo cáo của việc này đang ở bước "${NHAN_TT_BC[phieu.trang_thai]}"${sau}. Hoàn tất phiếu trên luồng Báo cáo trước.`,
+    );
+  }
+  if (phieu.nguoi_lap === nguoi_xem) {
+    throw new LoiNghiepVu(
+      'tu_duyet',
+      'Phiếu báo cáo của việc này do chính bạn lập – người khác xác nhận.',
+    );
+  }
+  if (!phieu.co_quyen_duyet_c1) {
+    throw new LoiNghiepVu('khong_co_quyen', 'Bạn không có quyền duyệt phiếu báo cáo của việc này.');
+  }
+  return true;
 }
 
 /**
@@ -1333,36 +1564,85 @@ export function gui_duyet_viec(p: {
   tk_chua_doi_chieu: readonly string[];
   nguoi_xem: string;
   nguoi_thuc_hien: string | null;
+  /** `nguoi_da_lam_viec`: người đã làm thì bấm Hoàn thành chỉ là gửi duyệt. */
+  nguoi_da_lam: readonly string[];
   co_quyen: boolean;
   trong_pham_vi: boolean;
   bao_cao: PhieuCuaViec | null;
 }): 'xac_nhan_truc_tiep' | 'giu_nguyen' | 'gui_duyet' {
   if (p.trang_thai === p.trang_thai_muon) return 'giu_nguyen';
-  const con = p.checklist.filter((i) => !i.xong).length;
+  const truc_tiep = p.trang_thai_muon === 'hoan_thanh' && duoc_duyet_viec(p);
+  if (truc_tiep && p.trang_thai === 'cho_duyet') {
+    // Khác hệ cũ có chủ đích (2026-12-10): việc đã chờ duyệt thì xác nhận phải tick đủ mục kiểm tra.
+    throw new LoiNghiepVu(
+      'dung_xac_nhan',
+      'Việc đang chờ duyệt – dùng Xác nhận (tick các mục kiểm tra) hoặc Trả lại.',
+    );
+  }
+  kiem_xong_va_doi_chieu(p.checklist, p.tk_chua_doi_chieu);
+  if (truc_tiep) {
+    phieu_khi_dong_viec(p.bao_cao, p.nguoi_xem);
+    return 'xac_nhan_truc_tiep';
+  }
+  return p.trang_thai === 'cho_duyet' ? 'giu_nguyen' : 'gui_duyet';
+}
+
+/**
+ * Checklist xong hết và đủ tài khoản đã đối chiếu: điều kiện để gửi duyệt và để xác nhận (kể cả người duyệt bấm
+ * Hoàn thành trực tiếp: khác hệ cũ có chủ đích, hệ cũ bỏ qua đối chiếu ở nhánh này).
+ */
+function kiem_xong_va_doi_chieu(
+  checklist: readonly { xong: boolean }[],
+  tk_chua_doi_chieu: readonly string[],
+): void {
+  const con = checklist.filter((i) => !i.xong).length;
   if (con) {
     throw new LoiNghiepVu(
       'checklist_chua_xong',
       `Còn ${con} bước chưa xong. Tick đủ các bước trước khi gửi quản lý duyệt.`,
     );
   }
-  const truc_tiep = p.trang_thai_muon === 'hoan_thanh' && duoc_duyet_viec(p);
-  if (!truc_tiep && p.tk_chua_doi_chieu.length) {
+  if (tk_chua_doi_chieu.length) {
     throw new LoiNghiepVu(
       'chua_doi_chieu',
-      `Chưa đối chiếu ${p.tk_chua_doi_chieu.length} tài khoản: ${p.tk_chua_doi_chieu.join(', ')}. Tick "đã đối chiếu" đủ trước khi gửi quản lý duyệt.`,
+      `Chưa đối chiếu ${tk_chua_doi_chieu.length} tài khoản: ${tk_chua_doi_chieu.join(', ')}. Tick "đã đối chiếu" đủ trước khi gửi quản lý duyệt.`,
     );
   }
-  if (truc_tiep) {
-    kiem_phieu_dong_duoc(p.bao_cao);
-    return 'xac_nhan_truc_tiep';
-  }
-  return p.trang_thai === 'cho_duyet' ? 'giu_nguyen' : 'gui_duyet';
 }
 
+/**
+ * Việc cần quản lý xác nhận đang Chờ duyệt thì không tick, không thay checklist (như đối chiếu tài khoản):
+ * muốn sửa thì quản lý Trả lại. Tránh xác nhận một checklist đã đổi sau khi gửi.
+ */
+export function kiem_sua_checklist(p: { trang_thai: string | null; can_xac_nhan: boolean }): void {
+  if (p.can_xac_nhan && p.trang_thai === 'cho_duyet') {
+    throw new LoiNghiepVu(
+      'viec_da_gui_duyet',
+      'Việc đang chờ quản lý duyệt – không sửa checklist. Cần sửa thì nhờ quản lý Trả lại.',
+    );
+  }
+}
+
+/**
+ * Việc cần quản lý xác nhận đang Chờ duyệt chỉ rời trạng thái qua Xác nhận hoặc Trả lại; đổi trạng thái
+ * thường (Đang làm, Hủy…) thì chặn. Khác `bv_onStatus_` cũ (cho rời tự do) có chủ đích: tránh rút về Đang
+ * làm rồi bấm Hoàn thành để xác nhận thẳng, không tick mục kiểm tra.
+ */
+export function kiem_roi_cho_duyet(p: { trang_thai: string | null; can_xac_nhan: boolean }): void {
+  if (p.can_xac_nhan && p.trang_thai === 'cho_duyet') {
+    throw new LoiNghiepVu(
+      'viec_dang_cho_duyet',
+      'Việc đang chờ quản lý duyệt – chỉ đổi trạng thái bằng Xác nhận hoặc Trả lại.',
+    );
+  }
+}
+
+/** Trả lại không truyền `nguoi_da_lam`: người đã làm vẫn trả lại được (không phải duyệt). */
 function kiem_duoc_duyet(p: {
   trang_thai: string;
   nguoi_xem: string;
   nguoi_thuc_hien: string | null;
+  nguoi_da_lam?: readonly string[];
   co_quyen: boolean;
   trong_pham_vi: boolean;
 }): void {
@@ -1371,25 +1651,32 @@ function kiem_duoc_duyet(p: {
   }
   if (!duoc_duyet_viec(p)) {
     const tu_minh = p.nguoi_xem === p.nguoi_thuc_hien;
+    const da_lam = !tu_minh && (p.nguoi_da_lam ?? []).includes(p.nguoi_xem);
     throw new LoiNghiepVu(
-      tu_minh ? 'tu_duyet' : 'khong_co_quyen',
+      tu_minh || da_lam ? 'tu_duyet' : 'khong_co_quyen',
       tu_minh
         ? 'Không tự duyệt việc của mình – quản lý khác hoặc giám đốc duyệt.'
-        : 'Bạn không có quyền duyệt việc này.',
+        : da_lam
+          ? 'Bạn đã làm, đã gửi duyệt hoặc từng được giao việc này – quản lý khác hoặc giám đốc xác nhận.'
+          : 'Bạn không có quyền duyệt việc này.',
     );
   }
 }
 
 /**
- * `bv_review_` nhánh xác nhận. Ngày hoàn thành = ngày gửi duyệt. Q8: việc có phiếu báo cáo còn phải nộp cơ
- * quan hoặc khách duyệt thì **không** xác nhận được ở đây (phiếu hoàn tất theo luồng báo cáo sẽ đóng việc).
+ * `bv_review_` nhánh xác nhận. Ngày hoàn thành = ngày gửi duyệt. Phiếu báo cáo gắn kèm xét bằng
+ * `phieu_khi_dong_viec` (Q8, điểm kiểm soát 1); người đã làm không xác nhận (điểm 2).
  */
 export function xac_nhan_viec(p: {
   trang_thai: string;
   nguoi_xem: string;
   nguoi_thuc_hien: string | null;
+  nguoi_da_lam: readonly string[];
   co_quyen: boolean;
   trong_pham_vi: boolean;
+  /** Xét lại lúc xác nhận: checklist xong, đối chiếu đủ (phòng dữ liệu đổi sau khi gửi hoặc dữ liệu cũ). */
+  checklist: readonly { xong: boolean }[];
+  tk_chua_doi_chieu: readonly string[];
   so_muc: number;
   muc_da_tick: readonly number[];
   ngay_gui_duyet: string | null;
@@ -1405,12 +1692,12 @@ export function xac_nhan_viec(p: {
       );
     }
   }
-  kiem_phieu_dong_duoc(p.bao_cao);
+  kiem_xong_va_doi_chieu(p.checklist, p.tk_chua_doi_chieu);
   return {
     trang_thai: 'hoan_thanh',
     ngay_hoan_thanh: (p.ngay_gui_duyet || p.luc).slice(0, 10),
     tien_do: 100,
-    hoan_tat_bao_cao: !!p.bao_cao && p.bao_cao.trang_thai !== 'hoan_tat',
+    hoan_tat_bao_cao: phieu_khi_dong_viec(p.bao_cao, p.nguoi_xem),
   };
 }
 

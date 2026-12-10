@@ -26,6 +26,7 @@ import {
   kiem_cau_hinh,
   kpi_thang,
   loai_khach_bang_viec,
+  nguoi_da_lam_viec,
   nguoi_duyet_mac_dinh,
   o_chung_tu,
   o_cong_viec,
@@ -45,6 +46,7 @@ import {
   type DoiChieuTk,
   type DuLieuThang,
   type MauChoBang,
+  type MucLichSuDuyet,
   type OBang,
   type ViecBang,
   type ViecThongBao,
@@ -131,7 +133,7 @@ const VECTOR: Vector[] = readdirSync(THU_MUC)
   );
 
 /** Vector hệ mới cố ý khác hệ cũ (khớp bảng trong `khac-co-chu-dich.md`). */
-const KHAC_CO_CHU_DICH = ['G1-13', 'G15-X9', 'G18-01', 'G18-05', 'G19-S5'];
+const KHAC_CO_CHU_DICH = ['G1-13', 'G15-G6', 'G15-X9', 'G15-X10', 'G18-01', 'G18-05', 'G19-S5'];
 
 const da_so = new Set<string>();
 
@@ -937,6 +939,15 @@ const quyen_duyet = (v: Vector, id: string, nguoi_lam: string | null) => {
   };
 };
 
+/** Điểm kiểm soát 2: người đã gửi duyệt / tick bước / tick đối chiếu của việc trong vector. */
+const da_lam = (t: Hang) =>
+  nguoi_da_lam_viec({
+    nguoi_thuc_hien: hoac_null(t.NguoiThucHien),
+    lich_su_duyet: json<MucLichSuDuyet[]>(t.LichSuDuyet, []),
+    checklist: json<{ u?: string }[]>(t.Checklist, []).map((i) => ({ nguoi_tick: i.u ?? null })),
+    doi_chieu: json<DoiChieuTk>(t.DoiChieuTK, {}),
+  });
+
 describe('golden bộ A: duyệt trên Bảng việc', () => {
   moi('bv_canReview_', (v) => {
     const lam = s(v.dau_vao.args.nguoi_lam);
@@ -979,9 +990,12 @@ describe('golden bộ A: duyệt trên Bảng việc', () => {
         checklist: viec_bang(t).checklist,
         tk_chua_doi_chieu: thieu_dc(v, t),
         ...quyen_duyet(v, a.u, s(t.NguoiThucHien)),
+        nguoi_da_lam: da_lam(t),
         bao_cao: null,
       });
     if (v.ket_qua.loi) return expect(goi).toThrow(v.ket_qua.loi);
+    // Điểm D (2026-12-10): hệ cũ cho người duyệt bấm Hoàn thành bỏ qua đối chiếu; hệ mới đòi đối chiếu đủ.
+    if (v.id === 'G15-G6') return expect(goi).toThrow('Chưa đối chiếu');
     const cu =
       v.ket_qua.TrangThai === 'Chờ duyệt'
         ? 'gui_duyet'
@@ -1037,24 +1051,34 @@ describe('golden bộ A: duyệt trên Bảng việc', () => {
         ...chung,
         so_muc: cau_hinh(v).duyet_muc.length,
         muc_da_tick: a.p.muc ?? [],
+        nguoi_da_lam: da_lam(t),
+        checklist: viec_bang(t).checklist,
+        tk_chua_doi_chieu: thieu_dc(v, t),
         ngay_gui_duyet: hoac_null(t.NgayGuiDuyet),
         luc: `${v.hom_nay} 06:00:00`,
         bao_cao: bc
           ? {
-              trang_thai: 'nhap' as const,
+              trang_thai: tt_bc(bc.TrangThai),
               co,
               quy_trinh: {
                 ...QUY_TRINH_MAC_DINH,
                 nop_cq: co.can_nop_cq,
                 duyet_kh: co.can_duyet_kh,
               },
+              nguoi_lap: hoac_null(bc.NguoiLap),
+              co_quyen_duyet_c1: true,
             }
           : null,
       });
     if (v.id === 'G15-X9') {
       // Q8: hệ cũ đóng luôn phiếu phải nộp cơ quan; hệ mới chặn.
       expect(v.ket_qua.bao_cao[0].TrangThai).toBe('Hoàn tất');
-      return expect(goi).toThrow(LoiNghiepVu);
+      return expect(goi).toThrow('luồng Báo cáo');
+    }
+    if (v.id === 'G15-X10') {
+      // Điểm kiểm soát 1: hệ cũ kéo phiếu Nháp tới Hoàn tất; hệ mới chặn phiếu dở dang.
+      expect(v.ket_qua.bao_cao[0].TrangThai).toBe('Hoàn tất');
+      return expect(goi).toThrow('đang ở bước "Nháp"');
     }
     if (v.ket_qua.loi) return expect(goi).toThrow(v.ket_qua.loi);
     const r = goi();
@@ -1327,6 +1351,8 @@ describe('golden bộ A: báo cáo thuế', () => {
           co: { ...co_phieu(b), can_xac_nhan: b.CanXacNhan === 'Có' },
           ...tu_duyet(v),
           co_quyen: duyet_theo(v),
+          nguoi_xem: s(tham_so(v).u),
+          nguoi_duyet_c1: hoac_null(b.NguoiDuyetC1),
           hom_nay: v.hom_nay,
         }),
       (r) => so_chuyen(v, r),
@@ -1482,6 +1508,7 @@ describe('golden bộ A: báo cáo thuế', () => {
         la_khach: a.u === 'KH',
         la_nguoi_lap: (a.o.NguoiLap ?? 'ND004') === a.u,
         cho_tu_duyet: vai(a.u) === 'Admin',
+        da_duyet_cap_1: false,
         quyen: {
           lap: quyen_cua(a.u, 'BC_LAP'),
           duyet_1: quyen_cua(a.u, 'BC_DUYET1'),
