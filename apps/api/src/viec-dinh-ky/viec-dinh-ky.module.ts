@@ -1,0 +1,30 @@
+import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module.js';
+import { IdempotencyService } from '../common/idempotency.service.js';
+import { ComplianceCalendarService } from './compliance-calendar.service.js';
+import { DocumentChecklistsService } from './document-checklists.service.js';
+import { TaskTemplatesService } from './task-templates.service.js';
+import {
+  ComplianceCalendarController,
+  DocumentChecklistsController,
+  RecurringTasksController,
+  TaskTemplatesController,
+} from './viec-dinh-ky.controller.js';
+
+/** Mẫu việc, lịch nghĩa vụ, sinh việc định kỳ, chứng từ theo kỳ (S7-M2 lát c, ADR-008). */
+@Module({
+  imports: [AuthModule],
+  controllers: [
+    TaskTemplatesController,
+    ComplianceCalendarController,
+    RecurringTasksController,
+    DocumentChecklistsController,
+  ],
+  providers: [
+    TaskTemplatesService,
+    ComplianceCalendarService,
+    DocumentChecklistsService,
+    IdempotencyService,
+  ],
+})
+export class ViecDinhKyModule {}

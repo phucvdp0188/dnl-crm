@@ -28,11 +28,13 @@ import { canh_bao_lech_han, han_nop_to_khai, type DongLich } from './lich-nghia-
 import { MA_QUYEN, MA_QUYEN_BANG_VIEC_MOI } from './phan-quyen.js';
 import {
   doan_danh_muc,
+  doc_quy_tac_chung_tu,
   han_cua_ky,
   ky_va_han_cua_mau,
   loai_chung_tu_cua_khach,
   xet_buoc_nhap_lieu,
   BUOC_NHAP_LIEU_MAC_DINH,
+  QUY_TAC_CHUNG_TU_MAC_DINH,
   type KhachSinhViec,
 } from './viec-dinh-ky.js';
 
@@ -352,7 +354,7 @@ describe('khóa sổ: phạm vi', () => {
 });
 
 describe('quyền mới của Bảng việc (Q13)', () => {
-  it('5 mã BV_*, chưa gộp vào MA_QUYEN, khách không có mã nào', () => {
+  it('5 mã BV_* đã gộp vào MA_QUYEN, nhân viên và khách không có mã nào', () => {
     expect(MA_QUYEN_BANG_VIEC_MOI.map((q) => q.ma)).toEqual([
       'BV_DUYET',
       'BV_KHOASO',
@@ -360,10 +362,29 @@ describe('quyền mới của Bảng việc (Q13)', () => {
       'BV_XEMNHOM',
       'BV_CHOT',
     ]);
-    const cu = new Set<string>(MA_QUYEN);
     for (const q of MA_QUYEN_BANG_VIEC_MOI) {
-      expect(cu.has(q.ma)).toBe(false);
+      expect(MA_QUYEN).toContain(q.ma);
       expect([q.mac_dinh.NV, q.mac_dinh.KH]).toEqual(['Không', 'Không']);
+    }
+  });
+});
+
+describe('quy tắc chứng từ từ cài đặt (ct_rules_)', () => {
+  it('ghi đè mặc định, đổi nhãn lĩnh vực và điều kiện sang mã', () => {
+    const r = doc_quy_tac_chung_tu(
+      JSON.stringify({
+        'Bảng lương': { lv: [], dk: '' },
+        'Sao kê': { lv: ['Dịch vụ'], dk: 'XNK' },
+      }),
+    );
+    expect(r['Bảng lương']).toEqual({ lv: [], dk: '' });
+    expect(r['Sao kê']).toEqual({ lv: ['dich_vu'], dk: 'xnk' });
+    expect(r['Bảng chấm công']).toEqual({ lv: [], dk: 'ld' });
+  });
+
+  it('trống hoặc hỏng thì dùng mặc định', () => {
+    for (const v of ['', null, '{', '1', 'null']) {
+      expect(doc_quy_tac_chung_tu(v)).toEqual(QUY_TAC_CHUNG_TU_MAC_DINH);
     }
   });
 });

@@ -43,8 +43,8 @@ afterAll(async () => {
 const cases = MA_VAI_TRO.flatMap((role) => MA_QUYEN.map((code) => [role, code] as const));
 
 describe('ma trận quyền sau seed: mỗi vai trò × mỗi mã quyền', () => {
-  it('đủ 6 × 44 = 264 ca', () => {
-    expect(cases).toHaveLength(264);
+  it('đủ 6 × 49 = 294 ca', () => {
+    expect(cases).toHaveLength(294);
   });
 
   it.each(cases)('%s × %s', (role, code) => {
@@ -140,5 +140,15 @@ describe('Admin không có ngoại lệ ngầm định', () => {
     expect(ql.has('CN_GIAMTRU')).toBe(false);
     const ad = await loader.permissionsOfRole(await roleIdByCode(tdb.db, 'AD'));
     expect(ad.has('CN_GIAMTRU') && ad.has('CN_DUYET')).toBe(true);
+  });
+
+  it('nâng cấp 44 → 49 mã (S7-M2): bản cũ chưa có BV_* được bổ sung đúng mặc định', async () => {
+    const moi = ['BV_CHOT', 'BV_DUYET', 'BV_KHOASO', 'BV_MOKHOA', 'BV_XEMNHOM'] as const;
+    await tdb.db.delete(permissions).where(inArray(permissions.code, [...moi]));
+    const r = await seedRbac(tdb.db);
+    expect([...r.newPermissions].sort()).toEqual(moi);
+    expect(r.grantsAdded).toBe(
+      moi.reduce((n, c) => n + MA_VAI_TRO.filter((v) => MA_TRAN_MAC_DINH[v].has(c)).length, 0),
+    );
   });
 });

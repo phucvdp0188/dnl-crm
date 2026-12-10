@@ -33,11 +33,19 @@ const COT_VAI_TRO: Record<string, MaVaiTro> = {
 };
 
 describe('mã quyền', () => {
-  it('có đúng 44 mã (42 hệ cũ + CN_GIAMTRU, CN_DUYET), không trùng', () => {
-    expect(MA_QUYEN).toHaveLength(44);
-    expect(new Set(MA_QUYEN).size).toBe(44);
+  it('có đúng 49 mã (42 hệ cũ + 2 công nợ + 5 Bảng việc), không trùng', () => {
+    expect(MA_QUYEN).toHaveLength(49);
+    expect(new Set(MA_QUYEN).size).toBe(49);
     expect(MA_QUYEN_HE_CU).toHaveLength(42);
-    expect(MA_QUYEN.slice(42)).toEqual(['CN_GIAMTRU', 'CN_DUYET']);
+    expect(MA_QUYEN.slice(42)).toEqual([
+      'CN_GIAMTRU',
+      'CN_DUYET',
+      'BV_DUYET',
+      'BV_KHOASO',
+      'BV_MOKHOA',
+      'BV_XEMNHOM',
+      'BV_CHOT',
+    ]);
   });
 
   it('la_ma_quyen', () => {
@@ -75,8 +83,8 @@ describe('ma trận mặc định khớp sheet CH_PhanQuyen thật', () => {
     });
   }
 
-  it('Admin đủ 44 mã, Nhà cung cấp không có mã nào', () => {
-    expect(MA_TRAN_MAC_DINH.AD.size).toBe(44);
+  it('Admin đủ 49 mã, Nhà cung cấp không có mã nào', () => {
+    expect(MA_TRAN_MAC_DINH.AD.size).toBe(49);
     expect(MA_TRAN_MAC_DINH.NCC.size).toBe(0);
   });
 

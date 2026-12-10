@@ -553,6 +553,13 @@ docker compose -f compose.staging.yaml --profile etl run --rm migrate verify --i
 `verify` kiểm số dòng, tổng tiền, FK, mẫu 1%, phạm vi khách, phân quyền; **exit ≠ 0 khi FAIL**.
 FAIL thì đọc thông báo, sửa ở máy dev rồi chép lại và nạp lại — đừng chạy pilot trên dữ liệu FAIL.
 
+Sau khi `load` (không chạy trước, sẽ trùng mã làm ETL dừng): nạp danh mục tài khoản TT 133 / TT 99 cho chế độ nào
+dữ liệu chuyển sang chưa có. Chạy lại an toàn.
+
+```bash
+docker compose -f compose.staging.yaml exec api node dist/cli.js seed-he-thong-tk
+```
+
 Xong thì xóa dữ liệu đã chép khỏi VPS nếu không cần nạp lại:
 
 ```bash
@@ -582,6 +589,10 @@ Rồi chép và nạp như 7.2–7.3.
 Bước `lap_cong_no` (lập phí tháng trước, S7c) **tắt mặc định** (Q11): chỉ chạy khi `sys.cai_dat` có khóa
 `LapPhiTuDong` = `true`. Thiếu khóa là tắt. Chỉ bật khi đã chuyển hẳn module công nợ, để hệ cũ và hệ mới không
 cùng lập phí; kết quả in ở `lap_cong_no_bat`, `cong_no_da_lap` trong log của job.
+
+Bước `sinh_viec_dinh_ky` (S7-M2) **tắt mặc định** (Q1): chỉ chạy khi `sys.cai_dat` có khóa `SinhViecTuDong` = `true`.
+Bật khi đã chuyển hẳn module việc định kỳ (và đã tắt trigger sinh việc của hệ cũ). Kết quả log: `sinh_viec_bat`,
+`viec_da_sinh`, `chung_tu_da_sinh`, `sinh_viec_loi`. Xem trước bất cứ lúc nào bằng `POST /v1/recurring-tasks:preview`.
 
 Hai bước S7e cũng **tắt mặc định**: `nhac_no` (nhắc nợ tự động, khóa `NhacNo_CauHinh` có `bat`) và `rui_ro_no` (hồ sơ rủi ro,
 `RuiRoNo_CauHinh`). Bật qua `PUT /v1/settings/dunning` và `/v1/settings/debt-risk` (CAIDAT). Mỗi bước một transaction

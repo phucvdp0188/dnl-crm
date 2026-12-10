@@ -7,6 +7,7 @@
 import { cong_thang, ngay_lam_viec_ke_tiep } from './lich-lam-viec.js';
 import { ngay_trong_thang } from './ky.js';
 import { tach_checklist } from './cong-viec.js';
+import { ENUM_NGHIEP_VU } from './enum-nghiep-vu.js';
 
 export type ChuKyMau = 'thang' | 'quy' | 'nam' | 'su_vu';
 
@@ -207,6 +208,34 @@ export const QUY_TAC_CHUNG_TU_MAC_DINH: Readonly<Record<string, QuyTacApDung>> =
     dk: '',
   },
 };
+
+/**
+ * `ct_rules_`: quy tắc mặc định, ghi đè theo cài đặt `BoChungTu` (JSON `{ loai: { lv: [nhãn], dk: 'LD'|'XNK' } }`).
+ * Cài đặt trống hoặc hỏng thì dùng mặc định.
+ */
+export function doc_quy_tac_chung_tu(
+  cai_dat: string | null | undefined,
+): Record<string, QuyTacApDung> {
+  const out: Record<string, QuyTacApDung> = { ...QUY_TAC_CHUNG_TU_MAC_DINH };
+  let o: unknown;
+  try {
+    o = JSON.parse(cai_dat || '{}');
+  } catch {
+    return out;
+  }
+  if (!o || typeof o !== 'object') return out;
+  for (const [loai, v] of Object.entries(o)) {
+    if (!v || typeof v !== 'object') continue;
+    const { lv, dk } = v as { lv?: unknown; dk?: unknown };
+    out[loai] = {
+      lv: (Array.isArray(lv) ? lv : [])
+        .filter(Boolean)
+        .map((x) => ENUM_NGHIEP_VU.LINH_VUC.ma_cua_nhan[String(x)] ?? String(x)),
+      dk: String(dk || '').toLowerCase(),
+    };
+  }
+  return out;
+}
 
 /** `ct_typesFor_`: loại chứng từ phải thu của khách; chỉnh riêng "bỏ" thắng "thêm". */
 export function loai_chung_tu_cua_khach(

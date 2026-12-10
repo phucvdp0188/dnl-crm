@@ -138,11 +138,20 @@ describe('OpenAPI khớp API', () => {
         '/v1/debt-risk/{id}:decide-suspension',
         '/v1/debt-risk/{id}:restore',
         '/v1/settings/debt-risk',
+        '/v1/task-templates',
+        '/v1/task-templates/{id}',
+        '/v1/compliance-calendar',
+        '/v1/compliance-calendar/{id}',
+        '/v1/compliance-calendar/{id}:review',
+        '/v1/recurring-tasks:preview',
+        '/v1/recurring-tasks:generate',
+        '/v1/document-checklists',
+        '/v1/document-checklists/{id}',
       ].sort(),
     );
   });
 
-  it('enum MaQuyen trùng 44 mã của domain, VaiTro trùng 6 vai trò', () => {
+  it('enum MaQuyen trùng 49 mã của domain, VaiTro trùng 6 vai trò', () => {
     expect(schemas.MaQuyen!.enum).toEqual([...MA_QUYEN]);
     expect((schemas.VaiTro!.properties!.code as Schema).enum).toEqual(MA_VAI_TRO);
   });
