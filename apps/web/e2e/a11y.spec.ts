@@ -13,6 +13,10 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['người dùng', '/users', 'Người dùng'],
   ['công nợ', '/receivables', 'Công nợ'],
   ['bậc thang', '/fee-tiers', 'Bậc thang phí'],
+  ['lịch nghĩa vụ', '/compliance-calendar', 'Lịch nghĩa vụ năm'],
+  ['mẫu việc', '/task-templates', 'Mẫu việc'],
+  ['sinh việc', '/recurring-tasks', 'Sinh việc định kỳ'],
+  ['chứng từ', '/document-checklists', 'Chứng từ theo kỳ'],
 ];
 
 async function quet(page: Page, ten: string) {
@@ -190,4 +194,30 @@ test('a11y: đối chiếu, gia hạn, nhắc nợ, trang công khai', async ({ 
     'Lập biên bản đối chiếu',
     'Lập biên bản đối chiếu',
   );
+});
+
+test('a11y: việc định kỳ (hộp thoại, kết quả xem trước)', async ({ page }) => {
+  await dangNhap(page);
+  const hopThoai = async (duong: string, nutMo: string, hopTen: string | RegExp) =>
+    test.step(`${duong}: ${nutMo}`, async () => {
+      await page.goto(duong);
+      await expect(page.getByText('Đang tải…')).toHaveCount(0);
+      await nut(page, nutMo).first().click();
+      await expect(page.getByRole('dialog', { name: hopTen })).toBeVisible();
+      await quet(page, `${duong} (${nutMo})`);
+      await page.keyboard.press('Escape');
+    });
+  await hopThoai('/compliance-calendar', 'Thêm việc vào lịch', 'Thêm việc vào lịch');
+  await hopThoai('/task-templates', 'Thêm mẫu việc', 'Thêm mẫu việc');
+  await hopThoai('/task-templates', 'Sửa', /^Sửa mẫu /);
+  await hopThoai('/document-checklists', 'Thêm mục chứng từ', 'Thêm mục chứng từ');
+
+  await page.goto('/recurring-tasks');
+  await page.getByLabel('Ngày chạy').fill('2027-05-05');
+  await nut(page, 'Xem trước').click();
+  await expect(page.getByRole('region', { name: 'Xem trước' })).toBeVisible();
+  await quet(page, 'sinh việc: xem trước');
+  await nut(page, 'Sinh việc').click();
+  await expect(hop(page, 'Sinh việc định kỳ')).toBeVisible();
+  await quet(page, 'sinh việc: xác nhận');
 });

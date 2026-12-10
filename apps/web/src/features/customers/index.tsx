@@ -25,7 +25,8 @@ import {
 import { CongNoKhach } from '../cong-no/the-khach';
 import { api, lay } from '../../lib/api';
 import { hoacNull, luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
-import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
+import { useDanhSach, useGhi, useMe, useQuyen, useTre } from '../../lib/hooks';
+import { tabViecDinhKy } from '../viec-dinh-ky/quy-tac';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
 
@@ -232,6 +233,7 @@ function FormKhach({ k, xong }: { k?: S['Customer']; xong: (k: S['Customer']) =>
 
 export function ChiTietKhach({ id }: { id: string }) {
   const coQuyen = useQuyen();
+  const coChungTu = tabViecDinhKy(useMe()).some((t) => t.href === '/document-checklists');
   const q = useQuery({
     queryKey: ['customers', id],
     queryFn: () => lay(api.GET('/v1/customers/{id}', { params: { path: { id } } })),
@@ -247,6 +249,11 @@ export function ChiTietKhach({ id }: { id: string }) {
                 <NutHop nut="Sửa" ten="Sửa khách hàng">
                   {(dong) => <FormKhach k={k} xong={dong} />}
                 </NutHop>
+              ) : null}
+              {coChungTu ? (
+                <Link className="nut" href={`/document-checklists?khach_hang_id=${k.id}`}>
+                  Chứng từ theo kỳ
+                </Link>
               ) : null}
               {coQuyen('HD_SUA') ? (
                 <Link className="nut chinh" href={`/quotes/new?khach_hang_id=${k.id}`}>
