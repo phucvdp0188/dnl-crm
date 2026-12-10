@@ -10,7 +10,9 @@ export type DangCon =
   /** Mảng JSON các mã (`DuAn.DongDon`); cột `*` là phần tử. */
   | 'mang_ma'
   /** Checklist `[{t, x, u, at}]`, không phải JSON thì mỗi dòng một mục (`Tasks.js:cl_parse_`). */
-  | 'checklist';
+  | 'checklist'
+  /** Chuỗi mã khoản nợ `"NT000001,NB000002"` (`CongViec.MaNo`) → (loại, khóa). */
+  | 'khoan_no';
 
 export interface BangConSpec {
   readonly dich: string;

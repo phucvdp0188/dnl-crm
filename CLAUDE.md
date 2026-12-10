@@ -63,7 +63,7 @@ Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-map
 
 | Lệnh        | Việc                                                                                                                                           |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fake`      | Sinh dữ liệu giả 18 sheet pilot (`--khach 200 --seed 42 [--dinh-dang csv] [--loi]`)                                                            |
+| `fake`      | Sinh dữ liệu giả cho mọi sheet đã chuyển (`--khach 200 --seed 42 [--dinh-dang csv] [--loi]`)                                                   |
 | `extract`   | Đọc `.xlsx` hoặc thư mục CSV export (không gọi Google API) → CSV toàn chuỗi                                                                    |
 | `anonymize` | Ẩn danh, giữ định dạng và tính duy nhất (env `ANON_KEY`, `ANON_TEST_PASSWORD`)                                                                 |
 | `transform` | Áp `src/mapping/spec.ts` → JSONL theo bảng mới + `issues.jsonl`                                                                                |

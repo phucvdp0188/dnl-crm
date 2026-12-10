@@ -53,6 +53,9 @@ Hậu tố `!` = **bắt buộc**: ô trống hoặc tham chiếu không tồn t
 | `phan_tram_xnk` | Như `phan_tram` nhưng `0` → `null` (Q7: hệ cũ coi 0% là chưa nhập và lấy mức mặc định; để trống để số không đổi), ghi `thong_tin` `phu_thu_xnk_0`. |
 | `loai_nhac_no` | Nhãn loại nhắc nợ, khớp cả theo tiền tố ("Rủi ro nợ…", "Thông báo nợ lần 1/2…", "TB tạm ngừng…"). Không khớp → `khac` + giữ chuỗi gốc ở `loai_goc`. |
 | `dien_giai_cn` | Giữ nguyên `CongNo.DienGiai`; tiền tố `[DVK…]`/`[NOCU]` và nhãn "Thu theo Quý" tách ở `lenh/cong-no.ts` (mục 4.21). |
+| `ds_file` | Cột file (kiểu `f`): mỗi dòng một URL, hoặc nhiều URL nối bằng dấu phẩy → `text[]`. |
+| `ds_so_hieu` | Số hiệu tài khoản cách nhau `,` `;` hoặc khoảng trắng → `text[]`. |
+| `tk_chi_tiet` | Mỗi dòng `Số hiệu = Tên` → `jsonb` `{số hiệu: tên}`. Dòng sai dạng bị bỏ, cảnh báo. |
 | `tach:<bảng con>` | Cột tách sang bảng con (mục 5). |
 | `bo` | Không chuyển (lý do ghi ở bảng tương ứng). |
 | `mat_khau`, `salt`, `vai_tro`, `mang`, `trang_thai_nd` | Riêng `NguoiDung`, xem mục 4.1. |
@@ -148,6 +151,30 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `CAP_DUYET_GH` | `truong_nhom` ← Trưởng nhóm · `giam_doc` ← Giám đốc |
 | `TT_GH` | `cho_duyet` ← Chờ duyệt · `da_duyet` ← Đã duyệt · `tu_choi` ← Từ chối · `huy` ← Hủy |
 | `TT_RR` | `dang_xu_ly` ← Đang xử lý · `cho_gd_duyet_tam_ngung` ← Chờ GĐ duyệt tạm ngừng · `da_tam_ngung` ← Đã tạm ngừng · `da_giai_quyet` ← Đã giải quyết |
+| `CHU_KY_CV` | `thang` ← Tháng · `quy` ← Quý · `nam` ← Năm · `su_vu` ← Sự vụ |
+| `TT_CT` | `chua_nhan` ← Chưa nhận · `da_nhan` ← Đã nhận · `thieu` ← Thiếu · `khong_phat_sinh` ← Không phát sinh |
+| `TT_BC` | `nhap` ← Nháp · `cho_tn_duyet` ← Chờ TN duyệt · `cho_gd_duyet` ← Chờ GĐ duyệt · `cho_kh_duyet` ← Chờ KH duyệt · `tra_ve` ← Trả về · `da_duyet` ← Đã duyệt · `da_nop_cho_chap_nhan` ← Đã nộp – chờ chấp nhận · `cho_ql_xac_nhan` ← Chờ QL xác nhận · `hoan_tat` ← Hoàn tất |
+| `TINH_TRANG_PS` | `co_phat_sinh` ← Có phát sinh · `khong_phat_sinh` ← Không phát sinh |
+| `TINH_TRANG_PS_CH` | `tat_ca` ← Tất cả · `co_phat_sinh` ← Có phát sinh · `khong_phat_sinh` ← Không phát sinh |
+| `KY_BC` | `thang` ← Tháng · `quy` ← Quý · `thang_quy` ← Tháng/Quý · `nam` ← Năm · `lan_phat_sinh` ← Lần phát sinh |
+| `KQ_CQ` | `chap_nhan` ← Chấp nhận · `khong_chap_nhan` ← Không chấp nhận |
+| `TT_YC` | `chua_xu_ly` ← Chưa xử lý · `da_xu_ly` ← Đã xử lý |
+| `LOAI_LICH` | `phap_luat` ← Pháp luật · `quan_ly_dnl` ← Quản lý DNL |
+| `MANG_LICH` | `thue` ← Thuế · `ke_toan_kiem_toan` ← Kế toán – Kiểm toán · `bao_hiem_lao_dong` ← Bảo hiểm – Lao động · `dau_tu_doanh_nghiep` ← Đầu tư – Doanh nghiệp · `moi_truong_khac` ← Môi trường – Khác · `noi_bo_dnl` ← Nội bộ DNL |
+| `CHU_KY_LICH` | `thang` ← Tháng · `quy` ← Quý · `sau_thang` ← 6 tháng · `nam` ← Năm · `mot_lan` ← Một lần |
+| `CHE_DO_KT` | `tt_133` ← TT 133 · `tt_99` ← TT 99 · `tt_200` ← TT 200 (cũ) |
+| `HE_THONG_TK` | `tt_133` ← TT 133 · `tt_99` ← TT 99 |
+| `PHAN_MEM_KT` | `misa_sme` ← MISA SME · `misa_amis` ← MISA AMIS · `fast_accounting` ← Fast Accounting · `smart_pro` ← Smart Pro · `bravo` ← Bravo · `effect` ← Effect · `excel` ← Excel · `khac` ← Khác |
+| `HINH_THUC_PM` | `online` ← Online · `cai_may` ← Cài máy |
+| `TT_PQ` | `co` ← Có · `chua` ← Chưa · `khong_ap_dung` ← Không áp dụng |
+| `TT_KHOA_SO` | `da_khoa` ← Đã khóa · `da_mo_khoa` ← Đã mở khóa |
+| `LOAI_THUE` | `gtgt` ← GTGT · `tndn` ← TNDN · `tncn` ← TNCN · `ttdb` ← TTĐB · `nha_thau` ← Nhà thầu · `khac` ← Khác |
+| `TT_NO` | `con_no` ← Còn nợ · `da_nop_du` ← Đã nộp đủ |
+| `TT_NO_BH` | `con_no` ← Còn nợ · `da_nop_du` ← Đã nộp đủ · `da_chuyen_ky_sau` ← Đã chuyển kỳ sau |
+| `KHOAN_BH` | `bhxh_bhyt_bhtn` ← BHXH, BHYT, BHTN · `kinh_phi_cong_doan` ← Kinh phí công đoàn |
+| `HANH_DONG_BC` | `tao` ← Tạo phiếu · `gui_duyet` ← Gửi duyệt · `gui_lai` ← Gửi lại sau bổ sung · `duyet_tn` ← Trưởng nhóm duyệt · `duyet_gd` ← Ban QL/GĐ duyệt · `tra_ve` ← Trả về · `gui_kh` ← Gửi cho khách duyệt · `kh_duyet` ← Khách hàng duyệt · `kh_yeu_cau_sua` ← Khách yêu cầu chỉnh sửa · `nop_cq` ← Nộp cơ quan · `cq_chap_nhan` ← Cơ quan chấp nhận · `cq_tu_choi` ← Cơ quan KHÔNG chấp nhận · `ql_xac_nhan` ← QL xác nhận · `kiem_tra_lai` ← Yêu cầu kiểm tra lại · `hoan_tat` ← Hoàn tất · `gui_ket_qua` ← Gửi kết quả cho khách · `ghi_no_thue` ← Ghi nợ thuế · `ql_xac_nhan_bang_viec` ← Quản lý xác nhận qua Bảng việc · `khac` ← Khác |
+| `LOAI_KHOAN_NO` | `thue` ← Thuế · `bao_hiem` ← Bảo hiểm |
+| `HANH_DONG_KHOA_SO` | `khoa` ← Khóa · `mo` ← Mở |
 <!-- /sinh -->
 
 ## 4. Bảng
@@ -641,6 +668,8 @@ Các cột `Zalo*` khai báo kiểu `j` nhưng chứa giá trị thường (`Zal
 
 ### 4.17 CongViec (+ CongViec_LT) → ops.cong_viec (+ ops.cong_viec_checklist)
 
+`mau_cong_viec_id`, `bao_cao_id`, `ngay_dau_ky` là cột dẫn xuất (ADR-008). Hai việc **định kỳ** trùng (khách, mẫu, kỳ): giữ cả hai việc, gỡ `mau_cong_viec_id` ở việc mã lớn hơn (cảnh báo `viec_dinh_ky_trung`).
+
 Sheet lưu trữ `CongViec_LT` (`Archive.js`, cùng tiêu đề) nếu có trong export thì gộp vào, `luu_tru = true`. Mã trùng giữa hai sheet → giữ sheet chính, bỏ dòng `_LT` (lỗi). `CongDoanKPI` của việc là chuỗi tự do (khác `CH_MauDuAn.CongDoanKPI`), giữ nguyên.
 
 <!-- sinh:bang:CongViec -->
@@ -901,6 +930,343 @@ Hồ sơ rủi ro nợ. `Muc` ngoài 1–3 → `1` + cảnh báo `muc_rui_ro_la`
 | `NgayDong` | `ngay_dong` | timestamptz | `thoi_diem` |
 <!-- /sinh -->
 
+### 4.26 CH_LichNam → ops.lich_nghia_vu
+
+Việc định kỳ, Bảng việc, báo cáo thuế (mục 4.26–4.39, ADR-008). Cột dẫn xuất và các bước cần nhiều bảng nằm ở `lenh/viec-dinh-ky.ts`.
+
+`Thang` → `integer[]`, `Ngay` → `text[]` (`cuối` → `cuoi`); phần tử sai bị bỏ, cảnh báo. Lịch pháp luật thiếu `CanCu` ghi `(chưa ghi căn cứ)`; lịch một lần thiếu `NamTu` lấy `NamDen` hoặc 2026 (đều cảnh báo, vì DB có CHECK). `MaMau` chuyển thành `ops.mau_cong_viec.lich_nghia_vu_id`; nhiều dòng cùng mẫu thì lấy dòng đang kích hoạt, chưa hết hiệu lực, năm bắt đầu mới nhất.
+
+<!-- sinh:bang:CH_LichNam -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `Loai` | `loai` | text | `enum:LOAI_LICH` |
+| `Mang` | `mang` | text | `enum:MANG_LICH` |
+| `TenViec` | `ten_viec` | text | `giu!` |
+| `ChuKy` | `chu_ky` | text | `enum:CHU_KY_LICH` |
+| `Thang` | `thang` | integer[] | `giu` |
+| `Ngay` | `ngay` | text[] | `giu` |
+| `KhongLui` | `khong_lui` | boolean | `co_khong:false` |
+| `NamTu` | `nam_tu` | integer | `so` |
+| `NamDen` | `nam_den` | integer | `so` |
+| `ApDung` | `ap_dung` | text | `giu` |
+| `CanCu` | `can_cu` | text | `giu` |
+| `HuongDan` | `huong_dan` | text | `giu` |
+| `Link` | `link` | text | `giu` |
+| `PhuTrach` | `phu_trach` | text | `giu` |
+| `MaMau` | — | — | `bo` |
+| `NgayRaSoat` | `ngay_ra_soat` | date | `ngay` |
+| `NguoiRaSoat` | `nguoi_ra_soat` | uuid | `fk:sys.users` |
+| `ThuTu` | `thu_tu` | integer | `so` |
+| `KichHoat` | `kich_hoat` | boolean | `co_khong:true` |
+| `NguoiSua` | `updated_by` | uuid | `fk:sys.users` |
+| `NgaySua` | `ngay_sua` | timestamptz | `thoi_diem` |
+<!-- /sinh -->
+
+### 4.27 CH_MauCongViec → ops.mau_cong_viec
+
+Số ngoài khoảng (`ThangSinh` 1–12, `HanCongThang` 0–6, `NgaySinh`/`HanNgay` 1–31 với việc không phải sự vụ) → để trống, cảnh báo. `ApDung_LinhVuc` đổi sang mã `LINH_VUC` như khách hàng. `sinh_ho_so_chung_tu` bật cho đúng một mẫu theo cài đặt `MauSinhChecklist` (mặc định `M01`). `chi_khach` lấy từ `BangViec_CauHinh.chiKhach`. Cột email chỉ chuyển dữ liệu, chưa bật gửi.
+
+<!-- sinh:bang:CH_MauCongViec -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaMau` | `code` | text | `giu!` |
+| `TenViec` | `ten_viec` | text | `giu!` |
+| `ApDung_DichVu` | `ap_dung_dich_vu` | text[] | `ds_ma_dv` |
+| `ApDung_KyKeKhai` | `ap_dung_ky_ke_khai` | text | `enum:KY_KE_KHAI` |
+| `ApDung_LinhVuc` | `ap_dung_linh_vuc` | text[] | `ds_chuoi` |
+| `ApDung_LaoDong` | `ap_dung_lao_dong` | boolean | `co_khong:false` |
+| `ChuKy` | `chu_ky` | text | `enum:CHU_KY_CV` |
+| `ThangSinh` | `thang_sinh` | integer | `so` |
+| `NgaySinh` | `ngay_sinh` | integer | `so` |
+| `HanNgay` | `han_ngay` | integer | `so` |
+| `HanCongThang` | `han_cong_thang` | integer | `so` |
+| `LoaiBC` | `loai_bc` | text | `danh_muc:LoaiBaoCao` |
+| `UuTien` | `uu_tien` | text | `enum:UU_TIEN` |
+| `KichHoat` | `kich_hoat` | boolean | `co_khong:true` |
+| `DanhMuc` | `danh_muc` | text | `danh_muc:DanhMucCV` |
+| `Checklist` | `checklist` | text[] | `dong` |
+| `EmailKH` | `email_kh_che_do` | text | `giu` |
+| `EmailNgayGui` | `email_kh_ngay_gui` | integer | `so` |
+| `EmailTieuDe` | `email_kh_tieu_de` | text | `giu` |
+| `EmailNoiDung` | `email_kh_noi_dung` | text | `giu` |
+<!-- /sinh -->
+
+### 4.28 CH_QuyTrinhDuyet → sys.quy_trinh_duyet
+
+Đúng ngữ nghĩa `Reports.js:bc_rule_` (Q7): ô `DuyetGD` trống = Không, các cờ khác trống = Có, trưởng nhóm luôn duyệt (`DuyetTN` không được đọc), `cho_chap_nhan` chỉ bật khi có nộp cơ quan. Trùng (`loai_bc`, `tinh_trang_ps`) giữ dòng mã nhỏ nhất.
+
+ETL **sinh thêm** một dòng `Tất cả` (mã `QT-MD-<loại không dấu>`) cho mọi loại báo cáo chưa có, lấy từ phiếu, mẫu việc, mẫu dự án và danh mục `LoaiBaoCao`, với đúng giá trị mặc định ngầm của hệ cũ. Danh sách loại × cấu hình ghi vào `issues.jsonl` (`ma_loi = quy_trinh`, mức `thong_tin`) để rà trước khi chuyển hẳn.
+
+<!-- sinh:bang:CH_QuyTrinhDuyet -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `LoaiBC` | `loai_bc` | text | `giu!` |
+| `Ky` | `ky` | text | `enum:KY_BC` |
+| `TinhTrangPS` | `tinh_trang_ps` | text | `enum:TINH_TRANG_PS_CH` |
+| `DuyetTN` | `duyet_tn` | boolean | `co_khong:true` |
+| `DuyetGD` | `duyet_gd` | boolean | `co_khong:false` |
+| `DuyetKH` | `duyet_kh` | boolean | `co_khong:true` |
+| `XacNhanSauNop` | `xac_nhan_sau_nop` | boolean | `co_khong:true` |
+| `NopCQ` | `nop_cq` | boolean | `co_khong:true` |
+| `ChoChapNhan` | `cho_chap_nhan` | boolean | `co_khong:true` |
+| `BatBuocFile` | `bat_buoc_file` | boolean | `co_khong:true` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
+### 4.29 CH_HeThongTK → sys.he_thong_tk
+
+Trùng (`che_do`, `so_hieu`) giữ dòng mã nhỏ nhất.
+
+<!-- sinh:bang:CH_HeThongTK -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `CheDo` | `che_do` | text | `enum:HE_THONG_TK` |
+| `SoHieu` | `so_hieu` | text | `giu!` |
+| `Cap` | `cap` | integer | `so` |
+| `TKCha` | `tk_cha` | text | `giu` |
+| `Ten` | `ten` | text | `giu` |
+| `Nhom` | `nhom` | text | `giu` |
+| `ThuTu` | `thu_tu` | integer | `so` |
+| `KichHoat` | `kich_hoat` | boolean | `co_khong:true` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
+### 4.30 CH_MauTK → sys.mau_tk
+
+Bộ tài khoản mẫu theo chế độ kế toán và lĩnh vực.
+
+<!-- sinh:bang:CH_MauTK -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `CheDo` | `che_do` | text | `enum:HE_THONG_TK` |
+| `LinhVuc` | `linh_vuc` | text | `enum:LINH_VUC` |
+| `DanhSach` | `danh_sach` | text[] | `ds_so_hieu` |
+| `DoiChieu` | `doi_chieu` | text[] | `ds_so_hieu` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
+### 4.31 HoSoChungTu (+ HoSoChungTu_LT) → ops.ho_so_chung_tu
+
+Trùng (khách, kỳ, loại chứng từ) giữ dòng **có file**, rồi dòng mã nhỏ nhất; dòng còn lại bị bỏ (lỗi `bo_dong`).
+
+<!-- sinh:bang:HoSoChungTu -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `Ky` | `ky` | text | `ky_thang!` |
+| `LoaiChungTu` | `loai_chung_tu` | text | `giu!` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_CT` |
+| `NgayNhan` | `ngay_nhan` | date | `ngay` |
+| `LinkFile` | `link_file` | text | `giu` |
+| `NguoiCapNhat` | `nguoi_cap_nhat` | uuid | `fk:sys.users` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
+### 4.32 BaoCao (+ BaoCao_LT) → ops.bao_cao
+
+`KH_Token` **không chuyển**: phiếu đang `Chờ KH duyệt` thì nhân viên gửi link mới. Cờ quy trình trống lấy theo quy trình duyệt (phiếu đã gửi mà `CanNopCQ` trống = có nộp, như `bc_nop_`). `NgayGuiKetQua` dạng `thời điểm → nơi nhận` tách thành `ngay_gui_ket_qua` và `gui_ket_qua_toi`. `ngay_dau_ky` suy từ `Ky`. `cong_viec_id` và `ops.cong_viec.bao_cao_id` nối hai chiều: bên nào có mã thì bên kia nhận theo.
+
+<!-- sinh:bang:BaoCao -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaBC` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang` |
+| `LoaiBC` | `loai_bc` | text | `danh_muc:LoaiBaoCao` |
+| `Ky` | `ky` | text | `giu` |
+| `TinhTrangPS` | `tinh_trang_ps` | text | `enum:TINH_TRANG_PS` |
+| `NguoiLap` | `nguoi_lap` | uuid | `fk:sys.users` |
+| `NgayLap` | `ngay_lap` | date | `ngay` |
+| `HanNop` | `han_nop` | date | `ngay` |
+| `CanDuyetGD` | `can_duyet_gd` | boolean | `co_khong` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_BC` |
+| `FileDinhKem` | `file_dinh_kem` | text[] | `ds_file` |
+| `NguoiDuyetC1` | `nguoi_duyet_c1` | uuid | `fk:sys.users` |
+| `NgayDuyetC1` | `ngay_duyet_c1` | date | `ngay` |
+| `NguoiDuyetC2` | `nguoi_duyet_c2` | uuid | `fk:sys.users` |
+| `NgayDuyetC2` | `ngay_duyet_c2` | date | `ngay` |
+| `CanDuyetKH` | `can_duyet_kh` | boolean | `co_khong` |
+| `NgayGuiKH` | `ngay_gui_kh` | timestamptz | `thoi_diem` |
+| `KH_Token` | — | — | `bo` |
+| `KH_DuyetLuc` | `kh_duyet_luc` | timestamptz | `thoi_diem` |
+| `KH_DuyetBoi` | `kh_duyet_boi` | text | `giu` |
+| `KH_YKien` | `kh_y_kien` | text | `giu` |
+| `LanNop` | `lan_nop` | integer | `so` |
+| `NgayNopCQ` | `ngay_nop_cq` | date | `ngay` |
+| `MaGiaoDich` | `ma_giao_dich` | text | `giu` |
+| `SoTiepNhan` | `so_tiep_nhan` | text | `giu` |
+| `FileDaKy` | `file_da_ky` | text[] | `ds_file` |
+| `FileTiepNhan` | `file_tiep_nhan` | text[] | `ds_file` |
+| `KetQuaCQ` | `ket_qua_cq` | text | `enum:KQ_CQ` |
+| `NgayChapNhan` | `ngay_chap_nhan` | date | `ngay` |
+| `FileChapNhan` | `file_chap_nhan` | text[] | `ds_file` |
+| `CanXacNhan` | `can_xac_nhan` | boolean | `co_khong` |
+| `CanNopCQ` | `can_nop_cq` | boolean | `co_khong` |
+| `CanChapNhan` | `can_chap_nhan` | boolean | `co_khong` |
+| `NguoiXacNhan` | `nguoi_xac_nhan` | uuid | `fk:sys.users` |
+| `NgayXacNhan` | `ngay_xac_nhan` | date | `ngay` |
+| `NgayGuiKetQua` | `ngay_gui_ket_qua` | timestamptz | `giu` |
+| `MaCV` | `cong_viec_id` | uuid | `fk:ops.cong_viec` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+| `BoHoSo` | `bo_ho_so` | jsonb | `json` |
+<!-- /sinh -->
+
+### 4.33 BaoCao_LichSu (+ _LT) → ops.bao_cao_lich_su
+
+`HanhDong` → mã `HANH_DONG_BC` theo tiền tố. Chuỗi khác nhãn chuẩn (số cấp, số lần, thao tác file) giữ ở đầu `noi_dung`. Chuỗi không nhận ra → `khac`, `ma_loi = hanh_dong_la` (thao tác bộ hồ sơ chỉ mức `thong_tin`).
+
+<!-- sinh:bang:BaoCao_LichSu -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaBC` | `bao_cao_id` | uuid | `fk:ops.bao_cao!` |
+| `ThoiGian` | `luc` | timestamptz | `thoi_diem` |
+| `NguoiThaoTac` | `nguoi_thao_tac` | uuid | `fk:sys.users` |
+| `HanhDong` | `hanh_dong` | text | `giu` |
+| `NoiDung` | `noi_dung` | text | `giu` |
+| `FileDinhKem` | `file` | text | `giu` |
+<!-- /sinh -->
+
+### 4.34 BaoCao_YeuCau (+ _LT) → ops.bao_cao_yeu_cau
+
+`cap`: 1 trưởng nhóm, 2 giám đốc, 3 khách, 4 cơ quan.
+
+<!-- sinh:bang:BaoCao_YeuCau -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaBC` | `bao_cao_id` | uuid | `fk:ops.bao_cao!` |
+| `Cap` | `cap` | integer | `so` |
+| `NoiDung` | `noi_dung` | text | `giu` |
+| `HanXuLy` | `han_xu_ly` | date | `ngay` |
+| `NguoiYeuCau` | `nguoi_yeu_cau` | uuid | `fk:sys.users` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_YC` |
+| `GhiChuXuLy` | `ghi_chu_xu_ly` | text | `giu` |
+| `NgayXuLy` | `ngay_xu_ly` | date | `ngay` |
+<!-- /sinh -->
+
+### 4.35 PMKT_KhoaSo → ops.khoa_so (+ ops.khoa_so_nhat_ky)
+
+Trùng (khách, kỳ) giữ dòng mã nhỏ nhất.
+
+<!-- sinh:bang:PMKT_KhoaSo -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `Ky` | `ky` | text | `ky_thang!` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_KHOA_SO` |
+| `NguoiKhoa` | `nguoi_khoa` | uuid | `fk:sys.users` |
+| `NgayKhoa` | `ngay_khoa` | timestamptz | `thoi_diem` |
+| `NguoiMo` | `nguoi_mo` | uuid | `fk:sys.users` |
+| `NgayMo` | `ngay_mo` | timestamptz | `thoi_diem` |
+| `LyDoMo` | `ly_do_mo` | text | `giu` |
+| `MaCV` | `cong_viec_id` | uuid | `fk:ops.cong_viec` |
+| `LichSu` | — | — | `tach:ops.khoa_so_nhat_ky` |
+<!-- /sinh -->
+
+### 4.36 PMKT_ThongTin → ops.pmkt_thong_tin
+
+Một dòng mỗi khách (trùng giữ dòng mã nhỏ nhất). Phân quyền giữ ba giá trị `co`, `chua`, `khong_ap_dung`.
+
+<!-- sinh:bang:PMKT_ThongTin -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `PhanMem` | `phan_mem` | text | `enum:PHAN_MEM_KT` |
+| `HinhThuc` | `hinh_thuc` | text | `enum:HINH_THUC_PM` |
+| `TenCSDL` | `ten_csdl` | text | `giu` |
+| `HanBanQuyen` | `han_ban_quyen` | date | `ngay` |
+| `PQ_TaiKhoanRieng` | `pq_tai_khoan_rieng` | text | `enum:TT_PQ` |
+| `PQ_QuanLyKhoaSo` | `pq_quan_ly_khoa_so` | text | `enum:TT_PQ` |
+| `PQ_DoiMKQuanTri` | `pq_doi_mk_quan_tri` | text | `enum:TT_PQ` |
+| `PQ_KhachChiXem` | `pq_khach_chi_xem` | text | `enum:TT_PQ` |
+| `PQ_KhoaNVNghi` | `pq_khoa_nv_nghi` | text | `enum:TT_PQ` |
+| `NgaySaoLuu` | `ngay_sao_luu` | date | `ngay` |
+| `CapNhatLuc` | `cap_nhat_luc` | timestamptz | `thoi_diem` |
+| `CapNhatBoi` | `updated_by` | uuid | `fk:sys.users` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+| `CheDoKT` | `che_do_kt` | text | `enum:CHE_DO_KT` |
+| `TaiKhoan` | `tai_khoan` | text[] | `ds_so_hieu` |
+| `TKChiTiet` | `tk_chi_tiet` | jsonb | `tk_chi_tiet` |
+| `TKDoiChieu` | `tk_doi_chieu` | text[] | `ds_so_hieu` |
+<!-- /sinh -->
+
+### 4.37 NoThue → fin.no_thue
+
+`Ky` giữ nguyên chuỗi.
+
+<!-- sinh:bang:NoThue -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang` |
+| `LoaiThue` | `loai_thue` | text | `enum:LOAI_THUE` |
+| `Ky` | `ky` | text | `giu` |
+| `SoPhaiNop` | `so_phai_nop` | numeric(18,0) | `tien` |
+| `SoDaNop` | `so_da_nop` | numeric(18,0) | `tien` |
+| `ConNo` | `con_no` | numeric(18,0) | `tien` |
+| `HanNop` | `han_nop` | date | `ngay` |
+| `TienPhat` | `tien_phat` | numeric(18,0) | `tien` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_NO` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
+### 4.38 NoBaoHiem → fin.no_bao_hiem
+
+Giữ cả các cột thông báo C12-TS.
+
+<!-- sinh:bang:NoBaoHiem -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang` |
+| `Ky` | `ky` | text | `giu` |
+| `SoLaoDong` | `so_lao_dong` | integer | `so` |
+| `SoPhaiNop` | `so_phai_nop` | numeric(18,0) | `tien` |
+| `SoDaNop` | `so_da_nop` | numeric(18,0) | `tien` |
+| `ConNo` | `con_no` | numeric(18,0) | `tien` |
+| `HanNop` | `han_nop` | date | `ngay` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_NO_BH` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+| `Khoan` | `khoan` | text | `enum:KHOAN_BH` |
+| `KyTruocNo` | `ky_truoc_no` | numeric(18,0) | `tien` |
+| `PhatSinh` | `phat_sinh` | numeric(18,0) | `tien` |
+| `TienLai` | `tien_lai` | numeric(18,0) | `tien` |
+| `SoThua` | `so_thua` | numeric(18,0) | `tien` |
+| `QuyLuong` | `quy_luong` | numeric(18,0) | `tien` |
+| `ChiTiet` | `chi_tiet` | jsonb | `json` |
+| `MaDonVi` | `ma_don_vi` | text | `giu` |
+| `NgayThongBao` | `ngay_thong_bao` | date | `ngay` |
+| `FileThongBao` | `file_thong_bao` | text[] | `ds_file` |
+<!-- /sinh -->
+
+### 4.39 CV_EmailKH → ops.cong_viec_email_kh
+
+Mốc "đã báo khách" của ô Thông báo nợ. `CongViec.MaNo` tách riêng sang `ops.cong_viec_khoan_no` (mục 5.8).
+
+<!-- sinh:bang:CV_EmailKH -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaCV` | `cong_viec_id` | uuid | `fk:ops.cong_viec` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang` |
+| `MaMau` | `mau_cong_viec_code` | text | `ma_ngoai:CH_MauCongViec` |
+| `Thang` | `thang` | text | `giu` |
+| `LanGui` | `lan_gui` | integer | `so` |
+| `ThoiGian` | `luc` | timestamptz | `thoi_diem` |
+| `NguoiGui` | `nguoi_gui` | uuid | `fk:sys.users` |
+| `Kieu` | `kieu` | text | `giu` |
+| `GuiToi` | `gui_toi` | text | `giu` |
+| `TieuDe` | `tieu_de` | text | `giu` |
+| `KetQua` | `ket_qua` | text | `giu` |
+<!-- /sinh -->
+
 ## 5. Bảng con tách từ JSON
 
 Cột khóa ngoại về cha và `stt` không ghi trong bảng. Phần tử bị bỏ (tham chiếu bắt buộc mồ côi) ghi `loi` `bo_phan_tu`.
@@ -995,6 +1361,30 @@ Mảng JSON object `{at, u, t}` (`Finance.js:rr_log_`) → `luc`, `nguoi`, `noi_
 | `t` | `noi_dung` | text | `giu` |
 <!-- /sinh -->
 
+### 5.7 ops.khoa_so_nhat_ky ← PMKT_KhoaSo.LichSu
+
+JSON `[{at, u, hd, ly}]`, `hd` là `khoa` hoặc `mo` (`BangViec.js:pm_lock_`, `pm_unlock_`).
+
+<!-- sinh:con:ops.khoa_so_nhat_ky -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `hd` | `hanh_dong` | text | `giu` |
+| `at` | `luc` | timestamptz | `thoi_diem` |
+| `u` | `nguoi` | uuid | `fk:sys.users` |
+| `ly` | `ly_do` | text | `giu` |
+<!-- /sinh -->
+
+### 5.8 ops.cong_viec_khoan_no ← CongViec.MaNo
+
+Chuỗi mã cách nhau dấu phẩy hoặc khoảng trắng. `NB…` là nợ bảo hiểm, còn lại là nợ thuế. Mã không có → cảnh báo, không nối.
+
+<!-- sinh:con:ops.cong_viec_khoan_no -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `loai` | `loai` | text | `giu!` |
+| `id` | `khoan_no_id` | uuid | `giu!` |
+<!-- /sinh -->
+
 ## 6. Ẩn danh (anonymize)
 
 Khóa `ANON_KEY` (≥ 32 ký tự, không commit), HMAC-SHA256: cùng giá trị gốc → cùng giá trị giả ở mọi bảng (MST của khách và của báo giá vẫn khớp). Giá trị cần duy nhất được xử lý theo thứ tự đã sắp nên kết quả tất định; trùng thì sinh lại.
@@ -1013,11 +1403,14 @@ Khóa `ANON_KEY` (≥ 32 ký tự, không commit), HMAC-SHA256: cùng giá trị
 | `CongNo.DienGiai`, `CongNo.LyDoGiamTru` | thay phần chữ nhưng **giữ** tiền tố `[DVK…]`/`[NOCU]`, nhãn loại giảm trừ và hậu tố "· Thu theo Quý n/YYYY" — ETL đọc các phần này để suy `nguon`, `kh_dich_vu_id`, `quy_thu`, `loai_giam_tru` |
 | `DoiChieuCN.ChiTiet`, `RuiRoNo.NhatKy` | JSON: thay mọi chuỗi tự do, giữ số, ngày, kỳ và mã |
 | `KH_Token`, `DoiChieuCN.Token`, `ChiTietDon.KhoiPhuc` | xóa |
+| `BaoCao_LichSu.NoiDung`, `BaoCao_YeuCau.NoiDung` và văn bản tự do của báo cáo | thay chữ, **giữ mã** `BC…`, `CV…` trong câu |
+| `PMKT_ThongTin.TKChiTiet` | giữ số hiệu tài khoản, thay tên |
+| Cột nhiều file, `CV_EmailKH.GuiToi`, `BaoCao.NgayGuiKetQua`, `CV_EmailKH.KetQua` | mỗi link, mỗi người nhận một giá trị giả; giữ thời điểm, tên kênh và "Đã gửi"/"Lỗi" |
 | `MatKhauHash`, `Salt` | salt mới + hash của `ANON_TEST_PASSWORD`, giữ dạng pbkdf2 hoặc SHA-256 cũ |
 
 `gia_tri` trong `issues.jsonl` của extract là giá trị gốc nên bị xóa khi chép sang thư mục ẩn danh.
 
-Giá trị gốc mất số 0 đầu thì bản giả cũng mất số 0, để transform vẫn thấy lỗi định dạng như trên dữ liệu thật. Bảng `CH_*` giữ nguyên (D11). Danh sách cột đầy đủ: `tools/migrate/src/lenh/anonymize.ts` (`COT_AN_DANH`).
+Giá trị gốc mất số 0 đầu thì bản giả cũng mất số 0, để transform vẫn thấy lỗi định dạng như trên dữ liệu thật. Bảng `CH_*` giữ nguyên (D11). Danh sách cột đầy đủ: `tools/migrate/src/lenh/anonymize.ts` (`COT_AN_DANH`). Với các sheet của S7-M2, mọi cột phải được khai là ẩn (`COT_AN_DANH`) hoặc giữ nguyên (`COT_GIU_NGUYEN`); test kiểm.
 
 ## 7. Verify
 
@@ -1030,6 +1423,7 @@ Giá trị gốc mất số 0 đầu thì bản giả cũng mất số 0, để 
 | `pham_vi` | Mỗi người dùng: tập khách theo `scopeCustomers_` (tính lại trên nguồn) = tập theo cây `quan_ly_truc_tiep` và `roles.pham_vi` trong DB |
 | `phan_quyen` | Quyền NV/TN/QL/KH trong DB = CH_PhanQuyen |
 | `cong_no` | **Chỉ cảnh báo** (luôn PASS): `ConLai` nguồn ≠ `con_lai` sinh trong DB → `lech_cong_thuc_cn`; `TrangThai` nguồn ≠ trạng thái suy từ số tiền → `lech_trang_thai_cn`; dịch vụ bậc thang có `ChuKyThu = Năm` → `cau_hinh_bac_thang_nam` (Q5); khung bậc thang có lỗ hổng hoặc chồng lấn → `bac_thang_lo_hong` (Q2) |
+| `viec_dinh_ky` | Việc nối mẫu theo (kỳ × mẫu) khớp transform; phiếu theo trạng thái, chứng từ theo kỳ, số tháng đã khóa sổ, số lần bị trả về (regex của `BangViec.js:bv_qIdx_`) khớp nguồn; việc ↔ phiếu hai chiều; khoản nợ của việc tồn tại. **Chưa** so điểm Bảng việc và số bước checklist nhập liệu |
 | `issue_muc_loi` | Không có issue mức `loi` từ extract/anonymize/transform |
 
-Mục `tong_tien` cũng đối soát `CongNo` (TongTien, DaThu, GiamTru theo kỳ × khách), `HoaDonThang` (4 cột tiền theo kỳ × khách) và `CH_BacThang.MucPhi` theo mã dịch vụ. `ConLai` không nằm ở đây vì là cột sinh: lệch công thức trong nguồn chỉ cảnh báo ở mục `cong_no`, không làm verify FAIL (ETL chép nguyên số của hệ cũ, ADR-007 mục 7).
+Mục `tong_tien` cũng đối soát `CongNo` (TongTien, DaThu, GiamTru theo kỳ × khách), `HoaDonThang` (4 cột tiền theo kỳ × khách) và `CH_BacThang.MucPhi` theo mã dịch vụ, và `NoThue`, `NoBaoHiem` (phải nộp, đã nộp, còn nợ theo kỳ × khách). `sys.cau_hinh_bang_viec` không có mã nguồn: `load` ghi theo `tu_ky` và chỉ đè dòng do ETL tạo. `ConLai` không nằm ở đây vì là cột sinh: lệch công thức trong nguồn chỉ cảnh báo ở mục `cong_no`, không làm verify FAIL (ETL chép nguyên số của hệ cũ, ADR-007 mục 7).

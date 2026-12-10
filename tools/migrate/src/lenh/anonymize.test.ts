@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { Sheet } from '../io.js';
+import { TIEU_DE_SHEET } from '../legacy/sheets.js';
 import { SoIssue } from '../issue.js';
 import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
-import { an_danh, BoAnDanh, chu_so_kiem_tra_mst } from './anonymize.js';
+import {
+  an_danh,
+  an_o,
+  BoAnDanh,
+  chu_so_kiem_tra_mst,
+  COT_AN_DANH,
+  COT_GIU_NGUYEN,
+} from './anonymize.js';
 
 const KHOA = 'khoa-kiem-thu-an-danh-0123456789abcdef';
 
@@ -201,5 +209,56 @@ describe('công nợ (S7-CN)', () => {
     expect(nk[0]!.at).toBe('2026-11-11 15:41:01');
     expect(nk[0]!.u).toBe('ND010');
     expect(nk[0]!.t).not.toContain('cuối tháng');
+  });
+});
+
+describe('việc định kỳ, báo cáo thuế (S7-M2)', () => {
+  const bo = new BoAnDanh('khoa-kiem-thu-0123456789abcdef0123456789');
+
+  it.each(Object.keys(COT_GIU_NGUYEN))(
+    '%s: mỗi cột được khai là ẩn hoặc giữ nguyên, không cả hai',
+    (sheet) => {
+      const an = Object.keys(COT_AN_DANH[sheet] ?? {});
+      const giu = COT_GIU_NGUYEN[sheet]!;
+      expect([...an, ...giu].sort()).toEqual([...TIEU_DE_SHEET[sheet]!].sort());
+    },
+  );
+
+  it('mọi sheet S7-M2 không phải CH_* đều có trong danh sách trên', () => {
+    const s7m2 = [
+      'HoSoChungTu',
+      'BaoCao',
+      'BaoCao_LichSu',
+      'BaoCao_YeuCau',
+      'PMKT_KhoaSo',
+      'PMKT_ThongTin',
+      'NoThue',
+      'NoBaoHiem',
+      'CV_EmailKH',
+    ];
+    expect(Object.keys(COT_GIU_NGUYEN).sort()).toEqual(s7m2.sort());
+  });
+
+  it('giữ mã trong văn bản, số hiệu tài khoản, thời điểm gửi và số dòng link', () => {
+    const cau = an_o(bo, 'van_ban_giu_ma', 'Anh Lê Văn A hỏi về BC000123 và CV000045');
+    expect(cau).not.toContain('Lê Văn A');
+    expect(cau).toContain('BC000123 CV000045');
+
+    const tk = an_o(bo, 'tk_chi_tiet', '1311 = Công ty Bí Mật\n3311 = Anh Bí Mật').split('\n');
+    expect(tk.map((d) => d.split(' = ')[0])).toEqual(['1311', '3311']);
+    expect(tk.join(' ')).not.toContain('Bí Mật');
+
+    const moc = an_o(bo, 'moc_gui', '2026-05-02 10:11:12 → khach@congty.vn + ZNS');
+    expect(moc.startsWith('2026-05-02 10:11:12 → ')).toBe(true);
+    expect(moc.endsWith(' + ZNS')).toBe(true);
+    expect(moc).not.toContain('congty');
+
+    const link = an_o(bo, 'ds_link', 'https://x.vn/a\nhttps://x.vn/b').split('\n');
+    expect(link).toHaveLength(2);
+    expect(link.join()).not.toContain('x.vn');
+
+    expect(an_o(bo, 'ds_nguoi_nhan', 'a@x.vn, Trần Thị B')).not.toMatch(/x\.vn|Trần Thị B/);
+    expect(an_o(bo, 'ket_qua_gui', 'Đã gửi')).toBe('Đã gửi');
+    expect(an_o(bo, 'ket_qua_gui', 'Lỗi: hộp thư a@x.vn đầy')).toMatch(/^Lỗi: (?!.*x\.vn)/);
   });
 });

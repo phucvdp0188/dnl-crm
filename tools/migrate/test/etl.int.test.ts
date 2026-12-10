@@ -182,6 +182,23 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
     expect(run.rows[0].ket_qua).toBe('pass');
   });
 
+  it('việc định kỳ: mục viec_dinh_ky PASS, việc ↔ phiếu và cấu hình đã nạp', async () => {
+    const v = await lenh_verify({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+    const muc = v.muc.find((m) => m.ten === 'viec_dinh_ky')!;
+    expect(muc.ket_qua, muc.chi_tiet.join('; ')).toBe('PASS');
+    const { rows } = await db.pool.query<Record<string, number>>(
+      `select
+         (select count(*)::int from ops.cong_viec where bao_cao_id is not null) as viec_co_phieu,
+         (select count(*)::int from ops.bao_cao where luu_tru) as phieu_luu_tru,
+         (select count(*)::int from ops.khoa_so_nhat_ky) as nhat_ky_khoa,
+         (select count(*)::int from ops.cong_viec_khoan_no) as khoan_no,
+         (select count(*)::int from sys.cau_hinh_bang_viec) as cau_hinh,
+         (select count(*)::int from sys.quy_trinh_duyet where code like 'QT-MD-%') as qt_sinh`,
+    );
+    for (const [ten, n] of Object.entries(rows[0]!)) expect(n, ten).toBeGreaterThan(0);
+    expect(rows[0]!.cau_hinh).toBe(1);
+  });
+
   it('công nợ: cột sinh con_lai khớp nguồn, FK phân bổ đã điền, mục cong_no chỉ cảnh báo', async () => {
     const cn = doc_csv(path.join(d('anon'), 'CongNo.csv'));
     const lt = doc_csv(path.join(d('anon'), 'CongNo_LT.csv'));
@@ -456,6 +473,10 @@ describe('ETL trên dữ liệu có lỗi chủ đích', () => {
     expect(co('lech_tong_tien_cn', 'CongNo')).toBe(true);
     expect(co('dvk_mo_coi', 'CongNo')).toBe(true);
     expect(co('bo_dong', 'HoaDonThang')).toBe(true);
+    expect(co('bo_dong', 'HoSoChungTu')).toBe(true);
+    expect(co('bo_dong', 'BaoCao_LichSu')).toBe(true);
+    expect(co('hanh_dong_la', 'BaoCao_LichSu')).toBe(true);
+    expect(co('viec_dinh_ky_trung', 'CongViec')).toBe(true);
     expect(rows.filter((x) => x.ma_loi === 'lech_tong_tien_cn').map((x) => x.muc_do)).toEqual([
       'canh_bao',
     ]);

@@ -33,6 +33,15 @@ import {
   hau_trung_hoa_don_thang,
   hau_trung_lap_phi,
 } from './cong-no.js';
+import {
+  chuyen_bao_cao,
+  chuyen_lich_nghia_vu,
+  chuyen_lich_su_bao_cao,
+  chuyen_mau_cong_viec,
+  chuyen_quy_trinh,
+  chuyen_yeu_cau,
+  hau_viec_dinh_ky,
+} from './viec-dinh-ky.js';
 import { writeFileSync } from 'node:fs';
 
 export type BanGhi = Record<string, unknown>;
@@ -58,6 +67,8 @@ export interface ThongKeSheet {
   so_dong: number;
   /** Số dòng bị bỏ (mỗi dòng có đúng một issue `bo_dong`). */
   so_bo: number;
+  /** Số dòng ETL tự sinh thêm vào bảng đích (quy trình duyệt, Q7). */
+  so_sinh?: number;
 }
 
 export interface SeqBang {
@@ -285,6 +296,27 @@ function tach_phan_tu(con: BangConSpec, raw: string, ctx: NguCanh): Array<Record
       }
       return ds.map((x) => ({ '*': String(x) }));
     }
+    case 'khoan_no': {
+      const kq: Array<Record<string, unknown>> = [];
+      for (const ma of tach_danh_sach(s)) {
+        const bao_hiem = ma.startsWith('NB');
+        const bang = bao_hiem ? 'fin.no_bao_hiem' : 'fin.no_thue';
+        if (!ctx.ma_hop_le(bang).has(ma)) {
+          ctx.issues.them({
+            muc_do: 'canh_bao',
+            bang: ctx.sheet,
+            code: ctx.code,
+            cot: con.nguon,
+            gia_tri: ma,
+            ma_loi: 'mo_coi',
+            thong_diep: `Không có ${ma} trong ${bang}, không nối`,
+          });
+          continue;
+        }
+        kq.push({ loai: bao_hiem ? 'bao_hiem' : 'thue', id: id_cua_ma(bang, ma) });
+      }
+      return kq;
+    }
     case 'checklist': {
       try {
         const v = JSON.parse(s) as unknown;
@@ -496,6 +528,13 @@ export function transform(
       else if (spec.sheet === 'NhacNo') chuyen_nhac_no(ban_ghi, dong);
       else if (spec.sheet === 'GiaHanTT') chuyen_gia_han(ban_ghi);
       else if (spec.sheet === 'RuiRoNo') chuyen_rui_ro(ban_ghi, dong, ctx);
+      // Việc định kỳ, báo cáo thuế (ADR-008), xem `viec-dinh-ky.ts`.
+      else if (spec.sheet === 'CH_LichNam') chuyen_lich_nghia_vu(ban_ghi, dong, ctx);
+      else if (spec.sheet === 'CH_MauCongViec') chuyen_mau_cong_viec(ban_ghi, ctx);
+      else if (spec.sheet === 'CH_QuyTrinhDuyet') chuyen_quy_trinh(ban_ghi);
+      else if (spec.sheet === 'BaoCao') chuyen_bao_cao(ban_ghi, dong, ctx);
+      else if (spec.sheet === 'BaoCao_LichSu') chuyen_lich_su_bao_cao(ban_ghi, dong, ctx);
+      else if (spec.sheet === 'BaoCao_YeuCau') chuyen_yeu_cau(ban_ghi, ctx);
 
       if (spec.sheet === 'CH_DanhMuc' && ban_ghi.nhom === 'CaiDat') {
         const gt = String(ban_ghi.gia_tri ?? '');
@@ -578,6 +617,13 @@ export function transform(
     thong_ke.HoaDonThang!.so_bo += hdt.so_bo;
     so_ma.dat('fin.hoa_don_thang', new Set(hdt.giu.map((b) => String(b.code))));
   }
+
+  hau_viec_dinh_ky({
+    bang,
+    thong_ke,
+    issues,
+    nguon: (sheet) => new Map(loc.get(sheet)!.map((d) => [d.code, d.dong])),
+  });
 
   const seq: SeqBang[] = BANG.map((b) => ({
     bang: b.dich,

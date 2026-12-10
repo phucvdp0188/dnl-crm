@@ -179,13 +179,18 @@ describe('transform trên dữ liệu lỗi có chủ đích', () => {
     ['bo_dong', 'HoaDonThang'],
     ['rui_ro_trung_ho_so', 'RuiRoNo'],
     ['bo_phan_tu', 'fin.gia_han_tt_cong_no'],
+    // S7-M2: chứng từ trùng, lịch sử trỏ phiếu không có, hành động lạ, việc định kỳ trùng
+    ['bo_dong', 'HoSoChungTu'],
+    ['bo_dong', 'BaoCao_LichSu'],
+    ['hanh_dong_la', 'BaoCao_LichSu'],
+    ['viec_dinh_ky_trung', 'CongViec'],
   ])('%s ở %s', (ma_loi, bang) => expect(co(ma_loi, bang)).toBe(true));
 
   it('mỗi dòng bị bỏ có đúng một issue bo_dong', () => {
     const bo = kq.issues.ds.filter((i) => i.ma_loi === 'bo_dong').length;
     const tk = Object.values(kq.thong_ke).reduce((s, t) => s + t.so_bo, 0);
     expect(bo).toBe(tk);
-    expect(tk).toBe(5);
+    expect(tk).toBe(7);
   });
 
   it('người dùng có salt hỏng vẫn được chuyển nhưng không có mật khẩu', () => {

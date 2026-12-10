@@ -57,6 +57,10 @@ export const QUY_TAC_HOP_LE = new Set([
   'phan_tram_xnk',
   'loai_nhac_no',
   'dien_giai_cn',
+  // Việc định kỳ, báo cáo thuế (S7-M2)
+  'ds_file',
+  'ds_so_hieu',
+  'tk_chi_tiet',
   // riêng NguoiDung
   'mat_khau',
   'salt',
@@ -288,6 +292,29 @@ export function chuyen_o(spec: CotSpec, raw: string, ctx: NguCanh): KetQuaCot {
     case 'dien_giai_cn':
       // Tiền tố `[DVK…]`, `[NOCU]` và nhãn "Thu theo Quý" tách ở `chuyen_cong_no`.
       return { gia_tri: rong ? null : s };
+    case 'ds_file': {
+      // Cột kiểu `f`: mỗi file một dòng, dữ liệu cũ hơn nối bằng dấu phẩy trước URL.
+      const ds = s
+        .split(/[\r\n]+|[,;]\s*(?=https?:\/\/)/)
+        .map((x) => x.trim())
+        .filter((x) => x !== '');
+      return { gia_tri: ds.length ? ds : null };
+    }
+    case 'ds_so_hieu': {
+      const ds = tach_danh_sach(s);
+      return { gia_tri: ds.length ? ds : null };
+    }
+    case 'tk_chi_tiet': {
+      // "Số hiệu = Tên", mỗi dòng một tài khoản.
+      const kq: Record<string, string> = {};
+      for (const dong of s.split(/\r?\n/)) {
+        if (dong.trim() === '') continue;
+        const m = dong.match(/^\s*([0-9A-Za-z.]+)\s*[=:]\s*(.*)$/);
+        if (m) kq[m[1]!] = m[2]!.trim();
+        else canh_bao(ctx, nguon, dong, 'sai_dinh_dang', 'Dòng không có dạng "Số hiệu = Tên", bỏ');
+      }
+      return { gia_tri: Object.keys(kq).length ? kq : null };
+    }
     case 'ds_chuoi':
       return {
         gia_tri: rong

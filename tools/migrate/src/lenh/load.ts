@@ -50,6 +50,21 @@ export const BANG_CHA = [
   'ops.du_an',
   'ops.cong_viec',
   'ops.mau_du_an',
+  // Việc định kỳ, báo cáo thuế (ADR-008). `ops.cong_viec` trỏ mẫu và phiếu: FK hoãn tới cuối.
+  'ops.lich_nghia_vu',
+  'ops.mau_cong_viec',
+  'sys.quy_trinh_duyet',
+  'sys.he_thong_tk',
+  'sys.mau_tk',
+  'ops.ho_so_chung_tu',
+  'ops.bao_cao',
+  'ops.bao_cao_lich_su',
+  'ops.bao_cao_yeu_cau',
+  'ops.khoa_so',
+  'ops.pmkt_thong_tin',
+  'fin.no_thue',
+  'fin.no_bao_hiem',
+  'ops.cong_viec_email_kh',
 ] as const;
 
 /** Bảng con: tên → [bảng cha, cột khóa ngoại về cha]. */
@@ -267,6 +282,47 @@ async function nap_ma_tran(c: pg.ClientBase, mt: MaTranQuyen): Promise<number> {
   return doi + (ad.rowCount ?? 0) + (ncc.rowCount ?? 0);
 }
 
+/**
+ * Cấu hình Bảng việc không có mã: khóa theo `tu_ky`. Chỉ ghi đè dòng do ETL tạo (`nguoi_tao` trống),
+ * không đụng cấu hình người dùng lưu trên hệ mới.
+ */
+async function nap_cau_hinh_bang_viec(
+  c: pg.ClientBase,
+  ds: readonly BanGhi[],
+): Promise<ThongKeNap> {
+  const kq: ThongKeNap = { them: 0, sua: 0, xoa: 0 };
+  const cot = ['tu_ky', 'nhom', 'cot', 'buoc', 'duyet_muc', 'so', 'ghi_chu'];
+  const kieu = await kieu_cot(c, 'sys.cau_hinh_bang_viec');
+  for (const d of ds) {
+    const du_lieu = cot.slice(1);
+    // Dữ liệu cũ hơn xuất hiện ở lần chạy sau thì `tu_ky` lùi lại: bỏ dòng ETL trước đó.
+    const xoa = await c.query(
+      `delete from sys.cau_hinh_bang_viec
+        where nguoi_tao is null and ghi_chu = $1 and tu_ky <> $2`,
+      [d.ghi_chu, d.tu_ky],
+    );
+    kq.xoa += xoa.rowCount ?? 0;
+    const { rows } = await c.query<{ them: boolean }>(
+      `insert into sys.cau_hinh_bang_viec as t (id, ${cot.map(dinh_danh).join(', ')})
+       select x.id, ${cot.map((k) => `x.${dinh_danh(k)}`).join(', ')}
+         from jsonb_to_recordset($1::jsonb)
+              as x(id uuid, ${cot.map((k) => `${dinh_danh(k)} ${kieu.get(k)!}`).join(', ')})
+       on conflict (tu_ky) do update
+         set ${du_lieu.map((k) => `${dinh_danh(k)} = excluded.${dinh_danh(k)}`).join(', ')}
+         where t.nguoi_tao is null
+           and row(${du_lieu.map((k) => `t.${dinh_danh(k)}`).join(', ')})
+               is distinct from row(${du_lieu.map((k) => `excluded.${dinh_danh(k)}`).join(', ')})
+       returning (xmax = 0) as them`,
+      [JSON.stringify([d])],
+    );
+    for (const r of rows) {
+      if (r.them) kq.them++;
+      else kq.sua++;
+    }
+  }
+  return kq;
+}
+
 async function nap_seq(c: pg.ClientBase, ds: readonly SeqBang[]): Promise<void> {
   for (const s of ds) {
     const bang = [s.bang, ...(s.bang === 'sys.danh_muc' ? ['sys.cai_dat'] : [])];
@@ -399,6 +455,10 @@ export async function lenh_load(tc: TuyChonLoad): Promise<KetQuaLoad> {
         const id_cha = du_lieu.get(cha)!.map((d) => String(d.id));
         thong_ke[b] = await upsert_con(c, b, cot, du_lieu.get(b)!, id_cha);
       }
+      thong_ke['sys.cau_hinh_bang_viec'] = await nap_cau_hinh_bang_viec(
+        c,
+        doc_jsonl<BanGhi>(path.join(tc.vao, 'sys.cau_hinh_bang_viec.jsonl')),
+      );
       const mt = JSON.parse(
         readFileSync(path.join(tc.vao, TEN_MA_TRAN), 'utf8'),
       ) as MaTranQuyen | null;
