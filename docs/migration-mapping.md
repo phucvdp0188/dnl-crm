@@ -148,6 +148,30 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `CAP_DUYET_GH` | `truong_nhom` ← Trưởng nhóm · `giam_doc` ← Giám đốc |
 | `TT_GH` | `cho_duyet` ← Chờ duyệt · `da_duyet` ← Đã duyệt · `tu_choi` ← Từ chối · `huy` ← Hủy |
 | `TT_RR` | `dang_xu_ly` ← Đang xử lý · `cho_gd_duyet_tam_ngung` ← Chờ GĐ duyệt tạm ngừng · `da_tam_ngung` ← Đã tạm ngừng · `da_giai_quyet` ← Đã giải quyết |
+| `CHU_KY_CV` | `thang` ← Tháng · `quy` ← Quý · `nam` ← Năm · `su_vu` ← Sự vụ |
+| `TT_CT` | `chua_nhan` ← Chưa nhận · `da_nhan` ← Đã nhận · `thieu` ← Thiếu · `khong_phat_sinh` ← Không phát sinh |
+| `TT_BC` | `nhap` ← Nháp · `cho_tn_duyet` ← Chờ TN duyệt · `cho_gd_duyet` ← Chờ GĐ duyệt · `cho_kh_duyet` ← Chờ KH duyệt · `tra_ve` ← Trả về · `da_duyet` ← Đã duyệt · `da_nop_cho_chap_nhan` ← Đã nộp – chờ chấp nhận · `cho_ql_xac_nhan` ← Chờ QL xác nhận · `hoan_tat` ← Hoàn tất |
+| `TINH_TRANG_PS` | `co_phat_sinh` ← Có phát sinh · `khong_phat_sinh` ← Không phát sinh |
+| `TINH_TRANG_PS_CH` | `tat_ca` ← Tất cả · `co_phat_sinh` ← Có phát sinh · `khong_phat_sinh` ← Không phát sinh |
+| `KY_BC` | `thang` ← Tháng · `quy` ← Quý · `thang_quy` ← Tháng/Quý · `nam` ← Năm · `lan_phat_sinh` ← Lần phát sinh |
+| `KQ_CQ` | `chap_nhan` ← Chấp nhận · `khong_chap_nhan` ← Không chấp nhận |
+| `TT_YC` | `chua_xu_ly` ← Chưa xử lý · `da_xu_ly` ← Đã xử lý |
+| `LOAI_LICH` | `phap_luat` ← Pháp luật · `quan_ly_dnl` ← Quản lý DNL |
+| `MANG_LICH` | `thue` ← Thuế · `ke_toan_kiem_toan` ← Kế toán – Kiểm toán · `bao_hiem_lao_dong` ← Bảo hiểm – Lao động · `dau_tu_doanh_nghiep` ← Đầu tư – Doanh nghiệp · `moi_truong_khac` ← Môi trường – Khác · `noi_bo_dnl` ← Nội bộ DNL |
+| `CHU_KY_LICH` | `thang` ← Tháng · `quy` ← Quý · `sau_thang` ← 6 tháng · `nam` ← Năm · `mot_lan` ← Một lần |
+| `CHE_DO_KT` | `tt_133` ← TT 133 · `tt_99` ← TT 99 · `tt_200` ← TT 200 (cũ) |
+| `HE_THONG_TK` | `tt_133` ← TT 133 · `tt_99` ← TT 99 |
+| `PHAN_MEM_KT` | `misa_sme` ← MISA SME · `misa_amis` ← MISA AMIS · `fast_accounting` ← Fast Accounting · `smart_pro` ← Smart Pro · `bravo` ← Bravo · `effect` ← Effect · `excel` ← Excel · `khac` ← Khác |
+| `HINH_THUC_PM` | `online` ← Online · `cai_may` ← Cài máy |
+| `TT_PQ` | `co` ← Có · `chua` ← Chưa · `khong_ap_dung` ← Không áp dụng |
+| `TT_KHOA_SO` | `da_khoa` ← Đã khóa · `da_mo_khoa` ← Đã mở khóa |
+| `LOAI_THUE` | `gtgt` ← GTGT · `tndn` ← TNDN · `tncn` ← TNCN · `ttdb` ← TTĐB · `nha_thau` ← Nhà thầu · `khac` ← Khác |
+| `TT_NO` | `con_no` ← Còn nợ · `da_nop_du` ← Đã nộp đủ |
+| `TT_NO_BH` | `con_no` ← Còn nợ · `da_nop_du` ← Đã nộp đủ · `da_chuyen_ky_sau` ← Đã chuyển kỳ sau |
+| `KHOAN_BH` | `bhxh_bhyt_bhtn` ← BHXH, BHYT, BHTN · `kinh_phi_cong_doan` ← Kinh phí công đoàn |
+| `HANH_DONG_BC` | `tao` ← Tạo phiếu · `gui_duyet` ← Gửi duyệt · `gui_lai` ← Gửi lại sau bổ sung · `duyet_tn` ← Trưởng nhóm duyệt · `duyet_gd` ← Ban QL/GĐ duyệt · `tra_ve` ← Trả về · `gui_kh` ← Gửi cho khách duyệt · `kh_duyet` ← Khách hàng duyệt · `kh_yeu_cau_sua` ← Khách yêu cầu chỉnh sửa · `nop_cq` ← Nộp cơ quan · `cq_chap_nhan` ← Cơ quan chấp nhận · `cq_tu_choi` ← Cơ quan KHÔNG chấp nhận · `ql_xac_nhan` ← QL xác nhận · `kiem_tra_lai` ← Yêu cầu kiểm tra lại · `hoan_tat` ← Hoàn tất · `gui_ket_qua` ← Gửi kết quả cho khách · `ghi_no_thue` ← Ghi nợ thuế · `ql_xac_nhan_bang_viec` ← Quản lý xác nhận qua Bảng việc · `khac` ← Khác |
+| `LOAI_KHOAN_NO` | `thue` ← Thuế · `bao_hiem` ← Bảo hiểm |
+| `HANH_DONG_KHOA_SO` | `khoa` ← Khóa · `mo` ← Mở |
 <!-- /sinh -->
 
 ## 4. Bảng

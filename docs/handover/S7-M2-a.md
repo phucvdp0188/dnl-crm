@@ -60,7 +60,11 @@ Sinh lại vector (cần mã cũ trên máy, chỉ đọc); file phải không �
 node tools/legacy/golden-viec-dinh-ky/sinh.mjs
 ```
 
-Kết quả đã chạy: xem phần kiểm tra của PR.
+Đã chạy ngày 2026-12-10: `build`, `typecheck`, `lint`, `format:check`, `test:int` xanh; `test` xanh theo từng gói (domain 799 test). Chạy cả
+repo cùng lúc trên máy đang tải nặng thì hai test API khởi tạo app quá 10 giây; chạy riêng `@dnl/api` 148/148 xanh.
+
+Thêm enum làm bảng sinh tự động trong `docs/migration-mapping.md` đổi (đã chạy `pnpm --filter @dnl/migrate gen:docs`, không sửa mã
+`tools/migrate`).
 
 ## Rủi ro, nợ kỹ thuật, câu hỏi cho chủ dự án
 
