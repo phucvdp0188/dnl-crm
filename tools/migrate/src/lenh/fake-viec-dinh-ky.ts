@@ -1,3 +1,10 @@
+import {
+  BUOC_NHAP_LIEU_MAC_DINH,
+  buoc_cua_viec,
+  ma_enum,
+  tach_tai_khoan,
+  type KhachSinhViec,
+} from '@dnl/domain';
 import { Faker, base, en, vi } from '@faker-js/faker';
 import type { Dong } from '../io.js';
 import { TIEU_DE_SHEET } from '../legacy/sheets.js';
@@ -519,6 +526,7 @@ export function sinh_viec_dinh_ky(vao: DauVaoViecDinhKy): void {
     );
   }
   sheet.set('PMKT_ThongTin', pm);
+  checklist_nhap_lieu(viec_nhap_lieu, kh, pm);
 
   const he_thong: Dong[] = [];
   for (const CheDo of ['TT 133', 'TT 99']) {
@@ -650,6 +658,50 @@ export function sinh_viec_dinh_ky(vao: DauVaoViecDinhKy): void {
   sheet.set('CV_EmailKH', ek);
 }
 
+/**
+ * Việc nhập liệu (`M04` = `pmktMau`, kỳ tháng): checklist là các bước `bv_checklistFor_` sinh cho khách
+ * (cấu hình giả không khai `buoc` nên dùng 14 bước mặc định). Không rút số ngẫu nhiên: dãy Faker không đổi.
+ */
+function checklist_nhap_lieu(viec: readonly Dong[], kh: readonly Dong[], pm: readonly Dong[]) {
+  const theo_ma = new Map(kh.map((k) => [k.MaKH!, k]));
+  const tk = new Map(pm.map((p) => [p.MaKH!, tach_tai_khoan(p.TaiKhoan)]));
+  const co = (x: string | undefined) => (x === 'Có' ? true : x === 'Không' ? false : null);
+  const json = (x: string | undefined) => {
+    try {
+      return x ? (JSON.parse(x) as KhachSinhViec['nhap_lieu_rieng']) : null;
+    } catch {
+      return null;
+    }
+  };
+  viec.forEach((v, i) => {
+    const k = theo_ma.get(v.MaKH!);
+    if (!k || !/^\d{4}-\d{2}$/.test(v.Ky ?? '')) return;
+    const khach: KhachSinhViec = {
+      ma: k.MaKH!,
+      trang_thai: ma_enum('TT_KH', k.TrangThai ?? '') ?? null,
+      ngay_bat_dau: k.NgayBatDau || null,
+      ky_ke_khai_thue: ma_enum('KY_KE_KHAI', k.KyKeKhaiThue ?? '') ?? null,
+      co_lao_dong: co(k.CoLaoDong),
+      co_xnk: co(k.CoXNK),
+      linh_vuc: ma_enum('LINH_VUC', k.LinhVuc ?? '') ?? null,
+      nv_phu_trach: k.NV_PhuTrach || null,
+      nhap_lieu_rieng: json(k.NhapLieuRieng),
+      ky_ket_xuat: ma_enum('KY_KET_XUAT', k.KyKetXuat ?? '') ?? null,
+      ky_kiem_ke: ma_enum('KY_KIEM_KE', k.KyKiemKe ?? '') ?? null,
+    };
+    const buoc = buoc_cua_viec({
+      buoc: BUOC_NHAP_LIEU_MAC_DINH,
+      khach,
+      ky: v.Ky!,
+      tai_khoan: tk.get(k.MaKH!) ?? [],
+    });
+    // Không bước nào thì hệ cũ giữ checklist của mẫu.
+    if (!buoc.length) return;
+    const xong = v.TrangThai === 'Hoàn thành' || v.TrangThai === 'Chờ duyệt';
+    v.Checklist = JSON.stringify(buoc.map((t, j) => ({ t, x: xong || j < i % buoc.length })));
+  });
+}
+
 /** Lỗi có chủ đích của S7-M2, mỗi loại một dòng (`fake --loi`). */
 export function gay_loi_viec_dinh_ky(sheet: Map<string, Dong[]>): void {
   const lay = (ten: string) => sheet.get(ten)!;
@@ -664,4 +716,14 @@ export function gay_loi_viec_dinh_ky(sheet: Map<string, Dong[]>): void {
   const cv = lay('CongViec');
   const goc = cv.find((v) => v.Loai === 'Định kỳ' && v.MaMau)!;
   cv.push({ ...goc, MaCV: 'CV999999', MaBC: '', MaNo: '', Checklist: '', ChoViec: '' });
+  // Việc nhập liệu thiếu một bước so với cấu hình → `verify` cảnh báo `checklist_lech_buoc`
+  // (bộ nhỏ có thể không có việc nhập liệu định kỳ nào).
+  const nl = cv.find(
+    (v) =>
+      v.MaMau === 'M04' &&
+      v.Loai === 'Định kỳ' &&
+      /^\d{4}-\d{2}$/.test(v.Ky ?? '') &&
+      v.Checklist?.startsWith('[{'),
+  );
+  if (nl) nl.Checklist = JSON.stringify((JSON.parse(nl.Checklist!) as unknown[]).slice(1));
 }

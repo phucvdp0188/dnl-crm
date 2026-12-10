@@ -531,7 +531,7 @@ export function transform(
       // Việc định kỳ, báo cáo thuế (ADR-008), xem `viec-dinh-ky.ts`.
       else if (spec.sheet === 'CH_LichNam') chuyen_lich_nghia_vu(ban_ghi, dong, ctx);
       else if (spec.sheet === 'CH_MauCongViec') chuyen_mau_cong_viec(ban_ghi, ctx);
-      else if (spec.sheet === 'CH_QuyTrinhDuyet') chuyen_quy_trinh(ban_ghi);
+      else if (spec.sheet === 'CH_QuyTrinhDuyet') chuyen_quy_trinh(ban_ghi, dong);
       else if (spec.sheet === 'BaoCao') chuyen_bao_cao(ban_ghi, dong, ctx);
       else if (spec.sheet === 'BaoCao_LichSu') chuyen_lich_su_bao_cao(ban_ghi, dong, ctx);
       else if (spec.sheet === 'BaoCao_YeuCau') chuyen_yeu_cau(ban_ghi, ctx);

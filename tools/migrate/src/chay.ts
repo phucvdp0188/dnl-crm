@@ -88,6 +88,7 @@ export async function chay(tham_so: readonly string[]): Promise<KetQua> {
           vao: chuoi(co, 'in'),
           nguon: chuoi(co, 'nguon'),
           mau: so(co, 'mau', 1),
+          hom_nay: co.get('hom-nay') as string | undefined,
         });
         const dong = r.muc.map(
           (m) =>

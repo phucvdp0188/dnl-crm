@@ -9,6 +9,15 @@ import { doc_jsonl, doc_thu_muc_csv, type Dong, type Sheet } from '../io.js';
 import { SoIssue, type Issue } from '../issue.js';
 import { SHEET_LUU_TRU } from '../legacy/sheets.js';
 import { BANG } from '../mapping/spec.js';
+import {
+  checklist_nhap_lieu,
+  diem_thang,
+  dung_nguon,
+  so_diem_he_cu,
+  tom_tat_diem,
+  type DiemNhanVien,
+  type NguonBangViec,
+} from './bang-viec-du-lieu.js';
 import { trang_thai_tu_so } from './cong-no.js';
 import { BANG_CHA, BANG_CON, tim_trung_ma } from './load.js';
 import {
@@ -515,14 +524,185 @@ async function kiem_cong_no(
 /** `BangViec.js:bv_qIdx_`: chuỗi hành động hệ cũ tính là "bị trả về". */
 const TRA_VE_CU = /^(Trả về|Khách yêu cầu chỉnh sửa|Cơ quan KHÔNG chấp nhận)/;
 
+/** Các bảng Bảng việc đọc (`bang-viec-du-lieu.ts`). */
+const BANG_BANG_VIEC = [
+  'sys.users',
+  'sys.cau_hinh_bang_viec',
+  'ops.mau_cong_viec',
+  'crm.khach_hang',
+  'crm.kh_dich_vu',
+  'sales.dich_vu',
+  'ops.pmkt_thong_tin',
+  'ops.cong_viec',
+  'ops.cong_viec_checklist',
+  'ops.cong_viec_khoan_no',
+  'ops.cong_viec_email_kh',
+  'ops.bao_cao',
+  'ops.bao_cao_lich_su',
+  'ops.ho_so_chung_tu',
+  'fin.hoa_don_thang',
+  'fin.cong_no',
+  'fin.no_thue',
+  'fin.no_bao_hiem',
+] as const;
+
+/** Đọc lại từ DB đúng các dòng ETL đã nạp (dòng tạo trên hệ mới không tính), cột như kết quả transform. */
+async function doc_bang_viec_db(
+  c: pg.ClientBase,
+  tf: Map<string, BanGhi[]>,
+): Promise<Map<string, BanGhi[]>> {
+  const kq = new Map<string, BanGhi[]>();
+  const ids = (bang: string) => (tf.get(bang) ?? []).map((d) => String(d.id));
+  for (const bang of BANG_BANG_VIEC) {
+    const [dieu_kien, tham_so] =
+      bang === 'sys.cau_hinh_bang_viec'
+        ? ['t.id = any($1::uuid[])', ids(bang)]
+        : bang === 'ops.cong_viec_checklist' || bang === 'ops.cong_viec_khoan_no'
+          ? ['t.cong_viec_id = any($1::uuid[])', ids('ops.cong_viec')]
+          : [
+              't.code = any($1::text[]) and t.deleted_at is null',
+              (tf.get(bang) ?? []).map((d) => String(d.code)),
+            ];
+    const { rows } = await c.query<{ j: BanGhi }>(
+      `select to_jsonb(t) as j from ${ten_bang(bang)} t where ${dieu_kien}`,
+      [tham_so],
+    );
+    kq.set(
+      bang,
+      rows.map((r) => r.j),
+    );
+  }
+  return kq;
+}
+
+const hom_nay_vn = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+
+/**
+ * Điểm Bảng việc (ADR-008 mục 7, Q11): tính lại bằng `@dnl/domain` từ kết quả transform và từ DB đã nạp,
+ * với cấu hình theo `tu_ky`, rồi so điểm tổng và từng nhóm của mọi nhân viên × tối đa 12 tháng gần nhất.
+ * Có `BangViec_Diem.csv` (`Ky, MaND, Diem`, tùy chọn `KhaoSatTB`: điểm hệ cũ) trong thư mục nguồn thì so
+ * thêm với điểm DB.
+ * Checklist việc nhập liệu: số bước DB = transform (FAIL), khác `buoc_cua_viec` theo cấu hình chỉ cảnh báo.
+ */
+function kiem_bang_viec(
+  nguon: Map<string, Sheet>,
+  tf: Map<string, BanGhi[]>,
+  db: Map<string, BanGhi[]>,
+  hom_nay: string,
+  issues: SoIssue,
+  loi: string[],
+  chi_tiet: string[],
+): void {
+  const n_tf = dung_nguon(tf);
+  const n_db = dung_nguon(db);
+  const ma_nd = new Map((tf.get('sys.users') ?? []).map((u) => [String(u.id), String(u.code)]));
+  const ten_nv = (id: string) => ma_nd.get(id) ?? id;
+
+  if (bang_bam(n_tf.cau_hinh) !== bang_bam(n_db.cau_hinh)) {
+    loi.push('Cấu hình Bảng việc trong DB khác kết quả transform');
+  }
+
+  const thang = [
+    ...new Set(
+      n_tf.viec
+        .map((v) => (v.han ?? '').slice(0, 7))
+        .filter((k) => /^\d{4}-\d{2}$/.test(k) && k <= hom_nay.slice(0, 7)),
+    ),
+  ]
+    .sort()
+    .slice(-12);
+  const diem_db = new Map<string, DiemNhanVien[] | null>();
+  const tinh_db = (ky: string) => {
+    if (!diem_db.has(ky)) diem_db.set(ky, diem_thang(n_db, ky, hom_nay));
+    return diem_db.get(ky)!;
+  };
+  let so_so = 0;
+  let chua_cau_hinh = 0;
+  const lech_diem: string[] = [];
+  for (const ky of thang) {
+    const a = diem_thang(n_tf, ky, hom_nay);
+    const b = tinh_db(ky);
+    if (!a && !b) {
+      chua_cau_hinh++;
+      continue;
+    }
+    const bb = new Map((b ?? []).map((x) => [x.nv, bang_bam(tom_tat_diem(x.diem))]));
+    for (const x of a ?? []) {
+      so_so++;
+      const db_x = bb.get(x.nv);
+      bb.delete(x.nv);
+      if (db_x !== bang_bam(tom_tat_diem(x.diem))) {
+        lech_diem.push(`Điểm ${ky} ${ten_nv(x.nv)}: DB khác transform`);
+      }
+    }
+    for (const nv of bb.keys()) lech_diem.push(`Điểm ${ky} ${ten_nv(nv)}: chỉ có trong DB`);
+  }
+  loi.push(...lech_diem);
+  chi_tiet.push(
+    `Điểm Bảng việc: ${so_so} lượt nhân viên × tháng trên ${thang.length} tháng (hôm nay ${hom_nay})` +
+      (chua_cau_hinh ? `, ${chua_cau_hinh} tháng trước cấu hình đầu tiên bỏ qua` : ''),
+  );
+
+  const cu = lay_sheet(nguon, 'BangViec_Diem');
+  if (cu.length === 0) chi_tiet.push('Chưa có điểm hệ cũ (BangViec_Diem.csv), bỏ qua so với hệ cũ');
+  else {
+    const kq = so_diem_he_cu({
+      n: n_db,
+      cu,
+      co_cot_ks: nguon.get('BangViec_Diem')?.cot.includes('KhaoSatTB') ?? false,
+      id_nd: new Map([...ma_nd].map(([id, ma]) => [ma, id])),
+      hom_nay,
+      diem_goc: tinh_db,
+    });
+    loi.push(...kq.lech);
+    chi_tiet.push(kq.tom_tat);
+  }
+
+  // Checklist việc nhập liệu.
+  const dem = (n: NguonBangViec) =>
+    new Map(checklist_nhap_lieu(n).map((x) => [x.code, x] as const));
+  const ck_tf = dem(n_tf);
+  const ck_db = dem(n_db);
+  let lech_buoc = 0;
+  for (const [code, x] of ck_tf) {
+    const y = ck_db.get(code);
+    if (!y || y.buoc.length !== x.buoc.length) {
+      loi.push(
+        `Checklist nhập liệu ${code}: DB ${y ? y.buoc.length : 'không có'} bước ≠ transform ${x.buoc.length}`,
+      );
+      continue;
+    }
+    if (y.mong && bang_bam(y.mong) !== bang_bam(y.buoc)) {
+      lech_buoc++;
+      issues.them({
+        muc_do: 'canh_bao',
+        bang: 'ops.cong_viec',
+        code,
+        cot: 'checklist',
+        gia_tri: `${y.buoc.length}/${y.mong.length}`,
+        ma_loi: 'checklist_lech_buoc',
+        thong_diep: `Checklist ${y.buoc.length} bước, cấu hình kỳ ${y.ky} cho ${y.mong.length} bước (${y.mong.filter((b) => !y.buoc.includes(b)).join(', ') || 'khác thứ tự / tên'})`,
+      });
+    }
+  }
+  for (const code of ck_db.keys()) {
+    if (!ck_tf.has(code)) loi.push(`Checklist nhập liệu ${code}: chỉ có trong DB`);
+  }
+  chi_tiet.push(
+    `${ck_tf.size} việc nhập liệu, ${lech_buoc} việc lệch bước theo cấu hình (cảnh báo)`,
+  );
+}
+
 /**
  * Việc định kỳ, báo cáo, chứng từ, khóa sổ (ADR-008 mục 7): đếm theo nhóm giữa nguồn (chỉ dòng được nạp)
- * và DB, và các liên kết mà Postgres không ràng buộc. So điểm Bảng việc chưa làm (cần `bang-viec.ts`).
+ * và DB, các liên kết mà Postgres không ràng buộc, điểm Bảng việc và checklist nhập liệu.
  */
 async function kiem_viec_dinh_ky(
   c: pg.ClientBase,
   nguon: Map<string, Sheet>,
   tf: Map<string, BanGhi[]>,
+  hom_nay: string,
+  issues: SoIssue,
 ): Promise<MucKiem> {
   const loi: string[] = [];
   const chi_tiet: string[] = [];
@@ -613,6 +793,8 @@ async function kiem_viec_dinh_ky(
             (select 1 from fin.no_bao_hiem t where k.loai = 'bao_hiem' and t.id = k.khoan_no_id)`,
   );
   for (const r of lien_ket) if (r.n > 0) loi.push(`${r.ten}: ${r.n}`);
+
+  kiem_bang_viec(nguon, tf, await doc_bang_viec_db(c, tf), hom_nay, issues, loi, chi_tiet);
 
   return {
     ten: 'viec_dinh_ky',
@@ -895,6 +1077,8 @@ export interface TuyChonVerify {
   nguon: string;
   mau?: number;
   database_url?: string;
+  /** Ngày chấm điểm Bảng việc (`yyyy-MM-dd`); mặc định hôm nay giờ Việt Nam. */
+  hom_nay?: string;
 }
 
 export interface KetQuaVerify {
@@ -909,6 +1093,12 @@ export async function lenh_verify(tc: TuyChonVerify): Promise<KetQuaVerify> {
   for (const b of [...BANG_CHA, ...Object.keys(BANG_CON)]) {
     tf.set(b, doc_jsonl<BanGhi>(path.join(tc.vao, `${b}.jsonl`)));
   }
+  tf.set(
+    'sys.cau_hinh_bang_viec',
+    doc_jsonl<BanGhi>(path.join(tc.vao, 'sys.cau_hinh_bang_viec.jsonl')),
+  );
+  const hom_nay = tc.hom_nay ?? hom_nay_vn();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(hom_nay)) throw new Error('--hom-nay phải dạng yyyy-MM-dd');
   const tk = JSON.parse(readFileSync(path.join(tc.vao, TEN_THONG_KE), 'utf8')) as Record<
     string,
     ThongKeSheet
@@ -930,7 +1120,7 @@ export async function lenh_verify(tc: TuyChonVerify): Promise<KetQuaVerify> {
       muc.push(await kiem_tong_tien(c, nguon, tf));
       muc.push(await kiem_cong_thuc_don(c, tf, issues));
       muc.push(await kiem_cong_no(c, nguon, tf, issues));
-      muc.push(await kiem_viec_dinh_ky(c, nguon, tf));
+      muc.push(await kiem_viec_dinh_ky(c, nguon, tf, hom_nay, issues));
       muc.push(await kiem_khoa_ngoai(c, issues));
       muc.push(await kiem_mau(c, nguon, tf, tc.mau ?? 1));
       muc.push(await kiem_pham_vi(c, nguon, tf));

@@ -21,7 +21,7 @@ export const CACH_DUNG = `Cách dùng: migrate <lệnh> [tham số]
   anonymize  --in <dir> --out <dir>          (env ANON_KEY, ANON_TEST_PASSWORD)
   transform  --in <dir> --out <dir> [--cho-phep-du-lieu-that]
   load       --in <thư mục transform> [--nguon <thư mục extract/anon>] [--cho-phep-du-lieu-that]   (env DATABASE_URL)
-  verify     --in <thư mục transform> --nguon <thư mục extract/anon> [--mau 1]   (env DATABASE_URL)
+  verify     --in <thư mục transform> --nguon <thư mục extract/anon> [--mau 1] [--hom-nay yyyy-MM-dd]   (env DATABASE_URL)
   export-since   (S8)
 Thư mục dữ liệu phải nằm ngoài repo.`;
 

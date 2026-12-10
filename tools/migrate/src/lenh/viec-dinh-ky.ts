@@ -2,8 +2,22 @@
  * Cột dẫn xuất và bước hậu xử lý của việc định kỳ, Bảng việc, báo cáo thuế (ADR-008 mục 7).
  * Cùng vai trò với `cong-no.ts`: những gì không diễn tả được bằng quy tắc một ô trong spec.
  */
-import { ENUM_NGHIEP_VU, ma_enum, ma_khong_dau, phan_loai_hanh_dong } from '@dnl/domain';
+import {
+  chon_quy_trinh,
+  chot_co_quy_trinh,
+  chuan_hoa_cau_hinh,
+  doc_quy_trinh_cu,
+  ENUM_NGHIEP_VU,
+  ma_enum,
+  ma_khong_dau,
+  phan_loai_hanh_dong,
+  type CauHinhBangViec,
+  type CauHinhBangViecCu,
+  type DongQuyTrinhCu,
+  type QuyTrinhDuyet,
+} from '@dnl/domain';
 import { chuan_ky_thu, chuan_thoi_diem, ngay_dau_ky } from '../chuan-hoa.js';
+import { dong_cau_hinh, mau_cho_bang } from './bang-viec-du-lieu.js';
 import { BO_DONG, type SoIssue } from '../issue.js';
 import type { Dong } from '../io.js';
 import type { NguCanh } from '../mapping/quy-tac.js';
@@ -99,12 +113,24 @@ export function chuyen_mau_cong_viec(b: BanGhi, ctx: NguCanh): void {
 /** `QT-MD-…`: dòng quy trình do ETL sinh cho loại báo cáo chưa cấu hình (Q7). */
 export const TIEN_TO_QT_SINH = 'QT-MD-';
 
-export function chuyen_quy_trinh(b: BanGhi): void {
+/**
+ * Cờ do `doc_quy_trinh_cu` quyết (`Reports.js:bc_rule_`): spec chỉ còn để ghi issue khi ô có giá trị lạ.
+ * Trưởng nhóm luôn duyệt; GĐ chỉ khi ghi "Có"; còn lại bật trừ khi ghi "Không"; không nộp thì không chờ chấp nhận.
+ */
+export function chuyen_quy_trinh(b: BanGhi, dong: Dong): void {
   b.tinh_trang_ps ??= 'tat_ca';
-  // `Reports.js:bc_rule_` không đọc `DuyetTN`: trưởng nhóm luôn duyệt.
-  b.duyet_tn = true;
-  // Không nộp cơ quan thì không có thông báo chấp nhận để chờ.
-  b.cho_chap_nhan = !!b.cho_chap_nhan && !!b.nop_cq;
+  const o = (cot: keyof DongQuyTrinhCu) => (dong[cot] ?? '').trim().normalize('NFC');
+  Object.assign(
+    b,
+    doc_quy_trinh_cu({
+      DuyetGD: o('DuyetGD'),
+      DuyetKH: o('DuyetKH'),
+      XacNhanSauNop: o('XacNhanSauNop'),
+      NopCQ: o('NopCQ'),
+      ChoChapNhan: o('ChoChapNhan'),
+      BatBuocFile: o('BatBuocFile'),
+    }),
+  );
 }
 
 export function chuyen_bao_cao(b: BanGhi, dong: Dong, ctx: NguCanh): void {
@@ -233,13 +259,7 @@ function hau_quy_trinh(n: NguonHau) {
       ky: null,
       tinh_trang_ps: 'tat_ca',
       // Giá trị `Reports.js:bc_rule_` trả về khi không có dòng nào khớp.
-      duyet_tn: true,
-      duyet_gd: false,
-      duyet_kh: true,
-      xac_nhan_sau_nop: true,
-      nop_cq: true,
-      cho_chap_nhan: true,
-      bat_buoc_file: true,
+      ...doc_quy_trinh_cu({}),
       ghi_chu: 'Sinh khi chuyển dữ liệu từ mặc định ngầm của hệ cũ (Q7), cần rà lại',
     });
     so_sinh++;
@@ -263,18 +283,25 @@ function hau_quy_trinh(n: NguonHau) {
     });
   }
 
-  const tim = (loai_bc: unknown, ps: unknown) =>
-    qt.find((r) => r.loai_bc === loai_bc && r.tinh_trang_ps === ps) ??
-    qt.find((r) => r.loai_bc === loai_bc && r.tinh_trang_ps === 'tat_ca');
+  const dong_qt = qt as unknown as (QuyTrinhDuyet & {
+    loai_bc: string;
+    tinh_trang_ps: string | null;
+  })[];
+  const co_dong = new Set(dong_qt.map((r) => r.loai_bc));
+  // Loại không có dòng nào (phiếu thiếu loại): `bc_rule_` cũ, không phải mặc định mới (Q7).
+  const quy_trinh = (loai_bc: unknown, ps: unknown) =>
+    typeof loai_bc === 'string' && co_dong.has(loai_bc)
+      ? chon_quy_trinh(dong_qt, loai_bc, (ps as string | null) ?? null)
+      : doc_quy_trinh_cu({});
   for (const b of lay(n, 'ops.bao_cao')) {
     // Chỉ phiếu nháp còn theo quy trình: hệ cũ ghi các cờ lên phiếu khi gửi duyệt.
     if (!b.trang_thai || b.trang_thai === 'nhap') {
-      const r = tim(b.loai_bc, b.tinh_trang_ps);
-      b.can_duyet_gd ??= r?.duyet_gd ?? false;
-      b.can_duyet_kh ??= r?.duyet_kh ?? true;
-      b.can_xac_nhan ??= r?.xac_nhan_sau_nop ?? true;
-      b.can_nop_cq ??= r?.nop_cq ?? true;
-      b.can_chap_nhan ??= !!b.can_nop_cq && (r?.cho_chap_nhan ?? true);
+      const c = chot_co_quy_trinh(quy_trinh(b.loai_bc, b.tinh_trang_ps));
+      b.can_duyet_gd ??= c.can_duyet_gd;
+      b.can_duyet_kh ??= c.can_duyet_kh;
+      b.can_xac_nhan ??= c.can_xac_nhan;
+      b.can_nop_cq ??= c.can_nop_cq;
+      b.can_chap_nhan ??= !!b.can_nop_cq && c.can_chap_nhan;
       continue;
     }
     // Đã gửi duyệt mà ô trống, đọc như `Reports.js`: GĐ và khách chỉ khi ghi "Có", nộp và chấp
@@ -398,34 +425,123 @@ function hau_mau_cong_viec(n: NguonHau) {
   if (sinh) sinh.sinh_ho_so_chung_tu = true;
 }
 
-const KHOA_CAU_TRUC = new Set(['nhom', 'cot', 'buoc', 'duyetMuc', 'chiKhach']);
+/** Khóa của `BangViec_CauHinh` mà `bv_cfg_` đọc; khóa khác hệ cũ bỏ qua. */
+const KHOA_DA_BIET = new Set([
+  'nhom',
+  'cot',
+  'buoc',
+  'duyetMuc',
+  'chiKhach',
+  'pmktMau',
+  'pmktTu',
+  'wCL',
+  'qlRieng',
+  'qlNhom',
+  'qlDuyet',
+  'hanDuyet',
+  'hanDuyetNgay',
+  'hanPMKT',
+  'traVeToiDa',
+  'ngayCT',
+]);
 
-/** `BangViec_CauHinh` (JSON trong cài đặt) → một dòng cấu hình có hiệu lực từ tháng. */
+const la_object = (x: unknown): x is Record<string, unknown> =>
+  !!x && typeof x === 'object' && !Array.isArray(x);
+const chuoi_hoac_trong = (x: unknown) => x === undefined || x === null || typeof x === 'string';
+const mang_object = (x: unknown, phan_tu: (o: Record<string, unknown>) => boolean = () => true) =>
+  Array.isArray(x) && x.every((o) => la_object(o) && phan_tu(o));
+const mang_chuoi_hoac_trong = (x: unknown) =>
+  x === undefined || x === null || (Array.isArray(x) && x.every((s) => typeof s === 'string'));
+
+/**
+ * Hình dạng mỗi khóa mà `chuan_hoa_cau_hinh` (và `bv_cfg_`) cần; khóa số thì giá trị nào cũng được (không
+ * phải số thì domain lấy mặc định). JSON hợp lệ nhưng sai hình dạng làm hệ cũ lỗi khi mở bảng: ETL bỏ khóa đó.
+ */
+const HINH_DANG_CAU_HINH: Record<string, (x: unknown) => boolean> = {
+  nhom: (x) => mang_object(x),
+  cot: (x) =>
+    mang_object(
+      x,
+      (c) =>
+        chuoi_hoac_trong(c.id) &&
+        chuoi_hoac_trong(c.ten) &&
+        chuoi_hoac_trong(c.nhom) &&
+        mang_chuoi_hoac_trong(c.mau),
+    ),
+  buoc: (x) =>
+    mang_object(
+      x,
+      (b) => mang_chuoi_hoac_trong(b.lv) && chuoi_hoac_trong(b.dk) && chuoi_hoac_trong(b.ky),
+    ),
+  duyetMuc: (x) => Array.isArray(x),
+  pmktMau: chuoi_hoac_trong,
+  pmktTu: chuoi_hoac_trong,
+  chiKhach: la_object,
+};
+
+/**
+ * `BangViec_CauHinh` (JSON trong cài đặt) → một dòng cấu hình **đã mở rộng** (`chuan_hoa_cau_hinh`, như
+ * `bv_cfg_` dựng mỗi lần mở bảng) có hiệu lực từ tháng (Q11). Lưu bản mở rộng thì điểm tháng cũ không còn
+ * phụ thuộc danh sách mẫu việc sau này. Thiếu cài đặt hoặc JSON hỏng: hệ cũ (`bv_raw_`) chạy với `{}`.
+ */
 function hau_cau_hinh_bang_viec(n: NguonHau) {
   const dong = lay(n, 'sys.cai_dat').find((c) => c.ten === 'BangViec_CauHinh');
-  n.bang.set('sys.cau_hinh_bang_viec', []);
-  if (!dong) return;
-  const loi = (ma_loi: string, thong_diep: string, gia_tri?: string) =>
+  const loi = (
+    ma_loi: string,
+    thong_diep: string,
+    gia_tri?: string,
+    muc_do: 'canh_bao' | 'thong_tin' = 'canh_bao',
+  ) =>
     n.issues.them({
-      muc_do: 'canh_bao',
+      muc_do,
       bang: 'CH_DanhMuc',
-      code: String(dong.code),
+      code: dong ? String(dong.code) : undefined,
       cot: 'BangViec_CauHinh',
       gia_tri,
       ma_loi,
       thong_diep,
     });
-  let cfg: Record<string, unknown>;
+  let cfg: CauHinhBangViecCu = {};
+  let ghi_chu = 'Chuyển từ cài đặt BangViec_CauHinh của hệ cũ, đã mở rộng như bv_cfg_';
+  if (!dong) {
+    ghi_chu = 'Hệ cũ không có cài đặt BangViec_CauHinh: cấu hình mặc định của hệ cũ, đã mở rộng';
+    loi('thieu_cau_hinh', 'Không có cài đặt BangViec_CauHinh, lưu mặc định của hệ cũ', undefined);
+  } else {
+    try {
+      const v = JSON.parse(String(dong.gia_tri ?? '') || '{}') as unknown;
+      if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('không phải object');
+      cfg = v as CauHinhBangViecCu;
+    } catch {
+      ghi_chu = 'BangViec_CauHinh của hệ cũ hỏng JSON: cấu hình mặc định của hệ cũ, đã mở rộng';
+      loi('json_loi', 'Không đọc được cấu hình Bảng việc, lưu mặc định của hệ cũ như bv_raw_');
+    }
+  }
+  const da_kiem: CauHinhBangViecCu = {};
+  for (const [k, v] of Object.entries(cfg)) {
+    if (!KHOA_DA_BIET.has(k)) {
+      loi('khoa_la', 'Khóa cấu hình hệ cũ không đọc, không chuyển', k, 'thong_tin');
+    } else if (HINH_DANG_CAU_HINH[k] && !HINH_DANG_CAU_HINH[k](v)) {
+      loi('sai_hinh_dang', 'Khóa cấu hình Bảng việc sai hình dạng, bỏ khóa này, dùng mặc định', k);
+    } else da_kiem[k] = v;
+  }
+  cfg = da_kiem;
+
+  const ds_mau = lay(n, 'ops.mau_cong_viec');
+  const cai_dat = (ten: string) =>
+    lay(n, 'sys.cai_dat').find((c) => c.ten === ten)?.gia_tri as string | undefined;
+  // Trước khi `chiKhach` tắt mẫu: `bv_cfg_` đọc `KichHoat` của Sheet.
+  const mau_ct = (cai_dat('MauSinhChecklist') ?? '').trim() || 'M01';
+  let mo_rong: CauHinhBangViec;
   try {
-    const v = JSON.parse(String(dong.gia_tri)) as unknown;
-    if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('không phải object');
-    cfg = v as Record<string, unknown>;
-  } catch {
-    loi('json_loi', 'Không đọc được cấu hình Bảng việc, dùng mặc định của hệ mới');
-    return;
+    mo_rong = chuan_hoa_cau_hinh(cfg, ds_mau.map(mau_cho_bang), mau_ct);
+  } catch (e) {
+    // Lưới an toàn cho hình dạng chưa lường trước: không để `transform` chết.
+    loi('sai_hinh_dang', `Không mở rộng được cấu hình (${String(e)}), lưu mặc định của hệ cũ`);
+    ghi_chu = 'BangViec_CauHinh của hệ cũ sai hình dạng: cấu hình mặc định của hệ cũ, đã mở rộng';
+    mo_rong = chuan_hoa_cau_hinh({}, ds_mau.map(mau_cho_bang), mau_ct);
   }
 
-  const mau = new Map(lay(n, 'ops.mau_cong_viec').map((m) => [String(m.code), m]));
+  const mau = new Map(ds_mau.map((m) => [String(m.code), m]));
   const kh = new Map(lay(n, 'crm.khach_hang').map((k) => [String(k.code), String(k.id)]));
   const chi = (cfg.chiKhach ?? {}) as Record<string, unknown>;
   for (const [ma, ds] of Object.entries(chi)) {
@@ -453,17 +569,12 @@ function hau_cau_hinh_bang_viec(n: NguonHau) {
     .filter((ky) => /^\d{4}-(0[1-9]|1[0-2])$/.test(ky))
     .sort();
   const tu_ky = ky_co_du_lieu[0] ?? '2020-01';
-  const so = Object.fromEntries(Object.entries(cfg).filter(([k]) => !KHOA_CAU_TRUC.has(k)));
   n.bang.set('sys.cau_hinh_bang_viec', [
     {
       id: id_cua_ma('sys.cau_hinh_bang_viec', 'he_cu'),
       tu_ky,
-      nhom: cfg.nhom ?? null,
-      cot: cfg.cot ?? null,
-      buoc: cfg.buoc ?? null,
-      duyet_muc: Array.isArray(cfg.duyetMuc) ? cfg.duyetMuc.map(String) : null,
-      so,
-      ghi_chu: 'Chuyển từ cài đặt BangViec_CauHinh của hệ cũ',
+      ...dong_cau_hinh(mo_rong),
+      ghi_chu,
     },
   ]);
 }

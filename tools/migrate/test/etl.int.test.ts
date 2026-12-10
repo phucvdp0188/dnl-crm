@@ -197,6 +197,70 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
     );
     for (const [ten, n] of Object.entries(rows[0]!)) expect(n, ten).toBeGreaterThan(0);
     expect(rows[0]!.cau_hinh).toBe(1);
+    // S7-M2-b2: điểm Bảng việc và checklist nhập liệu đã được so.
+    expect(muc.chi_tiet.join('; ')).toMatch(/Điểm Bảng việc: [1-9]\d* lượt/);
+    expect(muc.chi_tiet.join('; ')).toMatch(/[1-9]\d* việc nhập liệu/);
+    const cfg = await db.pool.query<{ so: Record<string, unknown>; n_cot: number }>(
+      `select so, jsonb_array_length(cot) as n_cot from sys.cau_hinh_bang_viec`,
+    );
+    expect(cfg.rows[0]!.so).toMatchObject({ w_cl: 15, pmkt_mau: 'M04' });
+    expect(cfg.rows[0]!.n_cot).toBeGreaterThan(2);
+  });
+
+  it('verify FAIL khi điểm Bảng việc hoặc số bước checklist trong DB lệch, PASS lại khi khôi phục', async () => {
+    const chay = async () =>
+      (await lenh_verify({ vao: d('tf'), nguon: d('anon'), database_url: db.url })).muc.find(
+        (m) => m.ten === 'viec_dinh_ky',
+      )!;
+
+    // Dời hạn mọi việc của tháng gần nhất ra khỏi tháng: điểm của tháng đó đổi.
+    const { rows: doi } = await db.pool.query<{ id: string; han_xu_ly: string }>(
+      `select id, han_xu_ly::text from ops.cong_viec
+        where to_char(han_xu_ly, 'YYYY-MM') = (
+          select max(to_char(han_xu_ly, 'YYYY-MM')) from ops.cong_viec
+           where han_xu_ly <= (now() at time zone 'Asia/Ho_Chi_Minh')::date)`,
+    );
+    expect(doi.length).toBeGreaterThan(0);
+    await db.pool.query(
+      `update ops.cong_viec set han_xu_ly = han_xu_ly - 40 where id = any($1::uuid[])`,
+      [doi.map((r) => r.id)],
+    );
+    try {
+      const m = await chay();
+      expect(m.ket_qua).toBe('FAIL');
+      expect(m.chi_tiet.join('; ')).toMatch(/Điểm \d{4}-\d{2} .*DB khác transform|chỉ có trong DB/);
+    } finally {
+      for (const r of doi) {
+        await db.pool.query(`update ops.cong_viec set han_xu_ly = $2 where id = $1`, [
+          r.id,
+          r.han_xu_ly,
+        ]);
+      }
+    }
+
+    // Xóa một bước checklist của việc nhập liệu.
+    const { rows: buoc } = await db.pool.query<{ j: unknown }>(
+      `select to_jsonb(c) as j from ops.cong_viec_checklist c
+         join ops.cong_viec v on v.id = c.cong_viec_id
+         join ops.mau_cong_viec m on m.id = v.mau_cong_viec_id
+        where m.code = 'M04' and v.loai = 'dinh_ky' and v.ky ~ '^\\d{4}-\\d{2}$'
+        order by v.code, c.stt desc limit 1`,
+    );
+    const j = buoc[0]!.j as { id: string };
+    await db.pool.query(`delete from ops.cong_viec_checklist where id = $1`, [j.id]);
+    try {
+      const m = await chay();
+      expect(m.ket_qua).toBe('FAIL');
+      expect(m.chi_tiet.join('; ')).toMatch(/Checklist nhập liệu CV\d+: DB \d+ bước ≠ transform/);
+    } finally {
+      await db.pool.query(
+        `insert into ops.cong_viec_checklist
+         select * from jsonb_populate_record(null::ops.cong_viec_checklist, $1::jsonb)`,
+        [JSON.stringify(j)],
+      );
+    }
+
+    expect((await chay()).ket_qua).toBe('PASS');
   });
 
   it('công nợ: cột sinh con_lai khớp nguồn, FK phân bổ đã điền, mục cong_no chỉ cảnh báo', async () => {
@@ -553,13 +617,18 @@ describe('ETL trên dữ liệu có lỗi chủ đích', () => {
     const w = await db.pool.query<{ ma_loi: string }>(
       `select distinct ma_loi from mig.migration_issue
         where buoc = 'verify' and ma_loi in ('lech_cong_thuc_cn', 'bac_thang_lo_hong',
-              'cau_hinh_bac_thang_nam') order by 1`,
+              'cau_hinh_bac_thang_nam', 'checklist_lech_buoc') order by 1`,
     );
     expect(w.rows.map((x) => x.ma_loi)).toEqual([
       'bac_thang_lo_hong',
       'cau_hinh_bac_thang_nam',
+      'checklist_lech_buoc',
       'lech_cong_thuc_cn',
     ]);
+    // Việc nhập liệu thiếu bước so với cấu hình chỉ cảnh báo: mục viec_dinh_ky vẫn PASS.
+    expect(v.muc.find((m) => m.ten === 'viec_dinh_ky')!.chi_tiet.join()).toMatch(
+      /[1-9]\d* việc lệch bước theo cấu hình/,
+    );
   });
 
   it('MST bị Sheets mất số 0 được đệm lại', async () => {
