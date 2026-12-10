@@ -19,6 +19,9 @@ info:
     Công nợ, hóa đơn tháng, bậc thang (S7-CN, ADR-007, chỉ nhân viên): kỳ công nợ giữ ba dạng
     `YYYY-MM`, `YYYY-Qn`, `YYYY` (Q3). Lập phí và tính lại có `xem_truoc` (không ghi).
 
+    Mẫu việc, lịch nghĩa vụ, sinh việc định kỳ, hồ sơ chứng từ (S7-M2, ADR-008, chỉ nhân viên): xem
+    trước và sinh việc dùng chung một phép tính; sinh lại không thêm dòng.
+
     v1-pilot (S4b) đã đóng băng: thay đổi phá tương thích phải tăng phiên bản chính.
 servers:
   - url: http://localhost:3001
@@ -4089,6 +4092,434 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+  /v1/task-templates:
+    get:
+      operationId: listTaskTemplates
+      summary: Mẫu việc định kỳ và sự vụ (mọi nhân viên)
+      tags: [recurring]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskTemplateList' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createTaskTemplate
+      summary: Thêm mẫu việc (CAIDAT)
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskTemplateCreate' }
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskTemplate' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/task-templates/{id}:
+    get:
+      operationId: getTaskTemplate
+      summary: Một mẫu việc (mọi nhân viên)
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskTemplate' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateTaskTemplate
+      summary: Sửa hoặc bật tắt mẫu việc (CAIDAT)
+      description: >-
+        Bật `sinh_ho_so_chung_tu` thì cờ được gỡ khỏi mẫu đang giữ. Không xóa mẫu, chỉ tắt bằng `kich_hoat`.
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskTemplateUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskTemplate' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/compliance-calendar:
+    get:
+      operationId: getComplianceCalendar
+      summary: Lịch nghĩa vụ của một năm (mọi nhân viên)
+      tags: [recurring]
+      parameters:
+        - {
+            name: nam,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 2000, maximum: 2100 },
+          }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ComplianceCalendar' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createComplianceItem
+      summary: Thêm việc vào lịch (LICH_SUA)
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ComplianceItemCreate' }
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ComplianceItem' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/compliance-calendar/{id}:
+    patch:
+      operationId: updateComplianceItem
+      summary: Sửa việc trong lịch (LICH_SUA)
+      description: >-
+        Đổi văn bản căn cứ thì xóa ngày và người rà soát.
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ComplianceItemUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ComplianceItem' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteComplianceItem
+      summary: Xóa việc khỏi lịch và gỡ khỏi mẫu việc (LICH_SUA)
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Thành công
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/compliance-calendar/{id}:review:
+    post:
+      operationId: reviewComplianceItem
+      summary: Xác nhận đã rà soát hoặc bỏ xác nhận (LICH_SUA)
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ComplianceReview' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ComplianceItem' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/recurring-tasks:preview:
+    post:
+      operationId: previewRecurringTasks
+      summary: Xem trước việc sẽ sinh (CAIDAT), không ghi
+      description: >-
+        Cần tài khoản không giới hạn mảng nghiệp vụ. Kết quả trùng với lệnh sinh thật cùng tham số.
+      tags: [recurring]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecurringRun' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecurringResult' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/recurring-tasks:generate:
+    post:
+      operationId: generateRecurringTasks
+      summary: Sinh việc định kỳ, phiếu báo cáo nháp, hồ sơ chứng từ (CAIDAT)
+      description: >-
+        Chạy lại không thêm dòng (một việc cho mỗi khách, mẫu, kỳ). Cần tài khoản không giới hạn mảng nghiệp vụ.
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecurringRun' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecurringResult' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/document-checklists:
+    get:
+      operationId: listDocumentChecklists
+      summary: Hồ sơ chứng từ theo kỳ (KH_XEM, theo phạm vi)
+      description: >-
+        Không có `ky` thì bỏ các dòng đã lưu trữ. Tài khoản mảng Pháp lý không thấy.
+      tags: [recurring]
+      parameters:
+        - {
+            name: ky,
+            in: query,
+            required: false,
+            schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' },
+          }
+        - {
+            name: khach_hang_id,
+            in: query,
+            required: false,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            name: trang_thai,
+            in: query,
+            required: false,
+            schema: { $ref: '#/components/schemas/TrangThaiChungTu' },
+          }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentChecklistPage' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createDocumentChecklist
+      summary: Thêm mục chứng từ (HS_SUA)
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentChecklistCreate' }
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentChecklist' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/document-checklists/{id}:
+    get:
+      operationId: getDocumentChecklist
+      summary: Một mục chứng từ (KH_XEM)
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentChecklist' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateDocumentChecklist
+      summary: Cập nhật tình trạng chứng từ (HS_SUA)
+      description: >-
+        Chuyển sang `da_nhan` mà chưa có `ngay_nhan` thì ghi ngày hôm nay.
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentChecklistUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentChecklist' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     bearerAuth:
@@ -4305,7 +4736,7 @@ components:
       type: string
       description: >-
         Mã quyền giữ nguyên hệ cũ (`Config.js:PERMISSIONS`), thêm `CN_GIAMTRU`, `CN_DUYET` cho các
-        thao tác hệ cũ viết cứng vai trò (Q13, S7-CN).
+        thao tác hệ cũ viết cứng vai trò (Q13, S7-CN), và `BV_*` cho Bảng việc (S7-M2).
       enum:
         - KH_XEM
         - KH_SUA
@@ -4351,6 +4782,11 @@ components:
         - LICH_SUA
         - CN_GIAMTRU
         - CN_DUYET
+        - BV_DUYET
+        - BV_KHOASO
+        - BV_MOKHOA
+        - BV_XEMNHOM
+        - BV_CHOT
 
     Me:
       type: object
@@ -11020,3 +11456,459 @@ components:
         nguong_gd: { type: integer, minimum: 0 }
         ngay_gd: { type: integer, minimum: 1, maximum: 3650 }
         toi_da_lan: { type: integer, minimum: 1, maximum: 20 }
+    TrangThaiChungTu: { type: string, enum: [chua_nhan, da_nhan, thieu, khong_phat_sinh] }
+    DateWarning:
+      type: object
+      additionalProperties: false
+      required: [han_viec, han_lich]
+      properties:
+        han_viec: { type: string, format: date }
+        han_lich: { type: array, items: { type: string, format: date } }
+    TaskTemplate:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          ten_viec,
+          chu_ky,
+          thang_sinh,
+          ngay_sinh,
+          han_ngay,
+          han_cong_thang,
+          ap_dung_dich_vu,
+          ap_dung_ky_ke_khai,
+          ap_dung_linh_vuc,
+          ap_dung_lao_dong,
+          loai_bc,
+          sinh_ho_so_chung_tu,
+          uu_tien,
+          danh_muc,
+          checklist,
+          lich_nghia_vu_id,
+          kich_hoat,
+          chi_khach,
+          so_chi_khach,
+          ten_lich_nghia_vu,
+          canh_bao_lech_han,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        ten_viec: { type: string }
+        chu_ky: { type: [string, 'null'], enum: [thang, quy, nam, su_vu, null] }
+        thang_sinh: { type: [integer, 'null'] }
+        ngay_sinh: { type: [integer, 'null'] }
+        han_ngay: { type: [integer, 'null'] }
+        han_cong_thang: { type: [integer, 'null'] }
+        ap_dung_dich_vu: { type: array, items: { type: string } }
+        ap_dung_ky_ke_khai: { type: [string, 'null'], enum: [thang, quy, null] }
+        ap_dung_linh_vuc: { type: array, items: { type: string } }
+        ap_dung_lao_dong: { type: boolean }
+        loai_bc: { type: [string, 'null'] }
+        sinh_ho_so_chung_tu: { type: boolean }
+        uu_tien: { type: [string, 'null'], enum: [thap, trung_binh, cao, null] }
+        danh_muc: { type: [string, 'null'] }
+        checklist: { type: array, items: { type: string } }
+        lich_nghia_vu_id: { type: [string, 'null'], format: uuid }
+        kich_hoat: { type: boolean }
+        chi_khach: { type: [array, 'null'], items: { type: string, format: uuid } }
+        so_chi_khach: { type: integer }
+        ten_lich_nghia_vu: { type: [string, 'null'] }
+        canh_bao_lech_han:
+          { oneOf: [{ $ref: '#/components/schemas/DateWarning' }, { type: 'null' }] }
+    TaskTemplateList:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/TaskTemplate' } }
+    TaskTemplateCreate:
+      type: object
+      additionalProperties: false
+      required: [ten_viec, chu_ky]
+      properties:
+        ten_viec: { type: string }
+        chu_ky: { type: string, enum: [thang, quy, nam, su_vu] }
+        thang_sinh: { type: [integer, 'null'] }
+        ngay_sinh: { type: [integer, 'null'] }
+        han_ngay: { type: [integer, 'null'] }
+        han_cong_thang: { type: [integer, 'null'] }
+        ap_dung_dich_vu: { type: array, items: { type: string } }
+        ap_dung_ky_ke_khai: { type: [string, 'null'], enum: [thang, quy, null] }
+        ap_dung_linh_vuc: { type: array, items: { type: string } }
+        ap_dung_lao_dong: { type: boolean }
+        loai_bc: { type: [string, 'null'] }
+        sinh_ho_so_chung_tu: { type: boolean }
+        uu_tien: { type: [string, 'null'], enum: [thap, trung_binh, cao, null] }
+        danh_muc: { type: [string, 'null'] }
+        checklist: { type: array, items: { type: string } }
+        lich_nghia_vu_id: { type: [string, 'null'], format: uuid }
+        kich_hoat: { type: boolean }
+        chi_khach: { type: array, items: { type: string, format: uuid } }
+    TaskTemplateUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        ten_viec: { type: string }
+        chu_ky: { type: string, enum: [thang, quy, nam, su_vu] }
+        thang_sinh: { type: [integer, 'null'] }
+        ngay_sinh: { type: [integer, 'null'] }
+        han_ngay: { type: [integer, 'null'] }
+        han_cong_thang: { type: [integer, 'null'] }
+        ap_dung_dich_vu: { type: array, items: { type: string } }
+        ap_dung_ky_ke_khai: { type: [string, 'null'], enum: [thang, quy, null] }
+        ap_dung_linh_vuc: { type: array, items: { type: string } }
+        ap_dung_lao_dong: { type: boolean }
+        loai_bc: { type: [string, 'null'] }
+        sinh_ho_so_chung_tu: { type: boolean }
+        uu_tien: { type: [string, 'null'], enum: [thap, trung_binh, cao, null] }
+        danh_muc: { type: [string, 'null'] }
+        checklist: { type: array, items: { type: string } }
+        lich_nghia_vu_id: { type: [string, 'null'], format: uuid }
+        kich_hoat: { type: boolean }
+        chi_khach: { type: array, items: { type: string, format: uuid } }
+    ComplianceItemTemplate:
+      type: object
+      additionalProperties: false
+      required: [id, code, ten_viec]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        ten_viec: { type: string }
+    ComplianceDue:
+      type: object
+      additionalProperties: false
+      required: [thang, goc, han, lui]
+      properties:
+        thang: { type: integer }
+        goc: { type: string, format: date }
+        han: { type: string, format: date }
+        lui: { type: boolean }
+    ComplianceItem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          loai,
+          mang,
+          ten_viec,
+          chu_ky,
+          thang,
+          ngay,
+          khong_lui,
+          nam_tu,
+          nam_den,
+          ap_dung,
+          can_cu,
+          huong_dan,
+          link,
+          phu_trach,
+          thu_tu,
+          kich_hoat,
+          ngay_ra_soat,
+          nguoi_ra_soat,
+          ten_nguoi_ra_soat,
+          mau,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        loai: { type: [string, 'null'], enum: [phap_luat, quan_ly_dnl, null] }
+        mang: { type: [string, 'null'] }
+        ten_viec: { type: string }
+        chu_ky: { type: [string, 'null'], enum: [thang, quy, sau_thang, nam, mot_lan, null] }
+        thang: { type: array, items: { type: integer } }
+        ngay: { type: array, items: { type: string } }
+        khong_lui: { type: boolean }
+        nam_tu: { type: [integer, 'null'] }
+        nam_den: { type: [integer, 'null'] }
+        ap_dung: { type: [string, 'null'] }
+        can_cu: { type: [string, 'null'] }
+        huong_dan: { type: [string, 'null'] }
+        link: { type: [string, 'null'] }
+        phu_trach: { type: [string, 'null'] }
+        thu_tu: { type: [integer, 'null'] }
+        kich_hoat: { type: boolean }
+        ngay_ra_soat: { type: [string, 'null'], format: date }
+        nguoi_ra_soat: { type: [string, 'null'], format: uuid }
+        ten_nguoi_ra_soat: { type: [string, 'null'] }
+        mau: { type: array, items: { $ref: '#/components/schemas/ComplianceItemTemplate' } }
+    ComplianceItemDue:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          loai,
+          mang,
+          ten_viec,
+          chu_ky,
+          thang,
+          ngay,
+          khong_lui,
+          nam_tu,
+          nam_den,
+          ap_dung,
+          can_cu,
+          huong_dan,
+          link,
+          phu_trach,
+          thu_tu,
+          kich_hoat,
+          ngay_ra_soat,
+          nguoi_ra_soat,
+          ten_nguoi_ra_soat,
+          mau,
+          han,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        loai: { type: [string, 'null'], enum: [phap_luat, quan_ly_dnl, null] }
+        mang: { type: [string, 'null'] }
+        ten_viec: { type: string }
+        chu_ky: { type: [string, 'null'], enum: [thang, quy, sau_thang, nam, mot_lan, null] }
+        thang: { type: array, items: { type: integer } }
+        ngay: { type: array, items: { type: string } }
+        khong_lui: { type: boolean }
+        nam_tu: { type: [integer, 'null'] }
+        nam_den: { type: [integer, 'null'] }
+        ap_dung: { type: [string, 'null'] }
+        can_cu: { type: [string, 'null'] }
+        huong_dan: { type: [string, 'null'] }
+        link: { type: [string, 'null'] }
+        phu_trach: { type: [string, 'null'] }
+        thu_tu: { type: [integer, 'null'] }
+        kich_hoat: { type: boolean }
+        ngay_ra_soat: { type: [string, 'null'], format: date }
+        nguoi_ra_soat: { type: [string, 'null'], format: uuid }
+        ten_nguoi_ra_soat: { type: [string, 'null'] }
+        mau: { type: array, items: { $ref: '#/components/schemas/ComplianceItemTemplate' } }
+        han: { type: array, items: { $ref: '#/components/schemas/ComplianceDue' } }
+    ComplianceCalendar:
+      type: object
+      additionalProperties: false
+      required: [nam, ngay_le, rows]
+      properties:
+        nam: { type: integer }
+        ngay_le: { type: array, items: { type: string, format: date } }
+        rows: { type: array, items: { $ref: '#/components/schemas/ComplianceItemDue' } }
+    ComplianceItemCreate:
+      type: object
+      additionalProperties: false
+      required: [loai, chu_ky, ten_viec, ngay]
+      properties:
+        loai: { type: string, enum: [phap_luat, quan_ly_dnl] }
+        mang: { type: [string, 'null'] }
+        ten_viec: { type: string }
+        chu_ky: { type: string, enum: [thang, quy, sau_thang, nam, mot_lan] }
+        thang: { type: array, items: { type: integer } }
+        ngay: { type: array, items: { type: string } }
+        khong_lui: { type: boolean }
+        nam_tu: { type: [integer, 'null'] }
+        nam_den: { type: [integer, 'null'] }
+        ap_dung: { type: [string, 'null'] }
+        can_cu: { type: [string, 'null'] }
+        huong_dan: { type: [string, 'null'] }
+        link: { type: [string, 'null'] }
+        phu_trach: { type: [string, 'null'] }
+        thu_tu: { type: [integer, 'null'] }
+        kich_hoat: { type: boolean }
+    ComplianceItemUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        loai: { type: string, enum: [phap_luat, quan_ly_dnl] }
+        mang: { type: [string, 'null'] }
+        ten_viec: { type: string }
+        chu_ky: { type: string, enum: [thang, quy, sau_thang, nam, mot_lan] }
+        thang: { type: array, items: { type: integer } }
+        ngay: { type: array, items: { type: string } }
+        khong_lui: { type: boolean }
+        nam_tu: { type: [integer, 'null'] }
+        nam_den: { type: [integer, 'null'] }
+        ap_dung: { type: [string, 'null'] }
+        can_cu: { type: [string, 'null'] }
+        huong_dan: { type: [string, 'null'] }
+        link: { type: [string, 'null'] }
+        phu_trach: { type: [string, 'null'] }
+        thu_tu: { type: [integer, 'null'] }
+        kich_hoat: { type: boolean }
+    ComplianceReview:
+      type: object
+      additionalProperties: false
+      properties:
+        huy: { type: boolean }
+    RecurringRun:
+      type: object
+      additionalProperties: false
+      properties:
+        ngay: { type: string, format: date }
+        mau_ids: { type: array, items: { type: string, format: uuid } }
+        khach_hang_ids: { type: array, items: { type: string, format: uuid } }
+        nhan_vien_id: { type: string, format: uuid }
+        bo_qua_ngay_sinh: { type: boolean }
+    RecurringTask:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          khach_hang_id,
+          ma_khach_hang,
+          ten_khach_hang,
+          mau_id,
+          ma_mau,
+          ky,
+          han,
+          tieu_de,
+          nguoi_thuc_hien,
+          ten_nguoi_thuc_hien,
+          uu_tien,
+          danh_muc,
+          checklist,
+          loai_bc,
+          bao_cao_id,
+        ]
+      properties:
+        id: { type: [string, 'null'], format: uuid }
+        code: { type: [string, 'null'] }
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: string }
+        ten_khach_hang: { type: [string, 'null'] }
+        mau_id: { type: string, format: uuid }
+        ma_mau: { type: string }
+        ky: { type: string }
+        han: { type: string, format: date }
+        tieu_de: { type: string }
+        nguoi_thuc_hien: { type: [string, 'null'], format: uuid }
+        ten_nguoi_thuc_hien: { type: [string, 'null'] }
+        uu_tien: { type: string }
+        danh_muc: { type: [string, 'null'] }
+        checklist: { type: array, items: { type: string } }
+        loai_bc: { type: [string, 'null'] }
+        bao_cao_id: { type: [string, 'null'], format: uuid }
+    RecurringTemplateSummary:
+      type: object
+      additionalProperties: false
+      required: [mau_id, code, ten_viec, chu_ky, ky, han, so_viec, da_co, ly_do]
+      properties:
+        mau_id: { type: string, format: uuid }
+        code: { type: string }
+        ten_viec: { type: string }
+        chu_ky: { type: string }
+        ky: { type: [string, 'null'] }
+        han: { type: [string, 'null'], format: date }
+        so_viec: { type: integer }
+        da_co: { type: integer }
+        ly_do:
+          { type: [string, 'null'], enum: [mau_tat, chua_toi_ngay, khong_phai_thang_sinh, null] }
+    RecurringDocument:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, ma_khach_hang, ky, loai_chung_tu]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: string }
+        ky: { type: string }
+        loai_chung_tu: { type: string }
+    RecurringSkipped:
+      type: object
+      additionalProperties: false
+      required: [da_co, khong_khop, chua_toi_ngay]
+      properties:
+        da_co: { type: integer }
+        khong_khop: { type: integer }
+        chua_toi_ngay: { type: integer }
+    RecurringResult:
+      type: object
+      additionalProperties: false
+      required:
+        [ngay, xem_truoc, so_viec, so_bao_cao, so_chung_tu, bo_qua, theo_mau, viec, chung_tu]
+      properties:
+        ngay: { type: string, format: date }
+        xem_truoc: { type: boolean }
+        so_viec: { type: integer }
+        so_bao_cao: { type: integer }
+        so_chung_tu: { type: integer }
+        bo_qua: { $ref: '#/components/schemas/RecurringSkipped' }
+        theo_mau: { type: array, items: { $ref: '#/components/schemas/RecurringTemplateSummary' } }
+        viec: { type: array, items: { $ref: '#/components/schemas/RecurringTask' } }
+        chung_tu: { type: array, items: { $ref: '#/components/schemas/RecurringDocument' } }
+    DocumentChecklist:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          khach_hang_id,
+          ma_khach_hang,
+          ten_khach_hang,
+          ky,
+          loai_chung_tu,
+          trang_thai,
+          ngay_nhan,
+          link_file,
+          nguoi_cap_nhat,
+          ten_nguoi_cap_nhat,
+          ghi_chu,
+          luu_tru,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        ky: { type: string }
+        loai_chung_tu: { type: string }
+        trang_thai:
+          { type: [string, 'null'], enum: [chua_nhan, da_nhan, thieu, khong_phat_sinh, null] }
+        ngay_nhan: { type: [string, 'null'], format: date }
+        link_file: { type: [string, 'null'] }
+        nguoi_cap_nhat: { type: [string, 'null'], format: uuid }
+        ten_nguoi_cap_nhat: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+        luu_tru: { type: boolean }
+    DocumentChecklistPage:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/DocumentChecklist' } }
+        next_cursor: { type: [string, 'null'] }
+    DocumentChecklistCreate:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, ky, loai_chung_tu]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ky: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+        loai_chung_tu: { type: string }
+        trang_thai: { $ref: '#/components/schemas/TrangThaiChungTu' }
+        ngay_nhan: { type: [string, 'null'], format: date }
+        link_file: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+    DocumentChecklistUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        trang_thai: { $ref: '#/components/schemas/TrangThaiChungTu' }
+        ngay_nhan: { type: [string, 'null'], format: date }
+        link_file: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }

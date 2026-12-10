@@ -50,14 +50,15 @@ Một gói riêng: `pnpm turbo run test --filter=@dnl/domain` (turbo build trư�
 
 API cần env (xem `.env.example`; `JWT_ACCESS_SECRET` tự sinh, không commit). `pnpm dev` của API và các lệnh bên dưới tự nạp `.env` ở thư mục gốc (`node --env-file-if-exists`; biến đã đặt trong shell được ưu tiên); `start` không nạp (production lấy env từ Compose). Lệnh của `@dnl/api` (chạy bằng `pnpm --filter @dnl/api <lệnh>`, cần `DATABASE_URL`):
 
-| Lệnh                        | Việc                                                                                                                  |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `db:generate`               | Sinh migration SQL từ `src/db/schema` vào `apps/api/drizzle/` (commit, CI kiểm tra khớp)                              |
-| `db:migrate`                | Chạy migration                                                                                                        |
-| `db:seed`                   | Seed vai trò, 44 mã quyền, ma trận mặc định (chạy lại an toàn)                                                        |
-| `create-admin <username>`   | Tạo Admin, in mật khẩu ngẫu nhiên một lần, bắt buộc đổi khi đăng nhập                                                 |
-| `reset-password <username>` | Cứu hộ: đặt lại mật khẩu, in mật khẩu tạm một lần, đăng xuất mọi thiết bị                                             |
-| `jobs:daily`                | Báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội, lập phí, nhắc nợ, rủi ro (đều tắt mặc định); chạy lại an toàn. |
+| Lệnh                        | Việc                                                                                                                                               |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db:generate`               | Sinh migration SQL từ `src/db/schema` vào `apps/api/drizzle/` (commit, CI kiểm tra khớp)                                                           |
+| `db:migrate`                | Chạy migration                                                                                                                                     |
+| `db:seed`                   | Seed vai trò, 49 mã quyền, ma trận mặc định (chạy lại an toàn)                                                                                     |
+| `db:seed-he-thong-tk`       | Danh mục tài khoản TT 133 / TT 99 cho chế độ đang trống; chạy sau khi nạp dữ liệu cũ (`seed-he-thong-tk`)                                          |
+| `create-admin <username>`   | Tạo Admin, in mật khẩu ngẫu nhiên một lần, bắt buộc đổi khi đăng nhập                                                                              |
+| `reset-password <username>` | Cứu hộ: đặt lại mật khẩu, in mật khẩu tạm một lần, đăng xuất mọi thiết bị                                                                          |
+| `jobs:daily`                | Báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội, sinh việc định kỳ, lập phí, nhắc nợ, rủi ro (bốn bước cuối tắt mặc định); chạy lại an toàn. |
 
 Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-mapping.md`): `pnpm --filter @dnl/migrate build`, rồi `pnpm --filter @dnl/migrate start <lệnh>`. Thư mục dữ liệu phải ngoài repo (`E:\Home_PC\dnl-data\…`); công cụ từ chối thư mục trong repo và từ chối dữ liệu chưa ẩn danh nếu không có `--cho-phep-du-lieu-that` (chỉ dùng khi chuyển hẳn).
 

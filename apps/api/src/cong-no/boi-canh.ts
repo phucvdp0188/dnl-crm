@@ -17,7 +17,7 @@ import {
 } from '@dnl/domain';
 import { and, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { caiDatChu, ngayLe } from '../common/du-lieu.js';
+import { caiDatBat, caiDatChu, ngayLe } from '../common/du-lieu.js';
 import type { DbOrTx } from '../db/client.js';
 import { bacThang, dichVu, hoaDonThang, khachHang, khDichVu } from '../db/schema/index.js';
 
@@ -41,10 +41,7 @@ export async function cauHinhPhi(tx: DbOrTx): Promise<CauHinhPhi> {
 }
 
 /** Cài đặt `LapPhiTuDong` (Q11): job lập phí chỉ chạy khi bật rõ ràng; thiếu hoặc lạ = tắt. */
-export async function lapPhiTuDongBat(tx: DbOrTx): Promise<boolean> {
-  const v = (await caiDatChu(tx, 'LapPhiTuDong')).toLowerCase();
-  return ['true', '1', 'có', 'co', 'bật', 'bat', 'on', 'yes'].includes(v);
-}
+export const lapPhiTuDongBat = (tx: DbOrTx): Promise<boolean> => caiDatBat(tx, 'LapPhiTuDong');
 
 export function raKhach(k: typeof khachHang.$inferSelect): KhachLapPhi {
   return {

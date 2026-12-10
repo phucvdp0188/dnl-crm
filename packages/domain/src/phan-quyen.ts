@@ -137,8 +137,7 @@ export type MaQuyenCongNoMoi = (typeof MA_QUYEN_CONG_NO_MOI)[number]['ma'];
 
 /**
  * S7-M2 (Q13): quyền mới của Bảng việc, thay chỗ hệ cũ viết cứng vai trò (`bv_canReview_`, `pm_canLock_`,
- * `pm_canUnlock_`, `bv_company_`). **Chưa gộp vào `MA_QUYEN`**: gộp cần sửa `openapi.yaml` và seed, làm ở
- * phiên API (lát c). Ma trận mặc định đúng như hệ cũ.
+ * `pm_canUnlock_`, `bv_company_`). Gộp vào `MA_QUYEN` ở lát c (44 → 49). Ma trận mặc định đúng như hệ cũ.
  */
 export const MA_QUYEN_BANG_VIEC_MOI = [
   {
@@ -179,12 +178,12 @@ export const MA_QUYEN_HE_CU: readonly string[] = PERMISSIONS_HE_CU.map((p) => p[
 
 const PERMISSIONS = [
   ...PERMISSIONS_HE_CU,
-  ...MA_QUYEN_CONG_NO_MOI.map(
+  ...[...MA_QUYEN_CONG_NO_MOI, ...MA_QUYEN_BANG_VIEC_MOI].map(
     (q) => [q.ma, q.mo_ta, q.mac_dinh.NV, q.mac_dinh.TN, q.mac_dinh.QL, q.mac_dinh.KH] as const,
   ),
 ];
 
-export type MaQuyen = (typeof PERMISSIONS_HE_CU)[number][0] | MaQuyenCongNoMoi;
+export type MaQuyen = (typeof PERMISSIONS_HE_CU)[number][0] | MaQuyenCongNoMoi | MaQuyenBangViecMoi;
 
 export const MA_QUYEN: readonly MaQuyen[] = PERMISSIONS.map((p) => p[0]);
 

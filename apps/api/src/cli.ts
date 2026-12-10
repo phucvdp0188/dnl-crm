@@ -2,6 +2,7 @@ import { hash } from '@node-rs/argon2';
 import { z } from 'zod';
 import { createDb, createPool } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
+import { seedHeThongTk } from './db/he-thong-tk.js';
 import { roleIdByCode, seedRbac } from './db/seed.js';
 import { auditLog, users } from './db/schema/index.js';
 import { chayHangNgay } from './jobs/daily.js';
@@ -13,6 +14,7 @@ import { datLaiMatKhauCli } from './users/reset-password-cli.js';
  * Lệnh quản trị:
  *   node dist/cli.js migrate
  *   node dist/cli.js seed
+ *   node dist/cli.js seed-he-thong-tk   (danh mục tài khoản TT 133 / TT 99; chạy SAU khi nạp dữ liệu cũ)
  *   node dist/cli.js create-admin <username> [--ho-ten "Họ tên"] [--code AD001]
  *   node dist/cli.js reset-password <username>   (cứu hộ khi không còn ai đặt lại được trong app)
  *   node dist/cli.js jobs:daily      (chạy mỗi sáng; lập lịch do hạ tầng)
@@ -114,6 +116,18 @@ async function main(argv: string[]): Promise<void> {
       }
       return;
     }
+    case 'seed-he-thong-tk': {
+      const pool = createPool(databaseUrl());
+      try {
+        const r = await seedHeThongTk(createDb(pool));
+        process.stdout.write(
+          `Danh mục tài khoản: thêm ${r.tt_133} (TT 133), ${r.tt_99} (TT 99).\n`,
+        );
+      } finally {
+        await pool.end();
+      }
+      return;
+    }
     case 'create-admin':
       await createAdmin(args);
       return;
@@ -132,7 +146,7 @@ async function main(argv: string[]): Promise<void> {
     }
     default:
       throw new Error(
-        'Lệnh: migrate | seed | create-admin <username> | reset-password <username> | jobs:daily',
+        'Lệnh: migrate | seed | seed-he-thong-tk | create-admin <username> | reset-password <username> | jobs:daily',
       );
   }
 }

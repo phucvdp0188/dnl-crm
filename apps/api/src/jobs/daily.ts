@@ -6,6 +6,8 @@
  * cài đặt `LapPhiTuDong` bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng lập phí.
  * Bước `nhac_no` (Q14) và `rui_ro_no` (Q16), lát S7e: mỗi bước một transaction, một khóa, tự bắt lỗi; mặc định tắt
  * (`NhacNo_CauHinh.bat`, `RuiRoNo_CauHinh.bat`). Thư đi qua cổng `EmailSender`; chưa có cổng thật thì không gửi và không ghi là đã gửi.
+ * Bước `sinh_viec_dinh_ky` (S7-M2, Q1): thay `task_generate_`, transaction riêng, chỉ chạy khi cài đặt `SinhViecTuDong`
+ * bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng sinh việc.
  */
 import { bao_gia_qua_han, ngay_viet_nam, trang_thai_theo_han } from '@dnl/domain';
 import { and, eq, inArray, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
@@ -17,10 +19,12 @@ import { nhacNoTuDong } from '../cong-no/nhac-no.service.js';
 import { ruiRoTuDong } from '../cong-no/rui-ro.service.js';
 import { defineSystemActor } from '../auth/system-actor.js';
 import { khoaGhi } from '../common/chung.js';
+import { caiDatBat } from '../common/du-lieu.js';
 import { guiThongBao } from '../common/thong-bao.js';
 import { dongPushQuaHan, xoaPushTokenCu } from '../notifications/push-sender.service.js';
 import type { Db } from '../db/client.js';
 import { baoGia, coHoi, hopDong, khachHang } from '../db/schema/index.js';
+import { sinhViecDinhKy } from '../viec-dinh-ky/sinh-viec.js';
 
 const ACTOR = defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI', 'CN_LAP', 'CN_THU', 'CN_DUYET']);
 
@@ -43,6 +47,11 @@ export interface KetQuaHangNgay {
   /** Hồ sơ mở, lên mức hoặc đồng bộ (đóng, hạ mức) trong lần chạy này. */
   rui_ro_da_xu_ly: number;
   rui_ro_loi: boolean;
+  /** Cài đặt `SinhViecTuDong` có bật không. */
+  sinh_viec_bat: boolean;
+  viec_da_sinh: number;
+  chung_tu_da_sinh: number;
+  sinh_viec_loi: boolean;
 }
 
 export interface PhuThuocHangNgay {
@@ -74,6 +83,10 @@ export async function chayHangNgay(
       rui_ro_bat: false,
       rui_ro_da_xu_ly: 0,
       rui_ro_loi: false,
+      sinh_viec_bat: false,
+      viec_da_sinh: 0,
+      chung_tu_da_sinh: 0,
+      sinh_viec_loi: false,
     };
 
     const bg = await tx
@@ -164,6 +177,22 @@ export async function chayHangNgay(
     }
     return kq;
   });
+  // Transaction riêng: sinh việc lỗi không đụng các bước khác.
+  try {
+    await db.transaction(async (tx) => {
+      ket_qua.sinh_viec_bat = await caiDatBat(tx, 'SinhViecTuDong');
+      if (!ket_qua.sinh_viec_bat) return;
+      const kq = await sinhViecDinhKy(tx, audit, ACTOR, { ngay: homNay, xemTruoc: false });
+      ket_qua.viec_da_sinh = kq.so_viec;
+      ket_qua.chung_tu_da_sinh = kq.so_chung_tu;
+    });
+  } catch (e) {
+    ket_qua.viec_da_sinh = 0;
+    ket_qua.chung_tu_da_sinh = 0;
+    ket_qua.sinh_viec_loi = true;
+    process.stderr.write(`Sinh việc định kỳ lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
+`);
+  }
   // Transaction riêng: lập phí lỗi không làm mất các bước trên, cũng không chặn dọn push phía sau.
   try {
     await db.transaction(async (tx) => {

@@ -11,6 +11,7 @@ import { OpsModule } from './ops/ops.module.js';
 import { SalesModule } from './sales/sales.module.js';
 import { StripSecretsInterceptor } from './serialize/strip-secrets.interceptor.js';
 import { UsersModule } from './users/users.module.js';
+import { ViecDinhKyModule } from './viec-dinh-ky/viec-dinh-ky.module.js';
 
 @Module({})
 export class AppModule {
@@ -26,6 +27,7 @@ export class AppModule {
         OpsModule,
         CongNoModule,
         UsersModule,
+        ViecDinhKyModule,
         ...extra,
       ],
       controllers: [HealthController],

@@ -15,6 +15,12 @@ export async function caiDatChu(tx: DbOrTx, ten: string, macDinh = ''): Promise<
   return row?.gt.trim() || macDinh;
 }
 
+/** Cài đặt bật/tắt: chỉ bật khi ghi rõ; thiếu hoặc lạ = tắt. */
+export async function caiDatBat(tx: DbOrTx, ten: string): Promise<boolean> {
+  const v = (await caiDatChu(tx, ten)).toLowerCase();
+  return ['true', '1', 'có', 'co', 'bật', 'bat', 'on', 'yes'].includes(v);
+}
+
 /** Cài đặt `VAT_MacDinh` (nhãn cũ như "8%") đổi sang mã. */
 export async function vatMacDinh(tx: DbOrTx): Promise<string> {
   return ma_enum('VAT', await caiDatChu(tx, 'VAT_MacDinh')) ?? 'vat_8';

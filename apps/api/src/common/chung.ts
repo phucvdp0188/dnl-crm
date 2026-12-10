@@ -85,6 +85,11 @@ export type TenKhoa =
   | 'jobs.daily.lap_cong_no'
   | 'jobs.daily.nhac_no'
   | 'jobs.daily.rui_ro_no'
+  /** Sinh việc định kỳ (thủ công và job): một lệnh một lúc. */
+  | 'viec_dinh_ky.sinh'
+  /** Cờ sinh hồ sơ chứng từ chỉ nằm ở một mẫu việc. */
+  | 'mau_cong_viec.ho_so'
+  | 'sys.he_thong_tk'
   /** Một hồ sơ rủi ro nợ của một khách (tạo, đồng bộ, quyết định). */
   | `rui_ro.${string}`
   /** Thay cả nhóm khung bậc thang của một mã dịch vụ. */
