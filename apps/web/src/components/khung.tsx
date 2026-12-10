@@ -7,6 +7,7 @@ import { api, lay, phien } from '../lib/api';
 import { usePhien } from '../lib/hooks';
 import type { MaQuyen } from '../lib/kieu';
 import { Chuong } from './chuong';
+import { TRANG_CONG_NO } from '../features/cong-no/chung';
 
 const MENU: { href: string; ten: string; quyen?: MaQuyen }[] = [
   { href: '/', ten: 'Tổng quan' },
@@ -20,6 +21,13 @@ const MENU: { href: string; ten: string; quyen?: MaQuyen }[] = [
   { href: '/receivables', ten: 'Công nợ', quyen: 'CN_XEM' },
   { href: '/users', ten: 'Người dùng', quyen: 'ND_QL' },
 ];
+
+/** Mục "Công nợ" sáng ở mọi trang của nhóm công nợ. */
+function dangO(duong: string, href: string): boolean {
+  if (href === '/') return duong === '/';
+  const nhom = href === '/receivables' ? TRANG_CONG_NO.map((t) => t.href) : [href];
+  return nhom.some((h) => duong.startsWith(h));
+}
 
 export function Khung({ children }: { children: ReactNode }) {
   const p = usePhien();
@@ -67,9 +75,7 @@ export function Khung({ children }: { children: ReactNode }) {
             key={m.href}
             href={m.href}
             onClick={() => setMoMenu(false)}
-            aria-current={
-              (m.href === '/' ? duong === '/' : duong.startsWith(m.href)) ? 'page' : undefined
-            }
+            aria-current={dangO(duong, m.href) ? 'page' : undefined}
           >
             {m.ten}
           </Link>

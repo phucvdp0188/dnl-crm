@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, lay } from '../lib/api';
 import { thoiDiem } from '../lib/dinh-dang';
 import { useGhi } from '../lib/hooks';
-import { duongTuThongBao } from '../lib/lien-ket';
+import { bieuTuongThongBao, duongTuThongBao } from '../lib/lien-ket';
 import { LoiHop } from './ui';
 
 export function Chuong() {
@@ -74,7 +74,10 @@ export function Chuong() {
                     }
                   }}
                 >
-                  <strong>{t.tieu_de}</strong>
+                  <strong>
+                    <span aria-hidden="true">{bieuTuongThongBao(t.loai)} </span>
+                    {t.tieu_de}
+                  </strong>
                   {t.noi_dung ? <span>{t.noi_dung}</span> : null}
                   <small className="mo">
                     {thoiDiem(t.created_at)}

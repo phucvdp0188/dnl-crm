@@ -26,6 +26,7 @@ import { api, khop, lay } from '../../lib/api';
 import { ngay, tien } from '../../lib/dinh-dang';
 import { useGhi, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
+import { TabCongNo } from './chung';
 import { FormLapPhi } from './form-lap-phi';
 import { FormThu } from './form-thu';
 import {
@@ -119,6 +120,7 @@ export function DanhSachCongNo() {
           Bậc thang
         </Link>
       </TieuDe>
+      <TabCongNo />
       <div className="loc">
         <O ten="Tìm khách, mã" value={q} onChange={(e) => setQ(e.target.value)} />
         <O ten="Từ tháng" type="month" value={loc.tu_thang} onChange={dat('tu_thang')} />

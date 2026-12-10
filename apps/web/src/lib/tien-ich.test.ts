@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { docTien, hoacNull, ngay, nhan, thoiDiem, tien } from './dinh-dang';
 import { taoKhoaGhi } from './khoa-ghi';
-import { duongSauDangNhap, duongTuThongBao } from './lien-ket';
+import { bieuTuongThongBao, duongSauDangNhap, duongTuThongBao } from './lien-ket';
 import { thayDoi } from './thay-doi';
 
 describe('định dạng', () => {
@@ -44,6 +44,10 @@ describe('PATCH và liên kết', () => {
     const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
     expect(duongTuThongBao(`orders/${id}`)).toBe(`/orders/${id}`);
     expect(duongTuThongBao('leads')).toBe('/leads');
+    expect(duongTuThongBao(`reconciliations/${id}`)).toBe(`/reconciliations/${id}`);
+    expect(duongTuThongBao(`payment-extensions/${id}`)).toBe(`/payment-extensions/${id}`);
+    expect(duongTuThongBao('debt-risk')).toBe('/debt-risk');
+    expect(bieuTuongThongBao('cn')).not.toBe(bieuTuongThongBao('cv'));
     expect(duongTuThongBao('https://xau.example')).toBeNull();
     expect(duongTuThongBao(null)).toBeNull();
     expect(duongSauDangNhap('/orders')).toBe('/orders');
