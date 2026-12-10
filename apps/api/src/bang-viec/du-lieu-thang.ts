@@ -60,7 +60,7 @@ export const kyTruoc = (ky: string) => {
   const m = Number(ky.slice(5, 7)) - 1;
   return m ? `${y}-${String(m).padStart(2, '0')}` : `${y - 1}-12`;
 };
-export const cuoiThang = (ky: string) =>
+const cuoiThang = (ky: string) =>
   ngay_trong_thang(Number(ky.slice(0, 4)), Number(ky.slice(5, 7)), 31);
 
 const lichSu = (x: unknown): MucLichSuDuyet[] => (Array.isArray(x) ? (x as MucLichSuDuyet[]) : []);

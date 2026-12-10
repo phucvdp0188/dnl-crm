@@ -5,6 +5,7 @@ import {
   cot_cua_mau,
   diem_bang_viec,
   kiem_cau_hinh,
+  kiem_roi_cho_duyet,
   kiem_sua_checklist,
   gui_duyet_viec,
   khach_can_chu_y,
@@ -424,7 +425,7 @@ describe('điểm kiểm soát 2026-12-10', () => {
     for (const u of ['u1', 'u3', 'u4']) {
       expect(() =>
         xac_nhan_viec({ ...xn, nguoi_xem: u, nguoi_thuc_hien: 'u9', nguoi_da_lam: da_lam }),
-      ).toThrow('đã làm hoặc đã gửi duyệt');
+      ).toThrow('đã làm, đã gửi duyệt hoặc từng được giao');
     }
     expect(
       xac_nhan_viec({ ...xn, nguoi_xem: 'u2', nguoi_thuc_hien: 'u9', nguoi_da_lam: da_lam })
@@ -465,7 +466,7 @@ describe('điểm kiểm soát 2026-12-10', () => {
     });
     expect(da_lam.sort()).toEqual(['u2', 'u9']);
     expect(() => xac_nhan_viec({ ...xn, nguoi_da_lam: da_lam, nguoi_thuc_hien: 'u9' })).toThrow(
-      'đã làm hoặc đã gửi duyệt',
+      'đã làm, đã gửi duyệt hoặc từng được giao',
     );
   });
 
@@ -483,6 +484,14 @@ describe('điểm kiểm soát 2026-12-10', () => {
       kiem_sua_checklist({ trang_thai: 'cho_duyet', can_xac_nhan: false }),
     ).not.toThrow();
     expect(() => kiem_sua_checklist({ trang_thai: 'dang_lam', can_xac_nhan: true })).not.toThrow();
+    // Rời Chờ duyệt chỉ qua Xác nhận / Trả lại (review PR #48).
+    expect(() => kiem_roi_cho_duyet({ trang_thai: 'cho_duyet', can_xac_nhan: true })).toThrow(
+      'chỉ đổi trạng thái bằng Xác nhận hoặc Trả lại',
+    );
+    expect(() =>
+      kiem_roi_cho_duyet({ trang_thai: 'cho_duyet', can_xac_nhan: false }),
+    ).not.toThrow();
+    expect(() => kiem_roi_cho_duyet({ trang_thai: 'dang_lam', can_xac_nhan: true })).not.toThrow();
   });
 
   it('người duyệt bấm Hoàn thành: phải đối chiếu đủ; việc đã chờ duyệt thì dùng Xác nhận', () => {

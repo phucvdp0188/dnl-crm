@@ -51,6 +51,7 @@ import {
   congViecChecklist,
   khachHang,
   khoaSo,
+  mauCongViec,
   pmktThongTin,
   quyTrinhDuyet,
   users,
@@ -58,6 +59,13 @@ import {
 import { mangCongViec } from '../scope/mang-sql.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { cauHinhCuaKy, gioVn, mauChoBang } from './du-lieu-thang.js';
+
+/** Hành động trong nhật ký kiểm toán cho thấy một người đã làm việc (điểm kiểm soát 2). */
+const NHAT_KY_DA_LAM: readonly string[] = [
+  'cong_viec.tick',
+  'cong_viec.doi_chieu',
+  'cong_viec.gui_duyet',
+];
 
 export type CongViec = typeof congViec.$inferSelect;
 type BaoCaoRow = typeof baoCao.$inferSelect;
@@ -197,11 +205,7 @@ export class DuyetViecService {
         and(
           eq(auditLog.entity, 'ops.cong_viec'),
           eq(auditLog.entityId, cur.id),
-          inArray(auditLog.action, [
-            'cong_viec.tick',
-            'cong_viec.doi_chieu',
-            'cong_viec.gui_duyet',
-          ]),
+          inArray(auditLog.action, [...NHAT_KY_DA_LAM]),
         ),
       );
     // Mọi người từng là người thực hiện (đổi người qua PATCH): làm xong rồi giao cho cấp dưới cũng không tự duyệt.
@@ -752,31 +756,106 @@ export class DuyetViecService {
       )
       .orderBy(asc(congViec.code));
     if (!ds.length) return [];
+    // Nạp theo lô (cấu hình, mẫu, checklist, nhật ký, phạm vi, ngày lễ), không gọi `nguCanh` từng việc.
+    const ids = ds.map((v) => v.id);
     const khIds = [...new Set(ds.map((v) => v.khachHangId).filter((x): x is string => !!x))];
-    const kh = khIds.length
-      ? await this.db
-          .select({ id: khachHang.id, code: khachHang.code, ten: khachHang.tenDn })
-          .from(khachHang)
-          .where(inArray(khachHang.id, khIds))
-      : [];
+    const kh = new Map(
+      (khIds.length
+        ? await this.db
+            .select({
+              id: khachHang.id,
+              code: khachHang.code,
+              ten: khachHang.tenDn,
+              truong_nhom: khachHang.truongNhom,
+            })
+            .from(khachHang)
+            .where(inArray(khachHang.id, khIds))
+        : []
+      ).map((k) => [k.id, k]),
+    );
+    const mauIds = [...new Set(ds.map((v) => v.mauCongViecId).filter((x): x is string => !!x))];
+    const maMau = new Map(
+      (mauIds.length
+        ? await this.db
+            .select({ id: mauCongViec.id, code: mauCongViec.code })
+            .from(mauCongViec)
+            .where(inArray(mauCongViec.id, mauIds))
+        : []
+      ).map((m) => [m.id, m.code]),
+    );
+    const mau = await mauChoBang(this.db);
+    const cfgTheoThang = new Map<string, Awaited<ReturnType<typeof cauHinhCuaKy>>['cfg']>();
+    const cfgCua = async (ky: string | null) => {
+      const thang = ky && RE_KY_THANG.test(ky) ? ky : ngay_viet_nam().slice(0, 7);
+      let c = cfgTheoThang.get(thang);
+      if (!c) {
+        c = (await cauHinhCuaKy(this.db, thang, mau)).cfg;
+        cfgTheoThang.set(thang, c);
+      }
+      return c;
+    };
+    const checklist = new Map<string, { xong: boolean; nguoiTick: string | null }[]>();
+    for (const c of await this.db
+      .select({
+        id: congViecChecklist.congViecId,
+        xong: congViecChecklist.xong,
+        nguoiTick: congViecChecklist.nguoiTick,
+      })
+      .from(congViecChecklist)
+      .where(inArray(congViecChecklist.congViecId, ids))
+      .orderBy(asc(congViecChecklist.stt))) {
+      checklist.set(c.id, [...(checklist.get(c.id) ?? []), c]);
+    }
+    const nhatKy = new Map<string, (string | null)[]>();
+    for (const r of await this.db
+      .select({
+        id: auditLog.entityId,
+        action: auditLog.action,
+        u: auditLog.actorId,
+        cu: sql<string | null>`${auditLog.before} ->> 'nguoiThucHien'`,
+      })
+      .from(auditLog)
+      .where(and(eq(auditLog.entity, 'ops.cong_viec'), inArray(auditLog.entityId, ids)))) {
+      if (!r.id) continue;
+      const a = nhatKy.get(r.id) ?? [];
+      if (NHAT_KY_DA_LAM.includes(r.action)) a.push(r.u);
+      a.push(r.cu);
+      nhatKy.set(r.id, a);
+    }
+    const phamVi =
+      actor.phamVi === 'tat_ca' ? null : new Set(await this.scope.userIdsInScope(actor, this.db));
+    const le = await ngayLe(this.db);
     const ten = await tenNguoiDung(
       this.db,
       ds.map((v) => v.nguoiThucHien),
     );
     const out = [];
     for (const v of ds) {
-      const n = await this.nguCanh(this.db, v);
-      if (!n.can_xac_nhan) continue;
-      const trong = await this.trongPhamVi(this.db, actor, v.nguoiThucHien, n.truong_nhom);
+      const cfg = await cfgCua(v.ky);
+      if (!can_quan_ly_xac_nhan(v.mauCongViecId ? (maMau.get(v.mauCongViecId) ?? null) : null, cfg))
+        continue;
+      const k = v.khachHangId ? kh.get(v.khachHangId) : undefined;
+      const truong_nhom = k?.truong_nhom ?? null;
+      // Như `trongPhamVi`, với phạm vi đã nạp một lần.
+      const trong =
+        !phamVi ||
+        (!!truong_nhom && truong_nhom === actor.id) ||
+        (!!v.nguoiThucHien && v.nguoiThucHien !== actor.id && phamVi.has(v.nguoiThucHien));
+      const cl = checklist.get(v.id) ?? [];
       const duoc = duoc_duyet_viec({
         nguoi_xem: actor.id,
         nguoi_thuc_hien: v.nguoiThucHien,
-        nguoi_da_lam: n.nguoi_da_lam,
+        nguoi_da_lam: nguoi_da_lam_viec({
+          nguoi_thuc_hien: v.nguoiThucHien,
+          lich_su_duyet: lichSu(v.lichSuDuyet),
+          checklist: cl.map((c) => ({ nguoi_tick: c.nguoiTick })),
+          doi_chieu: doiChieu(v.doiChieuTk),
+          tu_nhat_ky: nhatKy.get(v.id) ?? [],
+        }),
         co_quyen: can(actor, 'BV_DUYET'),
         trong_pham_vi: trong,
       });
       if (!duoc) continue;
-      const k = kh.find((x) => x.id === v.khachHangId);
       const gui = v.ngayGuiDuyet ? gioVn(v.ngayGuiDuyet.toISOString()) : null;
       out.push({
         id: v.id,
@@ -789,10 +868,10 @@ export class DuyetViecService {
         nguoi_thuc_hien: v.nguoiThucHien,
         ten_nguoi_thuc_hien: ten(v.nguoiThucHien),
         ngay_gui_duyet: gui,
-        han_duyet: gui ? han_duyet(gui, v.hanXuLy, n.cfg.so, await ngayLe(this.db)) : null,
-        checklist_xong: n.checklist.filter((c) => c.xong).length,
-        checklist_tong: n.checklist.length,
-        tien_do: tien_do_checklist(n.checklist),
+        han_duyet: gui ? han_duyet(gui, v.hanXuLy, cfg.so, le) : null,
+        checklist_xong: cl.filter((c) => c.xong).length,
+        checklist_tong: cl.length,
+        tien_do: tien_do_checklist(cl),
       });
     }
     return out.sort((a, b) => (a.han_duyet ?? '').localeCompare(b.han_duyet ?? ''));

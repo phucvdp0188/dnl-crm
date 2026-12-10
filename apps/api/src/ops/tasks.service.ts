@@ -6,6 +6,7 @@
  */
 import {
   cong_viec_da_dong,
+  kiem_roi_cho_duyet,
   kiem_sua_checklist,
   ENUM_NGHIEP_VU,
   kiem_buoc_truoc,
@@ -578,7 +579,8 @@ export class TasksService {
         return this.view(tx, kq.row);
       }
     } else {
-      await this.duyet.kiemChuaKhoa(tx, cur);
+      const n = await this.duyet.kiemChuaKhoa(tx, cur);
+      kiem_roi_cho_duyet({ trang_thai: cur.trangThai, can_xac_nhan: n.can_xac_nhan });
     }
     const patch: Partial<typeof congViec.$inferInsert> = { trangThai: moi, ngayHoanThanh: null };
     if (moi === 'hoan_thanh') {

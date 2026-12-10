@@ -83,7 +83,17 @@ Nhánh `s07-m2-d-api`, PR vào `main`.
    phiếu; ngược lại sẽ deadlock với Xác nhận trên Bảng việc (đang khóa việc rồi mới khóa phiếu).
 9. Bỏ tick cũng tính là "đã làm" (thận trọng): người duyệt muốn sửa bước thì dùng Trả lại.
 10. Theo `/security-review`: mọi người từng là người thực hiện (đọc `before.nguoiThucHien` trong nhật ký kiểm toán) cũng là
-    "người đã làm", chặn cách làm xong rồi giao cho cấp dưới để tự bấm Hoàn thành.
+    "người đã làm", chặn cách làm xong rồi giao cho cấp dưới để tự bấm Hoàn thành. Tính cả người chỉ được giao nhầm rồi đổi
+    (câu lỗi đã nói "từng được giao"); **chờ chủ dự án xác nhận có muốn chặt đến vậy** (ADR-008, `khac-co-chu-dich.md`).
+11. Review PR #48: việc cần xác nhận đang Chờ duyệt chỉ rời trạng thái qua `:confirm` / `:return` (`kiem_roi_cho_duyet`,
+    `viec_dang_cho_duyet`). Hệ cũ cho rời tự do, nên trước đây rút về Đang làm rồi Hoàn thành là xác nhận thẳng không tick mục
+    kiểm tra. Đang chặn cả người làm tự rút lại và Hủy thẳng; **chủ dự án quyết** có mở lại hai đường này không (nếu mở, cần
+    quy tắc riêng để không thành đường tắt).
+12. Review PR #48: chốt điểm chặn khi còn việc Chờ duyệt chọn bằng `viec_trong_thang` trên dữ liệu điểm vừa nạp (hạn trong
+    tháng và việc tồn, của người được chốt và thành viên tính vào điểm quản lý), thay cho "kỳ hoặc hạn trong tháng". Việc có kỳ
+    tháng này mà hạn tháng sau không còn chặn.
+13. Review PR #48: tháng đã chốt, tab Nhóm và Toàn công ty gộp thêm người có điểm chốt của tháng (tab Nhóm vẫn lọc phạm vi),
+    nhóm theo thành viên lúc chốt. Hàng chờ duyệt nạp theo lô (cấu hình, mẫu, checklist, nhật ký, phạm vi, ngày lễ một lần).
 
 ## Cách kiểm tra
 
@@ -92,11 +102,12 @@ phần còn lại để CI của PR chạy. Kết quả ngày 2026-12-10 trên n
 
 | Lệnh | Chạy ở | Kết quả |
 | --- | --- | --- |
-| `pnpm generate` | Máy | Xanh; chạy sau lần sửa `openapi.yaml` cuối, client sinh đã commit |
+| `pnpm generate` | Máy | Xanh; chạy lại sau lần sửa `openapi.yaml` cuối (review PR #48), client sinh đã commit |
 | `db:generate` | Không cần | Lát d không đổi schema, không migration |
-| `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | Máy | Xanh (trước lần sửa cuối: thêm người thực hiện cũ vào "người đã làm", sau đó chỉ format lại hai file) |
+| `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | Máy | Xanh ở commit đầu. Sau sửa review PR #48: `tsc` của domain, api xanh; ESLint và Prettier trên các file đổi xanh |
 | `pnpm test` | Máy | Domain 846/846 và các gói khác xanh; `@dnl/api` đỏ 3 file do hết thời gian chờ (`health`, `routes-declared`, `sentry`), giống lát c khi máy tải nặng |
-| `bang-viec.int.test.ts` | Máy | 17/17 (`vitest.int.config.ts`, `--testTimeout=300000`) |
+| `pnpm --filter @dnl/domain exec vitest run` | Máy | 846/846 sau sửa review |
+| `bang-viec.int.test.ts` | Máy | 17/17 sau sửa review, có ca việc tồn chặn chốt, rời Chờ duyệt, đổi khách sau chốt (`vitest.int.config.ts`, `--testTimeout=300000`) |
 | `pnpm test:int` toàn bộ, `pnpm build` | CI | Không chạy hết trên máy (đã dừng `build` theo yêu cầu) |
 
 Không chạy e2e (không đổi web).
@@ -105,10 +116,15 @@ Không chạy e2e (không đổi web).
 
 - Ít người đủ quyền thì việc nằm ở Chờ duyệt: người duy nhất có `BV_DUYET` đã làm hoặc đã gửi thì Admin phải xác nhận;
   người duyệt mặc định bị chặn vẫn bị tính trễ hạn duyệt (công thức giữ nguyên).
-- Hủy một việc đang Chờ duyệt làm nó rời bảng điểm (giống hệ cũ), đề xuất xét sau.
 - Tính bảng và điểm khi đọc: tab Toàn công ty nạp dữ liệu mọi nhân viên mỗi lần mở. Chấp nhận ở quy mô hiện tại (vài chục
   nhân viên, vài trăm khách); lớn hơn thì cần đệm.
 - Chưa chạy trên dữ liệu ẩn danh từ dữ liệu thật.
+- Khách đổi người phụ trách **trước** khi chốt: người mất hết khách không còn trong danh sách chốt của tháng đó (danh sách lấy
+  từ người phụ trách hôm nay, như `bv_company_` cũ). Sửa đúng cần lịch sử phụ trách theo tháng; chưa làm.
+- Nợ golden: `tong_hop_bang`, `khach_can_chu_y`, `nhom_toan_cong_ty` (port từ `bv_team_`, `bv_company_`) mới có unit test viết
+  tay, chưa có vector golden từ hệ cũ như CLAUDE.md yêu cầu. Cần sinh vector bằng harness `tools/legacy` ở phiên sau.
+- Có từ trước lát d, giữ như hệ cũ (`Tasks.js:cl_merge_` thay checklist tự do): khi việc chưa Chờ duyệt, PATCH
+  `checklist` xóa được bước chưa làm rồi gửi duyệt. **Chủ dự án quyết** có chặn không (ví dụ chỉ người duyệt được bớt bước).
 
 ## Phiên kế tiếp nên bắt đầu bằng
 

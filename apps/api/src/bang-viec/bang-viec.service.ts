@@ -4,6 +4,7 @@
  */
 import {
   bang_cua_nhan_vien,
+  viec_trong_thang,
   khach_can_chu_y,
   LoiNghiepVu,
   ngay_viet_nam,
@@ -15,17 +16,16 @@ import {
   type RuiRoCuaKhach,
 } from '@dnl/domain';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, gte, inArray, isNull, lte, ne, or } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import { can, type UserActor } from '../auth/actor.js';
 import { invalid, khoaGhi, outOfScope } from '../common/chung.js';
 import { chiNhanVien } from '../common/du-lieu.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { congViec, diemBangViec, khachHang, ruiRoNo } from '../db/schema/index.js';
+import { diemBangViec, khachHang, ruiRoNo } from '../db/schema/index.js';
 import { ScopeService } from '../scope/scope.service.js';
 import {
-  cuoiThang,
   diemThang,
   nguoiCoKhach,
   nhanVienCongTy,
@@ -229,6 +229,28 @@ export class BangViecService {
   }
 
   /** Nhân viên có khách đang hợp tác trong `ids`, sắp theo tên (`bv_meta_.nhanVien`). */
+  /**
+   * Người của một tháng: có khách đang hợp tác (trong `pham_vi`), cộng người đã chốt điểm tháng đó (trong
+   * `pham_vi`), để tháng đã chốt không mất người khi khách đổi người phụ trách sau đó.
+   */
+  private async nguoiCuaThang(
+    tx: DbOrTx,
+    ky: string,
+    ds: ReadonlyMap<string, NguoiTrongCay>,
+    coKhach: ReadonlySet<string>,
+    pham_vi: readonly string[],
+  ) {
+    const trong = new Set(pham_vi);
+    const chot = await tx
+      .select({ id: diemBangViec.nguoiDungId })
+      .from(diemBangViec)
+      .where(eq(diemBangViec.ky, ky));
+    const them = chot.map((r) => r.id).filter((id) => trong.has(id) && ds.has(id));
+    return [...new Set([...this.coKhachTrong(ds, coKhach, pham_vi), ...them])].sort((a, b) =>
+      ds.get(a)!.ho_ten.localeCompare(ds.get(b)!.ho_ten),
+    );
+  }
+
   private coKhachTrong(
     ds: ReadonlyMap<string, NguoiTrongCay>,
     coKhach: ReadonlySet<string>,
@@ -294,7 +316,13 @@ export class BangViecService {
     const ky = q.ky ?? kyHienTai();
     const ds = await nhanVienCongTy(this.db);
     const coKhach = await nguoiCoKhach(this.db);
-    const ids = this.coKhachTrong(ds, coKhach, await this.scope.userIdsInScope(actor, this.db));
+    const ids = await this.nguoiCuaThang(
+      this.db,
+      ky,
+      ds,
+      coKhach,
+      await this.scope.userIdsInScope(actor, this.db),
+    );
     const { thang, diem } = await diemThang(this.db, { ky, hom_nay: ngay_viet_nam(), nv: ids, ds });
     const chot = await this.chotCua(this.db, ky, ids);
     const cac = ids.map((id) => ({
@@ -319,7 +347,7 @@ export class BangViecService {
     const ky = q.ky ?? kyHienTai();
     const ds = await nhanVienCongTy(this.db);
     const coKhach = await nguoiCoKhach(this.db);
-    const ids = this.coKhachTrong(ds, coKhach, [...ds.keys()]);
+    const ids = await this.nguoiCuaThang(this.db, ky, ds, coKhach, [...ds.keys()]);
     const { thang, diem } = await diemThang(this.db, { ky, hom_nay: ngay_viet_nam(), nv: ids, ds });
     const chot = await this.chotCua(this.db, ky, ids);
     const { nhom, cot } = this.dauBang(thang.cfg);
@@ -329,7 +357,12 @@ export class BangViecService {
     const gom = nhom_toan_cong_ty(
       ids.map((id) => ({
         id,
-        co_thanh_vien: thanhVien(id, ds, coKhach).length > 0,
+        // Tháng đã chốt: nhóm theo thành viên lúc chốt.
+        co_thanh_vien:
+          (
+            (chot.get(id)?.chiTiet as DiemDayDu | undefined)?.thanh_vien ??
+            thanhVien(id, ds, coKhach)
+          ).length > 0,
         quan_ly_truc_tiep: ds.get(id)?.quan_ly_truc_tiep ?? null,
       })),
     );
@@ -395,21 +428,16 @@ export class BangViecService {
     const can = ids.filter((id) => !daCo.has(id));
     if (!can.length) return { ky, da_chot: 0, da_co: daCo.size };
     const { thang, diem } = await diemThang(tx, { ky, hom_nay: ngay_viet_nam(), nv: can, ds });
-    // Không đóng băng điểm khi còn việc của tháng (kỳ hoặc hạn trong tháng) đang chờ quản lý duyệt.
-    const d0 = `${ky}-01`;
-    const d1 = cuoiThang(ky);
-    const cho = await tx
-      .select({ code: congViec.code })
-      .from(congViec)
-      .where(
-        and(
-          isNull(congViec.deletedAt),
-          eq(congViec.trangThai, 'cho_duyet'),
-          inArray(congViec.nguoiThucHien, can),
-          or(eq(congViec.ky, ky), and(gte(congViec.hanXuLy, d0), lte(congViec.hanXuLy, d1))),
-        ),
+    // Không đóng băng điểm khi còn việc đang chờ duyệt mà điểm tháng này xét tới: chọn bằng chính
+    // `viec_trong_thang` trên dữ liệu vừa nạp (hạn trong tháng và việc tồn), của người được chốt và
+    // thành viên tính vào điểm quản lý của họ.
+    const nguoi = new Set(can.flatMap((id) => [id, ...diem.get(id)!.thanh_vien]));
+    const cho = viec_trong_thang(thang.dl.viec, ky, thang.dl.hom_nay)
+      .map((o) => o.viec)
+      .filter(
+        (v) => v.trang_thai === 'cho_duyet' && !!v.nguoi_thuc_hien && nguoi.has(v.nguoi_thuc_hien),
       )
-      .orderBy(asc(congViec.code));
+      .sort((a, b) => a.code.localeCompare(b.code));
     if (cho.length) {
       const ma = cho.map((c) => c.code);
       throw new LoiNghiepVu(

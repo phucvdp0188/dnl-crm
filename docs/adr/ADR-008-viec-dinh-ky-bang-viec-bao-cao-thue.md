@@ -206,6 +206,10 @@ Unique `(khach_hang_id, ky, loai_chung_tu)` where `deleted_at is null` — khóa
      Lát d chỉ có hàm thuần và test; route duyệt phiếu ở lát e.
   Bổ sung khi rà plan cùng ngày: người duyệt bấm Hoàn thành cũng phải đủ checklist và đối chiếu, việc đã Chờ duyệt phải qua
   Xác nhận (tick mục kiểm tra); "người đã làm" đọc thêm nhật ký kiểm toán; khóa theo thứ tự advisory khóa sổ → việc → phiếu.
+  Bổ sung theo `/security-review` và review PR #48 (2026-12-10, **chờ chủ dự án xác nhận mức chặt**): "người đã làm" gồm cả mọi
+  người **từng là người thực hiện** (đọc `before.nguoiThucHien` trong nhật ký kiểm toán), kể cả người chỉ được giao nhầm rồi đổi;
+  việc cần xác nhận đang Chờ duyệt chỉ rời trạng thái qua Xác nhận hoặc Trả lại (không rút về Đang làm, không Hủy thẳng;
+  `kiem_roi_cho_duyet`).
   Hệ quả chấp nhận: việc có phiếu kẹt tới lát e (chưa có API gửi duyệt phiếu); ít người đủ quyền thì việc nằm ở Chờ duyệt đến khi người
   khác (ví dụ Admin) xác nhận.
 - Phạm vi: `ScopeService` lọc `kh` cho `ho_so_chung_tu`, `bao_cao`, `khoa_so`, `pmkt_thong_tin`; `cv` cho `cong_viec`;

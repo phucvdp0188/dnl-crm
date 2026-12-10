@@ -19,8 +19,9 @@ Ba điểm kiểm soát chủ dự án chốt 2026-12-10 (lát d) và điểm D 
 | Điểm | Hàm cũ | Hệ cũ | Hệ mới | Ngày duyệt |
 | --- | --- | --- | --- | --- |
 | 1. Không đóng phiếu dở dang | `bv_review_`, `bv_onStatus_` | Xác nhận việc (kể cả người duyệt bấm Hoàn thành) kéo phiếu ở mọi trạng thái (trừ Q8) sang Hoàn tất | Chỉ phiếu chờ trưởng nhóm duyệt, không còn bước sau, người xác nhận khác người lập và có `BC_DUYET1`; còn lại chặn (`phieu_khi_dong_viec`) | 2026-12-10 |
-| 2. Không tự duyệt, so cả người đã làm | `bv_canReview_` | Chỉ so người thực hiện hiện tại | So thêm người đã gửi duyệt, đã tick bước, đã tick đối chiếu (`nguoi_da_lam_viec`); trả lại vẫn được | 2026-12-10 |
+| 2. Không tự duyệt, so cả người đã làm | `bv_canReview_` | Chỉ so người thực hiện hiện tại | So thêm người đã gửi duyệt, đã tick bước, đã tick đối chiếu, và mọi người từng là người thực hiện (nhật ký kiểm toán, kể cả người chỉ được giao rồi đổi; chờ chủ dự án xác nhận mức chặt) (`nguoi_da_lam_viec`); trả lại vẫn được | 2026-12-10 |
 | D. Không đi tắt quanh Xác nhận | `bv_onStatus_` | Người duyệt bấm Hoàn thành thì xác nhận luôn, không mục kiểm tra, không đối chiếu, kể cả việc đang Chờ duyệt | Đòi checklist xong và đối chiếu đủ; việc đang Chờ duyệt thì phải dùng Xác nhận; Xác nhận cũng xét lại checklist, đối chiếu (vector `G15-G6`) | 2026-12-10 |
+| D2. Rời Chờ duyệt chỉ qua Xác nhận / Trả lại | `bv_onStatus_`, `task_save_` | Việc Chờ duyệt đổi sang Đang làm, Hủy… tự do (rồi Hoàn thành thẳng) | Việc cần xác nhận đang Chờ duyệt: đổi trạng thái thường bị chặn (`kiem_roi_cho_duyet`, mã `viec_dang_cho_duyet`); chờ chủ dự án quyết có cho người làm rút lại hoặc Hủy | 2026-12-10 |
 | 3. Hai cấp hai người | `bc_approve_`, `bc_actions_` | Một người có đủ quyền duyệt được cả cấp 1 và cấp 2 | Người duyệt cấp 1 không duyệt cấp 2, không ngoại lệ (`duoc_duyet_cap_2`) | 2026-12-10 |
 
 Khác biệt không làm đổi số nên không có vector riêng:

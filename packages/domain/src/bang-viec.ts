@@ -1132,8 +1132,9 @@ export function duoc_duyet_viec(p: {
 /**
  * Điểm kiểm soát 2 (2026-12-10): người đã góp tay vào việc = người thực hiện hiện tại, mọi người đã gửi duyệt
  * (`lich_su_duyet` `hd='gui'`), người đã tick một bước checklist, người đã tick đối chiếu tài khoản.
- * `tu_nhat_ky`: người có thao tác tick / đối chiếu / gửi duyệt trong nhật ký kiểm toán (bền, không mất khi bỏ
- * tick, trả lại hay khi `lich_su_duyet` bị cắt); bỏ tick cũng tính.
+ * `tu_nhat_ky`: từ nhật ký kiểm toán (bền, không mất khi bỏ tick, trả lại hay khi `lich_su_duyet` bị cắt):
+ * người có thao tác tick / đối chiếu / gửi duyệt (bỏ tick cũng tính) và mọi người **từng là người thực hiện**
+ * (kể cả người chỉ được giao rồi đổi, theo `/security-review` 2026-12-10).
  */
 export function nguoi_da_lam_viec(p: {
   nguoi_thuc_hien: string | null;
@@ -1622,6 +1623,20 @@ export function kiem_sua_checklist(p: { trang_thai: string | null; can_xac_nhan:
   }
 }
 
+/**
+ * Việc cần quản lý xác nhận đang Chờ duyệt chỉ rời trạng thái qua Xác nhận hoặc Trả lại; đổi trạng thái
+ * thường (Đang làm, Hủy…) thì chặn. Khác `bv_onStatus_` cũ (cho rời tự do) có chủ đích: tránh rút về Đang
+ * làm rồi bấm Hoàn thành để xác nhận thẳng, không tick mục kiểm tra.
+ */
+export function kiem_roi_cho_duyet(p: { trang_thai: string | null; can_xac_nhan: boolean }): void {
+  if (p.can_xac_nhan && p.trang_thai === 'cho_duyet') {
+    throw new LoiNghiepVu(
+      'viec_dang_cho_duyet',
+      'Việc đang chờ quản lý duyệt – chỉ đổi trạng thái bằng Xác nhận hoặc Trả lại.',
+    );
+  }
+}
+
 /** Trả lại không truyền `nguoi_da_lam`: người đã làm vẫn trả lại được (không phải duyệt). */
 function kiem_duoc_duyet(p: {
   trang_thai: string;
@@ -1642,7 +1657,7 @@ function kiem_duoc_duyet(p: {
       tu_minh
         ? 'Không tự duyệt việc của mình – quản lý khác hoặc giám đốc duyệt.'
         : da_lam
-          ? 'Bạn đã làm hoặc đã gửi duyệt việc này – quản lý khác hoặc giám đốc xác nhận.'
+          ? 'Bạn đã làm, đã gửi duyệt hoặc từng được giao việc này – quản lý khác hoặc giám đốc xác nhận.'
           : 'Bạn không có quyền duyệt việc này.',
     );
   }

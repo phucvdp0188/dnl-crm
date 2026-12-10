@@ -875,7 +875,7 @@ export interface paths {
         put?: never;
         /**
          * Đổi trạng thái việc (CV_SUA)
-         * @description Bước chờ bị chặn khi bước trước chưa đóng; hoàn thành cần xong checklist.
+         * @description Bước chờ bị chặn khi bước trước chưa đóng; hoàn thành cần xong checklist. Việc cần quản lý xác nhận đang chờ duyệt chỉ rời trạng thái qua `:confirm` hoặc `:return` (`viec_dang_cho_duyet`; sang `hoan_thanh` thì `dung_xac_nhan`).
          */
         post: operations["moveTaskStatus"];
         delete?: never;
@@ -2152,7 +2152,7 @@ export interface paths {
         };
         /**
          * Việc đang chờ tôi xác nhận (BV_DUYET)
-         * @description Không gồm việc mình đã làm hoặc đã gửi duyệt. Hạn duyệt sớm trước.
+         * @description Không gồm việc mình đã làm, đã gửi duyệt hoặc từng được giao. Hạn duyệt sớm trước.
          */
         get: operations["getWorkBoardReviewQueue"];
         put?: never;
@@ -2174,7 +2174,7 @@ export interface paths {
         put?: never;
         /**
          * Chốt điểm Bảng việc một tháng đã qua (BV_CHOT)
-         * @description Ghi điểm mọi nhân viên có khách trong phạm vi người chốt; người đã chốt giữ nguyên. Chưa có bỏ chốt. Còn việc của tháng đang chờ quản lý duyệt thì từ chối (`con_viec_cho_duyet`).
+         * @description Ghi điểm mọi nhân viên có khách trong phạm vi người chốt; người đã chốt giữ nguyên. Chưa có bỏ chốt. Còn việc đang chờ quản lý duyệt mà điểm tháng xét tới (hạn trong tháng hoặc việc tồn, của người được chốt và thành viên của họ) thì từ chối (`con_viec_cho_duyet`). Tháng đã chốt: tab Nhóm, Toàn công ty giữ người đã chốt dù khách đã đổi người phụ trách.
          */
         post: operations["closeWorkBoardMonth"];
         delete?: never;

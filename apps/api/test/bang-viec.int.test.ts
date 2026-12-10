@@ -249,6 +249,10 @@ describe('gửi duyệt và xác nhận', () => {
     );
     // Người duyệt không đi tắt bằng Hoàn thành khi việc đã chờ duyệt: phải tick mục kiểm tra.
     loi(await doiTT('TN1', nhapLieu, 'hoan_thanh'), 400, 'dung_xac_nhan');
+    // Không rút về Đang làm (rồi Hoàn thành thẳng), không Hủy: chỉ Xác nhận hoặc Trả lại.
+    loi(await doiTT('TN1', nhapLieu, 'dang_lam'), 400, 'viec_dang_cho_duyet');
+    loi(await doiTT('NV1', nhapLieu, 'dang_lam'), 400, 'viec_dang_cho_duyet');
+    loi(await doiTT('NV1', nhapLieu, 'huy'), 400, 'viec_dang_cho_duyet');
     loi(await hanhDong('NV1', nhapLieu, 'confirm', { muc: [0, 1] }), 403);
     loi(await hanhDong('TN1', nhapLieu, 'confirm', { muc: [0] }), 400, 'thieu_muc_kiem_tra');
     const q = await w.call('TN1', 'GET', '/v1/work-board/review-queue');
@@ -522,6 +526,43 @@ describe('chốt điểm tháng', () => {
       'con_viec_cho_duyet',
     );
     ok(await hanhDong('QL', conChoDuyet, 'confirm', { muc: [0, 1] }));
+    // Việc tồn: hạn tháng trước, gửi duyệt trong tháng chốt, còn chờ duyệt → vẫn chặn.
+    const [ton] = await w.tdb.db
+      .insert(congViec)
+      .values({
+        code: `CV9${String(++soViec).padStart(5, '0')}`,
+        khachHangId: w.kh.K2!,
+        tieuDe: 'Việc tồn chờ duyệt',
+        loai: 'su_vu',
+        mauCongViecId: mau.gt!,
+        hanXuLy: `${KY2}-25`,
+        nguoiThucHien: w.id.NV2!,
+        trangThai: 'cho_duyet',
+        tienDo: '100',
+        ngayGuiDuyet: new Date(`${KY}-15T03:00:00Z`),
+        lichSuDuyet: [{ at: `${KY}-15 10:00`, u: w.id.NV2!, hd: 'gui' }],
+      })
+      .returning();
+    // Việc có kỳ tháng chốt nhưng hạn tháng sau: không tính điểm tháng này → không chặn.
+    await w.tdb.db.insert(congViec).values({
+      code: `CV9${String(++soViec).padStart(5, '0')}`,
+      khachHangId: w.kh.K2!,
+      tieuDe: 'Việc hạn tháng sau',
+      loai: 'su_vu',
+      mauCongViecId: mau.gt!,
+      ky: KY,
+      hanXuLy: `${ngay_viet_nam().slice(0, 7)}-28`,
+      nguoiThucHien: w.id.NV2!,
+      trangThai: 'cho_duyet',
+      tienDo: '100',
+      ngayGuiDuyet: new Date(),
+      lichSuDuyet: [{ at: `${ngay_viet_nam()} 08:00`, u: w.id.NV2!, hd: 'gui' }],
+    });
+    const chan = await w.call('QL', 'POST', '/v1/work-board:close-month', { body: { ky: KY } });
+    loi(chan, 400, 'con_viec_cho_duyet');
+    expect(chan.body.detail).toContain(ton!.code);
+    expect(chan.body.detail).toContain('Còn 1 việc');
+    ok(await hanhDong('QL', ton!.id, 'confirm', { muc: [0, 1] }));
     const r = await w.call('QL', 'POST', '/v1/work-board:close-month', { body: { ky: KY } });
     expectSchema('CloseMonthResult', r, 200);
     expect(r.body.da_chot).toBe(3);
@@ -544,5 +585,19 @@ describe('chốt điểm tháng', () => {
     expect(
       ok(await w.call('QL', 'POST', '/v1/work-board:close-month', { body: { ky: KY } })),
     ).toMatchObject({ da_chot: 0, da_co: 3 });
+    // Chuyển hết khách của NV1 sau khi chốt: tháng đã chốt vẫn giữ NV1 ở tab Nhóm và Toàn công ty.
+    await w.tdb.db
+      .update(khachHang)
+      .set({ nvPhuTrach: w.id.NV2! })
+      .where(eq(khachHang.nvPhuTrach, w.id.NV1!));
+    const nhomChuyen = await nhom();
+    expect(nhomChuyen?.diem).toBe(nhomTruoc.diem);
+    const cty = ok(await w.call('QL', 'GET', `/v1/work-board/company?ky=${KY}`));
+    const tv = cty.doi.flatMap(
+      (d: { thanh_vien: { nhan_vien_id: string; diem: number }[] }) => d.thanh_vien,
+    );
+    expect(tv.find((m: { nhan_vien_id: string }) => m.nhan_vien_id === w.id.NV1)?.diem).toBe(
+      nhomTruoc.diem,
+    );
   });
 });
