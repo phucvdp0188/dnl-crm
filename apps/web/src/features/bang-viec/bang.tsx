@@ -5,12 +5,14 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ChonNhanVien } from '../../components/chon';
+import { NutXuat } from '../../components/nut-xuat';
 import { Bang, CacTruong, Nhan, O, OChon, Tai, The, TieuDe, Truong } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { thoiDiem } from '../../lib/dinh-dang';
 import { useMe, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { ChonThang, kyNay, TabBangViec, useThamSo } from './chung';
+import { tenTepXuat } from '../../lib/xuat';
 import { HopDuyet } from './duyet';
 import {
   chiTietO,
@@ -25,6 +27,7 @@ import {
   TRANG_THAI_LOC,
   type LocMaTran,
 } from './quy-tac';
+import { bangXuatBangViec } from './xuat';
 
 type BangThang = S['WorkBoard'];
 type Cot = BangThang['cot'][number];
@@ -334,7 +337,16 @@ export function TrangBangViec() {
       <TieuDe
         ten="Bảng việc tháng"
         phu={q.data ? `${q.data.ten_nhan_vien ?? ''} · tháng ${tenKy(thang)}` : undefined}
-      />
+      >
+        {q.data ? (
+          <NutXuat
+            dung={async () => ({
+              tep: tenTepXuat('bang-viec'),
+              trang: bangXuatBangViec(q.data, loc),
+            })}
+          />
+        ) : null}
+      </TieuDe>
       <TabBangViec ky={ky} />
       <div className="loc">
         <ChonThang ky={thang} doi={(v) => dat({ ky: v })} />

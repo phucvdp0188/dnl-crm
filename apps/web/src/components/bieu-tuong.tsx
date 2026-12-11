@@ -6,6 +6,7 @@ const NET = {
   toi: 'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
   toa: 'M4 21V4h10v17M14 9h6v12M2 21h20M7 8h4M7 12h4M7 16h4',
   phieu: 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8',
+  but: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M4 20h6',
   gio: 'M3 4h2l2.5 12h11l2-8H6M9 21h.01M18 21h.01',
   cap: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
   tick: 'M9 11l3 3 8-8M20 12v8H4V4h11',

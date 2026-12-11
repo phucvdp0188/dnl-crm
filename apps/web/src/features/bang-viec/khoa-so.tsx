@@ -204,7 +204,8 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
                       !khoaDuoc(r) ? null : (
                         <input
                           type="checkbox"
-                          aria-label={`Chọn ${tenKhach(r)}`}
+                          // Tên khách không đặt vào `aria-label`: Sentry chép thuộc tính đó khi bấm.
+                          aria-labelledby={`khoa-so-khach-${r.khach_hang_id}`}
                           checked={chon.includes(r.khach_hang_id)}
                           onChange={(e) =>
                             setChon((x) =>
@@ -222,7 +223,12 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
               ten: 'Khách',
               o: (r) => (
                 <>
-                  <Link href={`/customers/${r.khach_hang_id}`}>{tenKhach(r)}</Link>
+                  <Link
+                    id={`khoa-so-khach-${r.khach_hang_id}`}
+                    href={`/customers/${r.khach_hang_id}`}
+                  >
+                    {tenKhach(r)}
+                  </Link>
                   <br />
                   <small className="mo">{r.ma_khach_hang}</small>
                 </>

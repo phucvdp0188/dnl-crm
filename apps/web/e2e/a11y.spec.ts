@@ -8,6 +8,7 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['khách hàng', '/customers', 'Khách hàng'],
   ['báo giá', '/quotes', 'Báo giá'],
   ['đơn hàng', '/orders', 'Đơn hàng'],
+  ['hợp đồng', '/contracts', 'Hợp đồng'],
   ['dự án', '/projects', 'Dự án'],
   ['công việc', '/tasks', 'Công việc'],
   ['người dùng', '/users', 'Người dùng'],
