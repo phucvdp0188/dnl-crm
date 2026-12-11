@@ -30,4 +30,6 @@
 
 ## Mở
 - ⚠ V12: dung lượng Drive, số file, chế độ `ChiaSeFile` thực tế.
-- Nhà cung cấp object storage: chốt ở S1 cùng ADR-002.
+- ~~Nhà cung cấp object storage~~: **Cloudflare R2**, kho loại Standard (chủ dự án chốt 2026-12-11).
+  - Dữ liệu nằm ở nhà cung cấp nước ngoài: cần ý kiến pháp lý (Nghị định 13/2023) trước khi đưa file khách thật lên. Staging chỉ dùng file giả.
+  - R2 có thể không hỗ trợ versioning kiểu S3 như mục Quyết định yêu cầu (⚠ chưa kiểm). Phiên cài đặt kiểm tra; nếu không có thì giữ phiên bản bằng khóa mới cho mỗi lần tải, không ghi đè.
