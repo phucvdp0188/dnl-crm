@@ -4,6 +4,7 @@ import type { MauNhan } from '../../components/ui';
 import { hoacNull } from '../../lib/dinh-dang';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
+import { laTep } from '../../lib/tai-len';
 
 export type TrangThaiBc = S['ReportStatus'];
 export type MucXacNhan = NonNullable<S['ReportDetail']['muc_xac_nhan']>[number];
@@ -75,6 +76,7 @@ export const tachDong = (s: string | null | undefined): string[] =>
     .filter(Boolean);
 
 function hopLe(s: string): boolean {
+  if (laTep(s)) return true;
   if (!linkAnToan(s) || s.length > 1000 || /\s/.test(s)) return false;
   try {
     return !!new URL(s).hostname;

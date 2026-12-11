@@ -63,5 +63,11 @@ Object.assign(process.env, {
   CORS_ORIGINS: 'http://localhost:3000',
   WEB_BASE_URL: 'http://localhost:3000',
   COOKIE_SECURE: 'false',
+  // S3 giả của compose.yaml (`pnpm db:up`); khóa chỉ dùng trên máy và CI.
+  FILE_S3_ENDPOINT: `http://127.0.0.1:${process.env.S3_PORT ?? '7070'}`,
+  FILE_S3_REGION: 'us-east-1',
+  FILE_S3_BUCKET: 'dnl-dev',
+  FILE_S3_ACCESS_KEY_ID: 'dnl_dev_s3',
+  FILE_S3_SECRET_ACCESS_KEY: 'dnl_dev_only_s3',
 });
 await import(pathToFileURL(path.join(API, 'main.js')).href);

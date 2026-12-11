@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { DsTep, PhienBan } from '../../components/tep';
 import { CacTruong, NutHop, Tai, The, TieuDe, TrangThai, Truong } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { ngay, nhan, tien } from '../../lib/dinh-dang';
@@ -62,8 +63,24 @@ export function ChiTietHopDong({ id }: { id: string }) {
                   <Link href={`/orders/${h.don_hang_id}`}>Xem đơn hàng</Link>
                 </Truong>
               ) : null}
-              <Truong ten="Link file">{h.link_file}</Truong>
-              <Truong ten="Link bản đã ký">{h.link_ban_ky}</Truong>
+              <Truong ten="Link file">
+                {h.link_file ? (
+                  <DsTep loai="hop_dong" doiTuongId={h.id} ds={[h.link_file]} />
+                ) : null}
+              </Truong>
+              <Truong ten="Link bản đã ký">
+                {h.link_ban_ky ? (
+                  <DsTep loai="hop_dong" doiTuongId={h.id} ds={[h.link_ban_ky]} />
+                ) : null}
+              </Truong>
+              <Truong ten="File đã tải lên">
+                <PhienBan
+                  ten={h.so_hd ?? h.code}
+                  loai="hop_dong"
+                  doiTuongId={h.id}
+                  dangDung={h.link_ban_ky ? [h.link_ban_ky] : []}
+                />
+              </Truong>
               {h.trang_thai === 'thanh_ly' ? (
                 <>
                   <Truong ten="Ngày thanh lý">{ngay(h.ngay_thanh_ly)}</Truong>

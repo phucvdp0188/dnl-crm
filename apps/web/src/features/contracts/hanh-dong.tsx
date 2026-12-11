@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { OTep } from '../../components/tep';
 import { Form, O, OChon, OVan, XungDotPhienBan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { homNay, luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
@@ -87,7 +88,14 @@ export function FormSuaHopDong({ h, xong }: { h: S['Contract']; xong: () => void
         onChange={dat('gia_tri')}
       />
       <O ten="Link file hợp đồng" value={v.link_file} onChange={dat('link_file')} />
-      <O ten="Link bản đã ký" value={v.link_ban_ky} onChange={dat('link_ban_ky')} />
+      <OTep
+        ten="Link bản đã ký"
+        loai="hop_dong"
+        doiTuongId={h.id}
+        mot
+        giaTri={v.link_ban_ky}
+        doi={(sua) => setV((x) => ({ ...x, link_ban_ky: sua(x.link_ban_ky) }))}
+      />
       <OVan ten="Xét rằng" disabled={khoa} value={v.xet_rang} onChange={dat('xet_rang')} />
       <OVan ten="Ghi chú" value={v.ghi_chu} onChange={dat('ghi_chu')} />
     </Form>

@@ -41,6 +41,8 @@ services:
     environment:
       ROOT_ACCESS_KEY: dnl_dev_s3
       ROOT_SECRET_KEY: dnl_dev_only_s3
+      # Trình duyệt tải file thẳng lên kho nên cần CORS (R2 thật: runbook-staging mục 16).
+      VGW_CORS_ALLOW_ORIGIN: http://localhost:3000
     ports:
       - '127.0.0.1:${S3_PORT:-7070}:7070'
     volumes:
