@@ -1,4 +1,5 @@
 /** Quy tắc thuần của các màn việc định kỳ: quyền tab và chuyển giữa ô nhập với body của API. */
+import { khong_dau } from '../../components/tim-nhanh-loc';
 import { hoacNull, ngay } from '../../lib/dinh-dang';
 import type { S } from '../../lib/kieu';
 import type { Me } from '../../lib/phien';
@@ -237,4 +238,88 @@ export function bodyChungTu(v: FormChungTu): S['DocumentChecklistUpdate'] {
     link_file: tachDong(v.link_file).join('\n') || null,
     ghi_chu: hoacNull(v.ghi_chu),
   };
+}
+
+// ── Lịch nghĩa vụ: tìm, chế độ xem, lý do lùi hạn ───────────────────────────────────────
+
+type Dong = S['ComplianceCalendar']['rows'][number];
+
+export function timLich(rows: Dong[], tim: string): Dong[] {
+  const q = khong_dau(tim);
+  if (!q) return rows;
+  return rows.filter((r) =>
+    khong_dau([r.code, r.ten_viec, r.can_cu, r.ap_dung].filter(Boolean).join(' ')).includes(q),
+  );
+}
+
+export interface HanViec {
+  /** Khóa của dòng bảng: một việc có nhiều hạn trong năm. */
+  id: string;
+  viec: Dong;
+  /** Hạn áp dụng và hạn gốc theo quy tắc, do API tính. */
+  han: string;
+  goc: string;
+}
+
+/** Mỗi hạn một dòng, xếp theo hạn áp dụng. */
+export const cacHan = (rows: Dong[]): HanViec[] =>
+  rows
+    .flatMap((viec) =>
+      viec.han.map((h) => ({
+        id: `${viec.id}-${h.goc}`,
+        viec,
+        han: h.han,
+        goc: h.goc,
+      })),
+    )
+    .sort((a, b) => a.han.localeCompare(b.han) || a.viec.code.localeCompare(b.viec.code));
+
+export const hanTrongKhoang = (ds: HanViec[], tu: string, den: string) =>
+  ds.filter((x) => x.han >= tu && x.han <= den);
+
+export function congNgay(ngayGoc: string, so: number): string {
+  const d = new Date(`${ngayGoc}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + so);
+  return d.toISOString().slice(0, 10);
+}
+
+export function khoangThang(nam: number, thang: number): [string, string] {
+  const cuoi = new Date(Date.UTC(nam, thang, 0)).toISOString().slice(0, 10);
+  return [`${cuoi.slice(0, 8)}01`, cuoi];
+}
+
+/**
+ * Các năm phải tải để đủ hạn trong khoảng. Lịch năm xếp theo hạn gốc, nên hạn cuối tháng 12 bị lùi sang
+ * tháng 1 nằm ở lịch năm trước.
+ */
+export function namCan(tu: string, den: string): number[] {
+  const dau = Number(congNgay(tu, -31).slice(0, 4));
+  const cuoi = Number(den.slice(0, 4));
+  return Array.from({ length: cuoi - dau + 1 }, (_, i) => dau + i);
+}
+
+const THU_NGHI: Record<number, string> = { 0: 'Chủ nhật', 6: 'thứ Bảy' };
+
+/**
+ * Vì sao hạn áp dụng khác hạn gốc: kể từng ngày nghỉ đã nhảy qua. Web chỉ giải thích, không tính hạn.
+ * `ngayLe` là ngày lễ API đã dùng; `tenLe` là mô tả (nếu có).
+ */
+export function lyDoHan(
+  x: Pick<HanViec, 'han' | 'goc'> & { viec: Pick<Dong, 'khong_lui'> },
+  ngayLe: ReadonlySet<string>,
+  tenLe: ReadonlyMap<string, string>,
+): string | null {
+  const nghi = (d: string) => {
+    if (ngayLe.has(d)) return tenLe.get(d) || 'ngày lễ';
+    return THU_NGHI[new Date(`${d}T00:00:00Z`).getUTCDay()] ?? null;
+  };
+  if (x.viec.khong_lui) return nghi(x.goc) ? `Không lùi theo quy tắc riêng (${nghi(x.goc)})` : null;
+  if (x.han === x.goc) return null;
+  const qua: string[] = [];
+  // Chặn vòng lặp: không đợt nghỉ nào dài tới một tháng.
+  for (let d = x.goc, i = 0; d < x.han && i < 31; d = congNgay(d, 1), i += 1) {
+    const ten = nghi(d);
+    if (ten) qua.push(`${ngayThang(d)} là ${ten}`);
+  }
+  return qua.join(', ') || 'Trùng ngày nghỉ';
 }

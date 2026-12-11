@@ -15,6 +15,10 @@ import {
   tuChungTu,
   tuLich,
   tuMau,
+  congNgay,
+  khoangThang,
+  lyDoHan,
+  namCan,
 } from './quy-tac';
 
 const me = (code: string, mang: string, permissions: string[]) =>
@@ -106,5 +110,33 @@ describe('sinh việc và chứng từ', () => {
     expect(doiFileChungTu(tuChungTu(), 'https://a.vn/1').trang_thai).toBe('chua_nhan');
     const khac = { ...tuChungTu(), trang_thai: 'khong_phat_sinh' as const };
     expect(doiFileChungTu(khac, tep).trang_thai).toBe('khong_phat_sinh');
+  });
+});
+
+describe('lịch nghĩa vụ: chế độ xem và lý do lùi hạn', () => {
+  const le = new Set(['2027-09-02', '2027-09-03']);
+  const ten = new Map([['2027-09-02', 'Quốc khánh']]);
+  const x = (goc: string, han: string, khong_lui = false) => ({ goc, han, viec: { khong_lui } });
+
+  it('kể từng ngày nghỉ đã nhảy qua', () => {
+    expect(lyDoHan(x('2027-09-02', '2027-09-06'), le, ten)).toBe(
+      '02/09 là Quốc khánh, 03/09 là ngày lễ, 04/09 là thứ Bảy, 05/09 là Chủ nhật',
+    );
+    expect(lyDoHan(x('2027-09-07', '2027-09-07'), le, ten)).toBeNull();
+  });
+
+  it('lịch nội bộ không lùi thì nói rõ khi rơi vào ngày nghỉ', () => {
+    expect(lyDoHan(x('2027-09-05', '2027-09-05', true), le, ten)).toBe(
+      'Không lùi theo quy tắc riêng (Chủ nhật)',
+    );
+    expect(lyDoHan(x('2027-09-07', '2027-09-07', true), le, ten)).toBeNull();
+  });
+
+  it('khoảng qua năm mới tải đủ các năm, kể cả hạn lùi từ năm trước', () => {
+    expect(khoangThang(2027, 2)).toEqual(['2027-02-01', '2027-02-28']);
+    expect(namCan('2026-12-20', '2027-01-19')).toEqual([2026, 2027]);
+    expect(namCan('2027-01-01', '2027-01-31')).toEqual([2026, 2027]);
+    expect(namCan('2027-06-01', '2027-06-30')).toEqual([2027]);
+    expect(congNgay('2026-12-20', 30)).toBe('2027-01-19');
   });
 });

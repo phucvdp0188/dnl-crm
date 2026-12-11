@@ -1174,3 +1174,87 @@ button.lien-ket:hover:not(:disabled) {
   gap: var(--s-xs);
   overflow-wrap: anywhere;
 }
+
+/* Cài đặt cột Bảng việc: mỗi nhóm, mỗi cột một hàng ô. */
+fieldset.dong-cau-hinh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-md);
+  align-items: end;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 var(--s-md);
+  margin: 0 0 var(--s-md);
+  min-width: 0;
+}
+
+.dong-cau-hinh > .o {
+  flex: 1 1 180px;
+}
+
+.dong-cau-hinh > fieldset {
+  flex-basis: 100%;
+}
+
+.ly-do {
+  display: block;
+}
+
+.chi-in {
+  display: none;
+}
+
+/* In: chỉ còn tiêu đề và nội dung; bỏ menu, thanh trên và dưới, bộ lọc, nút. Khổ ngang để bảng không
+   thành thẻ như trên điện thoại. */
+@page {
+  size: landscape;
+}
+
+@media print {
+  /* Chế độ tối vẫn in nền trắng. */
+  html:root {
+    --bg: #fff;
+    --card: #fff;
+    --ink: #000;
+    --line: #999;
+  }
+
+  .ben,
+  .dinh,
+  .thanh-day,
+  .bo-qua,
+  .tab,
+  .loc,
+  .khong-in,
+  button,
+  [data-cot='Thao tác'] {
+    display: none !important;
+  }
+
+  .khung {
+    display: block;
+  }
+
+  .chi-in {
+    display: block;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .the {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .bang-khung {
+    overflow: visible;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}

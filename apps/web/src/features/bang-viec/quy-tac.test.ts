@@ -9,6 +9,7 @@ import {
   tenKy,
   khoaDuoc,
   thangGoXong,
+  locMaTran,
 } from './quy-tac';
 
 const tab = (...permissions: S['MaQuyen'][]) => tabBangViec({ permissions }).map((t) => t.ten);
@@ -93,5 +94,29 @@ describe('khóa sổ và ô chọn tháng', () => {
     for (const v of ['', '2025-1', '2025-13', '0002-03', '0025-03', '0202-03']) {
       expect(thangGoXong(v)).toBe(false);
     }
+  });
+});
+
+describe('locMaTran', () => {
+  const dong = (ten: string, loai: 'kt' | 'ngung' | 'gp', st: 'over7' | 'done') => ({
+    khach_hang_id: ten,
+    ma_khach_hang: `KH-${ten}`,
+    ten_khach_hang: `Công ty ${ten}`,
+    loai,
+    xong: 0,
+    tong: 1,
+    nang_nhat: st,
+    o: { ct: { st, viec_id: null } },
+  });
+  const hang = [dong('Đại Phát', 'kt', 'over7'), dong('Bình Minh', 'gp', 'done')];
+  const ten = (loc: Partial<{ q: string; st: string; loai: string }>) =>
+    locMaTran(hang, { q: '', st: '', loai: '', ...loc }).map((h) => h.khach_hang_id);
+
+  it('tìm không dấu, lọc loại khách và trạng thái ô', () => {
+    expect(ten({ q: 'dai phat' })).toEqual(['Đại Phát']);
+    expect(ten({ loai: 'gp' })).toEqual(['Bình Minh']);
+    // "Quá hạn" gồm cả quá hạn trên 7 ngày.
+    expect(ten({ st: 'over' })).toEqual(['Đại Phát']);
+    expect(ten({ st: 'done', loai: 'kt' })).toEqual([]);
   });
 });
