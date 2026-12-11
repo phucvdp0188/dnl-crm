@@ -17,6 +17,11 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['mẫu việc', '/task-templates', 'Mẫu việc'],
   ['sinh việc', '/recurring-tasks', 'Sinh việc định kỳ'],
   ['chứng từ', '/document-checklists', 'Chứng từ theo kỳ'],
+  ['bảng việc', '/work-board', 'Bảng việc tháng'],
+  ['chờ duyệt', '/work-board/review', 'Việc chờ duyệt'],
+  ['bảng việc nhóm', '/work-board/team', 'Bảng việc của nhóm'],
+  ['bảng việc công ty', '/work-board/company', 'Bảng việc toàn công ty'],
+  ['khóa sổ', '/period-locks', 'Nhập liệu và khóa sổ'],
 ];
 
 async function quet(page: Page, ten: string) {

@@ -22,6 +22,7 @@ import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, thoiDiem } from '../../lib/dinh-dang';
 import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
+import { CanhBaoLamThay, TheDuyet, VungLamThay } from '../bang-viec/duyet';
 import { BangViec } from './bang';
 import { FormViec } from './form';
 import { FormSuaViec } from './form-sua';
@@ -160,32 +161,47 @@ export function ChiTietViec({ id }: { id: string }) {
             </The>
             {coQuyen('CV_SUA') ? <DoiTrangThai v={v} /> : null}
           </div>
-          {v.checklist.length ? (
-            <The ten="Đầu mục kiểm tra">
-              <LoiHop loi={tick.error} />
-              <ul className="ds">
-                {v.checklist.map((c) => (
-                  <li key={c.id}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={c.xong}
-                        disabled={tick.isPending || !coQuyen('CV_SUA')}
-                        onChange={(e) => tick.mutate({ itemId: c.id, xong: e.target.checked })}
-                      />
-                      {c.noi_dung}
-                    </label>
-                    {c.xong ? (
-                      <small className="mo">
-                        {' '}
-                        {c.ten_nguoi_tick} · {thoiDiem(c.luc)}
-                      </small>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </The>
-          ) : null}
+          <VungLamThay v={v}>
+            {(lamThay) => (
+              <>
+                <CanhBaoLamThay lamThay={lamThay} />
+                {v.checklist.length ? (
+                  <The ten="Đầu mục kiểm tra">
+                    <LoiHop loi={tick.error} />
+                    <ul className="ds">
+                      {v.checklist.map((c) => (
+                        <li key={c.id}>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={c.xong}
+                              disabled={
+                                tick.isPending ||
+                                !coQuyen('CV_SUA') ||
+                                lamThay.khoaTick ||
+                                lamThay.khoaChoDuyet
+                              }
+                              onChange={(e) =>
+                                tick.mutate({ itemId: c.id, xong: e.target.checked })
+                              }
+                            />
+                            {c.noi_dung}
+                          </label>
+                          {c.xong ? (
+                            <small className="mo">
+                              {' '}
+                              {c.ten_nguoi_tick} · {thoiDiem(c.luc)}
+                            </small>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </The>
+                ) : null}
+                <TheDuyet v={v} lamThay={lamThay} />
+              </>
+            )}
+          </VungLamThay>
           {v.buoc_truoc.length || v.buoc_sau.length ? (
             <The ten="Các bước liên quan">
               {(

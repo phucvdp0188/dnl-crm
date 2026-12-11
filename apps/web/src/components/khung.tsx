@@ -7,6 +7,7 @@ import { api, lay, phien } from '../lib/api';
 import { usePhien } from '../lib/hooks';
 import type { MaQuyen } from '../lib/kieu';
 import { Chuong } from './chuong';
+import { TRANG_BANG_VIEC } from '../features/bang-viec/quy-tac';
 import { TRANG_CONG_NO } from '../features/cong-no/chung';
 import { TRANG_VIEC_DINH_KY } from '../features/viec-dinh-ky/chung';
 
@@ -20,6 +21,7 @@ const MENU: { href: string; ten: string; quyen?: MaQuyen }[] = [
   { href: '/projects', ten: 'Dự án', quyen: 'DA_XEM' },
   { href: '/tasks', ten: 'Công việc', quyen: 'KH_XEM' },
   { href: '/compliance-calendar', ten: 'Việc định kỳ' },
+  { href: '/work-board', ten: 'Bảng việc', quyen: 'KH_XEM' },
   { href: '/receivables', ten: 'Công nợ', quyen: 'CN_XEM' },
   { href: '/users', ten: 'Người dùng', quyen: 'ND_QL' },
 ];
@@ -28,6 +30,7 @@ const MENU: { href: string; ten: string; quyen?: MaQuyen }[] = [
 const NHOM_TRANG: Record<string, readonly string[]> = {
   '/receivables': TRANG_CONG_NO.map((t) => t.href),
   '/compliance-calendar': TRANG_VIEC_DINH_KY,
+  '/work-board': TRANG_BANG_VIEC,
 };
 
 function dangO(duong: string, href: string): boolean {

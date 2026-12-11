@@ -587,3 +587,83 @@ fieldset.khong-vien {
   margin: 0;
   min-width: 0;
 }
+
+/* Bảng việc tháng: cuộn ngang, cột khách cố định bên trái. */
+.ma-tran {
+  border-collapse: collapse;
+}
+
+.ma-tran th,
+.ma-tran td {
+  border: 1px solid var(--line);
+  padding: var(--s-xs);
+  text-align: left;
+  vertical-align: top;
+  min-width: 108px;
+}
+
+.ma-tran th small {
+  display: block;
+  font-weight: 400;
+}
+
+.ma-tran .khach {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--card);
+  min-width: 160px;
+  max-width: 220px;
+}
+
+.o-bv {
+  /* Giữ chữ ẩn (`.an`) trong ô: không thì nó thoát khỏi vùng cuộn và đẩy rộng cả trang. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  font-size: var(--co-sm);
+  text-align: left;
+  text-decoration: none;
+}
+
+div.o-bv {
+  padding: 0 var(--s-xs);
+}
+
+a.o-bv {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: var(--s-xs) var(--s-sm);
+}
+
+.o-bv.mau-tot {
+  color: var(--ok);
+}
+
+.o-bv.mau-canh {
+  color: var(--warn);
+}
+
+.o-bv.mau-xau {
+  color: var(--bad);
+}
+
+.o-bv.mau-chinh {
+  color: var(--pri);
+}
+
+.nut-viec {
+  white-space: nowrap;
+}
+
+.diem-lon {
+  font-size: 2rem;
+}
+
+.noi-dung-duyet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-md);
+}
