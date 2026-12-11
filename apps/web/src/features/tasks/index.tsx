@@ -22,6 +22,7 @@ import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, thoiDiem } from '../../lib/dinh-dang';
 import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
+import { TheDuyet } from '../bang-viec/duyet';
 import { BangViec } from './bang';
 import { FormViec } from './form';
 import { FormSuaViec } from './form-sua';
@@ -186,6 +187,7 @@ export function ChiTietViec({ id }: { id: string }) {
               </ul>
             </The>
           ) : null}
+          <TheDuyet v={v} />
           {v.buoc_truoc.length || v.buoc_sau.length ? (
             <The ten="Các bước liên quan">
               {(

@@ -1,0 +1,121 @@
+/**
+ * Quy tắc thuần của Bảng việc, duyệt việc, khóa sổ: tab theo quyền, nhãn trạng thái, lọc dòng.
+ * Quy tắc nghiệp vụ (ai được duyệt, khi nào được khóa) nằm ở API; web chỉ đọc cờ và hiện lỗi trả về.
+ */
+import type { MauNhan } from '../../components/ui';
+import { ngay, tien } from '../../lib/dinh-dang';
+import type { S } from '../../lib/kieu';
+import type { Me } from '../../lib/phien';
+
+export const TRANG_BANG_VIEC = ['/work-board', '/period-locks'] as const;
+
+export function tabBangViec(me: Pick<Me, 'permissions'>) {
+  const co = (ma: S['MaQuyen']) => me.permissions.includes(ma);
+  return [
+    { href: '/work-board', ten: 'Bảng việc', hien: co('KH_XEM') },
+    { href: '/work-board/review', ten: 'Chờ duyệt', hien: co('BV_DUYET') },
+    { href: '/work-board/team', ten: 'Nhóm', hien: co('BV_XEMNHOM') },
+    { href: '/work-board/company', ten: 'Toàn công ty', hien: co('BV_XEMCTY') },
+    { href: '/period-locks', ten: 'Khóa sổ', hien: co('KH_XEM') },
+  ].filter((t) => t.hien);
+}
+
+export const LA_KY = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** `2026-11` → `11/2026`. */
+export const tenKy = (ky: string) => (LA_KY.test(ky) ? `${ky.slice(5)}/${ky.slice(0, 4)}` : ky);
+
+type TrangThaiO = S['TrangThaiO'];
+
+export const O_BANG: Record<TrangThaiO, { nhan: string; mau: MauNhan }> = {
+  over7: { nhan: 'Quá hạn trên 7 ngày', mau: 'xau' },
+  over: { nhan: 'Quá hạn', mau: 'xau' },
+  ret: { nhan: 'Bị trả lại', mau: 'xau' },
+  soon: { nhan: 'Sắp tới hạn', mau: 'canh' },
+  todo: { nhan: 'Chưa làm', mau: 'thuong' },
+  doing: { nhan: 'Đang làm', mau: 'chinh' },
+  wait: { nhan: 'Đang chờ', mau: 'canh' },
+  late: { nhan: 'Xong trễ', mau: 'canh' },
+  done: { nhan: 'Xong', mau: 'tot' },
+  kps: { nhan: 'Không phát sinh', mau: 'thuong' },
+  q: { nhan: 'Chưa tới kỳ', mau: 'thuong' },
+  na: { nhan: '—', mau: 'thuong' },
+};
+
+type O = S['OBangViec'];
+
+/** Chữ trạng thái trong ô: nói rõ chờ ai. */
+export function nhanO(o: Pick<O, 'st' | 'cho'>): string {
+  if (o.st === 'wait' && o.cho) return o.cho === 'duyet' ? 'Chờ duyệt' : 'Chờ khách';
+  return O_BANG[o.st].nhan;
+}
+
+/** Dòng phụ của ô: tiến độ, hạn, số ngày trễ, tiền còn phải thu (chỉ khi API trả). */
+export function chiTietO(o: O): string[] {
+  if (o.st === 'na') return [];
+  const ra: string[] = [];
+  if (o.tong) ra.push(`${o.xong ?? 0}/${o.tong}`);
+  if (o.so_hoa_don !== undefined) ra.push(`${o.so_hoa_don} hóa đơn`);
+  if (o.con_lai) ra.push(`còn ${tien(o.con_lai)}`);
+  if (o.thu_ngay) ra.push(`thu ${ngay(o.thu_ngay).slice(0, 5)}`);
+  else if (o.tre) ra.push(`trễ ${o.tre} ngày`);
+  else if (o.han && o.st !== 'done') ra.push(`hạn ${ngay(o.han).slice(0, 5)}`);
+  if (o.so_viec && o.so_viec > 1) ra.push(`${o.so_viec} việc`);
+  if (o.ton) ra.push('việc tồn');
+  return ra;
+}
+
+type TrangThaiThang = S['PeriodLockRow']['o']['st'];
+
+export const O_THANG: Record<TrangThaiThang, { nhan: string; mau: MauNhan }> = {
+  khoa: { nhan: 'Đã khóa', mau: 'tot' },
+  done: { nhan: 'Đã xác nhận', mau: 'tot' },
+  late: { nhan: 'Đã xác nhận (trễ)', mau: 'canh' },
+  wait: { nhan: 'Chờ duyệt', mau: 'canh' },
+  sua: { nhan: 'Đang sửa sau mở khóa', mau: 'canh' },
+  ret: { nhan: 'Bị trả lại', mau: 'xau' },
+  over: { nhan: 'Quá hạn', mau: 'xau' },
+  doing: { nhan: 'Đang nhập', mau: 'chinh' },
+  todo: { nhan: 'Chưa làm', mau: 'thuong' },
+  kps: { nhan: 'Không phát sinh', mau: 'thuong' },
+  none: { nhan: 'Chưa có việc', mau: 'thuong' },
+};
+
+/** Tối đa một lần khóa (giới hạn của API). */
+export const TOI_DA_KHOA = 300;
+
+export interface LocKhoaSo {
+  q: string;
+  st: string;
+  nv: string;
+}
+
+export function locKhoaSo(rows: S['PeriodLockRow'][], loc: LocKhoaSo): S['PeriodLockRow'][] {
+  const q = loc.q.trim().toLocaleLowerCase('vi');
+  return rows.filter(
+    (r) =>
+      (!loc.st || r.o.st === loc.st) &&
+      (!loc.nv || r.nv_phu_trach === loc.nv) &&
+      (!q || `${r.ma_khach_hang} ${r.ten_khach_hang ?? ''}`.toLocaleLowerCase('vi').includes(q)),
+  );
+}
+
+const HANH_DONG: Record<string, string> = {
+  gui: 'Gửi duyệt',
+  xn: 'Xác nhận',
+  tl: 'Trả lại',
+  khoa: 'Khóa sổ',
+  mo: 'Mở khóa sổ',
+};
+export const tenHanhDong = (ma: string) => HANH_DONG[ma] ?? ma;
+
+const PHAN_QUAN_LY = {
+  rieng: 'Việc của mình',
+  nhom: 'Điểm nhóm',
+  duyet: 'Duyệt đúng hạn',
+} as const;
+export const tenPhan = (p: keyof typeof PHAN_QUAN_LY) => PHAN_QUAN_LY[p];
+
+/** Một chữ số thập phân kiểu Việt; null → gạch. */
+export const diemSo = (v: number | null | undefined) =>
+  v === null || v === undefined ? '—' : (Math.round(v * 10) / 10).toLocaleString('vi-VN');
