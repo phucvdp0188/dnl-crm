@@ -55,4 +55,3 @@ Mã: `apps/api/src/tep`; quy tắc thuần trong `packages/domain/src/tep.ts`; b
   còn trong danh sách phiên bản. File khai báo mà không tải xong ở lại trạng thái `cho_tai`.
 - **Dev, CI**: S3 giả `versity/versitygw` trong `compose.yaml` (MinIO không còn image công khai). R2 thật kiểm
   bằng `node dist/cli.js check-storage` (runbook mục 16).
-
