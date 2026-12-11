@@ -553,7 +553,8 @@ dòng tạo trên hệ mới.
 docker compose -f compose.staging.yaml --profile etl run --rm migrate verify --in /data/transform --nguon /data/anon --mau 1
 ```
 
-`verify` kiểm số dòng, tổng tiền, FK, mẫu 1%, phạm vi khách, phân quyền; **exit ≠ 0 khi FAIL**.
+`verify` kiểm số dòng, tổng tiền, FK, mẫu 1%, phạm vi khách, phân quyền, cài đặt (không còn khóa ngoài danh sách,
+công tắc job tắt); **exit ≠ 0 khi FAIL**.
 FAIL thì đọc thông báo, sửa ở máy dev rồi chép lại và nạp lại — đừng chạy pilot trên dữ liệu FAIL.
 
 Sau khi `load` (không chạy trước, sẽ trùng mã làm ETL dừng): nạp danh mục tài khoản TT 133 / TT 99 cho chế độ nào
@@ -582,6 +583,35 @@ pnpm --filter @dnl/migrate start extract --in E:\Home_PC\dnl-data\gia\fake --out
 ```
 
 Rồi chép và nạp như 7.2–7.3.
+
+### 7.5 Database đã nạp bằng bản ETL trước S14
+
+Bản cũ chép **mọi** cài đặt, gồm bí mật (`WebKhoa`, cấu hình Zalo), và có thể bật sẵn job nhắc nợ, rủi ro nợ. Kiểm
+(chỉ in tên khóa):
+
+```bash
+docker compose -f compose.staging.yaml exec -T postgres psql -U dnl -d dnl_crm -c "select t.ten from sys.cai_dat t join mig.load_ledger l on l.bang = 'sys.cai_dat' and l.code = t.code order by 1;"
+```
+
+Thấy `WebKhoa`, `Zalo…` hay khóa ngoài `migration-mapping.md` mục 4.3 thì làm theo thứ tự:
+
+1. Nâng cấp mã (mục 11) và tắt timer: `sudo systemctl disable --now dnl-jobs-daily.timer`.
+2. Trên máy dev, xóa các thư mục `extract`, `anon`, `transform` cũ rồi làm lại mục 7.1, 7.2. Trên VPS xóa
+   `/opt/dnl-crm/etl-data` trước khi chép.
+3. **Nên làm: dựng lại database từ đầu** (mục 13.5). Cách này bỏ luôn sổ lỗi, bản chép `staging` và hồ sơ rủi ro, việc
+   mà job có thể đã tạo.
+4. Chỉ khi cần giữ dữ liệu đã nhập thử: nạp lại (mục 7.3). `load` xóa hẳn cài đặt ngoài danh sách và tắt lại hai công
+   tắc; `load` dừng vì trùng mã thì quay về bước 3. Rồi xóa bản chép và giá trị còn trong sổ lỗi:
+
+```bash
+docker compose -f compose.staging.yaml exec -T postgres psql -U dnl -d dnl_crm -c "drop schema if exists staging cascade;" -c "update mig.migration_issue set gia_tri = null where bang = 'CH_DanhMuc';"
+```
+
+5. Chạy `verify` (PASS), bật lại timer: `sudo systemctl enable --now dnl-jobs-daily.timer`.
+6. Bản sao lưu tạo sau lần nạp cũ vẫn chứa bí mật: xóa các bản đó trong `/var/backups/dnl` và ở nơi lưu ngoài máy
+   (mục 10), rồi sao lưu lại (mục 9).
+7. Nếu bộ đã nạp lấy từ export **thật**: chủ dự án tạo khóa website mới trên hệ cũ (và xoay cấu hình Zalo nếu có trong
+   danh sách kiểm ở trên).
 
 ---
 

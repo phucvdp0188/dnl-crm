@@ -14,6 +14,13 @@ import {
   type Sheet,
 } from '../io.js';
 import { BO_DONG, SoIssue, type Issue } from '../issue.js';
+import {
+  co_cong_tac_json,
+  duoc_chuyen,
+  la_cai_dat,
+  tach_cai_dat,
+  tat_cong_tac,
+} from '../mapping/cai-dat.js';
 import { SHEET_LUU_TRU } from '../legacy/sheets.js';
 import type { BangConSpec, BangSpec, CotSpec } from '../mapping/kieu.js';
 import { chuyen_o, phan_tich_quy_tac, type NguCanh } from '../mapping/quy-tac.js';
@@ -536,32 +543,51 @@ export function transform(
       else if (spec.sheet === 'BaoCao_LichSu') chuyen_lich_su_bao_cao(ban_ghi, dong, ctx);
       else if (spec.sheet === 'BaoCao_YeuCau') chuyen_yeu_cau(ban_ghi, ctx);
 
-      if (spec.sheet === 'CH_DanhMuc' && ban_ghi.nhom === 'CaiDat') {
+      if (spec.sheet === 'CH_DanhMuc' && la_cai_dat(ban_ghi.nhom)) {
         const gt = String(ban_ghi.gia_tri ?? '');
-        const i = gt.indexOf('=');
-        const ten = (i < 0 ? gt : gt.slice(0, i)).trim();
-        if (ten === '' || nhan.has(`cai_dat:${ten}`)) {
+        const { ten, gia_tri } = tach_cai_dat(gt);
+        // Issue không bao giờ mang giá trị cài đặt: có thể là bí mật.
+        const bo_cai_dat = (muc_do: 'canh_bao' | 'thong_tin', thong_diep: string) => {
           tk.so_bo++;
           issues.them({
-            muc_do: 'canh_bao',
+            muc_do,
             bang: spec.sheet,
             code,
             cot: 'GiaTri',
-            gia_tri: gt,
             ma_loi: BO_DONG,
-            thong_diep:
-              ten === '' ? 'Cài đặt không có tên' : `Cài đặt "${ten}" lặp lại, giữ dòng đầu`,
+            thong_diep,
           });
-          continue;
+        };
+        if (ten === '') bo_cai_dat('canh_bao', 'Cài đặt không có tên');
+        else if (!duoc_chuyen(ten))
+          bo_cai_dat('thong_tin', `Cài đặt "${ten}" không thuộc danh sách được chuyển`);
+        else if (nhan.has(`cai_dat:${ten}`))
+          bo_cai_dat('canh_bao', `Cài đặt "${ten}" lặp lại, giữ dòng đầu`);
+        else {
+          nhan.add(`cai_dat:${ten}`);
+          let ghi = gia_tri;
+          if (co_cong_tac_json(ten)) {
+            const t = tat_cong_tac(gia_tri);
+            ghi = t.gia_tri;
+            if (t.hong) {
+              issues.them({
+                muc_do: 'canh_bao',
+                bang: spec.sheet,
+                code,
+                cot: 'GiaTri',
+                ma_loi: 'cau_hinh_hong',
+                thong_diep: `Cài đặt "${ten}" không đọc được, chỉ giữ công tắc tắt`,
+              });
+            }
+          }
+          them('sys.cai_dat', {
+            id: id_cua_ma('sys.cai_dat', code),
+            code,
+            ten,
+            gia_tri: ghi,
+            mo_ta: ban_ghi.mo_ta ?? null,
+          });
         }
-        nhan.add(`cai_dat:${ten}`);
-        them('sys.cai_dat', {
-          id: id_cua_ma('sys.cai_dat', code),
-          code,
-          ten,
-          gia_tri: i < 0 ? '' : gt.slice(i + 1),
-          mo_ta: ban_ghi.mo_ta ?? null,
-        });
         continue;
       }
       if (spec.sheet === 'CH_DanhMuc') ban_ghi.gia_tri = ban_ghi.gia_tri ?? '';

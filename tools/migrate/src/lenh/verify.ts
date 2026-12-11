@@ -8,6 +8,7 @@ import { bat_dau_run, ghi_issue, ket_thuc_run, tao_pool, ten_bang } from '../db.
 import { doc_jsonl, doc_thu_muc_csv, type Dong, type Sheet } from '../io.js';
 import { SoIssue, type Issue } from '../issue.js';
 import { SHEET_LUU_TRU } from '../legacy/sheets.js';
+import { CAI_DAT_DUOC_CHUYEN, CONG_TAC_JOB, cong_tac_bat } from '../mapping/cai-dat.js';
 import { BANG } from '../mapping/spec.js';
 import {
   checklist_nhap_lieu,
@@ -1056,6 +1057,31 @@ async function kiem_pham_vi(
   };
 }
 
+/**
+ * Cài đặt ngay sau khi nạp: không còn dòng ETL nào ngoài danh sách được chuyển (kể cả đã xóa mềm,
+ * giá trị vẫn nằm đó) và mọi công tắc job đang tắt. Chỉ in tên khóa, không in giá trị.
+ */
+async function kiem_cai_dat(c: pg.ClientBase): Promise<MucKiem> {
+  const cam = await c.query<{ ten: string }>(
+    `select t.ten from sys.cai_dat t
+       join mig.load_ledger l on l.bang = 'sys.cai_dat' and l.code = t.code
+      where t.ten <> all($1::text[]) order by 1`,
+    [CAI_DAT_DUOC_CHUYEN],
+  );
+  const ct = await c.query<{ ten: string; gia_tri: string }>(
+    `select ten, gia_tri from sys.cai_dat where ten = any($1::text[]) and deleted_at is null
+      order by 1`,
+    [CONG_TAC_JOB],
+  );
+  const loi = [
+    ...cam.rows.map((r) => `${r.ten}: không thuộc danh sách được chuyển mà còn trong sys.cai_dat`),
+    ...ct.rows
+      .filter((r) => cong_tac_bat(r.ten, r.gia_tri))
+      .map((r) => `${r.ten}: công tắc job đang bật`),
+  ];
+  return { ten: 'cai_dat', ket_qua: loi.length ? 'FAIL' : 'PASS', chi_tiet: loi };
+}
+
 async function kiem_quyen(c: pg.ClientBase, mt: MaTranQuyen | null): Promise<MucKiem> {
   if (!mt) return { ten: 'phan_quyen', ket_qua: 'FAIL', chi_tiet: ['Không có CH_PhanQuyen'] };
   const loi: string[] = [];
@@ -1125,6 +1151,7 @@ export async function lenh_verify(tc: TuyChonVerify): Promise<KetQuaVerify> {
       muc.push(await kiem_mau(c, nguon, tf, tc.mau ?? 1));
       muc.push(await kiem_pham_vi(c, nguon, tf));
       muc.push(await kiem_quyen(c, mt));
+      muc.push(await kiem_cai_dat(c));
     } finally {
       c.release();
     }

@@ -221,6 +221,19 @@ Không theo dạng cột-cột: mỗi dòng là một mã quyền, mỗi cột v
 
 Dòng `Nhom = CaiDat` sang `sys.cai_dat`: `GiaTri = "Ten=giá trị"` tách ở dấu `=` đầu tiên (`Db.js:setting_`) → `ten`, `gia_tri`; `ID` → `code`; `MoTa` → `mo_ta`. Tên trống hoặc lặp lại → bỏ (giữ dòng đầu), `canh_bao`. Các nhóm khác sang `sys.danh_muc` theo bảng dưới.
 
+**Chỉ khóa trong danh sách cho phép được chuyển** (`tools/migrate/src/mapping/cai-dat.ts`), vì nhóm này lẫn bí mật. Khóa lạ mặc định không chuyển (`thong_tin`). Hệ mới đọc thêm khóa cũ thì thêm vào danh sách.
+
+| Chuyển | Khóa |
+|---|---|
+| API hệ mới đang đọc | `TenCongTy`, `TenVietTat`, `VAT_MacDinh`, `PhuThuXNK_MacDinh`, `HanThanhToanNgay`, `HanThuQuyNgay`, `KyHieuHD_KT`, `KyHieuHD_PL`, `BoChungTu`, `BG_HanLinkNgay`, `BC_HanLinkNgay`, `DC_HanXacNhanNgay`, `NhacNo_CauHinh`, `RuiRoNo_CauHinh` |
+| ETL đọc | `MauSinhChecklist`, `BangViec_CauHinh` |
+| Thông tin công ty, in văn bản | Các khóa còn lại của `Docs.js:DOC_SETTING_KEYS` (MST, địa chỉ, tài khoản ngân hàng, mẫu nội dung chuyển khoản…) |
+| Không chuyển | Mọi khóa khác, gồm `Web*`, `Zalo*`, `Email*`, `SaoLuu_*`, `LogoCongTy`, `ChiaSeFile` và ba công tắc `LapPhiTuDong`, `SinhViecTuDong`, `NhacBaoCaoTuDong` |
+
+- **Bí mật không đi qua bước nào:** `extract`, `anonymize` và bản chép `staging` của `load --nguon` giữ dòng nhưng chỉ còn `Ten=`; issue không ghi giá trị cài đặt.
+- **Công tắc job:** `NhacNo_CauHinh`, `RuiRoNo_CauHinh` trùng tên giữa hai hệ nên ETL giữ tham số và ép `"bat": false` (JSON hỏng → `{"bat":false}`, `cau_hinh_hong`). Mỗi lần `load` lại đều tắt hai công tắc này.
+- **Dòng do bản ETL cũ đã nạp:** `load` xóa hẳn dòng `sys.cai_dat` có trong sổ nạp mà khóa không thuộc danh sách. Dòng tạo trên hệ mới không bị đụng. Việc còn lại: `runbook-staging.md` mục 7.5.
+
 <!-- sinh:bang:CH_DanhMuc -->
 | Nguồn | Đích | Kiểu đích | Quy tắc |
 |---|---|---|---|
@@ -1426,6 +1439,7 @@ Giá trị gốc mất số 0 đầu thì bản giả cũng mất số 0, để 
 | `phan_quyen` | Quyền NV/TN/QL/KH trong DB = CH_PhanQuyen |
 | `cong_no` | **Chỉ cảnh báo** (luôn PASS): `ConLai` nguồn ≠ `con_lai` sinh trong DB → `lech_cong_thuc_cn`; `TrangThai` nguồn ≠ trạng thái suy từ số tiền → `lech_trang_thai_cn`; dịch vụ bậc thang có `ChuKyThu = Năm` → `cau_hinh_bac_thang_nam` (Q5); khung bậc thang có lỗ hổng hoặc chồng lấn → `bac_thang_lo_hong` (Q2) |
 | `viec_dinh_ky` | Việc nối mẫu theo (kỳ × mẫu) khớp transform; phiếu theo trạng thái, chứng từ theo kỳ, số tháng đã khóa sổ, số lần bị trả về (regex của `BangViec.js:bv_qIdx_`) khớp nguồn; việc ↔ phiếu hai chiều; khoản nợ của việc tồn tại. Cấu hình Bảng việc trong DB khớp transform. **Điểm Bảng việc** (tổng và từng nhóm) của mỗi nhân viên × tháng (tối đa 12 tháng gần nhất có việc) tính trên DB khớp tính trên transform, cùng `hom_nay` (`--hom-nay yyyy-MM-dd`, mặc định hôm nay giờ VN); có `BangViec_Diem.csv` (`Ky, MaND, Diem`, điểm hệ cũ) thì so thêm: hệ mới chưa chuyển `KhaoSat` nên cột tùy chọn `KhaoSatTB` (trung bình khảo sát của nhân viên trong tháng) cho phép tính cả thưởng khảo sát; không có cột thì điểm chỉ khớp khi cộng thưởng khảo sát không tính là lệch mà được đếm riêng. **Số bước checklist** của việc mẫu `pmkt_mau` kỳ tháng khớp nguồn; lệch với `buoc_cua_viec` theo cấu hình hiện tại chỉ cảnh báo `checklist_lech_buoc` |
+| `cai_dat` | Không dòng `sys.cai_dat` nào do ETL nạp (kể cả đã xóa mềm) có khóa ngoài danh sách (mục 4.3); năm công tắc job đang tắt. Chỉ in tên khóa |
 | `issue_muc_loi` | Không có issue mức `loi` từ extract/anonymize/transform |
 
 Mục `tong_tien` cũng đối soát `CongNo` (TongTien, DaThu, GiamTru theo kỳ × khách), `HoaDonThang` (4 cột tiền theo kỳ × khách) và `CH_BacThang.MucPhi` theo mã dịch vụ, và `NoThue`, `NoBaoHiem` (phải nộp, đã nộp, còn nợ theo kỳ × khách). `sys.cau_hinh_bang_viec` không có mã nguồn: `load` ghi theo `tu_ky` và chỉ đè dòng do ETL tạo. `ConLai` không nằm ở đây vì là cột sinh: lệch công thức trong nguồn chỉ cảnh báo ở mục `cong_no`, không làm verify FAIL (ETL chép nguyên số của hệ cũ, ADR-007 mục 7).

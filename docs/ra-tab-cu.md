@@ -27,7 +27,7 @@ hoặc quyết, 8 tab đề xuất không chuyển. `CH_PhanQuyen` không có tr
 | `BaoCao_YeuCau` | 3 | `ops.bao_cao_yeu_cau` |  |
 | `BaoGia` | 109 | `sales.bao_gia` + `sales.bao_gia_dong` | Bỏ `KH_Token`: link xem báo giá cũ không dùng được trên hệ mới |
 | `CH_BacThang` | 52 | `sales.bac_thang` |  |
-| `CH_DanhMuc` | 191 | `sys.danh_muc` (dòng `CaiDat` → `sys.cai_dat`) | Chép cả cài đặt chứa bí mật và công tắc job, xem runbook mục 2 |
+| `CH_DanhMuc` | 191 | `sys.danh_muc` (dòng `CaiDat` → `sys.cai_dat`) | Cài đặt: chỉ khóa trong danh sách cho phép, công tắc job nạp ở trạng thái tắt (`migration-mapping.md` mục 4.3) |
 | `CH_DichVu` | 89 | `sales.dich_vu` | `MaDT` giữ dạng mã chữ |
 | `CH_HeThongTK` | 237 | `sys.he_thong_tk` |  |
 | `CH_LichNam` | 33 | `ops.lich_nghia_vu` | `MaMau` đổi thành khóa ngoại ở mẫu việc |

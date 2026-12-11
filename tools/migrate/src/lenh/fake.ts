@@ -23,6 +23,8 @@ import { ghi_xlsx } from '../xlsx.js';
  */
 
 export const MAT_KHAU_GIA = 'matkhau-gia-123';
+/** Giá trị đứng chỗ bí mật trong cài đặt; test tìm các chuỗi này để chắc ETL không chép. */
+export const BI_MAT_GIA = { web: 'bi-mat-gia-khoa-web-7f3a', zalo: 'bi-mat-gia-zalo-app-91c2' };
 
 export interface TuyChonFake {
   khach: number;
@@ -158,6 +160,11 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
     'BoChungTu={"them":[],"bo":[]}',
     'EmailGui=',
     'ChiaSeFile=Riêng tư',
+    // Bí mật và công tắc job như sheet thật (giá trị bịa): ETL phải loại và tắt.
+    `WebKhoa=${BI_MAT_GIA.web}`,
+    `ZaloApp_ID=${BI_MAT_GIA.zalo}`,
+    'NhacNo_CauHinh={"bat":true,"moc":[5,10],"hanDon":20}',
+    'RuiRoNo_CauHinh={"bat":"Có","m1":4,"taoViec":true}',
   ];
   const dm: Dong[] = [];
   for (const [nhom, ds] of Object.entries(DM)) {

@@ -42,9 +42,12 @@ describe('transform trên dữ liệu giả sạch', () => {
   const ban_ghi = (b: string) => kq.bang.get(b) ?? [];
   const theo_code = (b: string, code: string) => ban_ghi(b).find((d) => d.code === code) as BanGhi;
 
-  it('không có lỗi, không bỏ dòng', () => {
+  it('không có lỗi, chỉ bỏ cài đặt không được chuyển', () => {
     expect(kq.issues.ds.filter((i) => i.muc_do === 'loi')).toEqual([]);
-    for (const [sheet, tk] of Object.entries(kq.thong_ke)) expect(tk.so_bo, sheet).toBe(0);
+    for (const [sheet, tk] of Object.entries(kq.thong_ke)) {
+      // 6 cài đặt của bộ giả ngoài danh sách (`mapping/cai-dat.ts`), gồm hai bí mật.
+      expect(tk.so_bo, sheet).toBe(sheet === 'CH_DanhMuc' ? 6 : 0);
+    }
   });
 
   it('khóa tất định, khóa ngoại trỏ đúng id', () => {
@@ -190,7 +193,7 @@ describe('transform trên dữ liệu lỗi có chủ đích', () => {
     const bo = kq.issues.ds.filter((i) => i.ma_loi === 'bo_dong').length;
     const tk = Object.values(kq.thong_ke).reduce((s, t) => s + t.so_bo, 0);
     expect(bo).toBe(tk);
-    expect(tk).toBe(7);
+    expect(tk).toBe(7 + 6); // 6 cài đặt không được chuyển
   });
 
   it('người dùng có salt hỏng vẫn được chuyển nhưng không có mật khẩu', () => {

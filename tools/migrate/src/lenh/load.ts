@@ -12,6 +12,7 @@ import {
 } from '../db.js';
 import { doc_jsonl, doc_manifest, doc_thu_muc_csv, kiem_tra_nguon } from '../io.js';
 import type { Issue } from '../issue.js';
+import { CAI_DAT_DUOC_CHUYEN, che_sheet } from '../mapping/cai-dat.js';
 import { BANG } from '../mapping/spec.js';
 import {
   TEN_ISSUES,
@@ -390,7 +391,9 @@ async function nap_seq(c: pg.ClientBase, ds: readonly SeqBang[]): Promise<void> 
 /** Nạp nguyên văn CSV nguồn vào `staging.<Sheet>` (cột text) để đối soát bằng SQL. */
 async function nap_staging(c: pg.ClientBase, thu_muc: string): Promise<void> {
   await c.query('create schema if not exists staging');
-  for (const [ten, s] of doc_thu_muc_csv(thu_muc)) {
+  for (const [ten, tho] of doc_thu_muc_csv(thu_muc)) {
+    // Thư mục extract tạo bằng bản ETL cũ còn bí mật trong cài đặt.
+    const s = che_sheet(tho);
     if (!/^[A-Za-z_]+$/.test(ten)) continue;
     const bang = `staging.${dinh_danh(ten)}`;
     const cot = s.cot.filter((x) => x !== '');
@@ -403,6 +406,19 @@ async function nap_staging(c: pg.ClientBase, thu_muc: string): Promise<void> {
       );
     }
   }
+}
+
+/**
+ * Xóa **hẳn** cài đặt do ETL đã nạp mà không thuộc danh sách được chuyển (bản ETL cũ chép cả bí
+ * mật): xóa mềm thì giá trị vẫn nằm trong bảng. Dòng tạo trên hệ mới không bị đụng.
+ */
+async function xoa_cai_dat_cam(c: pg.ClientBase): Promise<number> {
+  const r = await c.query(
+    `delete from sys.cai_dat t using mig.load_ledger l
+      where l.bang = 'sys.cai_dat' and l.code = t.code and t.ten <> all($1::text[])`,
+    [CAI_DAT_DUOC_CHUYEN],
+  );
+  return r.rowCount ?? 0;
 }
 
 export interface TuyChonLoad {
@@ -489,7 +505,9 @@ export async function lenh_load(tc: TuyChonLoad): Promise<KetQuaLoad> {
       }
       for (const ds of du_lieu.values()) doi_khoa(ds, doi);
 
+      const da_xoa = await xoa_cai_dat_cam(c);
       for (const b of BANG_CHA) thong_ke[b] = await upsert_cha(c, b, du_lieu.get(b)!);
+      thong_ke['sys.cai_dat']!.xoa += da_xoa;
       for (const [b, [cha, cot]] of Object.entries(BANG_CON)) {
         const id_cha = du_lieu.get(cha)!.map((d) => String(d.id));
         thong_ke[b] = await upsert_con(c, b, cot, du_lieu.get(b)!, id_cha);
