@@ -63,9 +63,9 @@ Cần xác minh trong đợt này (chưa kiểm): phiếu thu, QR, nhập nợ c
 
 ## 5. Trước khi chuyển hẳn
 
-- Rà các tab cũ chưa được chuyển: khoảng 37/78, theo cách dò tên tab trong `tools/migrate/src/mapping` (cần kiểm lại từng tab).
+- Rà các tab cũ chưa được chuyển: đã rà từng tab (S11), **39/78 ETL không đọc** (31 còn phải làm hoặc quyết, 8 đề xuất không chuyển). Xem [`ra-tab-cu.md`](ra-tab-cu.md).
 - Đối chiếu số trên dữ liệu đã ẩn danh (bộ C).
-- Viết `docs/runbook-cutover.md` và hướng dẫn quay lui, diễn tập ít nhất một lần.
+- [`runbook-cutover.md`](runbook-cutover.md) (gồm quay lui) đã có bản nháp (S11): còn câu hỏi C1–C12, các mục chưa sẵn sàng B1–B8 và **chưa diễn tập**.
 - Xác minh các mục còn treo trong `verification-status.md`.
 
 ## 6. Việc của chủ dự án / DNL
