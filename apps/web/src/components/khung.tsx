@@ -2,30 +2,16 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { api, lay, phien } from '../lib/api';
 import { usePhien } from '../lib/hooks';
-import type { MaQuyen } from '../lib/kieu';
+import { BieuTuong } from './bieu-tuong';
 import { Chuong } from './chuong';
+import { MENU_DAY, menuTheoQuyen } from './menu';
+import { TimNhanh } from './tim-nhanh';
 import { TRANG_BANG_VIEC } from '../features/bang-viec/quy-tac';
 import { TRANG_CONG_NO } from '../features/cong-no/chung';
 import { TRANG_VIEC_DINH_KY } from '../features/viec-dinh-ky/chung';
-
-const MENU: { href: string; ten: string; quyen?: MaQuyen }[] = [
-  { href: '/', ten: 'Tổng quan' },
-  { href: '/leads', ten: 'Cơ hội', quyen: 'CO_HOI' },
-  { href: '/contacts', ten: 'Người liên hệ', quyen: 'CO_HOI' },
-  { href: '/customers', ten: 'Khách hàng', quyen: 'KH_XEM' },
-  { href: '/quotes', ten: 'Báo giá', quyen: 'HD_XEM' },
-  { href: '/orders', ten: 'Đơn hàng', quyen: 'DH_XEM' },
-  { href: '/projects', ten: 'Dự án', quyen: 'DA_XEM' },
-  { href: '/tasks', ten: 'Công việc', quyen: 'KH_XEM' },
-  { href: '/compliance-calendar', ten: 'Việc định kỳ' },
-  { href: '/work-board', ten: 'Bảng việc', quyen: 'KH_XEM' },
-  { href: '/reports', ten: 'Báo cáo & duyệt', quyen: 'KH_XEM' },
-  { href: '/receivables', ten: 'Công nợ', quyen: 'CN_XEM' },
-  { href: '/users', ten: 'Người dùng', quyen: 'ND_QL' },
-];
 
 /** Mục đại diện của một nhóm trang sáng ở mọi trang trong nhóm. */
 const NHOM_TRANG: Record<string, readonly string[]> = {
@@ -74,25 +60,37 @@ export function Khung({ children }: { children: ReactNode }) {
     );
   }
 
+  const muc = menuTheoQuyen(me.permissions);
+  const day = MENU_DAY.flatMap((h) => muc.filter((m) => m.href === h));
+
   return (
     <div className="khung">
       <a href="#noi-dung" className="bo-qua">
         Bỏ qua menu
       </a>
       <nav className={moMenu ? 'ben mo-menu' : 'ben'} id="menu" aria-label="Menu chính">
-        <strong>DNL CRM</strong>
-        {MENU.filter((m) => !m.quyen || me.permissions.includes(m.quyen)).map((m) => (
-          <Link
-            key={m.href}
-            href={m.href}
-            onClick={() => setMoMenu(false)}
-            aria-current={dangO(duong, m.href) ? 'page' : undefined}
-          >
-            {m.ten}
-          </Link>
+        <div className="cong-ty">
+          <i aria-hidden="true">D</i>
+          <span>
+            <strong>DNL CRM</strong>
+            <small>Kế toán · Pháp lý · Thuế</small>
+          </span>
+        </div>
+        {muc.map((m, i) => (
+          <Fragment key={m.href}>
+            {m.nhom && m.nhom !== muc[i - 1]?.nhom ? <p className="nhom-menu">{m.nhom}</p> : null}
+            <Link
+              href={m.href}
+              onClick={() => setMoMenu(false)}
+              aria-current={dangO(duong, m.href) ? 'page' : undefined}
+            >
+              <BieuTuong ten={m.icon} />
+              {m.ten}
+            </Link>
+          </Fragment>
         ))}
       </nav>
-      <div>
+      <div className="phan-chinh">
         <header className="dinh">
           <button
             type="button"
@@ -103,9 +101,11 @@ export function Khung({ children }: { children: ReactNode }) {
           >
             ☰ Menu
           </button>
+          <TimNhanh />
           <Chuong />
-          <Link href="/change-password" title="Đổi mật khẩu">
-            {me.ho_ten}
+          <Link href="/change-password" title="Đổi mật khẩu" className="ten-toi">
+            <BieuTuong ten="toi" />
+            <span>{me.ho_ten}</span>
           </Link>
           <DangXuat />
         </header>
@@ -113,6 +113,19 @@ export function Khung({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      <nav className="thanh-day" aria-label="Menu nhanh">
+        {day.map((m) => (
+          <Link
+            key={m.href}
+            href={m.href}
+            onClick={() => setMoMenu(false)}
+            aria-current={dangO(duong, m.href) ? 'page' : undefined}
+          >
+            <BieuTuong ten={m.icon} co={20} />
+            {m.ten}
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }
