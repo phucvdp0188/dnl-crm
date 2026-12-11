@@ -65,6 +65,27 @@ describe('transform trên dữ liệu giả sạch', () => {
     for (const d of ban_ghi('sales.don_hang')) expect(d.tong_tien).toMatch(/^\d+$/);
   });
 
+  it('gia hạn dịch vụ, chữ ký số (S18): mã giữ nguyên, enum → mã, chuỗi thay thế nối đúng', () => {
+    const cks = ban_ghi('crm.chu_ky_so');
+    const dv = ban_ghi('crm.dich_vu_co_han');
+    expect(cks.length).toBe(Math.round(40 * 1.2));
+    expect(dv.length).toBe(Math.round(40 * 0.7));
+    const c1 = theo_code('crm.chu_ky_so', 'CKS00001');
+    expect(c1.id).toBe(id_cua_ma('crm.chu_ky_so', 'CKS00001'));
+    for (const d of cks) {
+      expect(d.goi_nam).toMatch(/^nam_[1-4]$/);
+      expect(String(d.den_ngay) >= String(d.tu_ngay)).toBe(true);
+      expect(d.trang_thai_sd ?? 'dang_dung').toMatch(/^(dang_dung|da_thay_the|ngung_su_dung)$/);
+      expect(d.thay_bang_id === null || cks.some((x) => x.id === d.thay_bang_id)).toBe(true);
+    }
+    // Trạng thái trống ở nguồn → null (nghĩa là đang dùng).
+    expect(cks.some((d) => d.trang_thai_sd === null)).toBe(true);
+    const thay = cks.find((d) => d.trang_thai_sd === 'da_thay_the')!;
+    expect(thay.thay_bang_id).not.toBeNull();
+    for (const d of dv) expect(d.trang_thai).toMatch(/^(dang_dung|da_gia_han|ngung)$/);
+    expect(kq.thong_ke.ChuKySo?.so_dong).toBe(cks.length);
+  });
+
   it('tách bảng con và gộp sheet lưu trữ', () => {
     expect(ban_ghi('sales.bao_gia_dong').length).toBeGreaterThan(ban_ghi('sales.bao_gia').length);
     expect(ban_ghi('ops.cong_viec_checklist').length).toBeGreaterThan(0);
@@ -187,6 +208,8 @@ describe('transform trên dữ liệu lỗi có chủ đích', () => {
     ['bo_dong', 'BaoCao_LichSu'],
     ['hanh_dong_la', 'BaoCao_LichSu'],
     ['viec_dinh_ky_trung', 'CongViec'],
+    // S18: lịch sử gia hạn chữ ký số hỏng
+    ['json_loi', 'ChuKySo'],
   ])('%s ở %s', (ma_loi, bang) => expect(co(ma_loi, bang)).toBe(true));
 
   it('mỗi dòng bị bỏ có đúng một issue bo_dong', () => {

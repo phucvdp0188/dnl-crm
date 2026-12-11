@@ -85,6 +85,7 @@ export type TenKhoa =
   | 'jobs.daily.lap_cong_no'
   | 'jobs.daily.nhac_no'
   | 'jobs.daily.rui_ro_no'
+  | 'jobs.daily.nhac_gia_han'
   /** Sinh việc định kỳ (thủ công và job): một lệnh một lúc. */
   | 'viec_dinh_ky.sinh'
   /** Cờ sinh hồ sơ chứng từ chỉ nằm ở một mẫu việc. */

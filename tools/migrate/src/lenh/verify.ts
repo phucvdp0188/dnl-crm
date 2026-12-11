@@ -1061,6 +1061,42 @@ async function kiem_pham_vi(
  * Cài đặt ngay sau khi nạp: không còn dòng ETL nào ngoài danh sách được chuyển (kể cả đã xóa mềm,
  * giá trị vẫn nằm đó) và mọi công tắc job đang tắt. Chỉ in tên khóa, không in giá trị.
  */
+/** Gia hạn dịch vụ, chữ ký số (S18): hạn không đảo ngược, chuỗi `thay_bang` không vòng, đếm theo trạng thái. */
+async function kiem_gia_han_dich_vu(c: pg.ClientBase): Promise<MucKiem> {
+  const loi: string[] = [];
+  for (const bang of ['crm.chu_ky_so', 'crm.dich_vu_co_han']) {
+    const { rows } = await c.query<{ code: string }>(
+      `select code from ${bang} where deleted_at is null and tu_ngay is not null
+         and den_ngay is not null and den_ngay < tu_ngay order by 1 limit 5`,
+    );
+    for (const r of rows) loi.push(`${bang} ${r.code}: hạn trước ngày bắt đầu`);
+  }
+  const vong = await c.query<{ code: string }>(
+    `with recursive d(goc, id, buoc, vong) as (
+       select id, thay_bang_id, 1, false from crm.chu_ky_so where thay_bang_id is not null
+       union all
+       select d.goc, c.thay_bang_id, d.buoc + 1, c.thay_bang_id = d.goc
+         from d join crm.chu_ky_so c on c.id = d.id
+        where c.thay_bang_id is not null and not d.vong and d.buoc < 50
+     )
+     select distinct s.code from d join crm.chu_ky_so s on s.id = d.goc where d.vong order by 1 limit 5`,
+  );
+  for (const r of vong.rows) loi.push(`crm.chu_ky_so ${r.code}: chuỗi thay thế bị vòng`);
+  const tu_tro = await c.query<{ code: string }>(
+    `select code from crm.chu_ky_so where thay_bang_id = id limit 5`,
+  );
+  for (const r of tu_tro.rows) loi.push(`crm.chu_ky_so ${r.code}: tự thay bằng chính nó`);
+  const dem = await c.query<{ k: string; n: number }>(
+    `select 'chu_ky_so.' || coalesce(trang_thai_sd, 'trong') as k, count(*)::int as n
+       from crm.chu_ky_so where deleted_at is null group by 1
+     union all
+     select 'dich_vu_co_han.' || coalesce(trang_thai, 'trong'), count(*)::int
+       from crm.dich_vu_co_han where deleted_at is null group by 1 order by 1`,
+  );
+  const chi_tiet = [...loi, ...dem.rows.map((r) => `${r.k}: ${r.n}`)];
+  return { ten: 'gia_han_dich_vu', ket_qua: loi.length ? 'FAIL' : 'PASS', chi_tiet };
+}
+
 async function kiem_cai_dat(c: pg.ClientBase): Promise<MucKiem> {
   const cam = await c.query<{ ten: string }>(
     `select t.ten from sys.cai_dat t
@@ -1152,6 +1188,7 @@ export async function lenh_verify(tc: TuyChonVerify): Promise<KetQuaVerify> {
       muc.push(await kiem_pham_vi(c, nguon, tf));
       muc.push(await kiem_quyen(c, mt));
       muc.push(await kiem_cai_dat(c));
+      muc.push(await kiem_gia_han_dich_vu(c));
     } finally {
       c.release();
     }

@@ -33,6 +33,8 @@ export const BANG_CHA = [
   'crm.khach_hang',
   'crm.kh_lien_he',
   'crm.kh_dich_vu',
+  'crm.chu_ky_so',
+  'crm.dich_vu_co_han',
   'crm.co_hoi',
   'crm.co_hoi_hoat_dong',
   'sales.bao_gia',

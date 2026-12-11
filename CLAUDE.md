@@ -58,7 +58,7 @@ API cần env (xem `.env.example`; `JWT_ACCESS_SECRET` tự sinh, không commit)
 | `db:seed-he-thong-tk`       | Danh mục tài khoản TT 133 / TT 99 cho chế độ đang trống; chạy sau khi nạp dữ liệu cũ (`seed-he-thong-tk`)                                                        |
 | `create-admin <username>`   | Tạo Admin, in mật khẩu ngẫu nhiên một lần, bắt buộc đổi khi đăng nhập                                                                                            |
 | `reset-password <username>` | Cứu hộ: đặt lại mật khẩu, in mật khẩu tạm một lần, đăng xuất mọi thiết bị                                                                                        |
-| `jobs:daily`                | Báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội, sinh việc định kỳ, nhắc báo cáo, lập phí, nhắc nợ, rủi ro (năm bước cuối tắt mặc định); chạy lại an toàn. |
+| `jobs:daily`                | Báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội, sinh việc định kỳ, nhắc báo cáo, nhắc gia hạn chữ ký số và dịch vụ (`NhacGiaHanTuDong`), lập phí, nhắc nợ, rủi ro (sáu bước cuối tắt mặc định); chạy lại an toàn. |
 | `email:thu <địa chỉ>`       | Một thư thử qua đúng cổng SMTP và hàng rào `EMAIL_CHE_DO` (mặc định `tat`; cần `EMAIL_*`, `REDIS_URL`; runbook mục 17)                                           |
 
 Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-mapping.md`): `pnpm --filter @dnl/migrate build`, rồi `pnpm --filter @dnl/migrate start <lệnh>`. Thư mục dữ liệu phải ngoài repo (`E:\Home_PC\dnl-data\…`); công cụ từ chối thư mục trong repo và từ chối dữ liệu chưa ẩn danh nếu không có `--cho-phep-du-lieu-that` (chỉ dùng khi chuyển hẳn).
@@ -72,6 +72,8 @@ Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-map
 | `load`      | Nạp trong một transaction, upsert theo `code`, chạy lại không đổi gì (cần `db:migrate`, `db:seed`); dừng nếu trùng mã với dòng tạo trên hệ mới |
 | `verify`    | Số dòng, tổng tiền, FK, mẫu 1%, phạm vi khách, phân quyền; exit ≠ 0 khi FAIL                                                                   |
 | `gen:docs`  | Script riêng (`pnpm --filter @dnl/migrate gen:docs`): sinh lại bảng cột trong `migration-mapping.md`                                           |
+
+Gia hạn dịch vụ có thời hạn và chữ ký số (S18): `/v1/term-services`, `/v1/digital-signatures`, `/v1/renewals` (không phải `/v1/extensions`, đó là gia hạn thanh toán); module `apps/api/src/gia-han-dich-vu`, quy tắc thuần ở `@dnl/domain` `gia-han-dich-vu.ts`. Job nhắc chỉ tạo việc và thông báo trong app, không gửi email.
 
 Xác thực và phân quyền: mọi route phải có `@Public`, `@Authenticated` hoặc `@RequirePermission` (`apps/api/src/auth/decorators.ts`); test `routes-declared` kiểm. Tài khoản quản lý ở `/v1/user-accounts` (`ND_QL`, quy tắc trong `@dnl/domain` `nguoi-dung.ts`); mật khẩu tạm không bao giờ được lưu hay ghi nhật ký. Lọc phạm vi bằng `ScopeService`, ẩn cột bằng `sanitize` (ADR-004, bổ sung S2). Không có cơ chế "đóng vai Admin": job dùng `defineSystemActor`.
 

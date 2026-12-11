@@ -368,6 +368,480 @@ paths:
         '404': *a2
         '409': *a2
         '428': *a2
+  /v1/digital-signatures:
+    get:
+      operationId: listDigitalSignatures
+      summary: Danh sách chữ ký số trong phạm vi (KH_XEM)
+      tags: [digital-signatures]
+      parameters:
+        - {
+            name: khach_hang_id,
+            in: query,
+            required: false,
+            schema: { type: string, format: uuid },
+          }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: nha_cung_cap, in: query, required: false, schema: { type: string } }
+        - {
+            name: trang_thai_sd,
+            in: query,
+            required: false,
+            schema:
+              {
+                type: string,
+                enum: [dang_dung, da_thay_the, ngung_su_dung, tat_ca],
+                default: dang_dung,
+              },
+          }
+        - {
+            name: tinh_trang,
+            in: query,
+            required: false,
+            schema: { type: string, enum: [het_han, sap_het_han, con_han] },
+          }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DigitalSignaturePage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createDigitalSignature
+      summary: Thêm chữ ký số, tự tính hạn từ ngày bắt đầu và gói (TK_SUA)
+      tags: [digital-signatures]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DigitalSignatureCreate' }
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DigitalSignatureDetail' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/digital-signatures:review:
+    get:
+      operationId: reviewDigitalSignatures
+      summary: Rà soát chữ ký số đang dùng nhưng đã hết hạn quá N ngày (TK_SUA)
+      tags: [digital-signatures]
+      parameters:
+        - {
+            name: ngay,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0, maximum: 3650, default: 90 },
+          }
+        - { name: nv, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DigitalSignatureReview' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/digital-signatures:bulk-stop:
+    post:
+      operationId: bulkStopDigitalSignatures
+      summary: Ngừng hàng loạt hoặc ghi khách đã gia hạn nơi khác (TK_SUA)
+      tags: [digital-signatures]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DigitalSignatureBulkStop' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DigitalSignatureBulkResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/digital-signatures/{id}:
+    get:
+      operationId: getDigitalSignature
+      summary: Chữ ký số, lịch sử gia hạn và chuỗi thay thế (KH_XEM)
+      tags: [digital-signatures]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DigitalSignatureDetail' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateDigitalSignature
+      summary: Sửa chữ ký số (TK_SUA)
+      tags: [digital-signatures]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DigitalSignatureUpdate' }
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DigitalSignatureDetail' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: deleteDigitalSignature
+      summary: Xóa mềm chữ ký số, đóng việc nhắc đang mở (TK_SUA)
+      tags: [digital-signatures]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '204': { description: Đã xóa }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/digital-signatures/{id}:renew:
+    post:
+      operationId: renewDigitalSignature
+      summary: 'Gia hạn: cùng chứng thư hoặc cấp mới (TK_SUA)'
+      description: 'Đóng việc nhắc đang mở. Bản đã thay thế trả 409 da_thay_the.'
+      tags: [digital-signatures]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DigitalSignatureRenew' }
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DigitalSignatureRenewResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/digital-signatures/{id}:stop:
+    post:
+      operationId: stopDigitalSignature
+      summary: Ngừng sử dụng, cần lý do (TK_SUA)
+      tags: [digital-signatures]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DigitalSignatureStop' }
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DigitalSignatureStopResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/digital-signatures/{id}:resume:
+    post:
+      operationId: resumeDigitalSignature
+      summary: Dùng lại chữ ký số đang ngừng (TK_SUA)
+      tags: [digital-signatures]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DigitalSignatureDetail' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/digital-signatures/{id}:contact:
+    post:
+      operationId: contactDigitalSignature
+      summary: Ghi nhận đã liên hệ khách về gia hạn, không gửi gì (GH_XEM + TK_SUA)
+      tags: [digital-signatures]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RenewalContact' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RenewalContactResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/term-services:
+    get:
+      operationId: listTermServices
+      summary: Danh sách dịch vụ có thời hạn trong phạm vi (KH_XEM)
+      tags: [term-services]
+      parameters:
+        - {
+            name: khach_hang_id,
+            in: query,
+            required: false,
+            schema: { type: string, format: uuid },
+          }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - {
+            name: trang_thai,
+            in: query,
+            required: false,
+            schema: { type: string, enum: [dang_dung, da_gia_han, ngung] },
+          }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TermServicePage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createTermService
+      summary: Thêm dịch vụ có thời hạn (TK_SUA)
+      tags: [term-services]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TermServiceCreate' }
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TermService' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/term-services/{id}:
+    get:
+      operationId: getTermService
+      summary: Dịch vụ có thời hạn (KH_XEM)
+      tags: [term-services]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TermService' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateTermService
+      summary: Sửa dịch vụ có thời hạn; đổi hạn thì đóng việc nhắc cũ (TK_SUA)
+      tags: [term-services]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TermServiceUpdate' }
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TermService' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: deleteTermService
+      summary: Xóa mềm dịch vụ, đóng việc nhắc đang mở (TK_SUA)
+      tags: [term-services]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '204': { description: Đã xóa }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/term-services/{id}:contact:
+    post:
+      operationId: contactTermService
+      summary: Ghi nhận đã liên hệ khách về gia hạn, không gửi gì (GH_XEM + TK_SUA)
+      tags: [term-services]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RenewalContact' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RenewalContactResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/renewals:
+    get:
+      operationId: listRenewals
+      summary: Danh sách nhắc gia hạn gom chữ ký số và dịch vụ, sắp theo số ngày còn lại (GH_XEM)
+      tags: [renewals]
+      parameters:
+        - {
+            name: days,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0, maximum: 3650, default: 60 },
+          }
+        - {
+            name: chi_het,
+            in: query,
+            required: false,
+            schema: { type: string, enum: ['true', 'false'] },
+          }
+        - {
+            name: bo_het,
+            in: query,
+            required: false,
+            schema: { type: string, enum: ['true', 'false'] },
+          }
+        - {
+            name: trang_thai_lh,
+            in: query,
+            required: false,
+            schema:
+              {
+                type: string,
+                enum:
+                  [
+                    chua,
+                    chua_lien_he,
+                    da_gui_email,
+                    da_nhan_zalo,
+                    da_goi,
+                    khach_hen,
+                    da_gia_han,
+                    khong_gia_han,
+                  ],
+              },
+          }
+        - { name: loai, in: query, required: false, schema: { type: string, enum: [cks, dv] } }
+        - { name: nv, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: nha_cung_cap, in: query, required: false, schema: { type: string } }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { $ref: '#/components/parameters/Limit' }
+        - {
+            name: cursor,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0 },
+            description: 'next_cursor của trang trước.',
+          }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RenewalPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
   /v1/leads:
     get:
       operationId: listLeads
@@ -5981,6 +6455,484 @@ components:
             $ref: '#/components/schemas/Problem'
 
   schemas:
+    DigitalSignature:
+      type: object
+      required:
+        [
+          id,
+          code,
+          version,
+          khach_hang_id,
+          khach_hang_code,
+          ten_khach_hang,
+          nha_cung_cap,
+          ten_tren_cks,
+          so_serial,
+          goi_nam,
+          tu_ngay,
+          den_ngay,
+          nguoi_giu_token,
+          file_chung_thu,
+          ghi_chu,
+          don_hang_id,
+          trang_thai_lh,
+          lan_nhac_cuoi,
+          kenh_nhac_cuoi,
+          trang_thai_sd,
+          ngay_ngung,
+          ly_do_ngung,
+          thay_bang_id,
+          tinh_trang,
+          con_lai,
+          created_at,
+          updated_at,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+        khach_hang_code: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        nha_cung_cap: { type: [string, 'null'] }
+        ten_tren_cks: { type: [string, 'null'] }
+        so_serial: { type: [string, 'null'] }
+        goi_nam: { type: [string, 'null'], enum: [nam_1, nam_2, nam_3, nam_4, null] }
+        tu_ngay: { type: [string, 'null'], format: date }
+        den_ngay: { type: [string, 'null'], format: date }
+        nguoi_giu_token: { type: [string, 'null'] }
+        file_chung_thu: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+        don_hang_id: { type: [string, 'null'], format: uuid }
+        trang_thai_lh:
+          {
+            type: string,
+            enum:
+              [
+                chua_lien_he,
+                da_gui_email,
+                da_nhan_zalo,
+                da_goi,
+                khach_hen,
+                da_gia_han,
+                khong_gia_han,
+              ],
+          }
+        lan_nhac_cuoi: { type: [string, 'null'], format: date-time }
+        kenh_nhac_cuoi: { type: [string, 'null'] }
+        trang_thai_sd: { type: string, enum: [dang_dung, da_thay_the, ngung_su_dung] }
+        ngay_ngung: { type: [string, 'null'], format: date }
+        ly_do_ngung: { type: [string, 'null'] }
+        thay_bang_id: { type: [string, 'null'], format: uuid }
+        tinh_trang:
+          {
+            type: [string, 'null'],
+            enum: [het_han, sap_het_han, con_han, da_thay_the, ngung_su_dung, 'null'],
+            description: 'Tính theo ngày hôm nay (giờ Việt Nam); null khi chưa có hạn.',
+          }
+        con_lai:
+          {
+            type: [integer, 'null'],
+            description: 'Số ngày còn lại, âm khi quá hạn; null khi đã ngừng, đã thay thế hoặc chưa có hạn.',
+          }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    DigitalSignatureDetail:
+      allOf:
+        - $ref: '#/components/schemas/DigitalSignature'
+        - type: object
+          required: [lich_su, chuoi_thay_the]
+          properties:
+          lich_su:
+            type: array
+            description: Lịch sử gia hạn (JSON như hệ cũ, tối đa 30 mục). Khóa mục tự do.
+            items: { type: object, additionalProperties: true }
+          chuoi_thay_the:
+            type: array
+            items:
+              type: object
+              required: [id, code, vai, nha_cung_cap, so_serial, tu_ngay, den_ngay]
+              properties:
+                id: { type: string, format: uuid }
+                code: { type: string }
+                vai: { type: string, enum: [thay_cho, thay_bang] }
+                nha_cung_cap: { type: [string, 'null'] }
+                so_serial: { type: [string, 'null'] }
+                tu_ngay: { type: [string, 'null'], format: date }
+                den_ngay: { type: [string, 'null'], format: date }
+    DigitalSignaturePage:
+      type: object
+      required: [rows, next_cursor]
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/DigitalSignature' }
+        next_cursor: { type: [string, 'null'] }
+    DigitalSignatureCreate:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        nha_cung_cap: { type: [string, 'null'] }
+        ten_tren_cks: { type: [string, 'null'] }
+        so_serial: { type: [string, 'null'] }
+        goi_nam: { type: [string, 'null'], enum: [nam_1, nam_2, nam_3, nam_4, null] }
+        tu_ngay: { type: [string, 'null'], format: date }
+        den_ngay:
+          {
+            type: [string, 'null'],
+            format: date,
+            description: 'Bỏ trống thì tính từ ngày bắt đầu và gói.',
+          }
+        nguoi_giu_token: { type: [string, 'null'] }
+        file_chung_thu: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+        don_hang_id: { type: [string, 'null'], format: uuid }
+    DigitalSignatureUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        nha_cung_cap: { type: [string, 'null'] }
+        ten_tren_cks: { type: [string, 'null'] }
+        so_serial: { type: [string, 'null'] }
+        goi_nam: { type: [string, 'null'], enum: [nam_1, nam_2, nam_3, nam_4, null] }
+        tu_ngay: { type: [string, 'null'], format: date }
+        den_ngay:
+          {
+            type: [string, 'null'],
+            format: date,
+            description: 'Bỏ trống thì tính từ ngày bắt đầu và gói.',
+          }
+        nguoi_giu_token: { type: [string, 'null'] }
+        file_chung_thu: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+        don_hang_id: { type: [string, 'null'], format: uuid }
+    DigitalSignatureRenew:
+      type: object
+      additionalProperties: false
+      required: [cach]
+      properties:
+        cach:
+          {
+            type: string,
+            enum: [cung, moi],
+            description: 'cung = cùng chứng thư (ghi đè hạn); moi = cấp chứng thư mới, bản cũ thành da_thay_the.',
+          }
+        tu_ngay: { type: [string, 'null'], format: date }
+        den_ngay: { type: [string, 'null'], format: date }
+        goi_nam: { type: [string, 'null'], enum: [nam_1, nam_2, nam_3, nam_4, null] }
+        so_serial: { type: [string, 'null'] }
+        nha_cung_cap: { type: [string, 'null'] }
+        noi_khac: { type: boolean, description: Khách tự gia hạn ở nơi khác. }
+        ghi_chu: { type: [string, 'null'] }
+    DigitalSignatureRenewResult:
+      allOf:
+        - $ref: '#/components/schemas/DigitalSignatureDetail'
+        - type: object
+          required: [thay_the, viec_da_dong]
+          properties:
+            thay_the:
+              { type: [string, 'null'], format: uuid, description: 'Id bản cũ khi cach = moi.' }
+            viec_da_dong: { type: integer }
+    DigitalSignatureStop:
+      type: object
+      additionalProperties: false
+      required: [ly_do]
+      properties:
+        ly_do: { type: string }
+        ngay: { type: [string, 'null'], format: date }
+    DigitalSignatureStopResult:
+      allOf:
+        - $ref: '#/components/schemas/DigitalSignatureDetail'
+        - type: object
+          required: [viec_da_dong]
+          properties:
+            viec_da_dong: { type: integer }
+    DigitalSignatureBulkStop:
+      type: object
+      additionalProperties: false
+      required: [ids, hanh_dong]
+      properties:
+        ids: { type: array, minItems: 1, maxItems: 500, items: { type: string, format: uuid } }
+        hanh_dong: { type: string, enum: [ngung, noi_khac] }
+        ly_do: { type: [string, 'null'] }
+    DigitalSignatureBulkResult:
+      type: object
+      required: [so_ban_ghi, viec_da_dong]
+      properties:
+        so_ban_ghi: { type: integer }
+        viec_da_dong: { type: integer }
+    DigitalSignatureReview:
+      type: object
+      required: [ngay, tong, rows]
+      properties:
+        ngay: { type: integer }
+        tong: { type: integer }
+        rows:
+          type: array
+          items:
+            type: object
+            required:
+              [
+                id,
+                code,
+                version,
+                khach_hang_id,
+                khach_hang_code,
+                ten_khach_hang,
+                trang_thai_khach,
+                nv_phu_trach,
+                nha_cung_cap,
+                so_serial,
+                den_ngay,
+                tre_ngay,
+                trang_thai_lh,
+              ]
+            properties:
+              id: { type: string, format: uuid }
+              code: { type: string }
+              version: { type: integer }
+              khach_hang_id: { type: string, format: uuid }
+              khach_hang_code: { type: string }
+              ten_khach_hang: { type: [string, 'null'] }
+              trang_thai_khach: { type: [string, 'null'] }
+              nv_phu_trach: { type: [string, 'null'], format: uuid }
+              nha_cung_cap: { type: [string, 'null'] }
+              so_serial: { type: [string, 'null'] }
+              den_ngay: { type: string, format: date }
+              tre_ngay: { type: integer }
+              trang_thai_lh: { type: string }
+    TermService:
+      type: object
+      required:
+        [
+          id,
+          code,
+          version,
+          khach_hang_id,
+          khach_hang_code,
+          ten_khach_hang,
+          ma_dv,
+          ten_dv,
+          nha_cung_cap,
+          so_serial,
+          tu_ngay,
+          den_ngay,
+          don_hang_id,
+          trang_thai,
+          trang_thai_lh,
+          lan_nhac_cuoi,
+          kenh_nhac_cuoi,
+          ghi_chu,
+          con_lai,
+          created_at,
+          updated_at,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+        khach_hang_code: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        ma_dv: { type: [string, 'null'] }
+        ten_dv: { type: [string, 'null'] }
+        nha_cung_cap: { type: [string, 'null'] }
+        so_serial: { type: [string, 'null'] }
+        tu_ngay: { type: [string, 'null'], format: date }
+        den_ngay: { type: [string, 'null'], format: date }
+        don_hang_id: { type: [string, 'null'], format: uuid }
+        trang_thai: { type: string, enum: [dang_dung, da_gia_han, ngung] }
+        trang_thai_lh:
+          {
+            type: string,
+            enum:
+              [
+                chua_lien_he,
+                da_gui_email,
+                da_nhan_zalo,
+                da_goi,
+                khach_hen,
+                da_gia_han,
+                khong_gia_han,
+              ],
+          }
+        lan_nhac_cuoi: { type: [string, 'null'], format: date-time }
+        kenh_nhac_cuoi: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+        con_lai:
+          {
+            type: [integer, 'null'],
+            description: 'Số ngày còn lại, âm khi quá hạn; null khi đã ngừng.',
+          }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        doi_tac_code:
+          {
+            type: [string, 'null'],
+            description: 'Mã đối tác (chữ). Chỉ có khi người xem có quyền GIA_NHAP.',
+          }
+    TermServicePage:
+      type: object
+      required: [rows, next_cursor]
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/TermService' }
+        next_cursor: { type: [string, 'null'] }
+    TermServiceCreate:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, den_ngay]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ma_dv: { type: [string, 'null'] }
+        ten_dv: { type: [string, 'null'] }
+        doi_tac_code: { type: [string, 'null'] }
+        nha_cung_cap: { type: [string, 'null'] }
+        so_serial: { type: [string, 'null'] }
+        tu_ngay: { type: [string, 'null'], format: date }
+        den_ngay: { type: string, format: date }
+        don_hang_id: { type: [string, 'null'], format: uuid }
+        trang_thai: { type: [string, 'null'], enum: [dang_dung, da_gia_han, ngung, null] }
+        ghi_chu: { type: [string, 'null'] }
+    TermServiceUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        ma_dv: { type: [string, 'null'] }
+        ten_dv: { type: [string, 'null'] }
+        doi_tac_code: { type: [string, 'null'] }
+        nha_cung_cap: { type: [string, 'null'] }
+        so_serial: { type: [string, 'null'] }
+        tu_ngay: { type: [string, 'null'], format: date }
+        den_ngay: { type: string, format: date }
+        don_hang_id: { type: [string, 'null'], format: uuid }
+        trang_thai: { type: [string, 'null'], enum: [dang_dung, da_gia_han, ngung, null] }
+        ghi_chu: { type: [string, 'null'] }
+    RenewalItem:
+      type: object
+      required:
+        [
+          ref,
+          loai,
+          id,
+          code,
+          version,
+          khach_hang_id,
+          khach_hang_code,
+          ten_khach_hang,
+          mst,
+          sdt,
+          email,
+          nguoi_lien_he,
+          nv_phu_trach,
+          ten_nv_phu_trach,
+          ten_dv,
+          ma_dv,
+          nha_cung_cap,
+          so_serial,
+          tu_ngay,
+          den_ngay,
+          con_lai,
+          nhom_han,
+          trang_thai_lh,
+          lan_nhac_cuoi,
+          kenh_nhac_cuoi,
+          don_hang_id,
+          ghi_chu,
+        ]
+      properties:
+        ref: { type: string }
+        loai: { type: string, enum: [cks, dv] }
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+        khach_hang_code: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        mst: { type: [string, 'null'] }
+        sdt: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        nguoi_lien_he: { type: [string, 'null'] }
+        nv_phu_trach: { type: [string, 'null'], format: uuid }
+        ten_nv_phu_trach: { type: [string, 'null'] }
+        ten_dv: { type: [string, 'null'] }
+        ma_dv: { type: [string, 'null'] }
+        nha_cung_cap: { type: [string, 'null'] }
+        so_serial: { type: [string, 'null'] }
+        tu_ngay: { type: [string, 'null'], format: date }
+        den_ngay: { type: string, format: date }
+        con_lai: { type: integer }
+        nhom_han: { type: string, enum: [het, d7, d15, d30, d60] }
+        trang_thai_lh:
+          {
+            type: string,
+            enum:
+              [
+                chua_lien_he,
+                da_gui_email,
+                da_nhan_zalo,
+                da_goi,
+                khach_hen,
+                da_gia_han,
+                khong_gia_han,
+              ],
+          }
+        lan_nhac_cuoi: { type: [string, 'null'], format: date-time }
+        kenh_nhac_cuoi: { type: [string, 'null'] }
+        don_hang_id: { type: [string, 'null'], format: uuid }
+        ghi_chu: { type: [string, 'null'] }
+    RenewalPage:
+      type: object
+      required: [tong, thong_ke, rows, next_cursor]
+      properties:
+        tong: { type: integer }
+        thong_ke:
+          type: object
+          required: [het, d7, d15, d30, d60]
+          properties:
+            het: { type: integer }
+            d7: { type: integer }
+            d15: { type: integer }
+            d30: { type: integer }
+            d60: { type: integer }
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/RenewalItem' }
+        next_cursor:
+          {
+            type: [integer, 'null'],
+            description: 'Vị trí bắt đầu của trang sau (truyền vào cursor).',
+          }
+    RenewalContact:
+      type: object
+      additionalProperties: false
+      properties:
+        trang_thai_lh:
+          {
+            type: string,
+            enum:
+              [
+                chua_lien_he,
+                da_gui_email,
+                da_nhan_zalo,
+                da_goi,
+                khach_hen,
+                da_gia_han,
+                khong_gia_han,
+              ],
+          }
+        kenh: { type: string, maxLength: 50, description: 'Email, Zalo, Gọi điện…' }
+        ghi_chu: { type: [string, 'null'] }
+    RenewalContactResult:
+      type: object
+      required: [id, loai, version]
+      properties:
+        id: { type: string, format: uuid }
+        loai: { type: string, enum: [cks, dv] }
+        version: { type: integer }
     FileKind:
       type: string
       enum: [chung_tu, bao_cao, hop_dong]

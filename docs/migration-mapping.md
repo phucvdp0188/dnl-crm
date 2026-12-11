@@ -104,6 +104,10 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `LOAI_KH` | `doanh_nghiep` ← Doanh nghiệp · `ho_kinh_doanh` ← Hộ kinh doanh · `ca_nhan` ← Cá nhân |
 | `NGUON_KH` | `tu_tim` ← Tự tìm · `gioi_thieu` ← Giới thiệu · `facebook` ← Facebook · `zalo` ← Zalo · `website` ← Website · `khach_cu` ← Khách cũ · `khac` ← Khác |
 | `TT_DV` | `dang_dung` ← Đang dùng · `tam_dung` ← Tạm dừng · `ket_thuc` ← Kết thúc |
+| `TT_LH` | `chua_lien_he` ← Chưa liên hệ · `da_gui_email` ← Đã gửi email · `da_nhan_zalo` ← Đã nhắn Zalo · `da_goi` ← Đã gọi · `khach_hen` ← Khách hẹn · `da_gia_han` ← Đã gia hạn · `khong_gia_han` ← Không gia hạn |
+| `TT_DVCH` | `dang_dung` ← Đang dùng · `da_gia_han` ← Đã gia hạn · `ngung` ← Ngừng |
+| `TT_SD_CKS` | `dang_dung` ← Đang dùng · `da_thay_the` ← Đã thay thế · `ngung_su_dung` ← Ngừng sử dụng |
+| `GOI_CKS` | `nam_1` ← 1 năm · `nam_2` ← 2 năm · `nam_3` ← 3 năm · `nam_4` ← 4 năm |
 | `KY_THU_KH` | `thang` ← Tháng · `quy` ← Quý |
 | `GD_CH` | `moi` ← Mới · `tu_van` ← Tư vấn · `bao_gia` ← Báo giá · `dam_phan` ← Đàm phán · `thang` ← Thắng · `thua` ← Thua |
 | `LOAI_HDCH` | `goi_dien` ← Gọi điện · `zalo` ← Zalo · `gap_truc_tiep` ← Gặp trực tiếp · `email` ← Email · `ghi_chu` ← Ghi chú · `doi_giai_doan` ← Đổi giai đoạn · `bao_gia` ← Báo giá |
@@ -228,7 +232,7 @@ Dòng `Nhom = CaiDat` sang `sys.cai_dat`: `GiaTri = "Ten=giá trị"` tách ở 
 | API hệ mới đang đọc | `TenCongTy`, `TenVietTat`, `VAT_MacDinh`, `PhuThuXNK_MacDinh`, `HanThanhToanNgay`, `HanThuQuyNgay`, `KyHieuHD_KT`, `KyHieuHD_PL`, `BoChungTu`, `BG_HanLinkNgay`, `BC_HanLinkNgay`, `DC_HanXacNhanNgay`, `NhacNo_CauHinh`, `RuiRoNo_CauHinh` |
 | ETL đọc | `MauSinhChecklist`, `BangViec_CauHinh` |
 | Thông tin công ty, in văn bản | Các khóa còn lại của `Docs.js:DOC_SETTING_KEYS` (MST, địa chỉ, tài khoản ngân hàng, mẫu nội dung chuyển khoản…) |
-| Không chuyển | Mọi khóa khác, gồm `Web*`, `Zalo*`, `Email*`, `SaoLuu_*`, `LogoCongTy`, `ChiaSeFile` và ba công tắc `LapPhiTuDong`, `SinhViecTuDong`, `NhacBaoCaoTuDong` |
+| Không chuyển | Mọi khóa khác, gồm `Web*`, `Zalo*`, `Email*`, `SaoLuu_*`, `LogoCongTy`, `ChiaSeFile` và bốn công tắc `LapPhiTuDong`, `SinhViecTuDong`, `NhacBaoCaoTuDong`, `NhacGiaHanTuDong` |
 
 - **Bí mật không đi qua bước nào:** `extract`, `anonymize` và bản chép `staging` của `load --nguon` giữ dòng nhưng chỉ còn `Ten=`; issue không ghi giá trị cài đặt.
 - **Công tắc job:** `NhacNo_CauHinh`, `RuiRoNo_CauHinh` trùng tên giữa hai hệ nên ETL giữ tham số và ép `"bat": false` (JSON hỏng → `{"bat":false}`, `cau_hinh_hong`). Mỗi lần `load` lại đều tắt hai công tắc này.
@@ -407,6 +411,59 @@ Các cột `Zalo*` khai báo kiểu `j` nhưng chứa giá trị thường (`Zal
 | `KyThuPhi` | `ky_thu_phi` | text | `enum:KY_THU_KH` |
 | `GiamGia` | `giam_gia` | text | `giu` |
 | `HanThuNgay` | `han_thu_ngay` | integer | `so` |
+<!-- /sinh -->
+
+### 4.8a ChuKySo → crm.chu_ky_so
+
+Gia hạn dịch vụ, chữ ký số (S18, việc 2.2 của `ke-hoach-hoan-thien.md`). Trạng thái sử dụng để trống nghĩa là `Đang dùng` (như `cks_view_`). `GoiNam` lạ (ví dụ "5 năm") → `enum_la`, để trống. `ThayBang` chỉ nối được tới chữ ký số có trong file; mồ côi → cảnh báo `mo_coi`, để trống. `LichSu` là JSON; hỏng thì giữ nguyên chuỗi và cảnh báo `json_loi` (API đọc thành rỗng). `FileChungThu` chỉ là link Drive dạng chữ (ADR-003). Bộ đếm mã `CKS` lấy từ `seq.csv` hoặc mã lớn nhất + 1.
+
+<!-- sinh:bang:ChuKySo -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `NhaCungCap` | `nha_cung_cap` | text | `danh_muc:NhaCungCap` |
+| `TenTrenCKS` | `ten_tren_cks` | text | `giu` |
+| `SoSerial` | `so_serial` | text | `giu` |
+| `GoiNam` | `goi_nam` | text | `enum:GOI_CKS` |
+| `TuNgay` | `tu_ngay` | date | `ngay` |
+| `DenNgay` | `den_ngay` | date | `ngay` |
+| `NguoiGiuToken` | `nguoi_giu_token` | text | `giu` |
+| `FileChungThu` | `file_chung_thu` | text | `giu` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+| `MaDon` | `don_hang_id` | uuid | `fk:sales.don_hang` |
+| `TrangThaiLH` | `trang_thai_lh` | text | `enum:TT_LH` |
+| `LanNhacCuoi` | `lan_nhac_cuoi` | timestamptz | `thoi_diem` |
+| `KenhNhacCuoi` | `kenh_nhac_cuoi` | text | `giu` |
+| `TrangThaiSD` | `trang_thai_sd` | text | `enum:TT_SD_CKS` |
+| `NgayNgung` | `ngay_ngung` | date | `ngay` |
+| `LyDoNgung` | `ly_do_ngung` | text | `giu` |
+| `ThayBang` | `thay_bang_id` | uuid | `fk:crm.chu_ky_so` |
+| `LichSu` | `lich_su` | jsonb | `json` |
+<!-- /sinh -->
+
+### 4.8b DichVuCoHan → crm.dich_vu_co_han
+
+`MaDV` không có trong `CH_DichVu` thì giữ nguyên và cảnh báo `ma_dv_la` (tên dịch vụ có thể điền tay ở `TenDV`). `MaDT` giữ dạng mã chữ (`doi_tac_code`, như `ChiTietDon`); cột này ẩn khi người xem không có `GIA_NHAP`.
+
+<!-- sinh:bang:DichVuCoHan -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `MaDV` | `ma_dv` | text | `ma_dv` |
+| `TenDV` | `ten_dv` | text | `giu` |
+| `MaDT` | `doi_tac_code` | text | `ma_ngoai:DoiTac` |
+| `NhaCungCap` | `nha_cung_cap` | text | `danh_muc:NhaCungCap` |
+| `SoSerial` | `so_serial` | text | `giu` |
+| `TuNgay` | `tu_ngay` | date | `ngay` |
+| `DenNgay` | `den_ngay` | date | `ngay` |
+| `MaDon` | `don_hang_id` | uuid | `fk:sales.don_hang` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_DVCH` |
+| `TrangThaiLH` | `trang_thai_lh` | text | `enum:TT_LH` |
+| `LanNhacCuoi` | `lan_nhac_cuoi` | timestamptz | `thoi_diem` |
+| `KenhNhacCuoi` | `kenh_nhac_cuoi` | text | `giu` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
 <!-- /sinh -->
 
 ### 4.9 CoHoi → crm.co_hoi
@@ -1439,7 +1496,7 @@ Giá trị gốc mất số 0 đầu thì bản giả cũng mất số 0, để 
 | `phan_quyen` | Quyền NV/TN/QL/KH trong DB = CH_PhanQuyen |
 | `cong_no` | **Chỉ cảnh báo** (luôn PASS): `ConLai` nguồn ≠ `con_lai` sinh trong DB → `lech_cong_thuc_cn`; `TrangThai` nguồn ≠ trạng thái suy từ số tiền → `lech_trang_thai_cn`; dịch vụ bậc thang có `ChuKyThu = Năm` → `cau_hinh_bac_thang_nam` (Q5); khung bậc thang có lỗ hổng hoặc chồng lấn → `bac_thang_lo_hong` (Q2) |
 | `viec_dinh_ky` | Việc nối mẫu theo (kỳ × mẫu) khớp transform; phiếu theo trạng thái, chứng từ theo kỳ, số tháng đã khóa sổ, số lần bị trả về (regex của `BangViec.js:bv_qIdx_`) khớp nguồn; việc ↔ phiếu hai chiều; khoản nợ của việc tồn tại. Cấu hình Bảng việc trong DB khớp transform. **Điểm Bảng việc** (tổng và từng nhóm) của mỗi nhân viên × tháng (tối đa 12 tháng gần nhất có việc) tính trên DB khớp tính trên transform, cùng `hom_nay` (`--hom-nay yyyy-MM-dd`, mặc định hôm nay giờ VN); có `BangViec_Diem.csv` (`Ky, MaND, Diem`, điểm hệ cũ) thì so thêm: hệ mới chưa chuyển `KhaoSat` nên cột tùy chọn `KhaoSatTB` (trung bình khảo sát của nhân viên trong tháng) cho phép tính cả thưởng khảo sát; không có cột thì điểm chỉ khớp khi cộng thưởng khảo sát không tính là lệch mà được đếm riêng. **Số bước checklist** của việc mẫu `pmkt_mau` kỳ tháng khớp nguồn; lệch với `buoc_cua_viec` theo cấu hình hiện tại chỉ cảnh báo `checklist_lech_buoc` |
-| `cai_dat` | Không dòng `sys.cai_dat` nào do ETL nạp (kể cả đã xóa mềm) có khóa ngoài danh sách (mục 4.3); năm công tắc job đang tắt. Chỉ in tên khóa |
+| `cai_dat` | Không dòng `sys.cai_dat` nào do ETL nạp (kể cả đã xóa mềm) có khóa ngoài danh sách (mục 4.3); sáu công tắc job đang tắt. Chỉ in tên khóa |
 | `issue_muc_loi` | Không có issue mức `loi` từ extract/anonymize/transform |
 
 Mục `tong_tien` cũng đối soát `CongNo` (TongTien, DaThu, GiamTru theo kỳ × khách), `HoaDonThang` (4 cột tiền theo kỳ × khách) và `CH_BacThang.MucPhi` theo mã dịch vụ, và `NoThue`, `NoBaoHiem` (phải nộp, đã nộp, còn nợ theo kỳ × khách). `sys.cau_hinh_bang_viec` không có mã nguồn: `load` ghi theo `tu_ky` và chỉ đè dòng do ETL tạo. `ConLai` không nằm ở đây vì là cột sinh: lệch công thức trong nguồn chỉ cảnh báo ở mục `cong_no`, không làm verify FAIL (ETL chép nguyên số của hệ cũ, ADR-007 mục 7).

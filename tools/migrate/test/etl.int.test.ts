@@ -182,6 +182,27 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
     expect(run.rows[0].ket_qua).toBe('pass');
   });
 
+  it('gia hạn dịch vụ: chữ ký số, dịch vụ có hạn đã nạp, chuỗi thay thế nối, bộ đếm mã, mục verify PASS', async () => {
+    const cks = await db.pool.query(
+      `select count(*)::int as n,
+              count(*) filter (where trang_thai_sd = 'da_thay_the' and thay_bang_id is not null)::int as thay
+         from crm.chu_ky_so`,
+    );
+    expect(cks.rows[0].n).toBe(240);
+    expect(cks.rows[0].thay).toBeGreaterThan(0);
+    const dv = await db.pool.query(`select count(*)::int as n from crm.dich_vu_co_han`);
+    expect(dv.rows[0].n).toBe(140);
+    const seq = await db.pool.query(
+      `select bang, gia_tri_ke from sys.code_sequence where bang in ('crm.chu_ky_so', 'crm.dich_vu_co_han')`,
+    );
+    expect(Object.fromEntries(seq.rows.map((r) => [r.bang, Number(r.gia_tri_ke)]))).toEqual({
+      'crm.chu_ky_so': 241,
+      'crm.dich_vu_co_han': 141,
+    });
+    const r = await lenh_verify({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
+    expect(r.muc.find((m) => m.ten === 'gia_han_dich_vu')?.ket_qua).toBe('PASS');
+  });
+
   it('việc định kỳ: mục viec_dinh_ky PASS, việc ↔ phiếu và cấu hình đã nạp', async () => {
     const v = await lenh_verify({ vao: d('tf'), nguon: d('anon'), database_url: db.url });
     const muc = v.muc.find((m) => m.ten === 'viec_dinh_ky')!;

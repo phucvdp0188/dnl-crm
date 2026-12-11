@@ -65,6 +65,7 @@ const DOI_TEN_RIENG: Record<string, string> = {
 const DOI_TEN_COT: Record<string, Record<string, string>> = {
   CH_DichVu: { MaDT: 'doi_tac_code' },
   ChiTietDon: { MaDT: 'doi_tac_code' },
+  DichVuCoHan: { MaDT: 'doi_tac_code' },
   CongViec: { MaMau: 'mau_cong_viec_code' },
 };
 

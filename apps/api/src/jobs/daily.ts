@@ -10,6 +10,8 @@
  * bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng sinh việc.
  * Bước `nhac_bao_cao` (S7-M2 lát e, Q10): thay `bc_reminders_`, chỉ thông báo trong app, transaction riêng, chỉ chạy
  * khi cài đặt `NhacBaoCaoTuDong` bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng nhắc.
+ * Bước `nhac_gia_han` (S18): thay `cks_reminders_`, `gh_tasks_`; tạo việc và thông báo trong app (không email), chỉ chạy
+ * khi cài đặt `NhacGiaHanTuDong` bật — mặc định tắt đến khi chuyển hẳn module.
  */
 import { bao_gia_qua_han, ngay_viet_nam, trang_thai_theo_han } from '@dnl/domain';
 import { and, eq, inArray, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
@@ -28,6 +30,7 @@ import type { Db } from '../db/client.js';
 import { baoGia, coHoi, hopDong, khachHang } from '../db/schema/index.js';
 import { sinhViecDinhKy } from '../viec-dinh-ky/sinh-viec.js';
 import { nhacBaoCao } from '../bao-cao/nhac-bao-cao.js';
+import { nhacGiaHan } from '../gia-han-dich-vu/viec-nhac.js';
 
 const ACTOR = defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI', 'CN_LAP', 'CN_THU', 'CN_DUYET']);
 
@@ -59,6 +62,12 @@ export interface KetQuaHangNgay {
   nhac_bao_cao_bat: boolean;
   nhac_bao_cao_da_tao: number;
   nhac_bao_cao_loi: boolean;
+  /** Cài đặt `NhacGiaHanTuDong` có bật không (S18). */
+  nhac_gia_han_bat: boolean;
+  /** Việc nhắc gia hạn chữ ký số, dịch vụ có thời hạn vừa tạo. */
+  nhac_gia_han_viec: number;
+  nhac_gia_han_thong_bao: number;
+  nhac_gia_han_loi: boolean;
 }
 
 export interface PhuThuocHangNgay {
@@ -97,6 +106,10 @@ export async function chayHangNgay(
       nhac_bao_cao_bat: false,
       nhac_bao_cao_da_tao: 0,
       nhac_bao_cao_loi: false,
+      nhac_gia_han_bat: false,
+      nhac_gia_han_viec: 0,
+      nhac_gia_han_thong_bao: 0,
+      nhac_gia_han_loi: false,
     };
 
     const bg = await tx
@@ -214,6 +227,23 @@ export async function chayHangNgay(
     ket_qua.nhac_bao_cao_da_tao = 0;
     ket_qua.nhac_bao_cao_loi = true;
     process.stderr.write(`Nhắc báo cáo lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
+`);
+  }
+  // Transaction riêng: nhắc gia hạn lỗi không đụng các bước khác. Chỉ việc và thông báo trong app, không gửi email.
+  try {
+    await db.transaction(async (tx) => {
+      await khoaGhi(tx, 'jobs.daily.nhac_gia_han');
+      ket_qua.nhac_gia_han_bat = await caiDatBat(tx, 'NhacGiaHanTuDong');
+      if (!ket_qua.nhac_gia_han_bat) return;
+      const kq = await nhacGiaHan(tx, homNay);
+      ket_qua.nhac_gia_han_viec = kq.viec_da_tao;
+      ket_qua.nhac_gia_han_thong_bao = kq.thong_bao_da_tao;
+    });
+  } catch (e) {
+    ket_qua.nhac_gia_han_viec = 0;
+    ket_qua.nhac_gia_han_thong_bao = 0;
+    ket_qua.nhac_gia_han_loi = true;
+    process.stderr.write(`Nhắc gia hạn lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
 `);
   }
   // Transaction riêng: lập phí lỗi không làm mất các bước trên, cũng không chặn dọn push phía sau.

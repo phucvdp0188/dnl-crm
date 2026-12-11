@@ -132,6 +132,24 @@ Khác hệ cũ: `rr_touchFlush_` (đồng bộ hồ sơ sau thu/giảm trừ) ch
 cùng transaction với thu/giảm trừ. Danh sách rủi ro chỉ trả hồ sơ đã có (mở bằng job hoặc `POST /v1/debt-risk`), không
 quét trực tiếp khi đọc.
 
+## Gia hạn dịch vụ và chữ ký số (S18)
+
+"Gia hạn" ở đây là gia hạn **hạn dùng** dịch vụ, khác `/v1/extensions` (gia hạn thanh toán). Đọc `KH_XEM` (chỉ nhân viên), ghi `TK_SUA`, màn nhắc `GH_XEM`; phạm vi khách như mọi route khách.
+
+| Hệ cũ | Hệ mới |
+|---|---|
+| `cks_list_`, `cks_get_`, `cks_save_`, `cks_delete_` | `GET/POST /v1/digital-signatures`, `GET/PATCH/DELETE /v1/digital-signatures/{id}` |
+| `cks_renew_` | `POST /v1/digital-signatures/{id}:renew` (`cach`: `cung` hoặc `moi`) |
+| `cks_stop_`, dùng lại | `POST …/{id}:stop`, `POST …/{id}:resume` |
+| `cks_review_`, `cks_bulk_` | `GET /v1/digital-signatures:review`, `POST /v1/digital-signatures:bulk-stop` |
+| `DichVuCoHan` (lưu qua `crud`) | `GET/POST /v1/term-services`, `GET/PATCH/DELETE /v1/term-services/{id}` |
+| `gh_list_` | `GET /v1/renewals` |
+| `gh_mark_` | `POST /v1/digital-signatures/{id}:contact`, `POST /v1/term-services/{id}:contact` |
+| `cks_reminders_`, `gh_tasks_` | bước `nhac_gia_han` của `jobs:daily` (công tắc `NhacGiaHanTuDong`, mặc định tắt) |
+
+Khác hệ cũ: ghi nhận liên hệ `da_gia_han`/`khong_gia_han` đóng luôn việc nhắc đang mở; việc nhắc ghi `ky = <mã>@<ngày hết hạn>`;
+`doi_tac_code` ẩn khi thiếu `GIA_NHAP`; khách hàng đăng nhập không dùng các route này (cổng khách là việc 2.6).
+
 ## Báo cáo thuế (S7-M2 lát e)
 
 Quy tắc chuyển trạng thái là hàm thuần ở `@dnl/domain` `bao-cao-thue.ts` (golden bộ A `G18`–`G22`). Mọi lệnh ghi cần

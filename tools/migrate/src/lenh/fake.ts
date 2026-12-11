@@ -1,4 +1,5 @@
 import {
+  cks_den_ngay,
   ENUM_NGHIEP_VU,
   MA_QUYEN,
   MA_TRAN_MAC_DINH,
@@ -1088,6 +1089,74 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   dat('CoHoi', ch);
   dat('BaoGia', bg);
   dat('DonHang', dh);
+
+  // ── ChuKySo, DichVuCoHan (S18): hạn trải quanh ngày chạy để có đủ hết hạn, sắp hết, còn hạn ──
+  const ma_don = dh.map((d) => d.MaDon!);
+  const so_cks = Math.round(so_kh * 1.2);
+  const cks: Dong[] = [];
+  for (let i = 0; i < so_cks; i++) {
+    const goi = chon(nhan('GOI_CKS'));
+    const tu = ngay('2022-06-01', '2026-12-01');
+    const den = cks_den_ngay(tu, ENUM_NGHIEP_VU.GOI_CKS.ma_cua_nhan[goi]!)!;
+    const loai = i % 9; // 0: đã thay thế bằng dòng kế, 1: ngừng, 2: trống trạng thái như dữ liệu cũ
+    cks.push({
+      ...dong_rong('ChuKySo'),
+      ID: ma('CKS', i + 1, 5),
+      MaKH: chon(MA_KH),
+      NhaCungCap: chon(DM.NhaCungCap!),
+      TenTrenCKS: ten_cty(),
+      SoSerial: co(0.9) ? '5404' + f.string.numeric(12) : '',
+      GoiNam: goi,
+      TuNgay: tu,
+      DenNgay: den,
+      NguoiGiuToken: chon(['Khách giữ', 'Văn phòng DNL']),
+      FileChungThu: co(0.3) ? file_drive() : '',
+      GhiChu: co(0.2) ? cau() : '',
+      MaDon: co(0.3) ? chon(ma_don) : '',
+      TrangThaiLH: chon(nhan('TT_LH')),
+      LanNhacCuoi: co(0.4) ? luc(ngay('2026-06-01')) : '',
+      KenhNhacCuoi: co(0.4) ? chon(['Email', 'Zalo', 'Gọi điện']) : '',
+      TrangThaiSD:
+        loai === 0 ? 'Đã thay thế' : loai === 1 ? 'Ngừng sử dụng' : loai === 2 ? '' : 'Đang dùng',
+      NgayNgung: loai <= 1 ? den : '',
+      LyDoNgung: loai === 1 ? 'Khách không sử dụng nữa' : loai === 0 ? 'Cấp chứng thư mới' : '',
+      ThayBang: loai === 0 && i + 1 < so_cks ? ma('CKS', i + 2, 5) : '',
+      LichSu: co(0.3)
+        ? JSON.stringify([
+            { luc: tu, nguon: 'Gia hạn cùng chứng thư', tu, den, goi, nguoi: ho_ten() },
+          ])
+        : '',
+    });
+  }
+  // Bản bị thay thế phải cùng khách với bản thay (hệ cũ tạo bản mới từ chính bản cũ).
+  cks.forEach((c) => {
+    if (c.ThayBang) c.MaKH = cks.find((x) => x.ID === c.ThayBang)!.MaKH!;
+  });
+  if (tc.loi && cks[3]) cks[3].LichSu = '[{hỏng';
+  dat('ChuKySo', cks);
+  const dvh: Dong[] = [];
+  for (let i = 0; i < Math.round(so_kh * 0.7); i++) {
+    const tu = ngay('2024-01-01', '2026-11-30');
+    const dv = chon(MA_DV);
+    dvh.push({
+      ...dong_rong('DichVuCoHan'),
+      ID: ma('DVH', i + 1, 5),
+      MaKH: chon(MA_KH),
+      MaDV: dv,
+      TenDV: co(0.8) ? `Dịch vụ ${dv}` : 'Phần mềm kế toán MISA',
+      NhaCungCap: co(0.5) ? chon(DM.NhaCungCap!) : '',
+      SoSerial: co(0.4) ? f.string.alphanumeric({ length: 10, casing: 'upper' }) : '',
+      TuNgay: tu,
+      DenNgay: cong_ngay(tu, chon([180, 365, 730])),
+      MaDon: co(0.3) ? chon(ma_don) : '',
+      TrangThai: chon(nhan('TT_DVCH')),
+      TrangThaiLH: chon(nhan('TT_LH')),
+      LanNhacCuoi: co(0.3) ? luc(ngay('2026-06-01')) : '',
+      KenhNhacCuoi: co(0.3) ? chon(['Email', 'Zalo']) : '',
+      GhiChu: co(0.2) ? cau() : '',
+    });
+  }
+  dat('DichVuCoHan', dvh);
   dat('ChiTietDon', ctd);
   dat('HopDong', hdg);
   dat('ThanhToan', tt);

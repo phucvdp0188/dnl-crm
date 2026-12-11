@@ -9,16 +9,16 @@
 
 | Nhóm | Số tab | Số dòng |
 |---|---:|---:|
-| Đã chuyển | 39 | 7.430 |
-| Chưa chuyển (mục 3) | 31 | 1.499 |
+| Đã chuyển | 41 | 7.810 |
+| Chưa chuyển (mục 3) | 29 | 1.119 |
 | Không cần chuyển – đề xuất (mục 4) | 8 | 3.374 |
 | **Tổng** | **78** | **12.303** |
 
-Con số "khoảng 37/78 chưa chuyển" trong kế hoạch dò theo tên tab. Đúng là **39 tab ETL không đọc**: 31 tab còn phải làm
+Con số "khoảng 37/78 chưa chuyển" trong kế hoạch dò theo tên tab. Đúng là **39 tab ETL không đọc** (lúc rà; S18 đã chuyển thêm 2): 31 tab còn phải làm
 hoặc quyết, 8 tab đề xuất không chuyển. `CH_PhanQuyen` không có trong `spec.ts` nhưng **đã chuyển** (xử lý riêng ở
 `transform.ts`).
 
-## 2. Đã chuyển (39 tab)
+## 2. Đã chuyển (41 tab)
 
 | Tab | Số dòng | Đích | Ghi chú |
 |---|---:|---|---|
@@ -37,6 +37,8 @@ hoặc quyết, 8 tab đề xuất không chuyển. `CH_PhanQuyen` không có tr
 | `CH_PhanQuyen` | 48 | `sys.role_permissions` | 48 dòng = 42 mã + 6 dòng trùng (V6); ETL giữ dòng đầu |
 | `CH_QuyTrinhDuyet` | 15 | `sys.quy_trinh_duyet` |  |
 | `ChiTietDon` | 536 | `sales.chi_tiet_don` | `MaDT` giữ dạng mã chữ |
+| `ChuKySo` | 241 | `crm.chu_ky_so` | S18; `ThayBang` thành khóa ngoại tự tham chiếu, `LichSu` thành jsonb |
+| `DichVuCoHan` | 139 | `crm.dich_vu_co_han` | S18; `MaDT` giữ dạng mã chữ (`doi_tac_code`) |
 | `CoHoi` | 86 | `crm.co_hoi` | `MaNGT` giữ dạng mã chữ |
 | `CoHoi_HoatDong` | 295 | `crm.co_hoi_hoat_dong` |  |
 | `CongNo` | 500 | `fin.cong_no` | `ConLai` là cột sinh, chỉ đối soát |
@@ -64,7 +66,7 @@ hoặc quyết, 8 tab đề xuất không chuyển. `CH_PhanQuyen` không có tr
 
 "Đã chuyển" nghĩa là dữ liệu vào database, **không** có nghĩa chức năng đã có đủ trên web.
 
-## 3. Chưa chuyển (31 tab)
+## 3. Chưa chuyển (29 tab)
 
 Cột "Kế hoạch": mục trong `ke-hoach-hoan-thien.md`; **Chưa có** = chưa nằm trong đợt nào.
 
@@ -72,8 +74,6 @@ Cột "Kế hoạch": mục trong `ke-hoach-hoan-thien.md`; **Chưa có** = chư
 
 | Tab | Số dòng | Nội dung | Thiếu thì sao | Kế hoạch |
 |---|---:|---|---|---|
-| `ChuKySo` | 241 | Chữ ký số của khách, hạn, nhắc gia hạn (`cks_reminders_`) | Mất nhắc hạn nếu tắt hệ cũ | 2.2 |
-| `DichVuCoHan` | 139 | Dịch vụ có thời hạn | Như trên | 2.2 |
 | `DuAn_TraoDoi` | 219 | Trao đổi và file trên dự án | Dự án đã chuyển mất lịch sử trao đổi | **Chưa có** (T1) |
 | `ZaloLog` | 667 | Tin Zalo nhận và gửi | Mất lịch sử Zalo; chưa liên kết được tin cũ | 2.7 (ADR-010 còn Đề xuất, Q21) |
 | `TraoDoi` | 9 | Trao đổi với khách | Như trên | 2.7 (Q12 của S7-M3) |

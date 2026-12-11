@@ -65,6 +65,28 @@ export const ENUM_NGHIEP_VU = {
   LOAI_KH: tao_enum(['Doanh nghiệp', 'Hộ kinh doanh', 'Cá nhân']),
   NGUON_KH: tao_enum(['Tự tìm', 'Giới thiệu', 'Facebook', 'Zalo', 'Website', 'Khách cũ', 'Khác']),
   TT_DV: tao_enum(['Đang dùng', 'Tạm dừng', 'Kết thúc']),
+  // Gia hạn dịch vụ, chữ ký số (S18): `Config.js:E.TT_LH`, `TT_DVCH`, `TT_SD_CKS`, `GOI_CKS`
+  TT_LH: tao_enum([
+    'Chưa liên hệ',
+    'Đã gửi email',
+    'Đã nhắn Zalo',
+    'Đã gọi',
+    'Khách hẹn',
+    'Đã gia hạn',
+    'Không gia hạn',
+  ]),
+  TT_DVCH: tao_enum(['Đang dùng', 'Đã gia hạn', 'Ngừng']),
+  TT_SD_CKS: tao_enum(['Đang dùng', 'Đã thay thế', 'Ngừng sử dụng'], {
+    'Đang dùng': 'dang_dung',
+    'Đã thay thế': 'da_thay_the',
+    'Ngừng sử dụng': 'ngung_su_dung',
+  }),
+  GOI_CKS: tao_enum(['1 năm', '2 năm', '3 năm', '4 năm'], {
+    '1 năm': 'nam_1',
+    '2 năm': 'nam_2',
+    '3 năm': 'nam_3',
+    '4 năm': 'nam_4',
+  }),
   KY_THU_KH: tao_enum(['Tháng', 'Quý']),
   GD_CH: tao_enum(['Mới', 'Tư vấn', 'Báo giá', 'Đàm phán', 'Thắng', 'Thua']),
   LOAI_HDCH: tao_enum([
