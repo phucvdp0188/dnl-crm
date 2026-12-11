@@ -49,7 +49,7 @@ import {
   ghiCaiDat,
   nguoiCoQuyen,
 } from './cau-hinh-cn.js';
-import type { EmailSender } from './email-sender.js';
+import { nhanDaGui, type EmailSender } from './email-sender.js';
 import { noiDungNhacNo } from './nhac-no.service.js';
 import {
   ghiNhatKyRR,
@@ -1187,7 +1187,7 @@ export async function ruiRoTuDong(
     let ket: string;
     try {
       const r = await email!.gui({ den: t.den, tieuDe: t.tieuDe, noiDung: t.noiDung });
-      ket = r.ok ? 'Đã gửi' : `Lỗi gửi (${r.loi ?? 'khong_ro'})`;
+      ket = r.ok ? nhanDaGui(r) : `Lỗi gửi (${r.loi ?? 'khong_ro'})`;
       if (r.ok) kq.da_gui++;
       else kq.loi++;
     } catch (e) {

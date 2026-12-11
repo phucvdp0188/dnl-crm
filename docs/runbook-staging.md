@@ -634,9 +634,9 @@ Hạn link khách duyệt báo cáo lấy từ khóa `BC_HanLinkNgay` (số ngà
 
 Hai bước S7e cũng **tắt mặc định**: `nhac_no` (nhắc nợ tự động, khóa `NhacNo_CauHinh` có `bat`) và `rui_ro_no` (hồ sơ rủi ro,
 `RuiRoNo_CauHinh`). Bật qua `PUT /v1/settings/dunning` và `/v1/settings/debt-risk` (CAIDAT). Mỗi bước một transaction
-và khóa riêng, lỗi một bước không chặn bước khác. **Chưa có SMTP**: job chạy từ CLI không có cổng gửi, nên `nhac_no`
-không gửi, không ghi nhật ký và không tính mốc (stderr báo một dòng); `rui_ro_no` vẫn mở hồ sơ, tạo việc, nhật ký hồ sơ
-ghi "chưa gửi thông báo nợ". Chỉ bật khi đã có cổng email thật (phiên tích hợp trước khi chuyển hẳn). Kết quả log: `nhac_no_bat`, `nhac_no_da_gui`, `nhac_no_loi`, `rui_ro_bat`, `rui_ro_da_xu_ly`, `rui_ro_loi`.
+và khóa riêng, lỗi một bước không chặn bước khác. Khi `EMAIL_CHE_DO=tat` (mặc định, mục 17) job không có cổng gửi, nên
+`nhac_no` không gửi, không ghi nhật ký và không tính mốc (stderr báo một dòng); `rui_ro_no` vẫn mở hồ sơ, tạo việc, nhật ký
+hồ sơ ghi "chưa gửi thông báo nợ". Chỉ bật sau khi đã cấu hình và thử email theo mục 17. Kết quả log: `nhac_no_bat`, `nhac_no_da_gui`, `nhac_no_loi`, `rui_ro_bat`, `rui_ro_da_xu_ly`, `rui_ro_loi`.
 
 ```bash
 sudo cp /opt/dnl-crm/ops/staging/dnl-jobs-daily.service /opt/dnl-crm/ops/staging/dnl-jobs-daily.timer /etc/systemd/system/
@@ -1121,3 +1121,65 @@ có token hoặc quyền dashboard vẫn xóa được: với production, cân n
 `khach_hang/` (đã khóa thì không xóa được cho tới hết hạn khóa).
 
 Sao lưu database (mục 9) **không** gồm nội dung file trên R2.
+
+## 17. Email gửi qua Resend (S7-M3 lát a)
+
+Mặc định **tắt**. Trên staging chỉ chạy chế độ `danh_sach`: thư tới địa chỉ không nằm trong `EMAIL_CHO_PHEP` được chuyển
+về `EMAIL_CHUYEN_HUONG` với tiêu đề bắt đầu bằng `[staging]`.
+
+### 17.1 Resend và DNS (chủ dự án, làm một lần)
+
+1. Tạo tài khoản và bật xác thực nhiều lớp ([hướng dẫn tài khoản](huong-dan-tai-khoan-ha-tang.md) mục 4.2).
+2. **Domains → Add Domain** → `thongbao.mocongty.net`.
+3. Thêm đúng các bản ghi Resend hiện ra vào DNS của `mocongty.net`. Không sửa, không xóa bản ghi MX đang có.
+4. Thêm TXT `_dmarc.thongbao` = `v=DMARC1; p=none; rua=mailto:<email nhận báo cáo>`.
+5. Chờ trạng thái **Verified**, rồi **API keys → Create API Key** (`dnl-staging`, *Sending access*, giới hạn tên miền
+   trên). Khóa chỉ hiện một lần: cất vào trình quản lý mật khẩu.
+
+### 17.2 Điền cấu hình
+
+Cập nhật mã theo mục 11, rồi kiểm cổng 587 không bị nhà cung cấp VPS chặn:
+
+```bash
+timeout 5 bash -c '</dev/tcp/smtp.resend.com/587' && echo "cong 587 mo" || echo "bi chan"
+```
+
+Chép khối "Email gửi qua SMTP" từ `.env.staging.example` vào `/opt/dnl-crm/.env.staging`, đặt `EMAIL_CHE_DO=danh_sach`,
+`SMTP_PASS` (khóa API), `EMAIL_REPLY_TO`, `EMAIL_CHO_PHEP` và `EMAIL_CHUYEN_HUONG` (cùng là email của bạn).
+`EMAIL_CHO_PHEP` chỉ nhận **địa chỉ đầy đủ**, không nhận `@tên-miền` (API không khởi động). `EMAIL_CHE_DO=that` bị từ chối
+vì `compose.staging.yaml` đặt cố định `MOI_TRUONG=staging`:
+
+```bash
+cd /opt/dnl-crm && nano .env.staging
+```
+
+```bash
+docker compose -f compose.staging.yaml up -d --wait api
+```
+
+API không lên được thì xem `docker compose -f compose.staging.yaml logs api`: dòng `Cấu hình môi trường không hợp lệ` nêu
+biến sai.
+
+### 17.3 Thư thử
+
+```bash
+docker compose -f compose.staging.yaml exec api node dist/cli.js email:thu <email-cua-ban>
+```
+
+Mong đợi in `Đã giao cho máy chủ SMTP. Message-ID: …`. Mở thư, chọn "xem thư gốc": **SPF, DKIM, DMARC đều `PASS`**.
+
+Thử hàng rào bằng một địa chỉ giả (`email:thu khach-gia@example.com`): phải in `(đã chuyển hướng về EMAIL_CHUYEN_HUONG)`
+và thư tới hộp của bạn.
+
+### 17.4 Bật nhắc nợ
+
+- Bật `NhacNo_CauHinh` bằng `PUT /v1/settings/dunning` (CAIDAT, mục 8). Chạy thử:
+  `sudo systemctl start dnl-jobs-daily.service && sudo journalctl -u dnl-jobs-daily -n 50 --no-pager`.
+- Mọi thư chuyển hướng về hộp của bạn. `EMAIL_GIOI_HAN_NGAY=35` giữ mức tối đa 5 thư nhắc nợ mỗi ngày (hệ luôn chừa 30);
+  đặt từ 30 trở xuống thì không thư nhắc nợ nào đi.
+- Thư bị chuyển hướng ghi `Đã gửi (chuyển hướng staging)` ở `nhac_no.ket_qua` và vẫn tính mốc: khách không nhận gì trên staging.
+- `RuiRoNo_CauHinh` dùng chung cổng này; bật thì thông báo nợ của hồ sơ rủi ro cũng đi.
+- `Lỗi gửi (<mã>)` trong nhật ký: `smtp_5xx` máy chủ từ chối, `ETIMEDOUT`/`ECONNECTION` không nối được, `EAUTH` sai khóa,
+  `het_han_muc`, `dia_chi_sai` (ô email của khách sai dạng). Thư lỗi **không tự gửi lại**.
+
+**Tắt khẩn:** đặt `EMAIL_CHE_DO=tat`, rồi `docker compose -f compose.staging.yaml up -d api`.

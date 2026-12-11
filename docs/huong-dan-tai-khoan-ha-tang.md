@@ -10,7 +10,7 @@ Giá và tên nút có thể đổi: thấy khác thì tin trang của họ và 
 | 1      | Sentry      | Báo lỗi của ứng dụng           | **Được ngay** cho API và web; mobile chờ có bản build           | 0 USD            |
 | 2      | Expo (EAS)  | Đóng gói app Android           | **Chưa**: cần một phiên sửa mã ([mục 6](#6-việc-mã-còn-thiếu))  | 0 USD            |
 | 3      | Firebase    | Thông báo đẩy (push) tới máy   | **Chưa**: cần cùng phiên sửa mã đó                              | 0 USD            |
-| 4      | Email (SMTP) | Gửi thư nhắc nợ cho khách     | **Chưa**: mã chưa nối cổng gửi thư và chưa đọc biến SMTP nào    | 0 USD            |
+| 4      | Email (SMTP) | Gửi thư nhắc nợ cho khách     | **Được** (S16): làm mục 4 rồi `runbook-staging.md` mục 17       | 0 USD            |
 
 Giả định của tài liệu (sai thì báo lại): app mobile bản đầu **chỉ Android**; thư gửi đi từ **tên miền công ty bạn sửa được
 DNS**; **dưới vài nghìn thư mỗi tháng**.
@@ -271,8 +271,8 @@ Nguồn: [thêm Firebase cho Android](https://firebase.google.com/docs/android/s
 
 ## 4. Email gửi (SMTP)
 
-> **Chưa dùng được.** Hệ mới chỉ có khung cổng gửi (`apps/api/src/cong-no/email-sender.ts`) và hộp thư giả cho test.
-> Job hằng ngày không gửi thư nào, kể cả khi bạn đã có tài khoản. Làm mục này sớm để tên miền được xác thực sẵn.
+> Mã đã gửi được qua SMTP (S16), **mặc định tắt**. Làm mục này để có tên miền đã xác thực và khóa, rồi bật theo
+> `runbook-staging.md` mục 17. Đã chốt: Resend, gửi từ `thongbao.mocongty.net`.
 
 ### 4.1 Chọn nhà cung cấp
 
@@ -306,18 +306,18 @@ không đủ: dùng Pro hoặc SES. Ước lượng số này từ hệ cũ trư
 7. Trang **API keys** → **Create API Key** → tên `dnl-staging` → quyền **Sending access** → giới hạn đúng tên miền vừa
    thêm. **Khóa chỉ hiện một lần**: chép vào trình quản lý mật khẩu.
 
-### 4.3 Giá trị cần giữ cho phiên nối mã
+### 4.3 Giá trị và tên biến
 
-| Mục               | Giá trị                                    |
-| ----------------- | ------------------------------------------ |
-| Máy chủ           | `smtp.resend.com`                          |
-| Cổng              | `587` (STARTTLS) hoặc `465`                |
-| Tên đăng nhập     | `resend` (đúng chữ này)                    |
-| Mật khẩu          | Khóa API ở bước 7                          |
-| Địa chỉ người gửi | Ví dụ `ketoan@thongbao.<tên miền công ty>` |
-| Địa chỉ trả lời   | Hộp thư thật của kế toán, có người đọc     |
+| Mục               | Biến trong `.env.staging`       | Giá trị                                |
+| ----------------- | ------------------------------- | -------------------------------------- |
+| Máy chủ           | `SMTP_HOST`                     | `smtp.resend.com`                      |
+| Cổng              | `SMTP_PORT`, `SMTP_SECURE`      | `587`, `false` (STARTTLS)              |
+| Tên đăng nhập     | `SMTP_USER`                     | `resend` (đúng chữ này)                |
+| Mật khẩu          | `SMTP_PASS`                     | Khóa API ở bước 7                      |
+| Địa chỉ người gửi | `EMAIL_FROM`, `EMAIL_FROM_NAME` | `ketoan@thongbao.mocongty.net`         |
+| Địa chỉ trả lời   | `EMAIL_REPLY_TO`                | Hộp thư thật của kế toán, có người đọc |
 
-**Đừng thêm vào `.env.staging` lúc này**: chưa có tên biến nào, phiên nối mã sẽ đặt tên.
+Hàng rào staging (`EMAIL_CHE_DO=danh_sach`) và các bước bật: `runbook-staging.md` mục 17.
 
 ### 4.4 Kiểm tra (từ VPS)
 
@@ -362,7 +362,8 @@ Nguồn: [giá Resend](https://resend.com/pricing) · [SMTP](https://resend.com/
 - [ ] Khóa FCM V1 và biến `GOOGLE_SERVICES_JSON` trên Expo
 - [ ] Build APK `preview`, bật push, thử trên điện thoại
 - [ ] Resend: tên miền gửi đã xác thực, khóa API đã cất, thư thử `PASS`
-- [ ] Phiên nối SMTP vào `EmailSender`
+- [x] Phiên nối SMTP vào `EmailSender` (S16)
+- [ ] Bật email trên staging, thư thử `PASS` (`runbook-staging.md` mục 17)
 
 ## 6. Việc mã còn thiếu
 
@@ -378,11 +379,7 @@ Dành cho phiên lập trình, chủ dự án không phải tự làm. Phát hi�
 5. Profile `development` đặt `developmentClient: true` nhưng chưa có gói `expo-dev-client`. Thêm gói hoặc bỏ profile.
 6. `.gitignore`: chặn `google-services.json` và file khóa service account.
 
-**API (email):**
-
-1. Viết `EmailSender` gửi qua SMTP, thêm biến cấu hình vào `config/env.ts`, `.env.example`, `.env.staging.example`.
-2. Truyền cổng gửi vào `jobs:daily`; `quotaConLai()` phải phản ánh giới hạn ngày của nhà cung cấp.
-3. Chặn staging gửi thư ra địa chỉ không thuộc danh sách cho phép, **trước khi** bật `NhacNo_CauHinh`.
+**API (email):** đã làm ở S16 (`apps/api/src/tich-hop/email/`).
 
 Nguồn cho mục 6: [monorepo trên EAS](https://docs.expo.dev/build-reference/build-with-monorepos/) ·
 [hook build](https://docs.expo.dev/build-reference/npm-hooks/).
