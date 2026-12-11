@@ -13516,7 +13516,9 @@ components:
                   ten_nguoi_thao_tac: { type: [string, 'null'] }
                   hanh_dong: { type: string, description: 'Mã HANH_DONG_BC (Q9)' }
                   noi_dung: { type: [string, 'null'] }
-                  file: { type: [string, 'null'] }
+                  file:
+                    type: [string, 'null']
+                    description: Link file của thao tác; nhiều link cách nhau bằng xuống dòng
             yeu_cau:
               type: array
               items:

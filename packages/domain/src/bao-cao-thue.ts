@@ -204,9 +204,16 @@ export function duyet_bao_cao(p: {
   co_quyen: (cap: 1 | 2) => boolean;
   nguoi_xem: string;
   nguoi_duyet_c1: string | null;
+  /** Người xem đã gửi duyệt hoặc sửa file của phiếu (chủ dự án chốt 2026-12-11). */
+  da_gui_hoac_sua?: boolean;
   hom_nay: string;
 }): ChuyenBaoCao & { cap: 1 | 2 } {
   can(!p.la_nguoi_lap || p.cho_tu_duyet, 'tu_duyet', 'Không thể tự duyệt báo cáo do mình lập.');
+  can(
+    !p.da_gui_hoac_sua,
+    'tu_duyet',
+    'Bạn đã gửi duyệt hoặc sửa file của báo cáo này – người khác duyệt.',
+  );
   const cap = cap_dang_cho(p.trang_thai);
   can_quyen(p.co_quyen(cap));
   can(
@@ -378,11 +385,17 @@ export function xac_nhan_bao_cao(p: {
   da_danh_dau: readonly string[];
   kiem_tra_lai?: boolean;
   ghi_chu?: string | null;
+  /** Người xem đã nộp phiếu cho cơ quan (chủ dự án chốt 2026-12-11). */
+  da_nop?: boolean;
   hom_nay: string;
 }): ChuyenBaoCao {
   can_quyen(p.co_quyen);
   can(p.trang_thai === 'cho_ql_xac_nhan', 'sai_trang_thai', 'Báo cáo không ở bước chờ xác nhận.');
-  can(!p.la_nguoi_lap || p.cho_tu_duyet, 'tu_duyet', 'Người nộp không được tự xác nhận.');
+  can(
+    (!p.la_nguoi_lap || p.cho_tu_duyet) && !p.da_nop,
+    'tu_duyet',
+    'Người nộp không được tự xác nhận.',
+  );
   if (p.kiem_tra_lai) {
     can(!!p.ghi_chu?.trim(), 'thieu_noi_dung', 'Ghi rõ nội dung cần kiểm tra lại.');
     return { trang_thai: 'da_nop_cho_chap_nhan' };
@@ -430,6 +443,10 @@ export function thao_tac_cho_phep(p: {
   cho_tu_duyet: boolean;
   /** Người xem là người đã duyệt cấp 1 (`duoc_duyet_cap_2`): ở cấp 2 chỉ còn trả về. */
   da_duyet_cap_1: boolean;
+  /** Đã gửi duyệt hoặc sửa file: không còn nút duyệt, vẫn trả về được. */
+  da_gui_hoac_sua?: boolean;
+  /** Đã nộp cơ quan: không còn nút xác nhận. */
+  da_nop?: boolean;
   quyen: QuyenBaoCao;
 }): ThaoTacBaoCao[] {
   const tt = p.trang_thai;
@@ -441,16 +458,19 @@ export function thao_tac_cho_phep(p: {
   const tu_minh = p.la_nguoi_lap && !p.cho_tu_duyet;
   const a: ThaoTacBaoCao[] = [];
   if ((tt === 'nhap' || tt === 'tra_ve') && q.lap) a.push('submit', 'edit');
-  if (tt === 'cho_tn_duyet' && q.duyet_1 && !tu_minh) a.push('approve', 'reject');
+  if (tt === 'cho_tn_duyet' && q.duyet_1 && !tu_minh) {
+    if (!p.da_gui_hoac_sua) a.push('approve');
+    a.push('reject');
+  }
   if (tt === 'cho_gd_duyet' && q.duyet_2 && !tu_minh) {
-    if (!p.da_duyet_cap_1) a.push('approve');
+    if (!p.da_duyet_cap_1 && !p.da_gui_hoac_sua) a.push('approve');
     a.push('reject');
   }
   if (tt === 'tra_ve' && q.lap) a.push('resolve');
   if (tt === 'cho_kh_duyet' && q.lap) a.push('sendKH', 'khManual');
   if (tt === 'da_duyet' && q.lap) a.push('filed');
   if (tt === 'da_nop_cho_chap_nhan' && q.lap) a.push('accepted');
-  if (tt === 'cho_ql_xac_nhan' && q.xac_nhan && !tu_minh) a.push('confirm');
+  if (tt === 'cho_ql_xac_nhan' && q.xac_nhan && !tu_minh && !p.da_nop) a.push('confirm');
   if (tt === 'hoan_tat' && p.can_nop_cq) {
     a.push('download');
     if (q.lap) a.push('sendResult');

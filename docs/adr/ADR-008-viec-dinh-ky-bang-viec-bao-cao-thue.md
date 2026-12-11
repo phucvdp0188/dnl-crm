@@ -226,6 +226,8 @@ Unique `(khach_hang_id, ky, loai_chung_tu)` where `deleted_at is null` — khóa
     khách quyết hoặc nhân viên ghi thay) và trả nội dung tin để nhân viên tự gửi; email tự động nối ở S7-M3. Trang công khai chỉ
     hiện tên DN, loại, kỳ, hạn, **số** file, người phụ trách; không phát link file (lát f).
   - Admin không tự duyệt phiếu mình lập (`cho_tu_duyet` luôn `false`), khác hệ cũ có chủ đích.
+  - (Chủ dự án chốt 2026-12-11) Người đã gửi duyệt hoặc sửa file của phiếu không duyệt phiếu đó, kể cả qua Xác nhận trên Bảng
+    việc (trả về vẫn được); người đã nộp cơ quan không xác nhận.
 - Phạm vi: `ScopeService` lọc `kh` cho `ho_so_chung_tu`, `bao_cao`, `khoa_so`, `pmkt_thong_tin`; `cv` cho `cong_viec`;
   `bc` cho `bao_cao_lich_su`, `bao_cao_yeu_cau`. Cột ẩn với khách qua `an-cot.ts` (`bao_cao`: ghi chú, người duyệt, người xác nhận).
 

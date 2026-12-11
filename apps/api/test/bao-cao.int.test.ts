@@ -187,6 +187,11 @@ afterAll(async () => {
   await w?.close();
 });
 
+const tinCua = async (who: string, bcId: string, dau: string) =>
+  (await w.tdb.db.select().from(thongBao).where(eq(thongBao.userId, w.id[who]!)))
+    .filter((t) => t.link === `reports/${bcId}` && t.tieuDe.startsWith(dau))
+    .map((t) => t.noiDung);
+
 describe('lập, xem, phạm vi', () => {
   it('nhân viên lập phiếu cho khách trong phạm vi; người ngoài phạm vi không thấy', async () => {
     const r = await w.call('NV1', 'POST', '/v1/reports', {
@@ -360,6 +365,13 @@ describe('luồng duyệt', () => {
       ok(await lam('QL', b.id, 'confirm', { kiem_tra_lai: true, ghi_chu: 'Xem lại mã GD' }))
         .trang_thai,
     ).toBe('da_nop_cho_chap_nhan');
+    expect(await xem('NV1', b.id)).toMatchObject({ ket_qua_cq: null, ngay_chap_nhan: null });
+    expect(await tinCua('NV1', b.id, 'Kiểm tra lại')).toEqual(['Xem lại mã GD']);
+    // Lịch sử giữ file của lần gửi, lần nộp, kết quả.
+    const ls = (await xem('NV1', b.id)).lich_su as { hanh_dong: string; file: string | null }[];
+    for (const hd of ['gui_duyet', 'nop_cq', 'cq_chap_nhan']) {
+      expect(ls.find((l) => l.hanh_dong === hd)?.file, hd).toBe(FILE);
+    }
     ok(
       await lam('NV1', b.id, 'authority-result', { ket_qua: 'chap_nhan', file_chap_nhan: [FILE] }),
     );
@@ -496,9 +508,13 @@ describe('luồng duyệt', () => {
       await lam('NV1', b.id, 'authority-result', {
         ket_qua: 'khong_chap_nhan',
         ghi_chu: 'Sai mẫu',
+        file_chap_nhan: [FILE],
       }),
     );
     expect(r.trang_thai).toBe('tra_ve');
+    expect(r.file_chap_nhan).toEqual([FILE]);
+    expect(r.lich_su.at(-1).file).toBe(FILE);
+    expect(await tinCua('TN1', b.id, 'Cơ quan không chấp nhận')).toEqual(['Sai mẫu']);
     expect(r.yeu_cau.at(-1)).toMatchObject({
       cap: 4,
       noi_dung: 'Cơ quan không chấp nhận: Sai mẫu',
@@ -515,6 +531,76 @@ describe('luồng duyệt', () => {
       ).statusCode;
     }
     expect(cuoi).toBe(429);
+  });
+});
+
+describe('người đã góp tay không duyệt, không xác nhận (chốt 2026-12-11)', () => {
+  const sua = async (who: string, id: string, body: object) =>
+    ok(
+      await w.call(who, 'PATCH', `/v1/reports/${id}`, {
+        body,
+        version: (await xem(who, id)).version,
+      }),
+    );
+
+  it('sửa file hoặc gửi duyệt rồi thì không duyệt được, vẫn trả về được', async () => {
+    const b = await tao('NV1', QT.tn);
+    await sua('TN1', b.id, { file_dinh_kem: [FILE] });
+    ok(await lam('NV1', b.id, 'submit'));
+    loi(await lam('TN1', b.id, 'approve'), 400, 'tu_duyet');
+    expect((await xem('TN1', b.id)).thao_tac).toEqual(['reject']);
+    expect(ok(await lam('QL', b.id, 'approve')).trang_thai).toBe('hoan_tat');
+
+    const c = await tao('NV1', QT.tn);
+    ok(await lam('TN1', c.id, 'submit'));
+    loi(await lam('TN1', c.id, 'approve'), 400, 'tu_duyet');
+    ok(await lam('TN1', c.id, 'return', { muc: [{ noi_dung: 'Sửa' }] }));
+  });
+
+  it('chỉ sửa ghi chú, hoặc chỉ trả về, thì vẫn duyệt bản gửi lại', async () => {
+    const b = await tao('NV1', QT.tn);
+    await sua('TN1', b.id, { ghi_chu: 'Nhắc' });
+    ok(await lam('NV1', b.id, 'submit'));
+    const r = ok(await lam('TN1', b.id, 'return', { muc: [{ noi_dung: 'Sửa' }] }));
+    ok(
+      await w.call('NV1', 'POST', `/v1/reports/${b.id}/requests/${r.yeu_cau[0].id}:resolve`, {
+        body: { ghi_chu: 'Đã sửa' },
+        version: r.version,
+      }),
+    );
+    ok(await lam('NV1', b.id, 'submit'));
+    expect(ok(await lam('TN1', b.id, 'approve')).trang_thai).toBe('hoan_tat');
+  });
+
+  it('người đã nộp cơ quan không tự xác nhận', async () => {
+    const b = await tao('NV1', QT.du);
+    ok(await lam('NV1', b.id, 'submit', { file: [FILE] }));
+    ok(await lam('TN1', b.id, 'approve'));
+    ok(await lam('AD', b.id, 'approve'));
+    const kh = { dong_y: true, kenh: 'Zalo', nguoi_xac_nhan: 'A', file_bang_chung: FILE };
+    ok(await lam('NV1', b.id, 'customer-decision', kh));
+    ok(await lam('QL', b.id, 'file', { ma_giao_dich: 'GD2', file_da_ky: [FILE] }));
+    ok(
+      await lam('NV1', b.id, 'authority-result', { ket_qua: 'chap_nhan', file_chap_nhan: [FILE] }),
+    );
+    const muc = ['mst', 'ky', 'ma_gd', 'chap_nhan', 'han_nop'];
+    loi(await lam('QL', b.id, 'confirm', { muc }), 400, 'tu_duyet');
+    expect((await xem('QL', b.id)).thao_tac).not.toContain('confirm');
+    expect(ok(await lam('AD', b.id, 'confirm', { muc })).trang_thai).toBe('hoan_tat');
+  });
+
+  it('Xác nhận trên Bảng việc cũng không đi vòng: người đã gửi phiếu không đóng được', async () => {
+    const { viecId, bcId } = await taoViecVaPhieu({ mau: mau.gt, loai: QT.tn });
+    ok(await lam('TN1', bcId, 'submit'));
+    const t = ok(await w.call('NV1', 'GET', `/v1/tasks/${viecId}`));
+    ok(await w.call('NV1', 'POST', `/v1/tasks/${viecId}:submit`, { version: t.version }));
+    const xacNhan = async (who: string) =>
+      w.call(who, 'POST', `/v1/tasks/${viecId}:confirm`, {
+        body: { muc: [0] },
+        version: ok(await w.call(who, 'GET', `/v1/tasks/${viecId}`)).version,
+      });
+    loi(await xacNhan('TN1'), 400, 'tu_duyet');
+    expect(ok(await xacNhan('QL')).trang_thai).toBe('hoan_thanh');
   });
 });
 

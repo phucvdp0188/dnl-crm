@@ -1504,6 +1504,8 @@ export interface PhieuCuaViec {
   nguoi_lap: string | null;
   /** Người xác nhận có quyền duyệt báo cáo cấp 1 (`BC_DUYET1`): hoàn tất phiếu thay cho bước trưởng nhóm. */
   co_quyen_duyet_c1: boolean;
+  /** Người xác nhận đã gửi duyệt hoặc sửa file của phiếu: không hoàn tất phiếu thay được (2026-12-11). */
+  da_gui_hoac_sua?: boolean;
 }
 
 const NHAN_TT_BC: Readonly<Record<TrangThaiBaoCao, string>> = {
@@ -1545,6 +1547,12 @@ export function phieu_khi_dong_viec(phieu: PhieuCuaViec | null, nguoi_xem: strin
     throw new LoiNghiepVu(
       'tu_duyet',
       'Phiếu báo cáo của việc này do chính bạn lập – người khác xác nhận.',
+    );
+  }
+  if (phieu.da_gui_hoac_sua) {
+    throw new LoiNghiepVu(
+      'tu_duyet',
+      'Bạn đã gửi duyệt hoặc sửa file phiếu báo cáo của việc này – người khác xác nhận.',
     );
   }
   if (!phieu.co_quyen_duyet_c1) {

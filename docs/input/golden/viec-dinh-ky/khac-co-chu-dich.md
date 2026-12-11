@@ -37,4 +37,7 @@ Khác biệt không làm đổi số nên không có vector riêng:
 - **Đồng bộ việc từ luồng báo cáo** (lát e, chủ dự án chốt 2026-12-11): việc **cần quản lý xác nhận** trên Bảng việc không bị luồng
   báo cáo đưa sang Chờ duyệt hay Hoàn thành (hệ cũ `bc_submit_`, `bc_complete_` có đưa); chỉ Trả về, khách yêu cầu sửa, cơ quan không
   chấp nhận đưa việc về Đang làm; việc đóng qua Xác nhận trên Bảng việc. Việc không cần xác nhận đồng bộ như hệ cũ.
+- **Người đã góp tay không duyệt, không xác nhận phiếu** (lát e, chủ dự án chốt 2026-12-11): hệ cũ (`bc_approve_`,
+  `bc_confirm_`) chỉ so người lập. Hệ mới chặn thêm người đã gửi duyệt hoặc sửa file (duyệt, và Xác nhận trên Bảng việc khi
+  nó hoàn tất phiếu) và người đã nộp cơ quan (xác nhận). Trả về vẫn được. Không vector golden nào đổi.
 - Ma trận quyền lấy từ `phan-quyen.ts` (Trưởng nhóm **không** có `BC_XACNHAN`), không theo bảng vai trò rút gọn của harness golden.

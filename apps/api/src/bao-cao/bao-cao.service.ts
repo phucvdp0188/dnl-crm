@@ -69,6 +69,7 @@ import {
   users,
 } from '../db/schema/index.js';
 import { TasksService } from '../ops/tasks.service.js';
+import { thamGiaPhieu } from './nguoi-tham-gia.js';
 import { taoLink, tokenCuaLink } from '../sales/public-link.js';
 import { sanitize } from '../serialize/sanitize.js';
 import { ScopeService } from '../scope/scope.service.js';
@@ -271,6 +272,7 @@ export class BaoCaoService {
       ...lich.map((l) => l.nguoiThaoTac),
       ...yc.map((y) => y.nguoiYeuCau),
     ]);
+    const tham_gia = await thamGiaPhieu(tx, bc.id);
     return {
       ...row,
       id: bc.id,
@@ -304,6 +306,8 @@ export class BaoCaoService {
         la_nguoi_lap: bc.nguoiLap === actor.id,
         cho_tu_duyet: false,
         da_duyet_cap_1: !!bc.nguoiDuyetC1 && bc.nguoiDuyetC1 === actor.id,
+        da_gui_hoac_sua: tham_gia.gui_hoac_sua.has(actor.id),
+        da_nop: tham_gia.nop.has(actor.id),
         quyen: {
           lap: can(actor, 'BC_LAP'),
           duyet_1: can(actor, 'BC_DUYET1'),
@@ -491,10 +495,14 @@ export class BaoCaoService {
       den = [await this.nguoiDuyetCap1(tx, bc)];
       tieuDe = `Chờ bạn duyệt: ${tieu}`;
     } else if (trang === 'cho_gd_duyet') {
-      den = (await nguoiCoQuyen(tx, 'BC_DUYET2')).filter((u) => u !== bc.nguoiDuyetC1);
+      const { gui_hoac_sua } = await thamGiaPhieu(tx, bc.id);
+      den = (await nguoiCoQuyen(tx, 'BC_DUYET2')).filter(
+        (u) => u !== bc.nguoiDuyetC1 && !gui_hoac_sua.has(u),
+      );
       tieuDe = `Chờ duyệt cấp 2: ${tieu}`;
     } else if (trang === 'cho_ql_xac_nhan') {
-      den = (await nguoiCoQuyen(tx, 'BC_XACNHAN')).filter((u) => u !== bc.nguoiLap);
+      const { nop } = await thamGiaPhieu(tx, bc.id);
+      den = (await nguoiCoQuyen(tx, 'BC_XACNHAN')).filter((u) => u !== bc.nguoiLap && !nop.has(u));
       tieuDe = `Chờ xác nhận đã nộp: ${tieu}`;
     } else if (['tra_ve', 'da_duyet', 'cho_kh_duyet', 'hoan_tat'].includes(trang)) {
       den = [bc.nguoiLap];
@@ -679,6 +687,7 @@ export class BaoCaoService {
       },
       hanhDong: [kq.hanh_dong],
       noiDung: input.ghi_chu ?? null,
+      file: file.join('\n') || null,
       action: `bao_cao.${kq.hanh_dong}`,
       ctx,
     });
@@ -705,6 +714,7 @@ export class BaoCaoService {
       co_quyen: (cap) => can(actor, cap === 1 ? 'BC_DUYET1' : 'BC_DUYET2'),
       nguoi_xem: actor.id,
       nguoi_duyet_c1: bc.nguoiDuyetC1,
+      da_gui_hoac_sua: (await thamGiaPhieu(tx, bc.id)).gui_hoac_sua.has(actor.id),
       hom_nay,
     });
     const row = await this.apDung(tx, actor, k, {
@@ -960,6 +970,7 @@ export class BaoCaoService {
       noiDung: `Lần ${lan}${input.ma_giao_dich ? ` – mã GD ${input.ma_giao_dich}` : ''}${
         input.so_tiep_nhan ? ` – số TN ${input.so_tiep_nhan}` : ''
       }`,
+      file: [...fileDaKy, ...input.file_tiep_nhan].join('\n') || null,
       action: 'bao_cao.nop_cq',
       ctx,
     });
@@ -991,15 +1002,30 @@ export class BaoCaoService {
       chuyen: kq,
       patch: {
         ketQuaCq: input.ket_qua,
-        ...(chapNhan
-          ? { ngayChapNhan: input.ngay_chap_nhan ?? hom_nay, fileChapNhan: input.file_chap_nhan }
-          : {}),
+        // Không chấp nhận cũng giữ file thông báo của cơ quan (`bc_accepted_`).
+        fileChapNhan: input.file_chap_nhan,
+        ...(chapNhan ? { ngayChapNhan: input.ngay_chap_nhan ?? hom_nay } : {}),
       },
       hanhDong: hanh_dong_lich_su({ thao_tac: 'accepted', trang_thai_moi: kq.trang_thai }),
       noiDung: input.ghi_chu ?? null,
+      file: input.file_chap_nhan.join('\n') || null,
       action: chapNhan ? 'bao_cao.cq_chap_nhan' : 'bao_cao.cq_tu_choi',
       ctx,
     });
+    // `bc_accepted_` báo người duyệt cấp 1 khi cơ quan từ chối; người lập đã được báo qua `baoTin`.
+    if (!chapNhan) {
+      const c1 = await this.nguoiDuyetCap1(tx, row);
+      if (c1 !== row.nguoiLap) {
+        await guiThongBao(tx, {
+          den: [c1],
+          nguoiGui: actor.id,
+          loai: 'bc',
+          tieuDe: `Cơ quan không chấp nhận: ${row.loaiBc ?? 'Báo cáo'} ${row.ky ?? ''} (${row.code})`,
+          noiDung: input.ghi_chu ?? null,
+          link: `reports/${row.id}`,
+        });
+      }
+    }
     return this.view(actor, tx, row);
   }
 
@@ -1021,6 +1047,7 @@ export class BaoCaoService {
       cho_tu_duyet: false,
       co_quyen: can(actor, 'BC_XACNHAN'),
       da_danh_dau: input.muc,
+      da_nop: (await thamGiaPhieu(tx, k.bc.id)).nop.has(actor.id),
       kiem_tra_lai: input.kiem_tra_lai,
       ghi_chu: input.ghi_chu,
       hom_nay,
@@ -1028,12 +1055,25 @@ export class BaoCaoService {
     const xong = kq.trang_thai === 'hoan_tat';
     const row = await this.apDung(tx, actor, k, {
       chuyen: kq,
-      patch: xong ? { nguoiXacNhan: actor.id, ngayXacNhan: hom_nay } : {},
+      // Kiểm tra lại: bỏ kết quả đã ghi (`bc_confirm_` xóa `KetQuaCQ`).
+      patch: xong
+        ? { nguoiXacNhan: actor.id, ngayXacNhan: hom_nay }
+        : { ketQuaCq: null, ngayChapNhan: null },
       hanhDong: hanh_dong_lich_su({ thao_tac: 'confirm', trang_thai_moi: kq.trang_thai }),
       noiDung: input.ghi_chu ?? null,
       action: xong ? 'bao_cao.ql_xac_nhan' : 'bao_cao.kiem_tra_lai',
       ctx,
     });
+    if (!xong) {
+      await guiThongBao(tx, {
+        den: [row.nguoiLap],
+        nguoiGui: actor.id,
+        loai: 'bc',
+        tieuDe: `Kiểm tra lại kết quả nộp: ${row.loaiBc ?? 'Báo cáo'} ${row.ky ?? ''} (${row.code})`,
+        noiDung: input.ghi_chu ?? null,
+        link: `reports/${row.id}`,
+      });
+    }
     return this.view(actor, tx, row);
   }
 

@@ -34,6 +34,7 @@ import {
   type PhieuCuaViec,
   type TrangThaiBaoCao,
 } from '@dnl/domain';
+import { thamGiaPhieu } from '../bao-cao/nguoi-tham-gia.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -268,6 +269,7 @@ export class DuyetViecService {
       ),
       nguoi_lap: bc.nguoiLap,
       co_quyen_duyet_c1: can(actor, 'BC_DUYET1'),
+      da_gui_hoac_sua: (await thamGiaPhieu(tx, bc.id)).gui_hoac_sua.has(actor.id),
     };
   }
 

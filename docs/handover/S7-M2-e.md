@@ -75,6 +75,9 @@ Nhánh `s07-m2-e-api`, PR vào `main`.
    cũ, khách quyết hoặc nhân viên ghi thay thì thu hồi ngay (dùng một lần).
 8. (Mặc định, như hệ cũ `bc_submit_`) Gửi lại không xóa người duyệt cũ.
 9. Lát e chỉ cho nhân viên (`chiNhanVien`); khách gọi `/v1/reports` → 403.
+10. (Chủ dự án chốt 2026-12-11) Người **đã gửi duyệt hoặc sửa file** của phiếu không duyệt phiếu đó (vẫn trả về được), kể cả
+    qua Xác nhận trên Bảng việc; người **đã nộp cơ quan** không xác nhận. Không ngoại lệ cho Admin
+    (`bao-cao/nguoi-tham-gia.ts`).
 
 ## Cách kiểm tra
 
@@ -83,7 +86,7 @@ PowerShell: `$env:PATH = "C:\dev\node22;$env:PATH"`, `pnpm db:up`.
 - `pnpm typecheck`, `pnpm lint`, `pnpm format:check`: sạch.
 - `pnpm test`: domain 853, api 153, web 89, mobile 166, migrate 341 — qua.
 - `pnpm --filter @dnl/api exec vitest run --config vitest.int.config.ts test/bao-cao.int.test.ts test/bang-viec.int.test.ts test/ops.int.test.ts test/viec-dinh-ky.int.test.ts --testTimeout=300000`:
-  58 test qua.
+  62 test qua.
 - `pnpm --filter @dnl/api db:generate`: "No schema changes".
 - `pnpm generate`: client sinh khớp.
 - `pnpm test:int` toàn bộ và `pnpm build` để CI chạy (máy dev chậm, như lát d).
@@ -94,11 +97,13 @@ PowerShell: `$env:PATH = "C:\dev\node22;$env:PATH"`, `pnpm db:up`.
 - Việc cần xác nhận mà phiếu chỉ cần trưởng nhóm duyệt: hai đường đóng cùng tồn tại (duyệt phiếu trên luồng Báo cáo rồi
   Xác nhận việc, hoặc Xác nhận việc kéo phiếu sang Hoàn tất theo điểm kiểm soát 1). Đúng thiết kế lát d; test khóa song song
   cho thấy không deadlock, một trong hai lệnh có thể nhận 400 / 409 và người dùng thử lại.
-- `/security-review` (2026-12-11): không có lỗ hổng mức tin cậy ≥ 8. Ghi lại một điểm dưới ngưỡng, có thể đúng thiết kế:
-  "không tự duyệt / không tự xác nhận" chỉ so **người lập phiếu** (như hệ cũ). Trưởng nhóm (có `BC_LAP` và `BC_DUYET1`) trả
-  về, tự sửa file, gửi lại rồi duyệt cấp 1 được; người có `BC_LAP` + `BC_XACNHAN` nộp cơ quan rồi tự xác nhận được nếu không
-  phải người lập. **Câu hỏi cho chủ dự án**: có muốn so thêm người đã sửa / đã nộp (đọc `bao_cao_lich_su`) như điểm kiểm
-  soát 2 của Bảng việc không?
+- `/security-review` (2026-12-11): không có lỗ hổng mức tin cậy ≥ 8. Điểm dưới ngưỡng ("không tự duyệt" chỉ so người lập)
+  đã được chủ dự án chốt siết, xem quyết định 10.
+- `/code-review` (2026-12-11), đã sửa trong PR: "kiểm tra lại" báo người lập và xóa kết quả cơ quan; cơ quan từ chối giữ file
+  thông báo và báo thêm người duyệt cấp 1; lịch sử giữ file của lần gửi, nộp, kết quả.
+- Còn lại từ review, chưa sửa: trang công khai vẫn trả `kh_duyet_luc` của vòng trước; hai bước checklist trùng tên thì bớt
+  được một; thông báo `bc` chưa bấm mở được trên web (`lien-ket.ts`) và chưa bật push được (`PUSH_LOAI`); "kiểm tra lại"
+  phiếu không nộp cơ quan rơi vào "Đã nộp – chờ chấp nhận" (giống hệ cũ).
 - Job nhắc chỉ thông báo trong app; khi bật cần tắt nhắc của hệ cũ để không nhắc hai lần.
 - Thông báo cấp 2 và xác nhận gửi mọi người có quyền (`BC_DUYET2`, `BC_XACNHAN`), chưa lọc phạm vi khách: ít người có quyền
   này nên chấp nhận; nếu đông người cần lọc.

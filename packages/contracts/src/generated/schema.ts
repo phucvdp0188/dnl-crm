@@ -5633,6 +5633,7 @@ export interface components {
                 /** @description Mã HANH_DONG_BC (Q9) */
                 hanh_dong: string;
                 noi_dung: string | null;
+                /** @description Link file của thao tác; nhiều link cách nhau bằng xuống dòng */
                 file: string | null;
             }[];
             yeu_cau: {
