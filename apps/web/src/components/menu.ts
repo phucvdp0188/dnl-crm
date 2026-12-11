@@ -1,0 +1,39 @@
+/** Mục menu, dùng chung cho sidebar, thanh đáy điện thoại và tìm nhanh. */
+import type { MaQuyen } from '../lib/kieu';
+import type { TenBieuTuong } from './bieu-tuong';
+
+export interface MucMenu {
+  href: string;
+  ten: string;
+  icon: TenBieuTuong;
+  nhom: '' | 'Bán hàng' | 'Triển khai' | 'Tài chính' | 'Hệ thống';
+  quyen?: MaQuyen;
+}
+
+export const MENU: MucMenu[] = [
+  { href: '/', ten: 'Tổng quan', icon: 'nha', nhom: '' },
+  { href: '/leads', ten: 'Cơ hội', icon: 'pheu', nhom: 'Bán hàng', quyen: 'CO_HOI' },
+  { href: '/contacts', ten: 'Người liên hệ', icon: 'nguoi', nhom: 'Bán hàng', quyen: 'CO_HOI' },
+  { href: '/customers', ten: 'Khách hàng', icon: 'toa', nhom: 'Bán hàng', quyen: 'KH_XEM' },
+  { href: '/quotes', ten: 'Báo giá', icon: 'phieu', nhom: 'Bán hàng', quyen: 'HD_XEM' },
+  { href: '/orders', ten: 'Đơn hàng', icon: 'gio', nhom: 'Bán hàng', quyen: 'DH_XEM' },
+  { href: '/projects', ten: 'Dự án', icon: 'cap', nhom: 'Triển khai', quyen: 'DA_XEM' },
+  { href: '/tasks', ten: 'Công việc', icon: 'tick', nhom: 'Triển khai', quyen: 'KH_XEM' },
+  { href: '/compliance-calendar', ten: 'Việc định kỳ', icon: 'lich', nhom: 'Triển khai' },
+  { href: '/work-board', ten: 'Bảng việc', icon: 'luoi', nhom: 'Triển khai', quyen: 'KH_XEM' },
+  {
+    href: '/reports',
+    ten: 'Báo cáo & duyệt',
+    icon: 'bao_cao',
+    nhom: 'Triển khai',
+    quyen: 'KH_XEM',
+  },
+  { href: '/receivables', ten: 'Công nợ', icon: 'tien', nhom: 'Tài chính', quyen: 'CN_XEM' },
+  { href: '/users', ten: 'Người dùng', icon: 'khien', nhom: 'Hệ thống', quyen: 'ND_QL' },
+];
+
+/** Thanh đáy trên điện thoại: năm màn dùng nhiều nhất, theo thứ tự này. */
+export const MENU_DAY = ['/', '/customers', '/work-board', '/receivables', '/leads'];
+
+export const menuTheoQuyen = (quyen: readonly string[]) =>
+  MENU.filter((m) => !m.quyen || quyen.includes(m.quyen));

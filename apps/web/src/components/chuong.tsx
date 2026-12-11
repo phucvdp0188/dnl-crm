@@ -7,6 +7,7 @@ import { api, lay } from '../lib/api';
 import { thoiDiem } from '../lib/dinh-dang';
 import { useGhi } from '../lib/hooks';
 import { bieuTuongThongBao, duongTuThongBao } from '../lib/lien-ket';
+import { BieuTuong } from './bieu-tuong';
 import { LoiHop } from './ui';
 
 export function Chuong() {
@@ -48,7 +49,8 @@ export function Chuong() {
         aria-label={`Thông báo, ${chuaDoc} chưa đọc`}
         onClick={() => setMo(!mo)}
       >
-        🔔 {chuaDoc > 0 ? <span className="nhan xau">{chuaDoc}</span> : null}
+        <BieuTuong ten="chuong" />
+        {chuaDoc > 0 ? <span className="nhan xau">{chuaDoc}</span> : null}
       </button>
       {mo ? (
         <div className="chuong-hop">
