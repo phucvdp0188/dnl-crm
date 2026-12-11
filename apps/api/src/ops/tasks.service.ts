@@ -14,13 +14,27 @@ import {
   ENUM_NGHIEP_VU,
   kiem_buoc_truoc,
   kiem_hoan_thanh,
+  khoang_han,
+  LOC_HAN,
   lich_buoc_vua_mo,
   ngay_viet_nam,
   tien_do_checklist,
   trang_thai_sau_tick,
 } from '@dnl/domain';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, ilike, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  between,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  lt,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import {
@@ -92,6 +106,8 @@ export const TaskQuery = z.object({
   /** Chỉ việc chưa đóng (mặc định khi không lọc trạng thái). */
   mo: z.enum(['true', 'false']).optional(),
   qua_han: z.enum(['true', 'false']).optional(),
+  /** Hạn hôm nay hoặc trong 7 ngày tới, chỉ việc chưa đóng. */
+  han: z.enum(LOC_HAN).optional(),
   cua_toi: z.enum(['true', 'false']).optional(),
   nguoi_thuc_hien: z.uuid().optional(),
   khach_hang_id: z.uuid().optional(),
@@ -184,6 +200,7 @@ export class TasksService {
   async list(actor: UserActor, query: z.infer<typeof TaskQuery>) {
     const q = query.q ? like(query.q) : undefined;
     const chiMo = query.mo ? query.mo === 'true' : !query.trang_thai;
+    const han = query.han ? khoang_han(query.han, ngay_viet_nam()) : undefined;
     const ds = await this.db
       .select()
       .from(congViec)
@@ -193,7 +210,8 @@ export class TasksService {
           eq(congViec.luuTru, false),
           q ? or(ilike(congViec.code, q), ilike(congViec.tieuDe, q)) : undefined,
           query.trang_thai ? eq(congViec.trangThai, query.trang_thai) : undefined,
-          chiMo || query.qua_han === 'true' ? CON_MO : undefined,
+          chiMo || query.qua_han === 'true' || han ? CON_MO : undefined,
+          han ? between(congViec.hanXuLy, han.tu, han.den) : undefined,
           query.qua_han === 'true' ? lt(congViec.hanXuLy, ngay_viet_nam()) : undefined,
           query.cua_toi === 'true' ? eq(congViec.nguoiThucHien, actor.id) : undefined,
           query.nguoi_thuc_hien ? eq(congViec.nguoiThucHien, query.nguoi_thuc_hien) : undefined,

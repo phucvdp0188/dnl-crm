@@ -88,6 +88,8 @@ export const cauHinhBangViec = sys.table(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     tuKy: text('tu_ky').notNull().unique(),
+    /** Tăng dần trên toàn bảng ở mỗi lần lưu từ API (S13), dùng cho `If-Match`. */
+    version: integer('version').notNull().default(1),
     nhom: jsonb('nhom'),
     cot: jsonb('cot'),
     buoc: jsonb('buoc'),

@@ -2586,6 +2586,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ngày nghỉ lễ (mọi nhân viên)
+         * @description Có `nam` thì chỉ trả ngày của năm đó và các dòng không đọc được ngày.
+         */
+        get: operations["listHolidays"];
+        put?: never;
+        /**
+         * Thêm ngày nghỉ (CAIDAT)
+         * @description Trùng ngày trả 409 `trung_ngay_le`.
+         */
+        post: operations["createHoliday"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/holidays/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa ngày nghỉ (CAIDAT) */
+        delete: operations["deleteHoliday"];
+        options?: never;
+        head?: never;
+        /** Sửa ngày nghỉ (CAIDAT) */
+        patch: operations["updateHoliday"];
+        trace?: never;
+    };
+    "/v1/work-board/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nhóm điểm và cột Bảng việc của một tháng (CAIDAT)
+         * @description Không có `ky` thì tháng hiện tại.
+         */
+        get: operations["getWorkBoardConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/work-board/config/{tu_ky}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Lưu cấu hình có hiệu lực từ một tháng (CAIDAT)
+         * @description `If-Match` là ETag của `GET ?ky={tu_ky}`. `tu_ky` trước tháng hiện tại trả 400 `ky_da_qua`. Cấu hình áp dụng đến bản có `tu_ky` lớn hơn kế tiếp.
+         */
+        put: operations["saveWorkBoardConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/approval-workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quy trình duyệt theo loại báo cáo (mọi nhân viên) */
+        get: operations["listApprovalWorkflows"];
+        put?: never;
+        /**
+         * Thêm quy trình duyệt (CAIDAT)
+         * @description Trùng loại báo cáo và tình trạng phát sinh trả 409 `trung_quy_trinh`.
+         */
+        post: operations["createApprovalWorkflow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/approval-workflows/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa quy trình duyệt (CAIDAT) */
+        delete: operations["deleteApprovalWorkflow"];
+        options?: never;
+        head?: never;
+        /** Sửa quy trình duyệt (CAIDAT) */
+        patch: operations["updateApprovalWorkflow"];
+        trace?: never;
+    };
+    "/v1/permission-matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ma trận vai trò và quyền, chỉ xem (CAIDAT) */
+        get: operations["getPermissionMatrix"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5881,6 +6019,171 @@ export interface components {
             /** @description Bắt buộc khi yêu cầu sửa. */
             y_kien?: string;
         };
+        Holiday: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /**
+             * Format: date
+             * @description null khi giá trị cũ không đọc được; hệ thống bỏ qua dòng đó.
+             */
+            ngay: string | null;
+            gia_tri: string;
+            mo_ta: string | null;
+        };
+        HolidayList: {
+            rows: components["schemas"]["Holiday"][];
+        };
+        HolidayCreate: {
+            /** Format: date */
+            ngay: string;
+            mo_ta?: string | null;
+        };
+        HolidayUpdate: {
+            /** Format: date */
+            ngay?: string;
+            mo_ta?: string | null;
+        };
+        WorkBoardGroup: {
+            id: string;
+            ten: string;
+            /** @description Trọng số điểm (%). */
+            w: number;
+            bat: boolean;
+        };
+        WorkBoardColumn: {
+            id: string;
+            ten: string;
+            nhom: string;
+            /** @enum {string} */
+            loai: "ct" | "hd" | "phi" | "tb" | "ps" | "mau";
+            bat: boolean;
+            kpi: boolean;
+            duyet: boolean;
+            mau: string[];
+        };
+        WorkBoardColumnInput: {
+            /** @description Cột gốc là ct, hd, phi, tb, ps (không gắn mẫu). Cột khác cần ít nhất một mẫu. */
+            id: string;
+            ten: string;
+            nhom: string;
+            bat: boolean;
+            kpi: boolean;
+            duyet: boolean;
+            mau: string[];
+        };
+        WorkBoardConfig: {
+            ky: string;
+            /** @description null: cấu hình mặc định, chưa ai lưu. */
+            tu_ky: string | null;
+            version: number;
+            /** @description Tháng sớm nhất được lưu. */
+            sua_tu_ky: string;
+            /** @description Trọng số điểm Chất lượng (%). */
+            w_cl: number;
+            nhom: components["schemas"]["WorkBoardGroup"][];
+            cot: components["schemas"]["WorkBoardColumn"][];
+            /** @description Mẫu việc đang có, để gắn vào cột. */
+            mau: {
+                ma: string;
+                ten_viec: string;
+                kich_hoat: boolean;
+            }[];
+            cac_ban: {
+                tu_ky: string;
+                /** Format: date-time */
+                tao_luc: string;
+                ten_nguoi_tao: string | null;
+            }[];
+        };
+        /** @description Tổng trọng số các nhóm đang bật cộng w_cl phải bằng 100. */
+        WorkBoardConfigInput: {
+            w_cl: number;
+            nhom: components["schemas"]["WorkBoardGroup"][];
+            cot: components["schemas"]["WorkBoardColumnInput"][];
+        };
+        ApprovalSteps: {
+            duyet_tn: boolean;
+            duyet_gd: boolean;
+            duyet_kh: boolean;
+            xac_nhan_sau_nop: boolean;
+            nop_cq: boolean;
+            cho_chap_nhan: boolean;
+            bat_buoc_file: boolean;
+        };
+        ApprovalWorkflow: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            loai_bc: string;
+            /** @enum {string|null} */
+            ky: "thang" | "quy" | "thang_quy" | "nam" | "lan_phat_sinh" | null;
+            /** @enum {string} */
+            tinh_trang_ps: "tat_ca" | "co_phat_sinh" | "khong_phat_sinh";
+            duyet_tn: boolean;
+            duyet_gd: boolean;
+            duyet_kh: boolean;
+            xac_nhan_sau_nop: boolean;
+            nop_cq: boolean;
+            cho_chap_nhan: boolean;
+            bat_buoc_file: boolean;
+            ghi_chu: string | null;
+        };
+        ApprovalWorkflowList: {
+            rows: components["schemas"]["ApprovalWorkflow"][];
+            mac_dinh: components["schemas"]["ApprovalSteps"];
+            /** @description Loại báo cáo đã biết, để chọn khi thêm. */
+            loai_bc: string[];
+        };
+        /** @description duyet_tn luôn là true; cho_chap_nhan cần nop_cq. */
+        ApprovalWorkflowCreate: {
+            loai_bc: string;
+            /** @enum {string|null} */
+            ky?: "thang" | "quy" | "thang_quy" | "nam" | "lan_phat_sinh" | null;
+            /** @enum {string} */
+            tinh_trang_ps: "tat_ca" | "co_phat_sinh" | "khong_phat_sinh";
+            duyet_tn: boolean;
+            duyet_gd: boolean;
+            duyet_kh: boolean;
+            xac_nhan_sau_nop: boolean;
+            nop_cq: boolean;
+            cho_chap_nhan: boolean;
+            bat_buoc_file: boolean;
+            ghi_chu?: string | null;
+        };
+        ApprovalWorkflowUpdate: {
+            loai_bc?: string;
+            /** @enum {string|null} */
+            ky?: "thang" | "quy" | "thang_quy" | "nam" | "lan_phat_sinh" | null;
+            /** @enum {string} */
+            tinh_trang_ps?: "tat_ca" | "co_phat_sinh" | "khong_phat_sinh";
+            duyet_tn?: boolean;
+            duyet_gd?: boolean;
+            duyet_kh?: boolean;
+            xac_nhan_sau_nop?: boolean;
+            nop_cq?: boolean;
+            cho_chap_nhan?: boolean;
+            bat_buoc_file?: boolean;
+            ghi_chu?: string | null;
+        };
+        PermissionMatrix: {
+            vai_tro: {
+                ma: string;
+                ten: string;
+                /** @enum {string} */
+                loai: "staff" | "customer" | "supplier";
+                /** @enum {string} */
+                pham_vi: "tat_ca" | "cay_quan_ly" | "ban_than" | "khach_hang" | "khong";
+            }[];
+            quyen: {
+                ma: string;
+                mo_ta: string;
+                /** @description Mã các vai trò có quyền này. */
+                vai_tro: string[];
+            }[];
+        };
     };
     responses: {
         /** @description Lỗi theo RFC 7807 */
@@ -7722,6 +8025,8 @@ export interface operations {
                 trang_thai?: "chua_bat_dau" | "dang_lam" | "cho_khach_bo_sung" | "cho_duyet" | "hoan_thanh" | "huy";
                 mo?: "true" | "false";
                 qua_han?: "true" | "false";
+                /** @description Hạn hôm nay, hoặc từ hôm nay đến 7 ngày sau (giờ Việt Nam); chỉ việc chưa đóng. */
+                han?: "hom_nay" | "7_ngay";
                 cua_toi?: "true" | "false";
                 nguoi_thuc_hien?: string;
                 khach_hang_id?: string;
@@ -11242,6 +11547,331 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
+        };
+    };
+    listHolidays: {
+        parameters: {
+            query?: {
+                nam?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createHoliday: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Holiday"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    deleteHoliday: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateHoliday: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Holiday"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    getWorkBoardConfig: {
+        parameters: {
+            query?: {
+                ky?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkBoardConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    saveWorkBoardConfig: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                tu_ky: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkBoardConfigInput"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkBoardConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listApprovalWorkflows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalWorkflowList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createApprovalWorkflow: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalWorkflowCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalWorkflow"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    deleteApprovalWorkflow: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateApprovalWorkflow: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalWorkflowUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalWorkflow"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    getPermissionMatrix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionMatrix"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
 }

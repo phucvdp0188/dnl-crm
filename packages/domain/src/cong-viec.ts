@@ -85,3 +85,16 @@ export function lich_buoc_vua_mo(p: {
   out.han_xu_ly = han;
   return out;
 }
+
+export const LOC_HAN = ['hom_nay', '7_ngay'] as const;
+
+/**
+ * Nút lọc nhanh "Hôm nay" và "7 ngày tới" (`AppCore.html`, v3.15.2): khoảng hạn xử lý, tính cả hai đầu.
+ * "7 ngày tới" gồm hôm nay và 7 ngày sau đó.
+ */
+export function khoang_han(
+  loai: (typeof LOC_HAN)[number],
+  hom_nay: string,
+): { tu: string; den: string } {
+  return { tu: hom_nay, den: loai === 'hom_nay' ? hom_nay : cong_ngay(hom_nay, 7) };
+}
