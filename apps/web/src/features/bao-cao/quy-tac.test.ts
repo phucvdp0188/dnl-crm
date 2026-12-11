@@ -11,6 +11,10 @@ import {
 } from './quy-tac';
 
 describe('link file', () => {
+  it('nhận tham chiếu file đã tải lên đúng dạng', () => {
+    expect(loiLink('tep:0b7f4a52-6f0e-4c1e-9d3a-2f6f6f0f0a11\nhttps://a.example/1')).toBeNull();
+    expect(loiLink('tep:abc')).toMatch(/không hợp lệ/);
+  });
   it('tách theo dòng, bỏ dòng trống', () => {
     expect(tachDong('https://a.example/1\r\n\n https://a.example/2 ')).toEqual([
       'https://a.example/1',

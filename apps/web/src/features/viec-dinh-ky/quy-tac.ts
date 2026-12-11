@@ -2,6 +2,7 @@
 import { hoacNull, ngay } from '../../lib/dinh-dang';
 import type { S } from '../../lib/kieu';
 import type { Me } from '../../lib/phien';
+import { laTep, tachTep } from '../../lib/tai-len';
 
 /** Như `mangCua` của API: Admin, khách, nhà cung cấp không bị giới hạn mảng. */
 export function mangRieng(me: {
@@ -216,9 +217,17 @@ export function tuChungTu(r?: ChungTu) {
 export type FormChungTu = ReturnType<typeof tuChungTu>;
 
 export function kiemChungTu(v: FormChungTu): string | null {
-  return tachDong(v.link_file).every((l) => /^https?:\/\/\S+$/i.test(l))
+  return tachDong(v.link_file).every((l) => laTep(l) || /^https?:\/\/\S+$/i.test(l))
     ? null
     : 'Mỗi dòng là một đường dẫn bắt đầu bằng http:// hoặc https://.';
+}
+
+/** Vừa thêm file cho mục chưa nhận hoặc thiếu thì chọn sẵn "Đã nhận"; người dùng đổi lại được. */
+export function doiFileChungTu(v: FormChungTu, link_file: string): FormChungTu {
+  const so = (s: string) => tachTep(s).tep.length;
+  const nhan =
+    so(link_file) > so(v.link_file) && (v.trang_thai === 'chua_nhan' || v.trang_thai === 'thieu');
+  return { ...v, link_file, trang_thai: nhan ? 'da_nhan' : v.trang_thai };
 }
 
 export function bodyChungTu(v: FormChungTu): S['DocumentChecklistUpdate'] {

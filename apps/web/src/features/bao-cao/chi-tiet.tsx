@@ -3,12 +3,13 @@
 /** Chi tiết một phiếu báo cáo. Nút hiện đúng theo `thao_tac` API trả cho người đang xem. */
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { PhienBan } from '../../components/tep';
 import { Bang, CacTruong, Nhan, NutHop, Tai, The, TieuDe, Truong } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { ngay, nhan, thoiDiem } from '../../lib/dinh-dang';
 import type { S } from '../../lib/kieu';
 import { useTenNhanVien } from '../cong-no/chung';
-import { DsLink, NhanBc } from './chung';
+import { DsFile, NhanBc } from './chung';
 import { cacBuoc, tachDong, tenCap } from './quy-tac';
 import {
   FormDuyet,
@@ -130,7 +131,20 @@ function NoiDung({ d }: { d: Phieu }) {
           <Truong ten="Ghi chú">{d.ghi_chu}</Truong>
           <Truong ten="Quy trình">{cacBuoc(d).join(' → ')}</Truong>
           <Truong ten="File đính kèm">
-            <DsLink ds={d.file_dinh_kem ?? []} />
+            <DsFile id={d.id} ds={d.file_dinh_kem ?? []} />
+          </Truong>
+          <Truong ten="File đã tải lên">
+            <PhienBan
+              ten={d.code}
+              loai="bao_cao"
+              doiTuongId={d.id}
+              dangDung={[
+                ...(d.file_dinh_kem ?? []),
+                ...(d.file_da_ky ?? []),
+                ...(d.file_tiep_nhan ?? []),
+                ...(d.file_chap_nhan ?? []),
+              ]}
+            />
           </Truong>
         </CacTruong>
       </The>
@@ -177,13 +191,13 @@ function NoiDung({ d }: { d: Phieu }) {
                 : null}
             </Truong>
             <Truong ten="File đã ký">
-              <DsLink ds={d.file_da_ky ?? []} />
+              <DsFile id={d.id} ds={d.file_da_ky ?? []} />
             </Truong>
             <Truong ten="File tiếp nhận">
-              <DsLink ds={d.file_tiep_nhan ?? []} />
+              <DsFile id={d.id} ds={d.file_tiep_nhan ?? []} />
             </Truong>
             <Truong ten="File của cơ quan">
-              <DsLink ds={d.file_chap_nhan ?? []} />
+              <DsFile id={d.id} ds={d.file_chap_nhan ?? []} />
             </Truong>
           </CacTruong>
         </The>
@@ -230,7 +244,7 @@ function NoiDung({ d }: { d: Phieu }) {
             { ten: 'Người', o: (l) => l.ten_nguoi_thao_tac ?? '—' },
             { ten: 'Thao tác', o: (l) => nhan('HANH_DONG_BC', l.hanh_dong) },
             { ten: 'Nội dung', o: (l) => l.noi_dung ?? '—' },
-            { ten: 'File', o: (l) => <DsLink ds={tachDong(l.file)} /> },
+            { ten: 'File', o: (l) => <DsFile id={d.id} ds={tachDong(l.file)} /> },
           ]}
         />
       </The>

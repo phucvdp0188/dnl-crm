@@ -1,6 +1,9 @@
 'use client';
 
 import {
+  createContext,
+  useCallback,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -275,6 +278,14 @@ export function OVan({ ten, goiY, ...p }: Chung & TextareaHTMLAttributes<HTMLTex
   );
 }
 
+/** Ô tải file giữ nút gửi của `Form` khóa khi còn file chưa tải xong; trả về hàm nhả. */
+const GiuForm = createContext<(() => () => void) | null>(null);
+
+export function useGiuForm(giu: boolean) {
+  const f = useContext(GiuForm);
+  useEffect(() => (giu && f ? f() : undefined), [giu, f]);
+}
+
 export function Form({
   onGui,
   nut,
@@ -293,17 +304,24 @@ export function Form({
   children: ReactNode;
   phu?: ReactNode;
 }) {
+  const [dangGiu, setDangGiu] = useState(0);
+  const giu = useCallback(() => {
+    setDangGiu((n) => n + 1);
+    return () => setDangGiu((n) => n - 1);
+  }, []);
   return (
     <form
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
-        onGui();
+        if (!dangGiu) onGui();
       }}
     >
-      <div className="luoi-o">{children}</div>
+      <GiuForm.Provider value={giu}>
+        <div className="luoi-o">{children}</div>
+      </GiuForm.Provider>
       <LoiHop loi={loi} />
       <div className="nhom-nut">
-        <button type="submit" className="chinh" disabled={dangGui || voHieu}>
+        <button type="submit" className="chinh" disabled={dangGui || voHieu || dangGiu > 0}>
           {dangGui ? 'Đang gửi…' : nut}
         </button>
         {phu}

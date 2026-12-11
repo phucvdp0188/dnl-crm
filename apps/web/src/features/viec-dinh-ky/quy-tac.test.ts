@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { thayDoi } from '../../lib/thay-doi';
 import {
   bodyChungTu,
+  doiFileChungTu,
   bodyLich,
   bodyMau,
   bodySinh,
@@ -97,5 +98,13 @@ describe('sinh việc và chứng từ', () => {
     expect(kiemChungTu(v)).toBeNull();
     expect(bodyChungTu(v).link_file).toBe('https://a.vn/1\nhttp://a.vn/2');
     expect(kiemChungTu({ ...v, link_file: 'ftp://x' })).toMatch(/http/);
+    const tep = 'tep:0b7f4a52-6f0e-4c1e-9d3a-2f6f6f0f0a11';
+    expect(kiemChungTu({ ...v, link_file: `${tep}\nhttps://a.vn/1` })).toBeNull();
+    expect(kiemChungTu({ ...v, link_file: 'tep:sai' })).toMatch(/http/);
+    // Thêm file thì chọn sẵn Đã nhận; bỏ file hay gõ link thì không đổi tình trạng.
+    expect(doiFileChungTu(tuChungTu(), tep).trang_thai).toBe('da_nhan');
+    expect(doiFileChungTu(tuChungTu(), 'https://a.vn/1').trang_thai).toBe('chua_nhan');
+    const khac = { ...tuChungTu(), trang_thai: 'khong_phat_sinh' as const };
+    expect(doiFileChungTu(khac, tep).trang_thai).toBe('khong_phat_sinh');
   });
 });

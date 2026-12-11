@@ -21,7 +21,7 @@ import { api, lay } from '../../lib/api';
 import { hoacNull, luaChon, ngay } from '../../lib/dinh-dang';
 import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
-import { NhanBc, OLink } from './chung';
+import { NhanBc, OFile } from './chung';
 import { loiKy, loiLink, tachDong, type TrangThaiBc } from './quy-tac';
 
 export function DanhSachBaoCao() {
@@ -166,7 +166,7 @@ function FormLap({ cacLoai }: { cacLoai: string[] }) {
         onChange={(e) => setPs(e.target.value)}
       />
       <O ten="Hạn nộp" type="date" value={han} onChange={(e) => setHan(e.target.value)} />
-      <OLink ten="File đính kèm" giaTri={file} doi={setFile} />
+      <OFile ten="File đính kèm" giaTri={file} doi={setFile} />
       <OVan
         ten="Ghi chú"
         maxLength={4000}

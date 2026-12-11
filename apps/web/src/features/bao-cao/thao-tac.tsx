@@ -12,7 +12,7 @@ import { useGhi } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { NoiDungMau } from '../cong-no/chung';
 import { OTick } from '../viec-dinh-ky/chung';
-import { DsLink, OLink } from './chung';
+import { DsFile, OFile } from './chung';
 import { bodySua, loiLink, nhanMucXacNhan, tachDong, tuPhieu, type MucXacNhan } from './quy-tac';
 
 type Phieu = S['ReportDetail'];
@@ -76,7 +76,12 @@ export function FormSua({ d, xong }: P) {
         value={v.han_nop}
         onChange={(e) => dat('han_nop')(e.target.value)}
       />
-      <OLink ten="File đính kèm" giaTri={v.file_dinh_kem} doi={dat('file_dinh_kem')} />
+      <OFile
+        ten="File đính kèm"
+        id={d.id}
+        giaTri={v.file_dinh_kem}
+        doi={(sua) => setV((s) => ({ ...s, file_dinh_kem: sua(s.file_dinh_kem) }))}
+      />
       <OVan
         ten="Ghi chú"
         maxLength={4000}
@@ -105,11 +110,12 @@ export function FormGuiDuyet({ d, xong }: P) {
       onGui={() => m.mutate({ file: tachDong(file), ghi_chu: hoacNull(ghiChu) })}
     >
       {mo ? <p className="rong mo">Còn {mo} mục yêu cầu bổ sung chưa ghi cách xử lý.</p> : null}
-      <OLink
+      <OFile
         ten="Thêm file khi gửi"
+        id={d.id}
         giaTri={file}
         doi={setFile}
-        goiY={`Phiếu đang có ${d.file_dinh_kem?.length ?? 0} file; link ở đây được thêm vào.`}
+        goiY={`Phiếu đang có ${d.file_dinh_kem?.length ?? 0} file; file và link ở đây được thêm vào.`}
       />
       <OVan
         ten="Ghi chú cho người duyệt"
@@ -324,13 +330,14 @@ export function FormKhachTraLoi({ d, xong }: P) {
         value={nguoi}
         onChange={(e) => setNguoi(e.target.value)}
       />
-      <O
+      <OFile
         ten="Link bằng chứng"
-        type="url"
+        id={d.id}
+        mot
         required
-        value={file}
-        onChange={(e) => setFile(e.target.value)}
-        goiY={loiLink(file) ?? 'Ảnh chụp tin nhắn, email… (một link).'}
+        giaTri={file}
+        doi={setFile}
+        goiY="Ảnh chụp tin nhắn, email… (một file hoặc một link)."
       />
       <OVan
         ten="Nội dung khách ghi"
@@ -384,13 +391,14 @@ export function FormNop({ d, xong }: P) {
         onChange={(e) => setSoTn(e.target.value)}
       />
       <O ten="Ngày nộp" type="date" value={ngayNop} onChange={(e) => setNgayNop(e.target.value)} />
-      <OLink
+      <OFile
         ten="File đã ký / hồ sơ đã nộp"
+        id={d.id}
         giaTri={daKy}
         doi={setDaKy}
         goiY={cu ? `Để trống để giữ ${cu} file của lần nộp trước.` : undefined}
       />
-      <OLink ten="File thông báo tiếp nhận" giaTri={tiepNhan} doi={setTiepNhan} />
+      <OFile ten="File thông báo tiếp nhận" id={d.id} giaTri={tiepNhan} doi={setTiepNhan} />
     </Form>
   );
 }
@@ -435,8 +443,9 @@ export function FormKetQua({ d, xong }: P) {
           onChange={(e) => setNgayCn(e.target.value)}
         />
       )}
-      <OLink
+      <OFile
         ten="File thông báo của cơ quan"
+        id={d.id}
         giaTri={file}
         doi={setFile}
         goiY={tuChoi ? undefined : 'Bắt buộc khi cơ quan chấp nhận. Mỗi dòng một link.'}
@@ -512,7 +521,7 @@ export function GuiKetQua({ d }: { d: Phieu }) {
           Đã ghi nhận. Hệ thống chưa tự gửi: chép nội dung và gửi kèm các file bên dưới cho khách.
         </ThongBaoTot>
         <NoiDungMau noiDung={kq.noi_dung_mau} />
-        <DsLink ds={kq.file} />
+        <DsFile id={d.id} ds={kq.file} />
       </>
     );
   }

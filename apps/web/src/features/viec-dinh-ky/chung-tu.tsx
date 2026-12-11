@@ -3,8 +3,9 @@
 /** Hồ sơ chứng từ khách phải nộp theo tháng. */
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useId, useState } from 'react';
+import { useId, useState, type Dispatch, type SetStateAction } from 'react';
 import { ChonKhach } from '../../components/chon';
+import { DsTep, OTep, PhienBan } from '../../components/tep';
 import {
   Bang,
   Form,
@@ -27,7 +28,14 @@ import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
 import { thangTruoc } from '../cong-no/quy-tac';
 import { TabViecDinhKy } from './chung';
-import { bodyChungTu, kiemChungTu, tachDong, tuChungTu, type FormChungTu } from './quy-tac';
+import {
+  bodyChungTu,
+  doiFileChungTu,
+  kiemChungTu,
+  tachDong,
+  tuChungTu,
+  type FormChungTu,
+} from './quy-tac';
 
 type Dong = S['DocumentChecklist'];
 
@@ -38,7 +46,17 @@ const MAU: Record<S['TrangThaiChungTu'], MauNhan> = {
   khong_phat_sinh: 'thuong',
 };
 
-function OTrangThai({ v, dat }: { v: FormChungTu; dat: (m: Partial<FormChungTu>) => void }) {
+function OTrangThai({
+  v,
+  setV,
+  id,
+}: {
+  v: FormChungTu;
+  setV: Dispatch<SetStateAction<FormChungTu>>;
+  /** Id mục đang sửa; mục đang thêm chưa có nên chưa tải được file. */
+  id?: string;
+}) {
+  const dat = (m: Partial<FormChungTu>) => setV((x) => ({ ...x, ...m }));
   return (
     <>
       <OChon
@@ -54,10 +72,12 @@ function OTrangThai({ v, dat }: { v: FormChungTu; dat: (m: Partial<FormChungTu>)
         onChange={(e) => dat({ ngay_nhan: e.target.value })}
         goiY="Chọn Đã nhận mà để trống thì ghi hôm nay."
       />
-      <OVan
+      <OTep
         ten="Link file (mỗi dòng một link)"
-        value={v.link_file}
-        onChange={(e) => dat({ link_file: e.target.value })}
+        loai="chung_tu"
+        doiTuongId={id}
+        giaTri={v.link_file}
+        doi={(sua) => setV((x) => doiFileChungTu(x, sua(x.link_file)))}
       />
       <OVan
         ten="Ghi chú"
@@ -109,7 +129,7 @@ function FormSua({ r, xong }: { r: Dong; xong: () => void }) {
         m.mutate(body);
       }}
     >
-      <OTrangThai v={v} dat={(moi) => setV((x) => ({ ...x, ...moi }))} />
+      <OTrangThai v={v} setV={setV} id={r.id} />
     </Form>
   );
 }
@@ -169,7 +189,7 @@ function FormThem({
           <option key={x} value={x} />
         ))}
       </datalist>
-      <OTrangThai v={v} dat={(moi) => setV((x) => ({ ...x, ...moi }))} />
+      <OTrangThai v={v} setV={setV} />
     </Form>
   );
 }
@@ -288,17 +308,22 @@ export function DanhSachChungTu() {
                   ten: 'File và ghi chú',
                   o: (r) => (
                     <>
-                      {tachDong(r.link_file ?? '').map((l, i) => (
-                        <div key={l}>
-                          {/^https?:\/\//i.test(l) ? (
-                            <a href={l} target="_blank" rel="noreferrer">
-                              File {i + 1}
-                            </a>
-                          ) : (
-                            l
-                          )}
-                        </div>
-                      ))}
+                      {r.link_file ? (
+                        <DsTep
+                          loai="chung_tu"
+                          doiTuongId={r.id}
+                          ds={tachDong(r.link_file)}
+                          tenLink={(i) => `File ${i + 1}`}
+                        />
+                      ) : null}
+                      {r.link_file || r.trang_thai !== 'chua_nhan' ? (
+                        <PhienBan
+                          ten={`${r.loai_chung_tu} · ${r.ma_khach_hang ?? ''} · ${r.ky}`}
+                          loai="chung_tu"
+                          doiTuongId={r.id}
+                          dangDung={tachDong(r.link_file ?? '')}
+                        />
+                      ) : null}
                       {r.ghi_chu ? <div className="mo">{r.ghi_chu}</div> : null}
                     </>
                   ),
