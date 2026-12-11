@@ -1,9 +1,9 @@
 const TRANG =
-  /^(leads|contacts|customers|quotes|orders|projects|tasks|contracts|reconciliations|payment-extensions|debt-risk)(\/[0-9a-f-]{36})?$/;
+  /^(leads|contacts|customers|quotes|orders|projects|tasks|contracts|reconciliations|payment-extensions|debt-risk|reports)(\/[0-9a-f-]{36})?$/;
 
-/** Biểu tượng theo `loai` của thông báo; `cn` là công nợ (đối chiếu, gia hạn, nhắc nợ, rủi ro). */
+/** Biểu tượng theo `loai` của thông báo; `cn` là công nợ (đối chiếu, gia hạn, nhắc nợ, rủi ro), `bc` là báo cáo. */
 export const bieuTuongThongBao = (loai: string | null | undefined): string =>
-  loai === 'cn' ? '💰' : '🔔';
+  loai === 'cn' ? '💰' : loai === 'bc' ? '📄' : '🔔';
 
 /** `link` của thông báo (`orders/<id>`) → đường dẫn trong web. Dạng lạ thì bỏ qua. */
 export function duongTuThongBao(link: string | null | undefined): string | null {

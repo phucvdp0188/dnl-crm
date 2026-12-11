@@ -11,7 +11,7 @@ const KHOA_BI_MAT = /pass|mat_khau|token|authorization|cookie|secret|api[_-]?key
 
 /** Token của trang và API công khai nằm trong đường dẫn: ai có token là mở được. */
 const TOKEN_CONG_KHAI =
-  /(\/(?:bao-gia|doi-chieu|public\/(?:quotes|reconciliations))\/)[^/?#:\s"']+/g;
+  /(\/(?:bao-gia|doi-chieu|duyet-bao-cao|public\/(?:quotes|reconciliations|reports))\/)[^/?#:\s"']+/g;
 
 // Thứ tự quan trọng: dài trước ngắn để không cắt dở.
 const MAU: readonly RegExp[] = [

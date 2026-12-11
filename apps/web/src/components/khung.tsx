@@ -22,6 +22,7 @@ const MENU: { href: string; ten: string; quyen?: MaQuyen }[] = [
   { href: '/tasks', ten: 'Công việc', quyen: 'KH_XEM' },
   { href: '/compliance-calendar', ten: 'Việc định kỳ' },
   { href: '/work-board', ten: 'Bảng việc', quyen: 'KH_XEM' },
+  { href: '/reports', ten: 'Báo cáo & duyệt', quyen: 'KH_XEM' },
   { href: '/receivables', ten: 'Công nợ', quyen: 'CN_XEM' },
   { href: '/users', ten: 'Người dùng', quyen: 'ND_QL' },
 ];

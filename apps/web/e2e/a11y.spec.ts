@@ -22,6 +22,7 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['bảng việc nhóm', '/work-board/team', 'Bảng việc của nhóm'],
   ['bảng việc công ty', '/work-board/company', 'Bảng việc toàn công ty'],
   ['khóa sổ', '/period-locks', 'Nhập liệu và khóa sổ'],
+  ['báo cáo', '/reports', 'Báo cáo & phê duyệt'],
 ];
 
 async function quet(page: Page, ten: string) {
