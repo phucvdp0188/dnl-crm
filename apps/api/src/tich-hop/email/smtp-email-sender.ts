@@ -7,11 +7,9 @@ import { ngay_viet_nam } from '@dnl/domain';
 import type { Redis } from 'ioredis';
 import { createTransport } from 'nodemailer';
 import type { EmailEnv } from '../../config/env.js';
-import { duoc_phep, la_dia_chi, tach_dia_chi } from './dia-chi.js';
+import { duoc_phep, la_dia_chi, la_may_chu_noi_bo, tach_dia_chi } from './dia-chi.js';
 import { HopThuGia, type EmailSender, type KetQuaGui, type ThuDiDen } from './email-sender.js';
 
-/** Máy chủ SMTP trên chính máy này (Mailpit khi dev) được gửi không TLS. */
-const NOI_BO = new Set(['localhost', '127.0.0.1', '::1']);
 const GIU_BO_DEM_GIAY = 48 * 3600;
 
 const maLoi = (e: unknown): string => {
@@ -33,8 +31,8 @@ export class SmtpEmailSender implements EmailSender {
       host,
       port: env.SMTP_PORT,
       secure: env.SMTP_SECURE,
-      // Không cho hạ xuống gửi trần khi máy chủ ở ngoài không chịu STARTTLS.
-      requireTLS: !env.SMTP_SECURE && !NOI_BO.has(host),
+      // Máy chủ trên chính máy này (Mailpit) được gửi không TLS. Không cho hạ xuống gửi trần khi máy chủ ở ngoài không chịu STARTTLS.
+      requireTLS: !env.SMTP_SECURE && !la_may_chu_noi_bo(host),
       ...(env.SMTP_USER ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASS! } } : {}),
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,

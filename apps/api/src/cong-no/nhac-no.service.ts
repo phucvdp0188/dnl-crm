@@ -36,7 +36,7 @@ import { ScopeService } from '../scope/scope.service.js';
 import { sanitize } from '../serialize/sanitize.js';
 import { khoaGhi } from '../common/chung.js';
 import { canMangTatCa, CAI_DAT_NHAC_NO, docCauHinhNhacNo, ghiCaiDat } from './cau-hinh-cn.js';
-import type { EmailSender } from './email-sender.js';
+import { nhanDaGui, type EmailSender } from './email-sender.js';
 import { docKhoanNo } from './so-cai.js';
 
 const ngay = z.iso.date();
@@ -497,7 +497,7 @@ export async function nhacNoTuDong(
     let ket: string;
     try {
       const r = await email.gui({ den: t.den, tieuDe: t.tieuDe, noiDung: t.noiDung });
-      ket = r.ok ? 'Đã gửi' : `Lỗi gửi (${r.loi ?? 'khong_ro'})`;
+      ket = r.ok ? nhanDaGui(r) : `Lỗi gửi (${r.loi ?? 'khong_ro'})`;
       if (!r.ok) loi++;
     } catch (e) {
       ket = `Lỗi gửi (${e instanceof Error ? e.name : 'Error'})`;

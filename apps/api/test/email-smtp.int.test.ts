@@ -75,7 +75,11 @@ afterAll(async () => {
 
 describe('nhắc nợ qua SMTP', () => {
   it('hạn mức chỉ đủ một thư: gửi một, khách còn lại không bị ghi nên không mất mốc', async () => {
-    const email = cong({ EMAIL_GIOI_HAN_NGAY: String(EMAIL_DU_TRU + 1) });
+    // Cả hai địa chỉ khách nằm trong danh sách nên thư đi thẳng, không chuyển hướng.
+    const email = cong({
+      EMAIL_GIOI_HAN_NGAY: String(EMAIL_DU_TRU + 1),
+      EMAIL_CHO_PHEP: 'chu@example.com,k1@example.net,k2@example.net',
+    });
     const r = await chayHangNgay(w.tdb.db, HOM_NAY, { email });
     expect(r).toMatchObject({ nhac_no_bat: true, nhac_no_da_gui: 1, nhac_no_loi: false });
     expect(smtp.thu).toHaveLength(1);
@@ -84,7 +88,7 @@ describe('nhắc nợ qua SMTP', () => {
     expect(await email.quotaConLai()).toBe(EMAIL_DU_TRU);
   });
 
-  it('còn hạn mức: khách còn lại nhận thư, chuyển hướng về hộp được phép, ghi "Đã gửi"', async () => {
+  it('còn hạn mức: khách còn lại nhận thư, chuyển hướng về hộp được phép, ghi nhãn chuyển hướng', async () => {
     smtp.thu.length = 0;
     const r = await chayHangNgay(w.tdb.db, HOM_NAY, { email: cong() });
     expect(r).toMatchObject({ nhac_no_da_gui: 1, nhac_no_loi: false });
@@ -92,7 +96,7 @@ describe('nhắc nợ qua SMTP', () => {
     expect(tieuDeCua(smtp.thu[0]!.data)).toMatch(/^\[staging\] /);
     expect(smtp.thu[0]!.data).not.toContain('@example.net');
     const ghi = await ghiTuDong();
-    expect(ghi.map((g) => g.ketQua)).toEqual(['Đã gửi', 'Đã gửi']);
+    expect(ghi.map((g) => g.ketQua)).toEqual(['Đã gửi', 'Đã gửi (chuyển hướng staging)']);
     expect(new Set(ghi.map((g) => g.khachHangId))).toEqual(new Set([w.kh.K1, w.kh.K2]));
   });
 });

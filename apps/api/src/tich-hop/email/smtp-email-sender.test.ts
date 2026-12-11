@@ -57,7 +57,7 @@ const cauHinh = (them: Record<string, string> = {}) =>
     EMAIL_FROM: 'ketoan@gui.example.com',
     EMAIL_FROM_NAME: 'Kế toán thử',
     EMAIL_REPLY_TO: 'tra-loi@example.com',
-    EMAIL_CHO_PHEP: 'chu@example.com, @noibo.example.com',
+    EMAIL_CHO_PHEP: 'chu@example.com, ban@noibo.example.com',
     EMAIL_CHUYEN_HUONG: 'chu@example.com',
     ...them,
   });
@@ -75,13 +75,13 @@ describe('chế độ gửi', () => {
     expect(taoCongGui(cauHinh(), () => redisGia().redis)).toBeInstanceOf(SmtpEmailSender);
   });
 
-  it('danh_sach: địa chỉ được phép (cả theo tên miền, không phân biệt hoa thường) nhận đúng thư', async () => {
-    for (const den of ['Chu@Example.com', 'a@noibo.example.com']) {
+  it('danh_sach: địa chỉ được phép (không phân biệt hoa thường) nhận đúng thư', async () => {
+    for (const den of ['Chu@Example.com', 'ban@noibo.example.com']) {
       const r = await cong().gui(thu(den));
       expect(r).toMatchObject({ ok: true, chuyenHuong: false });
       expect(r.id).toBeTruthy();
     }
-    expect(smtp.thu.map((t) => t.rcpt)).toEqual([['Chu@example.com'], ['a@noibo.example.com']]);
+    expect(smtp.thu.map((t) => t.rcpt)).toEqual([['Chu@example.com'], ['ban@noibo.example.com']]);
     expect(tieuDeCua(smtp.thu[0]!.data)).toBe('Nhac no');
     expect(smtp.thu[0]!.data).toContain('Reply-To: tra-loi@example.com');
   });
@@ -90,14 +90,15 @@ describe('chế độ gửi', () => {
     for (const den of [
       'khach@khach-that.example.net',
       'chu@example.com, khach@khach-that.example.net',
-      'x@con.noibo.example.com',
+      'khac@noibo.example.com',
+      'chu@example.com.khach.example.net',
     ]) {
       expect(await cong().gui(thu(den))).toMatchObject({ ok: true, chuyenHuong: true });
     }
     for (const t of smtp.thu) {
       expect(t.rcpt).toEqual(['chu@example.com']);
       expect(tieuDeCua(t.data)).toBe('[staging] Nhac no');
-      expect(t.data).not.toMatch(/khach-that|con\.noibo/);
+      expect(t.data).not.toMatch(/khach-that|khac@|khach\.example/);
     }
   });
 
@@ -108,13 +109,13 @@ describe('chế độ gửi', () => {
   });
 
   it('that: gửi thẳng, kể cả nhiều địa chỉ trong một ô', async () => {
-    const c = cong({ EMAIL_CHE_DO: 'that', EMAIL_XAC_NHAN_GUI_THAT: 'co' });
+    const c = cong({ EMAIL_CHE_DO: 'that' });
     expect(await c.gui(thu('a@example.org; b@example.org'))).toMatchObject({ ok: true });
     expect(smtp.thu[0]!.rcpt).toEqual(['a@example.org', 'b@example.org']);
   });
 
   it('địa chỉ sai dạng: không gửi cho ai', async () => {
-    const c = cong({ EMAIL_CHE_DO: 'that', EMAIL_XAC_NHAN_GUI_THAT: 'co' });
+    const c = cong({ EMAIL_CHE_DO: 'that' });
     for (const den of [
       '',
       'khong-phai-email',
@@ -122,6 +123,7 @@ describe('chế độ gửi', () => {
       '"a,b"@example.org',
       'a@example.org\r\nBcc: b@example.org',
       'chu@example.com, rac',
+      'a%b@example.org',
     ]) {
       expect(await c.gui(thu(den)), den).toEqual({ ok: false, loi: 'dia_chi_sai' });
     }

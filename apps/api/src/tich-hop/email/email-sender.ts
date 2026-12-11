@@ -49,3 +49,10 @@ export class HopThuGia implements EmailSender {
     this.gayLoi = false;
   }
 }
+
+/**
+ * Nhãn ghi vào nhật ký khi thư đã giao cho máy chủ SMTP. Thư chuyển hướng (staging) mang nhãn riêng để
+ * không ai nhầm là khách đã nhận; chỉ đổi nhãn, mốc nhắc vẫn tính như thư đã gửi.
+ */
+export const nhanDaGui = (r: KetQuaGui): string =>
+  r.chuyenHuong ? 'Đã gửi (chuyển hướng staging)' : 'Đã gửi';

@@ -1,14 +1,15 @@
 /**
- * Kiểm địa chỉ email chặt cho hàng rào gửi thư: không nhận tên hiển thị, `<>`, khoảng trắng hay dấu
- * nháy kép, để thư viện SMTP không thể hiểu một chuỗi thành địa chỉ khác với địa chỉ đã kiểm.
+ * Kiểm địa chỉ email chặt cho hàng rào gửi thư: không nhận tên hiển thị, `<>`, khoảng trắng, dấu nháy
+ * kép hay `%` (dạng định tuyến cũ), để thư viện SMTP không thể hiểu một chuỗi thành địa chỉ khác với địa
+ * chỉ đã kiểm.
  */
-const DIA_CHI = /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
-const TEN_MIEN = /^@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+const DIA_CHI = /^[A-Za-z0-9._+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 
 export const la_dia_chi = (s: string): boolean => DIA_CHI.test(s);
 
-/** Mục của `EMAIL_CHO_PHEP`: một địa chỉ hoặc `@tên-miền`. */
-export const la_muc_cho_phep = (s: string): boolean => la_dia_chi(s) || TEN_MIEN.test(s);
+/** Máy chủ SMTP trên chính máy này (Mailpit khi dev). */
+const MAY_CHU_NOI_BO = new Set(['localhost', '127.0.0.1', '::1']);
+export const la_may_chu_noi_bo = (host: string): boolean => MAY_CHU_NOI_BO.has(host.toLowerCase());
 
 /**
  * Tách ô email của khách (có thể ghi nhiều địa chỉ cách nhau bằng `,` hoặc `;`).
@@ -22,9 +23,10 @@ export function tach_dia_chi(chuoi: string): string[] | null {
   return ds.length && ds.every(la_dia_chi) ? ds : null;
 }
 
-/** `choPhep`: mục viết thường (địa chỉ hoặc `@tên-miền`). Tên miền khớp đúng, không gồm tên miền con. */
+/**
+ * `choPhep`: địa chỉ đầy đủ viết thường. Không có mục theo tên miền: một mục như `@gmail.com` sẽ cho mọi
+ * khách dùng hộp thư công cộng đó nhận thư thật từ staging.
+ */
 export function duoc_phep(diaChi: string, choPhep: readonly string[]): boolean {
-  const s = diaChi.toLowerCase();
-  const mien = s.slice(s.lastIndexOf('@'));
-  return choPhep.some((m) => m === s || m === mien);
+  return choPhep.includes(diaChi.toLowerCase());
 }

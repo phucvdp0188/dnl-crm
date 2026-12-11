@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { duoc_phep, la_dia_chi, la_muc_cho_phep } from '../tich-hop/email/dia-chi.js';
+import { duoc_phep, la_dia_chi, la_may_chu_noi_bo } from '../tich-hop/email/dia-chi.js';
 
 const boolean = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
 
@@ -29,7 +29,7 @@ const emailShape = {
   EMAIL_FROM_NAME: chuoi,
   EMAIL_REPLY_TO: diaChi,
   EMAIL_GIOI_HAN_NGAY: z.preprocess(rong, z.coerce.number().int().positive().default(100)),
-  /** Địa chỉ hoặc `@tên-miền`, cách nhau bằng dấu phẩy. */
+  /** Địa chỉ email đầy đủ, cách nhau bằng dấu phẩy. Không nhận `@tên-miền`. */
   EMAIL_CHO_PHEP: z
     .string()
     .default('')
@@ -39,11 +39,21 @@ const emailShape = {
         .map((x) => x.trim().toLowerCase())
         .filter(Boolean),
     )
-    .refine((ds) => ds.every(la_muc_cho_phep), 'mỗi mục phải là địa chỉ email hoặc @tên-miền'),
+    .refine(
+      (ds) => ds.every(la_dia_chi),
+      'mỗi mục phải là một địa chỉ email đầy đủ (không nhận @tên-miền)',
+    ),
   EMAIL_CHUYEN_HUONG: diaChi,
-  /** Phải đúng `co` mới được `EMAIL_CHE_DO=that` (cố ý dài để không bật nhầm). */
+  /**
+   * `EMAIL_CHE_DO=that` với máy chủ SMTP ngoài máy này cần đúng giá trị `XAC_NHAN_GUI_THAT` (cố ý dài
+   * để không bật nhầm). Mailpit trên máy dev không cần.
+   */
   EMAIL_XAC_NHAN_GUI_THAT: chuoi,
+  /** `compose.staging.yaml` đặt cố định `staging`: môi trường đó không bao giờ được gửi thật. */
+  MOI_TRUONG: chuoi,
 };
+
+export const XAC_NHAN_GUI_THAT = 'gui-that-toi-khach-hang';
 
 const emailSchema = z.object(emailShape);
 
@@ -58,8 +68,12 @@ function kiemEmail(e: EmailEnv): void {
   if (!e.SMTP_HOST || !e.EMAIL_FROM) dung('gửi email cần SMTP_HOST và EMAIL_FROM');
   if (!e.SMTP_USER !== !e.SMTP_PASS) dung('đặt cả SMTP_USER và SMTP_PASS, hoặc để trống cả hai');
   if (e.EMAIL_CHE_DO === 'that') {
-    if (e.EMAIL_XAC_NHAN_GUI_THAT !== 'co') {
-      dung('EMAIL_CHE_DO=that gửi tới khách thật: cần EMAIL_XAC_NHAN_GUI_THAT=co');
+    if (e.MOI_TRUONG === 'staging')
+      dung('EMAIL_CHE_DO=that bị cấm trên staging (MOI_TRUONG=staging)');
+    if (!la_may_chu_noi_bo(e.SMTP_HOST!) && e.EMAIL_XAC_NHAN_GUI_THAT !== XAC_NHAN_GUI_THAT) {
+      dung(
+        `EMAIL_CHE_DO=that gửi tới khách thật: cần EMAIL_XAC_NHAN_GUI_THAT=${XAC_NHAN_GUI_THAT}`,
+      );
     }
     return;
   }

@@ -83,19 +83,53 @@ describe('cấu hình email (ADR-010 mục 6)', () => {
     expect(loadEnv(base).EMAIL_CHE_DO).toBe('tat');
   });
 
-  it('that thiếu biến xác nhận thì không khởi động (cả API lẫn CLI)', () => {
+  it('that với máy chủ ngoài cần đúng giá trị xác nhận (cả API lẫn CLI)', () => {
     const sai = { EMAIL_CHE_DO: 'that', ...smtp };
-    for (const them of [{}, { EMAIL_XAC_NHAN_GUI_THAT: 'yes' }]) {
+    for (const them of [
+      {},
+      { EMAIL_XAC_NHAN_GUI_THAT: 'co' },
+      { EMAIL_XAC_NHAN_GUI_THAT: 'yes' },
+    ]) {
       expect(() => loadEmailEnv({ ...sai, ...them })).toThrow(/EMAIL_XAC_NHAN_GUI_THAT/);
       expect(() => loadEnv({ ...base, ...sai, ...them })).toThrow(/EMAIL_XAC_NHAN_GUI_THAT/);
     }
-    expect(loadEmailEnv({ ...sai, EMAIL_XAC_NHAN_GUI_THAT: 'co' }).EMAIL_CHE_DO).toBe('that');
+    expect(
+      loadEmailEnv({ ...sai, EMAIL_XAC_NHAN_GUI_THAT: 'gui-that-toi-khach-hang' }).EMAIL_CHE_DO,
+    ).toBe('that');
   });
 
-  it('danh_sach cần danh sách, chuyển hướng phải nằm trong danh sách, cần máy chủ và người gửi', () => {
+  it('that với máy chủ trên máy này (Mailpit) không cần xác nhận', () => {
+    for (const host of ['localhost', '127.0.0.1', '::1']) {
+      expect(loadEmailEnv({ EMAIL_CHE_DO: 'that', EMAIL_FROM: 'a@example.com', SMTP_HOST: host }).EMAIL_CHE_DO).toBe('that'); // prettier-ignore
+    }
+  });
+
+  it('MOI_TRUONG=staging từ chối that, kể cả khi đã xác nhận hoặc dùng Mailpit', () => {
+    const xacNhan = { EMAIL_CHE_DO: 'that', MOI_TRUONG: 'staging', EMAIL_FROM: 'a@example.com' };
+    for (const them of [
+      { ...smtp, EMAIL_XAC_NHAN_GUI_THAT: 'gui-that-toi-khach-hang' },
+      { SMTP_HOST: '127.0.0.1' },
+    ]) {
+      expect(() => loadEmailEnv({ ...xacNhan, ...them })).toThrow(/cấm trên staging/);
+      expect(() => loadEnv({ ...base, ...xacNhan, ...them })).toThrow(/cấm trên staging/);
+    }
+    // Staging vẫn dùng được danh_sach.
+    expect(
+      loadEmailEnv({
+        EMAIL_CHE_DO: 'danh_sach',
+        MOI_TRUONG: 'staging',
+        ...smtp,
+        EMAIL_CHO_PHEP: 'a@example.com',
+      }).EMAIL_CHE_DO,
+    ).toBe('danh_sach');
+  });
+
+  it('danh_sach cần danh sách địa chỉ đầy đủ, chuyển hướng phải nằm trong danh sách, cần máy chủ và người gửi', () => {
     const ds = { EMAIL_CHE_DO: 'danh_sach', ...smtp };
     expect(() => loadEmailEnv(ds)).toThrow(/EMAIL_CHO_PHEP/);
-    expect(() => loadEmailEnv({ ...ds, EMAIL_CHO_PHEP: 'rac' })).toThrow(/EMAIL_CHO_PHEP/);
+    for (const sai of ['rac', '@example.com', '@gmail.com', 'a%b@example.com']) {
+      expect(() => loadEmailEnv({ ...ds, EMAIL_CHO_PHEP: sai }), sai).toThrow(/EMAIL_CHO_PHEP/);
+    }
     expect(() =>
       loadEmailEnv({ ...ds, EMAIL_CHO_PHEP: 'b@example.com', EMAIL_CHUYEN_HUONG: 'c@example.com' }),
     ).toThrow(/EMAIL_CHUYEN_HUONG phải nằm trong/);

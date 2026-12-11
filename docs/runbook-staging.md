@@ -1145,7 +1145,9 @@ timeout 5 bash -c '</dev/tcp/smtp.resend.com/587' && echo "cong 587 mo" || echo 
 ```
 
 Chép khối "Email gửi qua SMTP" từ `.env.staging.example` vào `/opt/dnl-crm/.env.staging`, đặt `EMAIL_CHE_DO=danh_sach`,
-`SMTP_PASS` (khóa API), `EMAIL_REPLY_TO`, `EMAIL_CHO_PHEP` và `EMAIL_CHUYEN_HUONG` (cùng là email của bạn):
+`SMTP_PASS` (khóa API), `EMAIL_REPLY_TO`, `EMAIL_CHO_PHEP` và `EMAIL_CHUYEN_HUONG` (cùng là email của bạn).
+`EMAIL_CHO_PHEP` chỉ nhận **địa chỉ đầy đủ**, không nhận `@tên-miền` (API không khởi động). `EMAIL_CHE_DO=that` bị từ chối
+vì `compose.staging.yaml` đặt cố định `MOI_TRUONG=staging`:
 
 ```bash
 cd /opt/dnl-crm && nano .env.staging
@@ -1175,7 +1177,7 @@ và thư tới hộp của bạn.
   `sudo systemctl start dnl-jobs-daily.service && sudo journalctl -u dnl-jobs-daily -n 50 --no-pager`.
 - Mọi thư chuyển hướng về hộp của bạn. `EMAIL_GIOI_HAN_NGAY=35` giữ mức tối đa 5 thư nhắc nợ mỗi ngày (hệ luôn chừa 30);
   đặt từ 30 trở xuống thì không thư nhắc nợ nào đi.
-- Nhật ký `nhac_no` ghi `Đã gửi` và tính mốc **kể cả khi thư bị chuyển hướng**: khách không nhận gì trên staging.
+- Thư bị chuyển hướng ghi `Đã gửi (chuyển hướng staging)` ở `nhac_no.ket_qua` và vẫn tính mốc: khách không nhận gì trên staging.
 - `RuiRoNo_CauHinh` dùng chung cổng này; bật thì thông báo nợ của hồ sơ rủi ro cũng đi.
 - `Lỗi gửi (<mã>)` trong nhật ký: `smtp_5xx` máy chủ từ chối, `ETIMEDOUT`/`ECONNECTION` không nối được, `EAUTH` sai khóa,
   `het_han_muc`, `dia_chi_sai` (ô email của khách sai dạng). Thư lỗi **không tự gửi lại**.
