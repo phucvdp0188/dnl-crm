@@ -16,6 +16,8 @@ const NET = {
   khien: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4',
   chuong: 'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4',
   tim: 'M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5',
+  banh_rang:
+    'M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3',
 } as const;
 
 export type TenBieuTuong = keyof typeof NET;

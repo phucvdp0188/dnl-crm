@@ -164,7 +164,7 @@ export function Bang<T extends { id: string }>({
         <thead>
           <tr>
             {cot.map((c) => (
-              <th key={c.ten} scope="col" className={c.so ? 'so' : undefined}>
+              <th key={c.ten} scope="col" data-cot={c.ten} className={c.so ? 'so' : undefined}>
                 {c.ten}
               </th>
             ))}

@@ -4,12 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { ChonKhach, ChonNhanVien } from '../../components/chon';
 import {
   CacTruong,
   Form,
   LoiHop,
   Nhan,
   NutHop,
+  O,
   OChon,
   Tai,
   TaiThem,
@@ -20,7 +22,7 @@ import {
 } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, thoiDiem } from '../../lib/dinh-dang';
-import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
+import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { CanhBaoLamThay, TheDuyet, VungLamThay } from '../bang-viec/duyet';
 import { BangViec } from './bang';
@@ -36,7 +38,11 @@ export function DanhSachViec() {
   const [cuaToi, setCuaToi] = useState(sp.get('cua_toi') !== 'false');
   const [loc, setLoc] = useState(sp.get('loc') ?? 'mo');
   const [tt, setTt] = useState('');
-  const ds = useDanhSach(['tasks', cuaToi, loc, tt], (cursor) =>
+  const [tim, setTim] = useState('');
+  const q = useTre(tim.trim());
+  const [nguoi, setNguoi] = useState('');
+  const [khach, setKhach] = useState('');
+  const ds = useDanhSach(['tasks', cuaToi, loc, tt, q, nguoi, khach], (cursor) =>
     lay(
       api.GET('/v1/tasks', {
         params: {
@@ -44,6 +50,10 @@ export function DanhSachViec() {
             cua_toi: cuaToi ? 'true' : undefined,
             mo: loc === 'mo' && !tt ? 'true' : undefined,
             qua_han: loc === 'qua_han' ? 'true' : undefined,
+            han: loc === 'hom_nay' || loc === '7_ngay' ? loc : undefined,
+            q: q || undefined,
+            nguoi_thuc_hien: nguoi || undefined,
+            khach_hang_id: khach || undefined,
             trang_thai: (tt || undefined) as TtCv | undefined,
             cursor,
           },
@@ -68,10 +78,19 @@ export function DanhSachViec() {
         ) : null}
       </TieuDe>
       <div className="loc">
+        <O
+          ten="Tìm việc"
+          type="search"
+          placeholder="Mã hoặc tiêu đề"
+          value={tim}
+          onChange={(e) => setTim(e.target.value)}
+        />
         <OChon
           ten="Hiển thị"
           luaChon={[
             { ma: 'mo', nhan: 'Đang mở' },
+            { ma: 'hom_nay', nhan: 'Hạn hôm nay' },
+            { ma: '7_ngay', nhan: 'Hạn 7 ngày tới' },
             { ma: 'qua_han', nhan: 'Quá hạn' },
             { ma: 'tat_ca', nhan: 'Tất cả' },
           ]}
@@ -85,8 +104,26 @@ export function DanhSachViec() {
           value={tt}
           onChange={(e) => setTt(e.target.value)}
         />
+        <ChonNhanVien
+          ten="Người thực hiện"
+          trong="Tất cả"
+          giaTri={nguoi}
+          doi={(v) => {
+            setNguoi(v);
+            // Chọn người khác mà còn lọc "của tôi" thì danh sách luôn rỗng.
+            if (v) setCuaToi(false);
+          }}
+        />
+        <ChonKhach giaTri={khach} doi={setKhach} />
         <label>
-          <input type="checkbox" checked={cuaToi} onChange={(e) => setCuaToi(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={cuaToi}
+            onChange={(e) => {
+              setCuaToi(e.target.checked);
+              if (e.target.checked) setNguoi('');
+            }}
+          />
           Việc của tôi
         </label>
       </div>

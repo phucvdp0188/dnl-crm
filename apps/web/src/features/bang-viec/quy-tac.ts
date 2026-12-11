@@ -2,6 +2,7 @@
  * Quy tắc thuần của Bảng việc, duyệt việc, khóa sổ: tab theo quyền, nhãn trạng thái, lọc dòng.
  * Quy tắc nghiệp vụ (ai được duyệt, khi nào được khóa) nằm ở API; web chỉ đọc cờ và hiện lỗi trả về.
  */
+import { khong_dau } from '../../components/tim-nhanh-loc';
 import type { MauNhan } from '../../components/ui';
 import { ngay, tien } from '../../lib/dinh-dang';
 import type { S } from '../../lib/kieu';
@@ -130,3 +131,44 @@ export const tenPhan = (p: keyof typeof PHAN_QUAN_LY) => PHAN_QUAN_LY[p];
 /** Một chữ số thập phân kiểu Việt; null → gạch. */
 export const diemSo = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : (Math.round(v * 10) / 10).toLocaleString('vi-VN');
+
+type DongMaTran = S['WorkBoard']['hang'][number];
+
+export const LOAI_KHACH: Record<DongMaTran['loai'], string> = {
+  kt: 'Đang dùng dịch vụ kế toán',
+  ngung: 'Đã ngừng dịch vụ kế toán',
+  gp: 'Chỉ giấy phép',
+};
+
+/** Trạng thái chọn được để lọc; "Quá hạn" gồm cả quá hạn trên 7 ngày. */
+export const TRANG_THAI_LOC = [
+  'over',
+  'ret',
+  'soon',
+  'todo',
+  'doing',
+  'wait',
+  'late',
+  'done',
+  'kps',
+] as const satisfies readonly TrangThaiO[];
+
+export interface LocMaTran {
+  q: string;
+  st: string;
+  loai: string;
+}
+
+export const LOC_MA_TRAN_TRONG: LocMaTran = { q: '', st: '', loai: '' };
+
+/** Giữ khách khớp mã hoặc tên (không cần gõ dấu), loại khách, và có ít nhất một ô đúng trạng thái. */
+export function locMaTran(hang: DongMaTran[], loc: LocMaTran): DongMaTran[] {
+  const q = khong_dau(loc.q);
+  const hop = (st: TrangThaiO) => st === loc.st || (loc.st === 'over' && st === 'over7');
+  return hang.filter(
+    (h) =>
+      (!loc.loai || h.loai === loc.loai) &&
+      (!loc.st || Object.values(h.o).some((o) => hop(o.st))) &&
+      (!q || khong_dau(`${h.ma_khach_hang ?? ''} ${h.ten_khach_hang}`).includes(q)),
+  );
+}

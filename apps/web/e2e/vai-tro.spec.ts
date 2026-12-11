@@ -26,6 +26,7 @@ const MENU: [string, string | null][] = [
   ['Báo cáo & duyệt', 'KH_XEM'],
   ['Công nợ', 'CN_XEM'],
   ['Người dùng', 'ND_QL'],
+  ['Cài đặt', null],
 ];
 
 const menuChinh = (page: Page) => page.getByRole('navigation', { name: 'Menu chính' });

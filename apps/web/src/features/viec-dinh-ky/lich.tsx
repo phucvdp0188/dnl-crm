@@ -1,11 +1,12 @@
 'use client';
 
 /** Lịch nghĩa vụ năm: hạn do API tính (đã lùi ngày nghỉ), dấu rà soát căn cứ, thêm sửa xóa. */
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   Bang,
   Form,
+  LoiHop,
   Nhan,
   NutHop,
   O,
@@ -22,7 +23,21 @@ import { useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
 import { OTick, TabViecDinhKy } from './chung';
-import { bodyLich, kiemLich, ngayThang, tuLich, type FormLichNghiaVu } from './quy-tac';
+import {
+  bodyLich,
+  cacHan,
+  congNgay,
+  hanTrongKhoang,
+  khoangThang,
+  kiemLich,
+  lyDoHan,
+  namCan,
+  ngayThang,
+  timLich,
+  tuLich,
+  type FormLichNghiaVu,
+  type HanViec,
+} from './quy-tac';
 
 type Dong = S['ComplianceCalendar']['rows'][number];
 
@@ -198,21 +213,214 @@ function ThaoTac({ r }: { r: Dong }) {
   );
 }
 
+const CHE_DO = [
+  { ma: 'nam', nhan: 'Bảng năm' },
+  { ma: 'thang', nhan: 'Theo tháng' },
+  { ma: 'sap', nhan: 'Sắp đến hạn 30 ngày' },
+] as const;
+type CheDo = (typeof CHE_DO)[number]['ma'];
+
+function RaSoat({ r }: { r: Dong }) {
+  return r.ngay_ra_soat ? (
+    <Nhan mau="tot">
+      Đã rà {ngay(r.ngay_ra_soat)}
+      {r.ten_nguoi_ra_soat ? ` · ${r.ten_nguoi_ra_soat}` : ''}
+    </Nhan>
+  ) : (
+    <Nhan mau="canh">Chưa rà soát</Nhan>
+  );
+}
+
+const lich = (nam: number) => ({
+  queryKey: ['compliance-calendar', nam],
+  queryFn: () => lay(api.GET('/v1/compliance-calendar', { params: { query: { nam } } })),
+});
+
+/** Mô tả ngày lễ, để nói lý do lùi hạn bằng tên. */
+function useTenNgayLe() {
+  const q = useQuery({
+    queryKey: ['holidays', 'tat-ca'],
+    queryFn: () => lay(api.GET('/v1/holidays')),
+  });
+  return new Map(q.data?.rows.flatMap((r) => (r.ngay ? [[r.ngay, r.mo_ta ?? '']] : [])));
+}
+
+/** Mỗi hạn một dòng: chế độ "Theo tháng" và "Sắp đến hạn". */
+function BangHan({
+  moTa,
+  tu,
+  den,
+  loc,
+}: {
+  moTa: string;
+  tu: string;
+  den: string;
+  loc: (rows: Dong[]) => Dong[];
+}) {
+  const cac = useQueries({ queries: namCan(tu, den).map(lich) });
+  const tenLe = useTenNgayLe();
+  const loi = cac.find((c) => c.error)?.error;
+  if (loi) return <LoiHop loi={loi} />;
+  if (cac.some((c) => !c.data)) {
+    return (
+      <p className="mo" role="status">
+        Đang tải…
+      </p>
+    );
+  }
+  const ngayLe = new Set(cac.flatMap((c) => c.data!.ngay_le));
+  const rows = hanTrongKhoang(cacHan(cac.flatMap((c) => loc(c.data!.rows))), tu, den);
+  return (
+    <The>
+      <Bang
+        moTa={moTa}
+        rows={rows}
+        rong="Không có hạn nào khớp."
+        cot={[
+          { ten: 'Hạn áp dụng', o: (x: HanViec) => <b>{ngay(x.han)}</b> },
+          { ten: 'Hạn gốc', o: (x) => ngay(x.goc) },
+          { ten: 'Lý do', o: (x) => lyDoHan(x, ngayLe, tenLe) ?? '—' },
+          {
+            ten: 'Việc',
+            o: (x) => (
+              <>
+                {x.viec.ten_viec}
+                <div className="mo">
+                  {[x.viec.code, nhan('LOAI_LICH', x.viec.loai)].join(' · ')}
+                </div>
+              </>
+            ),
+          },
+          { ten: 'Rà soát', o: (x) => <RaSoat r={x.viec} /> },
+        ]}
+      />
+    </The>
+  );
+}
+
+function BangNam({ nam, loc }: { nam: number; loc: (rows: Dong[]) => Dong[] }) {
+  const suaDuoc = useQuyen()('LICH_SUA');
+  const q = useQuery(lich(nam));
+  const tenLe = useTenNgayLe();
+  return (
+    <Tai q={q}>
+      {(d) => {
+        const rows = loc(d.rows);
+        const ngayLe = new Set(d.ngay_le);
+        const soChuaRa = d.rows.filter((r) => !r.ngay_ra_soat).length;
+        return (
+          <The>
+            {soChuaRa ? (
+              <p role="note">
+                <Nhan mau="canh">Chưa rà soát</Nhan> {soChuaRa}/{d.rows.length} dòng chưa ai rà căn
+                cứ pháp lý: kiểm lại văn bản trước khi dựa vào hạn.
+              </p>
+            ) : null}
+            <Bang
+              moTa={`Lịch nghĩa vụ năm ${d.nam}`}
+              rows={rows}
+              rong="Không có việc nào khớp bộ lọc."
+              cot={[
+                {
+                  ten: 'Việc',
+                  o: (r) => (
+                    <>
+                      <b>{r.ten_viec}</b>
+                      <div className="mo">
+                        {[r.code, nhan('LOAI_LICH', r.loai), r.mang && nhan('MANG_LICH', r.mang)]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </div>
+                      {r.ap_dung ? <div className="mo">Áp dụng: {r.ap_dung}</div> : null}
+                      {r.mau.length ? (
+                        <div className="mo">Mẫu việc: {r.mau.map((m) => m.code).join(', ')}</div>
+                      ) : null}
+                    </>
+                  ),
+                },
+                {
+                  ten: `Hạn năm ${d.nam}`,
+                  o: (r) => (
+                    <ul className="ds-han">
+                      {r.han.map((h) => {
+                        const lyDo = lyDoHan({ ...h, viec: r }, ngayLe, tenLe);
+                        return (
+                          <li key={`${h.thang}-${h.han}`}>
+                            {ngayThang(h.han)}
+                            {h.lui ? (
+                              <small className="mo"> (lùi từ {ngayThang(h.goc)})</small>
+                            ) : null}
+                            {lyDo ? <small className="mo ly-do">{lyDo}</small> : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ),
+                },
+                {
+                  ten: 'Căn cứ và rà soát',
+                  o: (r) => (
+                    <>
+                      <div>
+                        {r.link ? (
+                          <a href={r.link} target="_blank" rel="noreferrer">
+                            {r.can_cu ?? 'Tài liệu'}
+                          </a>
+                        ) : (
+                          (r.can_cu ?? '—')
+                        )}
+                      </div>
+                      <RaSoat r={r} />
+                    </>
+                  ),
+                },
+                ...(suaDuoc ? [{ ten: 'Thao tác', o: (r: Dong) => <ThaoTac r={r} /> }] : []),
+              ]}
+            />
+          </The>
+        );
+      }}
+    </Tai>
+  );
+}
+
 export function LichNghiaVu() {
   const coQuyen = useQuyen();
   const suaDuoc = coQuyen('LICH_SUA');
-  const namNay = Number(homNay().slice(0, 4));
+  const hom = homNay();
+  const namNay = Number(hom.slice(0, 4));
+  const [cheDo, setCheDo] = useState<CheDo>('nam');
   const [nam, setNam] = useState(namNay);
+  const [thang, setThang] = useState(Number(hom.slice(5, 7)));
+  const [tim, setTim] = useState('');
   const [loai, setLoai] = useState('');
   const [mang, setMang] = useState('');
   const [chuaRa, setChuaRa] = useState(false);
-  const q = useQuery({
-    queryKey: ['compliance-calendar', nam],
-    queryFn: () => lay(api.GET('/v1/compliance-calendar', { params: { query: { nam } } })),
-  });
+  const loc = (rows: Dong[]) =>
+    timLich(rows, tim).filter(
+      (r) =>
+        (!loai || r.loai === loai) && (!mang || r.mang === mang) && (!chuaRa || !r.ngay_ra_soat),
+    );
+  const [tu, den] = cheDo === 'sap' ? [hom, congNgay(hom, 30)] : khoangThang(nam, thang);
+  const pham =
+    cheDo === 'sap'
+      ? `Hạn từ ${ngay(tu)} đến ${ngay(den)}`
+      : cheDo === 'thang'
+        ? `Hạn tháng ${thang}/${nam}`
+        : `Cả năm ${nam}`;
+  const dieuKien = [
+    pham,
+    loai && `loại ${nhan('LOAI_LICH', loai)}`,
+    mang && `mảng ${nhan('MANG_LICH', mang)}`,
+    tim.trim() && `tìm “${tim.trim()}”`,
+    chuaRa && 'chỉ dòng chưa rà soát',
+  ].filter(Boolean);
   return (
     <>
       <TieuDe ten="Lịch nghĩa vụ năm" phu="Hạn đã lùi khỏi thứ Bảy, Chủ nhật và ngày lễ.">
+        <button type="button" onClick={() => window.print()}>
+          In
+        </button>
         {suaDuoc ? (
           <NutHop nut="Thêm việc vào lịch" chinh>
             {(dong) => <FormLich xong={dong} />}
@@ -220,13 +428,47 @@ export function LichNghiaVu() {
         ) : null}
       </TieuDe>
       <TabViecDinhKy />
+      <div className="tab" role="group" aria-label="Chế độ xem">
+        {CHE_DO.map((c) => (
+          <button
+            key={c.ma}
+            type="button"
+            aria-pressed={cheDo === c.ma}
+            onClick={() => setCheDo(c.ma)}
+          >
+            {c.nhan}
+          </button>
+        ))}
+      </div>
       <div className="loc">
-        <OChon
-          ten="Năm"
-          luaChon={[-1, 0, 1, 2].map((d) => ({ ma: String(namNay + d), nhan: String(namNay + d) }))}
-          value={String(nam)}
-          onChange={(e) => setNam(Number(e.target.value))}
+        <O
+          ten="Tìm việc, văn bản"
+          type="search"
+          value={tim}
+          onChange={(e) => setTim(e.target.value)}
         />
+        {cheDo !== 'sap' ? (
+          <OChon
+            ten="Năm"
+            luaChon={[-1, 0, 1, 2].map((d) => ({
+              ma: String(namNay + d),
+              nhan: String(namNay + d),
+            }))}
+            value={String(nam)}
+            onChange={(e) => setNam(Number(e.target.value))}
+          />
+        ) : null}
+        {cheDo === 'thang' ? (
+          <OChon
+            ten="Tháng"
+            luaChon={Array.from({ length: 12 }, (_, i) => ({
+              ma: String(i + 1),
+              nhan: `Tháng ${i + 1}`,
+            }))}
+            value={String(thang)}
+            onChange={(e) => setThang(Number(e.target.value))}
+          />
+        ) : null}
         <OChon
           ten="Loại"
           trong="Tất cả"
@@ -243,91 +485,12 @@ export function LichNghiaVu() {
         />
         <OTick ten="Chỉ dòng chưa rà soát" chon={chuaRa} doi={setChuaRa} />
       </div>
-      <Tai q={q}>
-        {(d) => {
-          const rows = d.rows.filter(
-            (r) =>
-              (!loai || r.loai === loai) &&
-              (!mang || r.mang === mang) &&
-              (!chuaRa || !r.ngay_ra_soat),
-          );
-          const soChuaRa = d.rows.filter((r) => !r.ngay_ra_soat).length;
-          return (
-            <The>
-              {soChuaRa ? (
-                <p role="note">
-                  <Nhan mau="canh">Chưa rà soát</Nhan> {soChuaRa}/{d.rows.length} dòng chưa ai rà
-                  căn cứ pháp lý: kiểm lại văn bản trước khi dựa vào hạn.
-                </p>
-              ) : null}
-              <Bang
-                moTa={`Lịch nghĩa vụ năm ${d.nam}`}
-                rows={rows}
-                rong="Không có việc nào khớp bộ lọc."
-                cot={[
-                  {
-                    ten: 'Việc',
-                    o: (r) => (
-                      <>
-                        <b>{r.ten_viec}</b>
-                        <div className="mo">
-                          {[r.code, nhan('LOAI_LICH', r.loai), r.mang && nhan('MANG_LICH', r.mang)]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </div>
-                        {r.ap_dung ? <div className="mo">Áp dụng: {r.ap_dung}</div> : null}
-                        {r.mau.length ? (
-                          <div className="mo">Mẫu việc: {r.mau.map((m) => m.code).join(', ')}</div>
-                        ) : null}
-                      </>
-                    ),
-                  },
-                  {
-                    ten: `Hạn năm ${d.nam}`,
-                    o: (r) => (
-                      <ul className="ds-han">
-                        {r.han.map((h) => (
-                          <li key={`${h.thang}-${h.han}`}>
-                            {ngayThang(h.han)}
-                            {h.lui ? (
-                              <small className="mo"> (lùi từ {ngayThang(h.goc)})</small>
-                            ) : null}
-                          </li>
-                        ))}
-                      </ul>
-                    ),
-                  },
-                  {
-                    ten: 'Căn cứ và rà soát',
-                    o: (r) => (
-                      <>
-                        <div>
-                          {r.link ? (
-                            <a href={r.link} target="_blank" rel="noreferrer">
-                              {r.can_cu ?? 'Tài liệu'}
-                            </a>
-                          ) : (
-                            (r.can_cu ?? '—')
-                          )}
-                        </div>
-                        {r.ngay_ra_soat ? (
-                          <Nhan mau="tot">
-                            Đã rà {ngay(r.ngay_ra_soat)}
-                            {r.ten_nguoi_ra_soat ? ` · ${r.ten_nguoi_ra_soat}` : ''}
-                          </Nhan>
-                        ) : (
-                          <Nhan mau="canh">Chưa rà soát</Nhan>
-                        )}
-                      </>
-                    ),
-                  },
-                  ...(suaDuoc ? [{ ten: 'Thao tác', o: (r: Dong) => <ThaoTac r={r} /> }] : []),
-                ]}
-              />
-            </The>
-          );
-        }}
-      </Tai>
+      <p className="chi-in">{dieuKien.join(' · ')}</p>
+      {cheDo === 'nam' ? (
+        <BangNam nam={nam} loc={loc} />
+      ) : (
+        <BangHan moTa={pham} tu={tu} den={den} loc={loc} />
+      )}
     </>
   );
 }

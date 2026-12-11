@@ -5,14 +5,26 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ChonNhanVien } from '../../components/chon';
-import { Bang, CacTruong, Nhan, Tai, The, TieuDe, Truong } from '../../components/ui';
+import { Bang, CacTruong, Nhan, O, OChon, Tai, The, TieuDe, Truong } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { thoiDiem } from '../../lib/dinh-dang';
 import { useMe, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { ChonThang, kyNay, TabBangViec, useThamSo } from './chung';
 import { HopDuyet } from './duyet';
-import { chiTietO, diemSo, nhanO, O_BANG, tenKy, tenPhan } from './quy-tac';
+import {
+  chiTietO,
+  diemSo,
+  LOAI_KHACH,
+  LOC_MA_TRAN_TRONG,
+  locMaTran,
+  nhanO,
+  O_BANG,
+  tenKy,
+  tenPhan,
+  TRANG_THAI_LOC,
+  type LocMaTran,
+} from './quy-tac';
 
 type BangThang = S['WorkBoard'];
 type Cot = BangThang['cot'][number];
@@ -102,68 +114,131 @@ function OMaTran({
   );
 }
 
-function MaTran({ d, mo }: { d: BangThang; mo: (viecId: string) => void }) {
+function MaTran({
+  d,
+  mo,
+  loc,
+  datLoc,
+}: {
+  d: BangThang;
+  mo: (viecId: string) => void;
+  loc: LocMaTran;
+  datLoc: (v: LocMaTran) => void;
+}) {
   if (!d.hang.length) return <p className="mo">Không có khách đang hợp tác trong tháng này.</p>;
+  const hang = locMaTran(d.hang, loc);
+  const dangLoc = !!(loc.q || loc.st || loc.loai);
   const nhom = d.nhom
     .map((g) => ({ ...g, cot: d.cot.filter((c) => c.nhom === g.id) }))
     .filter((g) => g.cot.length);
   const cot = nhom.flatMap((g) => g.cot);
+  const boLoc = (
+    <>
+      <div className="loc">
+        <O
+          ten="Tìm khách"
+          type="search"
+          placeholder="Mã hoặc tên"
+          value={loc.q}
+          onChange={(e) => datLoc({ ...loc, q: e.target.value })}
+        />
+        <OChon
+          ten="Trạng thái ô"
+          trong="Tất cả"
+          luaChon={TRANG_THAI_LOC.map((ma) => ({ ma, nhan: O_BANG[ma].nhan }))}
+          value={loc.st}
+          onChange={(e) => datLoc({ ...loc, st: e.target.value })}
+        />
+        <OChon
+          ten="Loại khách"
+          trong="Tất cả"
+          luaChon={Object.entries(LOAI_KHACH).map(([ma, nhan]) => ({ ma, nhan }))}
+          value={loc.loai}
+          onChange={(e) => datLoc({ ...loc, loai: e.target.value })}
+        />
+      </div>
+      {dangLoc ? (
+        <p className="mo" role="status">
+          Đang hiện {hang.length}/{d.hang.length} khách. Số trên đầu cột tính cho cả bảng.
+        </p>
+      ) : null}
+    </>
+  );
+  if (!hang.length) {
+    return (
+      <>
+        {boLoc}
+        <p className="mo">Không có khách nào khớp bộ lọc.</p>
+      </>
+    );
+  }
   return (
-    // Vùng cuộn ngang phải tới được bằng bàn phím.
-    <div className="bang-khung" role="region" aria-label="Ma trận khách và việc" tabIndex={0}>
-      <table className="ma-tran">
-        <caption className="an">Việc tháng {tenKy(d.ky)} theo khách hàng</caption>
-        <thead>
-          <tr>
-            <th scope="col" rowSpan={2} className="khach">
-              Khách hàng
-            </th>
-            {nhom.map((g) => (
-              <th key={g.id} scope="colgroup" colSpan={g.cot.length}>
-                {g.ten}
+    <>
+      {boLoc}
+      {/* Vùng cuộn ngang phải tới được bằng bàn phím. */}
+      <div className="bang-khung" role="region" aria-label="Ma trận khách và việc" tabIndex={0}>
+        <table className="ma-tran">
+          <caption className="an">Việc tháng {tenKy(d.ky)} theo khách hàng</caption>
+          <thead>
+            <tr>
+              <th scope="col" rowSpan={2} className="khach">
+                Khách hàng
               </th>
-            ))}
-          </tr>
-          <tr>
-            {cot.map((c) => (
-              <th key={c.id} scope="col">
-                {c.ten}
-                <small className="mo">
-                  {d.tong_cot[c.id]?.xong ?? 0}/{d.tong_cot[c.id]?.tong ?? 0}
-                </small>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {d.hang.map((h) => (
-            <tr key={h.khach_hang_id}>
-              <th scope="row" className="khach">
-                <Link href={`/customers/${h.khach_hang_id}`}>{h.ten_khach_hang}</Link>
-                <small className="mo">
-                  {h.ma_khach_hang} · xong {h.xong}/{h.tong}
-                </small>
-              </th>
-              {cot.map((c) => (
-                <td key={c.id}>
-                  <OMaTran
-                    o={h.o[c.id]}
-                    cot={c}
-                    khach={{ id: h.khach_hang_id, ten: h.ten_khach_hang }}
-                    ky={d.ky}
-                    mo={mo}
-                  />
-                </td>
+              {nhom.map((g) => (
+                <th key={g.id} scope="colgroup" colSpan={g.cot.length}>
+                  {g.ten}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+            <tr>
+              {cot.map((c) => (
+                <th key={c.id} scope="col">
+                  {c.ten}
+                  <small className="mo">
+                    {d.tong_cot[c.id]?.xong ?? 0}/{d.tong_cot[c.id]?.tong ?? 0}
+                  </small>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {hang.map((h) => (
+              <tr key={h.khach_hang_id}>
+                <th scope="row" className="khach">
+                  <Link href={`/customers/${h.khach_hang_id}`}>{h.ten_khach_hang}</Link>
+                  <small className="mo">
+                    {h.ma_khach_hang} · xong {h.xong}/{h.tong}
+                  </small>
+                </th>
+                {cot.map((c) => (
+                  <td key={c.id}>
+                    <OMaTran
+                      o={h.o[c.id]}
+                      cot={c}
+                      khach={{ id: h.khach_hang_id, ten: h.ten_khach_hang }}
+                      ky={d.ky}
+                      mo={mo}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
-function NoiDung({ d }: { d: BangThang }) {
+function NoiDung({
+  d,
+  loc,
+  datLoc,
+}: {
+  d: BangThang;
+  loc: LocMaTran;
+  datLoc: (v: LocMaTran) => void;
+}) {
   const [viec, setViec] = useState<string | null>(null);
   const coQuyen = useQuyen();
   const tenCot = (id: string) => d.cot.find((c) => c.id === id)?.ten ?? 'Việc khác';
@@ -211,7 +286,7 @@ function NoiDung({ d }: { d: BangThang }) {
         </The>
       </div>
       <The ten="Ma trận tháng">
-        <MaTran d={d} mo={setViec} />
+        <MaTran d={d} mo={setViec} loc={loc} datLoc={datLoc} />
       </The>
       {d.khac.length ? (
         <The ten="Việc ở khách người khác phụ trách">
@@ -243,6 +318,8 @@ export function TrangBangViec() {
   const thang = ky || kyNay();
   const xemNguoiKhac = coQuyen('BV_XEMNHOM');
   const nv = nhanVien === me.id ? '' : nhanVien;
+  // Giữ bộ lọc ma trận khi đổi tháng hoặc người xem.
+  const [loc, setLoc] = useState(LOC_MA_TRAN_TRONG);
   const q = useQuery({
     queryKey: ['work-board', thang, nv],
     queryFn: () =>
@@ -270,7 +347,7 @@ export function TrangBangViec() {
           />
         ) : null}
       </div>
-      <Tai q={q}>{(d) => <NoiDung d={d} />}</Tai>
+      <Tai q={q}>{(d) => <NoiDung d={d} loc={loc} datLoc={setLoc} />}</Tai>
     </>
   );
 }

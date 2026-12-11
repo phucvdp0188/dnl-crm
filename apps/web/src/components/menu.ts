@@ -30,6 +30,7 @@ export const MENU: MucMenu[] = [
   },
   { href: '/receivables', ten: 'Công nợ', icon: 'tien', nhom: 'Tài chính', quyen: 'CN_XEM' },
   { href: '/users', ten: 'Người dùng', icon: 'khien', nhom: 'Hệ thống', quyen: 'ND_QL' },
+  { href: '/settings', ten: 'Cài đặt', icon: 'banh_rang', nhom: 'Hệ thống' },
 ];
 
 /** Thanh đáy trên điện thoại: năm màn dùng nhiều nhất, theo thứ tự này. */
