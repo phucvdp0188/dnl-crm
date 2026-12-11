@@ -20,6 +20,9 @@ describe('an_chuoi', () => {
     expect(an_chuoi('http://api/v1/public/quotes/q9/pdf')).toBe(
       'http://api/v1/public/quotes/:token/pdf',
     );
+    expect(an_chuoi('/duyet-bao-cao/bimat9 POST /v1/public/reports/bimat8:decide')).toBe(
+      '/duyet-bao-cao/:token POST /v1/public/reports/:token:decide',
+    );
     expect(an_chuoi('/reconciliations/123 /v1/quotes/9')).toBe('/reconciliations/123 /v1/quotes/9');
   });
   it('giữ số ngắn và dài hơn', () => {

@@ -47,6 +47,8 @@ describe('PATCH và liên kết', () => {
     expect(duongTuThongBao(`reconciliations/${id}`)).toBe(`/reconciliations/${id}`);
     expect(duongTuThongBao(`payment-extensions/${id}`)).toBe(`/payment-extensions/${id}`);
     expect(duongTuThongBao('debt-risk')).toBe('/debt-risk');
+    expect(duongTuThongBao(`reports/${id}`)).toBe(`/reports/${id}`);
+    expect(bieuTuongThongBao('bc')).not.toBe(bieuTuongThongBao('cv'));
     expect(bieuTuongThongBao('cn')).not.toBe(bieuTuongThongBao('cv'));
     expect(duongTuThongBao('https://xau.example')).toBeNull();
     expect(duongTuThongBao(null)).toBeNull();
