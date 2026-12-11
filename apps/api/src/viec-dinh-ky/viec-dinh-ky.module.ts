@@ -14,6 +14,7 @@ import {
 /** Mẫu việc, lịch nghĩa vụ, sinh việc định kỳ, chứng từ theo kỳ (S7-M2 lát c, ADR-008). */
 @Module({
   imports: [AuthModule],
+  exports: [DocumentChecklistsService],
   controllers: [
     TaskTemplatesController,
     ComplianceCalendarController,

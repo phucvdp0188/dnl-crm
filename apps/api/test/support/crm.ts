@@ -48,9 +48,9 @@ export interface Res {
   headers: Record<string, unknown>;
 }
 
-export async function createCrmWorld(): Promise<CrmWorld> {
+export async function createCrmWorld(env: Record<string, string> = {}): Promise<CrmWorld> {
   const tdb = await createTestDatabase();
-  const app = await startApp(testEnv({ DATABASE_URL: tdb.url }));
+  const app = await startApp(testEnv({ DATABASE_URL: tdb.url, ...env }));
   const id: Record<string, string> = {};
   const kh: Record<string, string> = {};
   const token: Record<string, string> = {};

@@ -13,6 +13,9 @@ const KHOA_BI_MAT = /pass|mat_khau|token|authorization|cookie|secret|api[_-]?key
 const TOKEN_CONG_KHAI =
   /(\/(?:bao-gia|doi-chieu|duyet-bao-cao|public\/(?:quotes|reconciliations|reports))\/)[^/?#:\s"']+/g;
 
+/** Presigned URL của kho file (ADR-003): ai có chữ ký là tải hoặc ghi được đến khi hết hạn. */
+const CHU_KY_URL = /(X-Amz-(?:Signature|Credential|Security-Token)=)[^&\s"']+/gi;
+
 // Thứ tự quan trọng: dài trước ngắn để không cắt dở.
 const MAU: readonly RegExp[] = [
   /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, // email
@@ -23,7 +26,7 @@ const MAU: readonly RegExp[] = [
 ];
 
 export function an_chuoi(s: string): string {
-  let r = s.replace(TOKEN_CONG_KHAI, '$1:token');
+  let r = s.replace(TOKEN_CONG_KHAI, '$1:token').replace(CHU_KY_URL, `$1${DA_AN}`);
   for (const m of MAU) r = r.replace(m, DA_AN);
   return r;
 }

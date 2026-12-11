@@ -2525,10 +2525,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mọi phiên bản file đã tải xong của một bản ghi, mới nhất trước
+         * @description Quyền đọc theo `loai`: chung_tu, bao_cao cần KH_XEM; hop_dong cần HD_XEM. Bản ghi ngoài phạm vi: 404.
+         */
+        get: operations["listFiles"];
+        put?: never;
+        /**
+         * Khai báo một file và nhận URL PUT ngắn hạn để tải thẳng lên kho
+         * @description Quyền ghi theo `loai`: HS_SUA (chung_tu), BC_LAP (bao_cao), HD_SUA (hop_dong). `doi_tuong_id` là id mục chứng từ, phiếu báo cáo hoặc hợp đồng. Sau khi PUT đúng `tai_len.headers` và nội dung, gọi `:complete`, rồi đặt `tham_chieu` vào trường link của bản ghi (`link_file`, `link_ban_ky`, các trường file của báo cáo). Mỗi lần gọi là một phiên bản mới; không ghi đè, không xóa. Chưa cấu hình kho: 503.
+         */
+        post: operations["createFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/files/{id}:complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xác nhận đã tải xong; máy chủ đối chiếu kích thước và loại với kho
+         * @description Chỉ người đã khai báo file. Chưa thấy nội dung trên kho thì 409 `tep_chua_tai`.
+         */
+        post: operations["completeFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/files/{id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** URL tải về dùng trong 5 phút, cấp sau khi kiểm quyền; mỗi lần cấp có ghi nhật ký */
+        get: operations["getFileDownloadUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        FileKind: "chung_tu" | "bao_cao" | "hop_dong";
+        FileCreate: {
+            loai: components["schemas"]["FileKind"];
+            /** Format: uuid */
+            doi_tuong_id: string;
+            /** @description Tên gốc, đuôi nằm trong danh sách `DUOI_TEP` của `@dnl/domain`; không nhận svg, html. */
+            ten_file: string;
+            /** @description Byte */
+            kich_thuoc: number;
+        };
+        FileInfo: {
+            /** Format: uuid */
+            id: string;
+            /** @description `tep:<id>`, giá trị đặt vào trường link của bản ghi. */
+            tham_chieu: string;
+            loai: components["schemas"]["FileKind"];
+            /** Format: uuid */
+            doi_tuong_id: string;
+            ten_file: string;
+            content_type: string;
+            kich_thuoc: number;
+            /** @enum {string} */
+            trang_thai: "cho_tai" | "san_sang";
+            /** Format: uuid */
+            nguoi_tai: string | null;
+            ten_nguoi_tai: string | null;
+            /** Format: date-time */
+            tai_luc: string;
+        };
+        FileList: {
+            rows: components["schemas"]["FileInfo"][];
+        };
+        FileUpload: {
+            file: components["schemas"]["FileInfo"];
+            tai_len: {
+                /** @enum {string} */
+                method: "PUT";
+                /** Format: uri */
+                url: string;
+                /** @description Phải gửi nguyên các header này cùng lệnh PUT (đã nằm trong chữ ký). */
+                headers: {
+                    [key: string]: string;
+                };
+                /** Format: date-time */
+                het_han: string;
+            };
+        };
+        FileDownload: {
+            /** Format: uri */
+            url: string;
+            ten_file: string;
+            /** Format: date-time */
+            het_han: string;
+        };
         Health: {
             /** @constant */
             status: "ok";
@@ -11007,6 +11123,125 @@ export interface operations {
             409: components["responses"]["Problem"];
             410: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
+        };
+    };
+    listFiles: {
+        parameters: {
+            query: {
+                loai: components["schemas"]["FileKind"];
+                doi_tuong_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createFile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileUpload"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    completeFile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileInfo"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    getFileDownloadUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDownload"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
         };
     };
 }

@@ -1,0 +1,45 @@
+import { LOAI_TEP } from '@dnl/domain';
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  index,
+  integer,
+  text,
+  timestamp,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
+import { khachHang } from './crm.js';
+import { sys, users } from './sys.js';
+
+/**
+ * File tải lên kho S3-compatible (ADR-003). Mỗi lần tải là một dòng và một khóa mới: không ghi đè,
+ * không xóa, nên mọi phiên bản còn nguyên. Bản ghi nghiệp vụ trỏ tới bằng `tep:<id>` trong trường link.
+ */
+export const tepTin = sys.table(
+  'file',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    khachHangId: uuid('khach_hang_id')
+      .notNull()
+      .references((): AnyPgColumn => khachHang.id),
+    loai: text('loai', { enum: LOAI_TEP }).notNull(),
+    /** `ops.ho_so_chung_tu`, `ops.bao_cao` hoặc `sales.hop_dong` theo `loai`. */
+    doiTuongId: uuid('doi_tuong_id').notNull(),
+    khoa: text('khoa').notNull().unique(),
+    tenGoc: text('ten_goc').notNull(),
+    contentType: text('content_type').notNull(),
+    kichThuoc: integer('kich_thuoc').notNull(),
+    trangThai: text('trang_thai', { enum: ['cho_tai', 'san_sang'] })
+      .notNull()
+      .default('cho_tai'),
+    createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    hoanTatLuc: timestamp('hoan_tat_luc', { withTimezone: true }),
+  },
+  (t) => [
+    index('file_doi_tuong_idx').on(t.loai, t.doiTuongId),
+    check('file_loai_chk', sql`${t.loai} in ('chung_tu', 'bao_cao', 'hop_dong')`),
+    check('file_trang_thai_chk', sql`${t.trangThai} in ('cho_tai', 'san_sang')`),
+  ],
+);

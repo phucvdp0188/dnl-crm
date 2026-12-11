@@ -32,4 +32,26 @@
 - ⚠ V12: dung lượng Drive, số file, chế độ `ChiaSeFile` thực tế.
 - ~~Nhà cung cấp object storage~~: **Cloudflare R2**, kho loại Standard (chủ dự án chốt 2026-12-11).
   - Dữ liệu nằm ở nhà cung cấp nước ngoài: cần ý kiến pháp lý (Nghị định 13/2023) trước khi đưa file khách thật lên. Staging chỉ dùng file giả.
-  - R2 có thể không hỗ trợ versioning kiểu S3 như mục Quyết định yêu cầu (⚠ chưa kiểm). Phiên cài đặt kiểm tra; nếu không có thì giữ phiên bản bằng khóa mới cho mỗi lần tải, không ghi đè.
+  - ~~R2 có hỗ trợ versioning không~~: **không** (tài liệu R2 ghi `Get/PutBucketVersioning` chưa cài; kiểm 2026-12-11). Giữ phiên bản bằng khóa mới cho mỗi lần tải, không ghi đè.
+
+## Bổ sung S8 (2026-12-11): file mới, phần API
+
+Mã: `apps/api/src/tep`; quy tắc thuần trong `packages/domain/src/tep.ts`; bảng `sys.file` (migration 0013).
+
+- **Luồng**: `POST /v1/files` (kiểm quyền, trả URL `PUT` 10 phút) → client `PUT` thẳng lên kho →
+  `:complete` (máy chủ `HEAD` đối chiếu cỡ, loại) → đặt `tep:<id>` vào trường link của bản ghi. Xem qua
+  `GET /v1/files/{id}/download-url` (URL 5 phút, ghi `audit_log`).
+- **Tham chiếu `tep:<id>`** nằm chung trường với link Drive cũ, nên quy tắc sẵn có (bắt buộc file, trạng thái
+  được sửa, người góp tay không duyệt, lịch sử phiếu) không đổi. Chỉ nhận file đã tải xong của đúng bản ghi.
+  Nhận ở `link_file` (chứng từ), mọi trường file của báo cáo, `link_ban_ky` (hợp đồng).
+- **Quyền** theo bản ghi đích, kiểm lại mỗi lần cấp URL: chứng từ `KH_XEM`/`HS_SUA`, báo cáo
+  `KH_XEM`/`BC_LAP`, hợp đồng `HD_XEM`/`HD_SUA`; phạm vi khách và mảng như bản ghi. Ngoài phạm vi trả 404,
+  kể cả khi id nằm trong body. Chỉ nhân viên.
+- **Chữ ký URL `PUT`** gồm `content-length`, `content-type`, `content-disposition`, `if-none-match: *`: không
+  gửi được nội dung khác cỡ đã khai, không ghi đè được. Loại nội dung suy từ đuôi file.
+- **Đuôi và cỡ** theo hệ cũ (`AppHoso.html:ACCEPT`, `MAXB`): tài liệu, bảng tính, XML, file nén, ảnh;
+  không `svg`, `html`; tối đa 20 MB. Nội dung file **không** được quét mã độc hay kiểm đúng định dạng.
+- **Không xóa**: app không có thao tác xóa object hay dòng `sys.file`. Bỏ `tep:` khỏi bản ghi thì file vẫn
+  còn trong danh sách phiên bản. File khai báo mà không tải xong ở lại trạng thái `cho_tai`.
+- **Dev, CI**: S3 giả `versity/versitygw` trong `compose.yaml` (MinIO không còn image công khai). R2 thật kiểm
+  bằng `node dist/cli.js check-storage` (runbook mục 16).

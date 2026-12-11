@@ -15,6 +15,7 @@ import { PublicBaoCaoService, PublicReportsController } from './public-bao-cao.j
 @Module({
   imports: [AuthModule],
   controllers: [ReportsController, PublicReportsController],
+  exports: [BaoCaoService],
   providers: [
     BaoCaoService,
     PublicBaoCaoService,

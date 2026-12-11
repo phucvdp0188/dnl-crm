@@ -44,7 +44,7 @@ Cần Node 22 LTS (`.nvmrc`), pnpm 10 (`npm i -g pnpm@10.34.9`), Docker.
 | `pnpm lint` / `pnpm format:check` / `pnpm format` | ESLint, Prettier                                                                                                                 |
 | `pnpm build`                                      | Build mọi gói (mobile chưa có bước build)                                                                                        |
 | `pnpm generate`                                   | Sinh lại client từ `openapi.yaml`; commit kết quả, CI kiểm tra khớp                                                              |
-| `pnpm db:up` / `pnpm db:down`                     | Postgres 16 (`127.0.0.1:5433`) và Redis (`127.0.0.1:6379`)                                                                       |
+| `pnpm db:up` / `pnpm db:down`                     | Postgres 16 (`127.0.0.1:5433`), Redis (`127.0.0.1:6379`), S3 giả (`127.0.0.1:7070`)                                              |
 
 Một gói riêng: `pnpm turbo run test --filter=@dnl/domain` (turbo build trước các gói phụ thuộc).
 
@@ -73,6 +73,8 @@ Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-map
 | `gen:docs`  | Script riêng (`pnpm --filter @dnl/migrate gen:docs`): sinh lại bảng cột trong `migration-mapping.md`                                           |
 
 Xác thực và phân quyền: mọi route phải có `@Public`, `@Authenticated` hoặc `@RequirePermission` (`apps/api/src/auth/decorators.ts`); test `routes-declared` kiểm. Tài khoản quản lý ở `/v1/user-accounts` (`ND_QL`, quy tắc trong `@dnl/domain` `nguoi-dung.ts`); mật khẩu tạm không bao giờ được lưu hay ghi nhật ký. Lọc phạm vi bằng `ScopeService`, ẩn cột bằng `sanitize` (ADR-004, bổ sung S2). Không có cơ chế "đóng vai Admin": job dùng `defineSystemActor`.
+
+File tải lên (ADR-003, bổ sung S8): kho S3-compatible (Cloudflare R2; dev, test dùng S3 giả), bucket private, chỉ truy cập bằng URL ký sẵn do `apps/api/src/tep` cấp sau khi kiểm quyền và phạm vi. Trường link nhận `tep:<id>`. Không ghi đè, không xóa file. Kiểm kho thật: `pnpm --filter @dnl/api check-storage`.
 
 CI (`.github/workflows/ci.yml`) chạy lint, format, typecheck, test, test:int (service Postgres, Redis), build, kiểm client sinh và migration khớp schema trên mọi PR.
 

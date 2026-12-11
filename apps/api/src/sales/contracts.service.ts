@@ -29,6 +29,7 @@ import { DB, type Db, type DbOrTx } from '../db/client.js';
 import { hopDong, khachHang } from '../db/schema/index.js';
 import { mangHopDong } from '../scope/mang-sql.js';
 import { ScopeService } from '../scope/scope.service.js';
+import { kiemThamChieuTep } from '../tep/tham-chieu.js';
 
 const E = ENUM_NGHIEP_VU;
 
@@ -88,6 +89,12 @@ export class ContractsService {
     const [row] = await (lock ? query.for('update') : query);
     if (!row) throw notFound('Không tìm thấy hợp đồng hoặc bạn không có quyền.');
     return row;
+  }
+
+  /** Cho module file (ADR-003): bản ghi trong phạm vi và khách của nó. */
+  async choTep(tx: DbOrTx, actor: UserActor, id: string) {
+    const row = await this.find(actor, id, tx);
+    return { khach_hang_id: row.khachHangId, khong_tai: null };
   }
 
   private async khoa(actor: UserActor, id: string, version: number, tx: DbOrTx) {
@@ -195,6 +202,9 @@ export class ContractsService {
       const tu = input.tu_ngay === undefined ? cur.tuNgay : input.tu_ngay;
       const den = input.den_ngay === undefined ? cur.denNgay : input.den_ngay;
       if (tu && den && tu > den) throw invalid('Từ ngày phải trước đến ngày.');
+      // File tải lên chỉ dùng cho bản ký; `link_file` vẫn là link thường.
+      await kiemThamChieuTep(tx, 'hop_dong', id, [input.link_ban_ky]);
+      await kiemThamChieuTep(tx, 'hop_dong', null, [input.link_file]);
       return this.ghi(
         tx,
         actor,
