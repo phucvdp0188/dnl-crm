@@ -1,4 +1,4 @@
-import { ngay_viet_nam } from '@dnl/domain';
+import { cong_ngay, ngay_viet_nam } from '@dnl/domain';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { coHoi, congViec, hopDong, thongBao } from '../src/db/schema/index.js';
@@ -53,6 +53,43 @@ describe('dự án và công việc', () => {
     });
     expect(thieuLyDo.body.code).toBe('validation');
     expect((await w.call('KHA', 'GET', '/v1/tasks')).status).toBe(403);
+  });
+
+  it('lọc hạn hôm nay và 7 ngày tới: chỉ việc chưa đóng, tính cả hai đầu', async () => {
+    const tao = async (ten: string, lech: number) => {
+      const r = await w.call('TN1', 'POST', '/v1/tasks', {
+        body: {
+          tieu_de: `Lọc hạn ${ten}`,
+          khach_hang_id: w.kh.K1,
+          han_xu_ly: cong_ngay(homNay, lech),
+        },
+      });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      return r.body;
+    };
+    await tao('hôm qua', -1);
+    await tao('hôm nay', 0);
+    await tao('ngày thứ 7', 7);
+    await tao('ngày thứ 8', 8);
+    const xong = await tao('đã xong', 0);
+    const dong = await w.call('TN1', 'POST', `/v1/tasks/${xong.id}:move-status`, {
+      body: { trang_thai: 'hoan_thanh' },
+      version: xong.version,
+    });
+    expect(dong.status, JSON.stringify(dong.body)).toBe(200);
+
+    const loc = async (qs: string) => {
+      const r = await w.call('TN1', 'GET', `/v1/tasks?q=${encodeURIComponent('Lọc hạn')}&${qs}`);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      return (r.body.rows as { tieu_de: string }[])
+        .map((v) => v.tieu_de.replace('Lọc hạn ', ''))
+        .sort((a, b) => a.localeCompare(b, 'vi'));
+    };
+    expect(await loc('han=hom_nay')).toEqual(['hôm nay']);
+    expect(await loc('han=7_ngay')).toEqual(['hôm nay', 'ngày thứ 7']);
+    // Việc đã đóng không lọt vào kể cả khi xin cả việc đóng.
+    expect(await loc('han=hom_nay&mo=false')).toEqual(['hôm nay']);
+    expect((await w.call('TN1', 'GET', '/v1/tasks?han=tuan_nay')).status).toBe(400);
   });
 
   it('sinh việc theo mẫu, bước chờ bị khóa, hoàn thành bước trước thì mở bước sau', async () => {

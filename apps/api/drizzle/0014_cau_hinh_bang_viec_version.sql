@@ -1,0 +1,1 @@
+ALTER TABLE "sys"."cau_hinh_bang_viec" ADD COLUMN "version" integer DEFAULT 1 NOT NULL;

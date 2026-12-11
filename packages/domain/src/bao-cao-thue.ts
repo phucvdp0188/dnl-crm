@@ -71,6 +71,19 @@ export const QUY_TRINH_MAC_DINH: Readonly<QuyTrinhDuyet> = {
   bat_buoc_file: false,
 };
 
+/** Ràng buộc khi lưu một dòng quy trình, khớp với kết quả của `doc_quy_trinh_cu`. */
+export function kiem_quy_trinh(q: QuyTrinhDuyet): void {
+  if (!q.duyet_tn) {
+    throw new LoiNghiepVu('thieu_cap_truong_nhom', 'Cấp Trưởng nhóm duyệt luôn phải có.');
+  }
+  if (q.cho_chap_nhan && !q.nop_cq) {
+    throw new LoiNghiepVu(
+      'cho_chap_nhan_khong_nop',
+      'Chỉ chờ cơ quan chấp nhận khi báo cáo phải nộp cơ quan.',
+    );
+  }
+}
+
 /** `bc_rule_`: dòng đúng tình trạng phát sinh, không có thì dòng chung (trống / `tat_ca`), rồi mặc định. */
 export function chon_quy_trinh(
   cac_dong: readonly (QuyTrinhDuyet & { loai_bc: string; tinh_trang_ps: string | null })[],

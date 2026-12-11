@@ -274,3 +274,16 @@ Unique `(khach_hang_id, ky, loai_chung_tu)` where `deleted_at is null` — khóa
   `CH_QuyTrinhDuyet` và quy mô cổng khách.
 - Thứ tự với S7-CN: `fin.hoa_don_thang`, `fin.cong_no`, `fin.no_thue` do ADR-007 / module 1 tạo. Nếu module 2 chạy trước thì phải
   hoãn ô "Phí dịch vụ" và ô "Hóa đơn tháng" của Bảng việc (kế hoạch mục 2).
+
+## Bổ sung S13 (2026-12-11): API cài đặt
+
+Mã: `apps/api/src/cai-dat`; quy tắc thuần trong `@dnl/domain` (`sua_cau_hinh`, `kiem_quy_trinh`, `khoang_han`).
+
+- **Quyền**: ghi cần `CAIDAT`. Ngày nghỉ và quy trình duyệt mọi nhân viên đọc; cấu hình Bảng việc và ma trận quyền chỉ `CAIDAT`.
+  Ma trận quyền chỉ xem.
+- **Cấu hình Bảng việc** (mục 3.6): sửa được nhóm điểm, cột và `w_cl`; phần còn lại giữ theo bản đang áp dụng. Chỉ lưu
+  với `tu_ky` từ tháng hiện tại, nên điểm tháng đã qua không đổi. `version` tăng trên cả bảng (chưa có dòng = 1) cho
+  `If-Match`. Dòng người dùng lưu có `nguoi_tao`, ETL không ghi đè. Chặt hơn `bv_cfgSave_`: dữ liệu sai thì từ chối,
+  không âm thầm bỏ hay tự thêm.
+- **Quy trình duyệt**: `duyet_tn` luôn bật; `cho_chap_nhan` cần `nop_cq`. Phiếu đã gửi giữ cờ đã chốt.
+- **Ngày nghỉ**: không tính lại hạn đã lưu. Điểm tạm tính của tháng chưa chốt có thể đổi.

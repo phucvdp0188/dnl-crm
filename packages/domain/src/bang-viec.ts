@@ -357,6 +357,73 @@ export function kiem_cau_hinh(cfg: {
   }
 }
 
+/** Phần cấu hình sửa được ở màn cài đặt: nhóm điểm, cột và trọng số Chất lượng. */
+export interface SuaCauHinhBangViec {
+  nhom: readonly NhomDiem[];
+  cot: readonly Omit<CotBangViec, 'loai'>[];
+  w_cl: number;
+}
+
+/**
+ * `bv_cfgSave_` phần nhóm và cột: trả cấu hình mới, phần còn lại (bước, mục duyệt, hạn, tỷ lệ điểm quản lý,
+ * PMKT) giữ theo `hien_tai`. Chặt hơn hệ cũ: dữ liệu sai thì báo lỗi, không âm thầm bỏ hay tự sửa.
+ * `ma_mau` là mã các mẫu việc đang có; mẫu đã nằm trong `hien_tai` vẫn giữ được dù mẫu đã xóa.
+ */
+export function sua_cau_hinh(
+  hien_tai: CauHinhBangViec,
+  sua: SuaCauHinhBangViec,
+  ma_mau: ReadonlySet<string>,
+): CauHinhBangViec {
+  const nhom = sua.nhom.map((g) => ({ id: g.id, ten: g.ten.trim(), w: g.w, bat: g.bat }));
+  const id_nhom = new Set(nhom.map((g) => g.id));
+  for (const g of NHOM_DIEM_MAC_DINH) {
+    if (!id_nhom.has(g.id)) {
+      throw new LoiNghiepVu('thieu_nhom_goc', `Không xóa được nhóm "${g.ten}", chỉ tắt.`);
+    }
+  }
+  const so = { ...hien_tai.so, w_cl: sua.w_cl };
+  kiem_cau_hinh({ nhom, so });
+
+  const mau_cu = new Set(hien_tai.cot.flatMap((x) => x.mau));
+  const id_cot = new Set<string>();
+  const da_xep = new Set<string>();
+  const cot = sua.cot.map((x): CotBangViec => {
+    const ten = x.ten.trim();
+    if (id_cot.has(x.id)) throw new LoiNghiepVu('trung_ma_cot', `Trùng mã cột ${x.id}`);
+    id_cot.add(x.id);
+    if (!ten) throw new LoiNghiepVu('thieu_ten_cot', 'Nhập tên cột.');
+    if (!id_nhom.has(x.nhom)) {
+      throw new LoiNghiepVu('nhom_khong_ton_tai', `Cột "${ten}" thuộc nhóm không có.`);
+    }
+    const chung = { id: x.id, ten, nhom: x.nhom, bat: x.bat, kpi: x.kpi };
+    if (COT_CO_SAN.some(([id]) => id === x.id)) {
+      if (x.mau.length) {
+        throw new LoiNghiepVu('cot_goc_co_mau', `Cột gốc "${ten}" không gắn mẫu việc.`);
+      }
+      return { ...chung, loai: x.id as LoaiCot, duyet: false, mau: [] };
+    }
+    if (!x.mau.length) {
+      throw new LoiNghiepVu('cot_thieu_mau', `Cột "${ten}" cần ít nhất một mẫu việc.`);
+    }
+    for (const m of x.mau) {
+      if (!ma_mau.has(m) && !mau_cu.has(m)) {
+        throw new LoiNghiepVu('mau_khong_ton_tai', `Không có mẫu việc ${m}.`);
+      }
+      if (da_xep.has(m)) {
+        throw new LoiNghiepVu('mau_trung_cot', `Mẫu việc ${m} chỉ nằm được ở một cột.`);
+      }
+      da_xep.add(m);
+    }
+    return { ...chung, loai: 'mau', duyet: x.duyet, mau: [...x.mau] };
+  });
+  for (const [id, ten] of COT_CO_SAN) {
+    if (!id_cot.has(id)) {
+      throw new LoiNghiepVu('thieu_cot_goc', `Không xóa được cột "${ten}", chỉ tắt.`);
+    }
+  }
+  return { ...hien_tai, so, nhom, cot };
+}
+
 /** `c.mauCot`: mẫu → cột (kể cả cột đang tắt). */
 export function cot_cua_mau(
   cfg: Pick<CauHinhBangViec, 'cot'>,

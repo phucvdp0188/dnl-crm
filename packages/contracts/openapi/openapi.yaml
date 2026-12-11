@@ -1906,6 +1906,16 @@ paths:
             enum:
               - 'true'
               - 'false'
+        - name: han
+          in: query
+          required: false
+          description: >-
+            Hạn hôm nay, hoặc từ hôm nay đến 7 ngày sau (giờ Việt Nam); chỉ việc chưa đóng.
+          schema:
+            type: string
+            enum:
+              - hom_nay
+              - 7_ngay
         - name: cua_toi
           in: query
           required: false
@@ -5587,6 +5597,304 @@ paths:
         '503':
           $ref: '#/components/responses/Problem'
 
+  /v1/holidays:
+    get:
+      operationId: listHolidays
+      summary: Ngày nghỉ lễ (mọi nhân viên)
+      description: >-
+        Có `nam` thì chỉ trả ngày của năm đó và các dòng không đọc được ngày.
+      tags: [settings]
+      parameters:
+        - {
+            name: nam,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 2000, maximum: 2100 },
+          }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HolidayList' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createHoliday
+      summary: Thêm ngày nghỉ (CAIDAT)
+      description: >-
+        Trùng ngày trả 409 `trung_ngay_le`.
+      tags: [settings]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HolidayCreate' }
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Holiday' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/holidays/{id}:
+    patch:
+      operationId: updateHoliday
+      summary: Sửa ngày nghỉ (CAIDAT)
+      tags: [settings]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HolidayUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Holiday' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteHoliday
+      summary: Xóa ngày nghỉ (CAIDAT)
+      tags: [settings]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Thành công
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/work-board/config:
+    get:
+      operationId: getWorkBoardConfig
+      summary: Nhóm điểm và cột Bảng việc của một tháng (CAIDAT)
+      description: >-
+        Không có `ky` thì tháng hiện tại.
+      tags: [settings]
+      parameters:
+        - {
+            name: ky,
+            in: query,
+            required: false,
+            schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' },
+          }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkBoardConfig' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/work-board/config/{tu_ky}:
+    put:
+      operationId: saveWorkBoardConfig
+      summary: Lưu cấu hình có hiệu lực từ một tháng (CAIDAT)
+      description: >-
+        `If-Match` là ETag của `GET ?ky={tu_ky}`. `tu_ky` trước tháng hiện tại trả 400 `ky_da_qua`. Cấu hình áp dụng đến bản có `tu_ky` lớn hơn kế tiếp.
+      tags: [settings]
+      parameters:
+        - {
+            name: tu_ky,
+            in: path,
+            required: true,
+            schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' },
+          }
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkBoardConfigInput' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkBoardConfig' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/approval-workflows:
+    get:
+      operationId: listApprovalWorkflows
+      summary: Quy trình duyệt theo loại báo cáo (mọi nhân viên)
+      tags: [settings]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalWorkflowList' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createApprovalWorkflow
+      summary: Thêm quy trình duyệt (CAIDAT)
+      description: >-
+        Trùng loại báo cáo và tình trạng phát sinh trả 409 `trung_quy_trinh`.
+      tags: [settings]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalWorkflowCreate' }
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalWorkflow' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/approval-workflows/{id}:
+    patch:
+      operationId: updateApprovalWorkflow
+      summary: Sửa quy trình duyệt (CAIDAT)
+      tags: [settings]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalWorkflowUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalWorkflow' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteApprovalWorkflow
+      summary: Xóa quy trình duyệt (CAIDAT)
+      tags: [settings]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Thành công
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/permission-matrix:
+    get:
+      operationId: getPermissionMatrix
+      summary: Ma trận vai trò và quyền, chỉ xem (CAIDAT)
+      tags: [settings]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PermissionMatrix' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     bearerAuth:
@@ -13932,3 +14240,264 @@ components:
         quyet_dinh: { type: string, enum: [dong_y, yeu_cau_sua] }
         ten: { type: string, minLength: 1, maxLength: 200 }
         y_kien: { type: string, maxLength: 4000, description: Bắt buộc khi yêu cầu sửa. }
+    Holiday:
+      type: object
+      additionalProperties: false
+      required: [id, code, version, ngay, gia_tri, mo_ta]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        ngay:
+          type: [string, 'null']
+          format: date
+          description: null khi giá trị cũ không đọc được; hệ thống bỏ qua dòng đó.
+        gia_tri: { type: string }
+        mo_ta: { type: [string, 'null'] }
+    HolidayList:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/Holiday' }
+    HolidayCreate:
+      type: object
+      additionalProperties: false
+      required: [ngay]
+      properties:
+        ngay: { type: string, format: date }
+        mo_ta: { type: [string, 'null'], maxLength: 300 }
+    HolidayUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        ngay: { type: string, format: date }
+        mo_ta: { type: [string, 'null'], maxLength: 300 }
+    WorkBoardGroup:
+      type: object
+      additionalProperties: false
+      required: [id, ten, w, bat]
+      properties:
+        id: { type: string, pattern: '^\w{1,20}$' }
+        ten: { type: string, minLength: 1, maxLength: 60 }
+        w: { type: integer, minimum: 0, maximum: 100, description: Trọng số điểm (%). }
+        bat: { type: boolean }
+    WorkBoardColumn:
+      type: object
+      additionalProperties: false
+      required: [id, ten, nhom, loai, bat, kpi, duyet, mau]
+      properties:
+        id: { type: string }
+        ten: { type: string }
+        nhom: { type: string }
+        loai: { type: string, enum: [ct, hd, phi, tb, ps, mau] }
+        bat: { type: boolean }
+        kpi: { type: boolean }
+        duyet: { type: boolean }
+        mau: { type: array, items: { type: string } }
+    WorkBoardColumnInput:
+      type: object
+      additionalProperties: false
+      required: [id, ten, nhom, bat, kpi, duyet, mau]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: Cột gốc là ct, hd, phi, tb, ps (không gắn mẫu). Cột khác cần ít nhất một mẫu.
+        ten: { type: string, minLength: 1, maxLength: 150 }
+        nhom: { type: string, maxLength: 20 }
+        bat: { type: boolean }
+        kpi: { type: boolean }
+        duyet: { type: boolean }
+        mau: { type: array, maxItems: 100, items: { type: string } }
+    WorkBoardConfig:
+      type: object
+      additionalProperties: false
+      required: [ky, tu_ky, version, sua_tu_ky, w_cl, nhom, cot, mau, cac_ban]
+      properties:
+        ky: { type: string }
+        tu_ky: { type: [string, 'null'], description: 'null: cấu hình mặc định, chưa ai lưu.' }
+        version: { type: integer }
+        sua_tu_ky: { type: string, description: Tháng sớm nhất được lưu. }
+        w_cl: { type: integer, description: Trọng số điểm Chất lượng (%). }
+        nhom:
+          type: array
+          items: { $ref: '#/components/schemas/WorkBoardGroup' }
+        cot:
+          type: array
+          items: { $ref: '#/components/schemas/WorkBoardColumn' }
+        mau:
+          type: array
+          description: Mẫu việc đang có, để gắn vào cột.
+          items:
+            type: object
+            additionalProperties: false
+            required: [ma, ten_viec, kich_hoat]
+            properties:
+              ma: { type: string }
+              ten_viec: { type: string }
+              kich_hoat: { type: boolean }
+        cac_ban:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [tu_ky, tao_luc, ten_nguoi_tao]
+            properties:
+              tu_ky: { type: string }
+              tao_luc: { type: string, format: date-time }
+              ten_nguoi_tao: { type: [string, 'null'] }
+    WorkBoardConfigInput:
+      type: object
+      additionalProperties: false
+      required: [w_cl, nhom, cot]
+      description: Tổng trọng số các nhóm đang bật cộng w_cl phải bằng 100.
+      properties:
+        w_cl: { type: integer, minimum: 0, maximum: 100 }
+        nhom:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items: { $ref: '#/components/schemas/WorkBoardGroup' }
+        cot:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/WorkBoardColumnInput' }
+    ApprovalSteps:
+      type: object
+      additionalProperties: false
+      required:
+        [duyet_tn, duyet_gd, duyet_kh, xac_nhan_sau_nop, nop_cq, cho_chap_nhan, bat_buoc_file]
+      properties:
+        duyet_tn: { type: boolean }
+        duyet_gd: { type: boolean }
+        duyet_kh: { type: boolean }
+        xac_nhan_sau_nop: { type: boolean }
+        nop_cq: { type: boolean }
+        cho_chap_nhan: { type: boolean }
+        bat_buoc_file: { type: boolean }
+    ApprovalWorkflow:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          loai_bc,
+          ky,
+          tinh_trang_ps,
+          duyet_tn,
+          duyet_gd,
+          duyet_kh,
+          xac_nhan_sau_nop,
+          nop_cq,
+          cho_chap_nhan,
+          bat_buoc_file,
+          ghi_chu,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        loai_bc: { type: string, minLength: 1, maxLength: 200 }
+        ky: { type: [string, 'null'], enum: [thang, quy, thang_quy, nam, lan_phat_sinh, null] }
+        tinh_trang_ps: { type: string, enum: [tat_ca, co_phat_sinh, khong_phat_sinh] }
+        duyet_tn: { type: boolean }
+        duyet_gd: { type: boolean }
+        duyet_kh: { type: boolean }
+        xac_nhan_sau_nop: { type: boolean }
+        nop_cq: { type: boolean }
+        cho_chap_nhan: { type: boolean }
+        bat_buoc_file: { type: boolean }
+        ghi_chu: { type: [string, 'null'], maxLength: 1000 }
+    ApprovalWorkflowList:
+      type: object
+      additionalProperties: false
+      required: [rows, mac_dinh, loai_bc]
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/ApprovalWorkflow' }
+        mac_dinh:
+          $ref: '#/components/schemas/ApprovalSteps'
+        loai_bc:
+          type: array
+          description: Loại báo cáo đã biết, để chọn khi thêm.
+          items: { type: string }
+    ApprovalWorkflowCreate:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          loai_bc,
+          tinh_trang_ps,
+          duyet_tn,
+          duyet_gd,
+          duyet_kh,
+          xac_nhan_sau_nop,
+          nop_cq,
+          cho_chap_nhan,
+          bat_buoc_file,
+        ]
+      description: duyet_tn luôn là true; cho_chap_nhan cần nop_cq.
+      properties:
+        loai_bc: { type: string, minLength: 1, maxLength: 200 }
+        ky: { type: [string, 'null'], enum: [thang, quy, thang_quy, nam, lan_phat_sinh, null] }
+        tinh_trang_ps: { type: string, enum: [tat_ca, co_phat_sinh, khong_phat_sinh] }
+        duyet_tn: { type: boolean }
+        duyet_gd: { type: boolean }
+        duyet_kh: { type: boolean }
+        xac_nhan_sau_nop: { type: boolean }
+        nop_cq: { type: boolean }
+        cho_chap_nhan: { type: boolean }
+        bat_buoc_file: { type: boolean }
+        ghi_chu: { type: [string, 'null'], maxLength: 1000 }
+    ApprovalWorkflowUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        loai_bc: { type: string, minLength: 1, maxLength: 200 }
+        ky: { type: [string, 'null'], enum: [thang, quy, thang_quy, nam, lan_phat_sinh, null] }
+        tinh_trang_ps: { type: string, enum: [tat_ca, co_phat_sinh, khong_phat_sinh] }
+        duyet_tn: { type: boolean }
+        duyet_gd: { type: boolean }
+        duyet_kh: { type: boolean }
+        xac_nhan_sau_nop: { type: boolean }
+        nop_cq: { type: boolean }
+        cho_chap_nhan: { type: boolean }
+        bat_buoc_file: { type: boolean }
+        ghi_chu: { type: [string, 'null'], maxLength: 1000 }
+    PermissionMatrix:
+      type: object
+      additionalProperties: false
+      required: [vai_tro, quyen]
+      properties:
+        vai_tro:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [ma, ten, loai, pham_vi]
+            properties:
+              ma: { type: string }
+              ten: { type: string }
+              loai: { type: string, enum: [staff, customer, supplier] }
+              pham_vi: { type: string, enum: [tat_ca, cay_quan_ly, ban_than, khach_hang, khong] }
+        quyen:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [ma, mo_ta, vai_tro]
+            properties:
+              ma: { type: string }
+              mo_ta: { type: string }
+              vai_tro:
+                type: array
+                description: Mã các vai trò có quyền này.
+                items: { type: string }

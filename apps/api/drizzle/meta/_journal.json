@@ -99,6 +99,13 @@
       "when": 1796973821465,
       "tag": "0013_file",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797000536288,
+      "tag": "0014_cau_hinh_bang_viec_version",
+      "breakpoints": true
     }
   ]
 }

@@ -90,6 +90,10 @@ export type TenKhoa =
   /** Cờ sinh hồ sơ chứng từ chỉ nằm ở một mẫu việc. */
   | 'mau_cong_viec.ho_so'
   | 'sys.he_thong_tk'
+  /** Màn cài đặt: kiểm trùng rồi ghi. */
+  | 'ngay_le'
+  | 'quy_trinh_duyet'
+  | 'cau_hinh_bang_viec'
   /** Một hồ sơ rủi ro nợ của một khách (tạo, đồng bộ, quyết định). */
   | `rui_ro.${string}`
   /** Thay cả nhóm khung bậc thang của một mã dịch vụ. */
