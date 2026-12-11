@@ -1,25 +1,35 @@
 'use client';
 
 /**
- * Tổng quan tối giản, ghép từ các API danh sách (chưa có endpoint tổng hợp). Số đếm tối đa một
- * trang 200 dòng, nhiều hơn thì hiện "200+".
+ * Tổng quan, ghép từ các API danh sách (chưa có endpoint tổng hợp). Số đếm tối đa một trang 200
+ * dòng, nhiều hơn thì hiện "200+". Người xem được nhóm hoặc công ty có thêm dải tiêu đề quản lý.
  */
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { The, TieuDe } from '../../components/ui';
+import { LoiHop, TieuDe } from '../../components/ui';
 import { api, lay } from '../../lib/api';
-import { nhan, tien } from '../../lib/dinh-dang';
+import { homNay, ngay } from '../../lib/dinh-dang';
 import { useMe, useQuyen } from '../../lib/hooks';
-import { BangViec } from '../tasks/bang';
+import {
+  KhoiKhoiLuong,
+  KhoiPheu,
+  KhoiPhiTheoKy,
+  KhoiThaoTac,
+  KhoiTuoiNo,
+  KhoiViec,
+  useTuoiNo,
+} from './khoi';
+import { GIAI_DOAN_DA_DONG, tien_gon } from './quy-tac';
 
 const dem = (t: { rows: unknown[]; next_cursor: string | null } | undefined) =>
   t ? `${t.rows.length}${t.next_cursor ? '+' : ''}` : '…';
 
-function SoLieu({ href, ten, so }: { href: string; ten: string; so: string }) {
+function SoLieu({ href, ten, so, phu }: { href: string; ten: string; so: string; phu?: string }) {
   return (
     <Link href={href} className="the">
       <span className="mo">{ten}</span>
       <b>{so}</b>
+      {phu ? <small className="mo">{phu}</small> : null}
     </Link>
   );
 }
@@ -60,29 +70,61 @@ export function TongQuan() {
       ),
     enabled: coQuyen('DH_XEM'),
   });
+  const coCongNo = coQuyen('CN_XEM');
+  const no = useTuoiNo(coCongNo);
+  const quanLy = coQuyen('BV_XEMCTY') || coQuyen('BV_XEMNHOM');
 
-  const quaHan = viec.data?.rows.filter((v) => v.qua_han) ?? [];
+  const quaHan = viec.data?.rows.filter((v) => v.qua_han).length;
   const tong = coHoi.data?.tong as Record<string, { so: number; gia_tri: number }> | undefined;
+  const dangMo = coHoi.data?.giai_doan.filter((g) => !GIAI_DOAN_DA_DONG.includes(g));
+  const congDangMo = (k: 'so' | 'gia_tri') =>
+    dangMo?.reduce((s, g) => s + (tong?.[g]?.[k] ?? 0), 0);
   const loi = viec.error ?? coHoi.error ?? choGui.error ?? yeuCauSua.error ?? chuaThu.error;
+  const soNo = (v: number) => (no.du ? tien_gon(v) : '…');
 
   return (
-    <>
-      <TieuDe ten="Tổng quan" phu={`Xin chào, ${me.ho_ten}.`} />
-      {loi ? (
-        <p role="alert" className="bao loi">
-          {loi.message}
-        </p>
-      ) : null}
-      <div className="so-lieu">
-        {coQuyen('KH_XEM') ? (
+    <div className={quanLy ? 'tong-quan quan-ly' : 'tong-quan'}>
+      <div className="dau-tong-quan">
+        <TieuDe ten="Tổng quan" phu={`Xin chào, ${me.ho_ten}. Hôm nay ${ngay(homNay())}.`} />
+      </div>
+      <LoiHop loi={loi ?? no.loi} />
+      <div className="so-lieu so-chinh">
+        {coCongNo ? (
           <>
-            <SoLieu href="/tasks" ten="Việc của tôi đang mở" so={dem(viec.data)} />
             <SoLieu
-              href="/tasks?loc=qua_han"
-              ten="Việc quá hạn"
-              so={viec.data ? String(quaHan.length) : '…'}
+              href="/receivables"
+              ten="Còn phải thu"
+              so={soNo(no.con_lai)}
+              phu={no.du ? `${no.so_dong} khoản đang mở` : undefined}
+            />
+            <SoLieu
+              href="/dunning"
+              ten="Nợ quá hạn"
+              so={soNo(no.tre_con_lai)}
+              phu={no.du ? `${no.tre_so_dong} khoản cần nhắc` : undefined}
             />
           </>
+        ) : null}
+        {coQuyen('CO_HOI') ? (
+          <SoLieu
+            href="/leads"
+            ten="Cơ hội đang mở"
+            so={tong ? tien_gon(congDangMo('gia_tri')!) : '…'}
+            phu={tong ? `${congDangMo('so')} cơ hội` : undefined}
+          />
+        ) : null}
+        {coQuyen('KH_XEM') ? (
+          <SoLieu
+            href="/tasks?loc=qua_han"
+            ten="Việc quá hạn"
+            so={quaHan === undefined ? '…' : String(quaHan)}
+            phu="của tôi"
+          />
+        ) : null}
+      </div>
+      <div className="so-lieu so-phu">
+        {coQuyen('KH_XEM') ? (
+          <SoLieu href="/tasks" ten="Việc của tôi đang mở" so={dem(viec.data)} />
         ) : null}
         {coQuyen('HD_XEM') ? (
           <>
@@ -106,24 +148,20 @@ export function TongQuan() {
           />
         ) : null}
       </div>
-      {tong ? (
-        <The ten="Cơ hội theo giai đoạn">
-          <div className="so-lieu">
-            {coHoi.data!.giai_doan.map((gd) => (
-              <Link key={gd} href="/leads">
-                <span className="mo">{nhan('GD_CH', gd)}</span>
-                <b>{tong[gd]?.so ?? 0}</b>
-                <small>{tien(tong[gd]?.gia_tri ?? 0)}</small>
-              </Link>
-            ))}
-          </div>
-        </The>
+      {coCongNo ? (
+        <div className="hang-hai">
+          <KhoiPhiTheoKy />
+          <KhoiTuoiNo no={no} />
+        </div>
       ) : null}
-      {viec.data ? (
-        <The ten="Việc quá hạn của tôi">
-          <BangViec rows={quaHan.slice(0, 10)} />
-        </The>
-      ) : null}
-    </>
+      <div className="hang-hai">
+        <KhoiViec viec={viec.data?.rows} />
+        <div className="cot-phu">
+          {coHoi.data && tong ? <KhoiPheu giaiDoan={coHoi.data.giai_doan} tong={tong} /> : null}
+          <KhoiThaoTac />
+        </div>
+      </div>
+      {quanLy ? <KhoiKhoiLuong /> : null}
+    </div>
   );
 }
