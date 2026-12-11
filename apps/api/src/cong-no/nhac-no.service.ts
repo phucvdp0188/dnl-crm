@@ -7,6 +7,7 @@
 import {
   chon_moc_nhac,
   doc_cau_hinh_nhac_no,
+  EMAIL_DU_TRU,
   khoan_qua_han,
   ngay_viet_nam,
   type CauHinhNhacNo,
@@ -425,6 +426,7 @@ export async function nhacNoTuDong(
       .where(
         and(inArray(nhacNo.khachHangId, ids), eq(nhacNo.loai, 'tu_dong'), isNull(nhacNo.deletedAt)),
       );
+    const quota = await email.quotaConLai();
     const quyetDinh = chon_moc_nhac({
       khach: khs.map((k) => ({ id: k.id, email: k.email, trang_thai: k.trang_thai })),
       khoan,
@@ -436,11 +438,14 @@ export async function nhacNoTuDong(
       })),
       hom_nay: homNay,
       cau_hinh: cauHinh,
-      quota_email: await email.quotaConLai(),
+      quota_email: quota,
     });
     const congTy = await caiDatChu(tx, 'TenCongTy');
     const ra: ThuCho[] = [];
-    for (const qd of quyetDinh.gui) {
+    // `chon_moc_nhac` chỉ so hạn mức một lần: cắt tại đây để khách vượt hạn mức không bị ghi "Lỗi gửi" và
+    // mất mốc nhắc. Không ghi gì cho họ, lần chạy sau xét lại.
+    const toiDa = quota === null ? quyetDinh.gui.length : Math.max(0, quota - EMAIL_DU_TRU);
+    for (const qd of quyetDinh.gui.slice(0, toiDa)) {
       const k = khs.find((x) => x.id === qd.khach_hang_id)!;
       const nd = noiDungNhacNo({
         cong_ty: congTy,

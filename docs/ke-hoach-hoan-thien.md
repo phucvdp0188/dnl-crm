@@ -74,4 +74,4 @@ Cần xác minh trong đợt này (chưa kiểm): phiếu thu, QR, nhập nợ c
 - [x] Chọn nơi lưu file: **Cloudflare R2** (2026-12-11, ADR-003).
 - [ ] Tạo tài khoản và đăng ký gói R2, tạo bucket private cho staging, tạo khóa truy cập và tự điền vào `.env.staging` (không gửi khóa vào chat).
 - [ ] Hỏi pháp lý trước khi đưa file khách thật lên R2.
-- [ ] Chốt nhà cung cấp email và cách chặn gửi thử tới khách thật (Q1, Q4 của S7-M3).
+- [x] Chốt nhà cung cấp email và cách chặn gửi thử tới khách thật (Q1, Q4 của S7-M3).

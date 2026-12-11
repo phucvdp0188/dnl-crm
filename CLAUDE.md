@@ -32,19 +32,19 @@ Trước khi làm: đọc file này, handover mới nhất trong `docs/handover/
 
 Cần Node 22 LTS (`.nvmrc`), pnpm 10 (`npm i -g pnpm@10.34.9`), Docker.
 
-| Lệnh                                              | Việc                                                                                                                             |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm i`                                          | Cài đặt                                                                                                                          |
-| `pnpm dev`                                        | Chạy API và web                                                                                                                  |
-| `pnpm --filter @dnl/mobile dev:mobile`            | Chạy Expo                                                                                                                        |
-| `pnpm test`                                       | Vitest unit cho mọi gói, không cần Docker                                                                                        |
-| `pnpm test:int`                                   | Test cần Postgres + Redis (`*.int.test.ts`); chạy `pnpm db:up` trước                                                             |
-| `pnpm e2e`                                        | Playwright trên API thật (database `dnl_e2e` bị xóa tạo lại, dữ liệu giả); chạy `pnpm db:up` trước, cổng 3000 và 3001 phải trống |
-| `pnpm typecheck`                                  | Kiểm tra kiểu                                                                                                                    |
-| `pnpm lint` / `pnpm format:check` / `pnpm format` | ESLint, Prettier                                                                                                                 |
-| `pnpm build`                                      | Build mọi gói (mobile chưa có bước build)                                                                                        |
-| `pnpm generate`                                   | Sinh lại client từ `openapi.yaml`; commit kết quả, CI kiểm tra khớp                                                              |
-| `pnpm db:up` / `pnpm db:down`                     | Postgres 16 (`127.0.0.1:5433`), Redis (`127.0.0.1:6379`), S3 giả (`127.0.0.1:7070`)                                              |
+| Lệnh                                              | Việc                                                                                                                                  |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm i`                                          | Cài đặt                                                                                                                               |
+| `pnpm dev`                                        | Chạy API và web                                                                                                                       |
+| `pnpm --filter @dnl/mobile dev:mobile`            | Chạy Expo                                                                                                                             |
+| `pnpm test`                                       | Vitest unit cho mọi gói, không cần Docker                                                                                             |
+| `pnpm test:int`                                   | Test cần Postgres + Redis (`*.int.test.ts`); chạy `pnpm db:up` trước                                                                  |
+| `pnpm e2e`                                        | Playwright trên API thật (database `dnl_e2e` bị xóa tạo lại, dữ liệu giả); chạy `pnpm db:up` trước, cổng 3000 và 3001 phải trống      |
+| `pnpm typecheck`                                  | Kiểm tra kiểu                                                                                                                         |
+| `pnpm lint` / `pnpm format:check` / `pnpm format` | ESLint, Prettier                                                                                                                      |
+| `pnpm build`                                      | Build mọi gói (mobile chưa có bước build)                                                                                             |
+| `pnpm generate`                                   | Sinh lại client từ `openapi.yaml`; commit kết quả, CI kiểm tra khớp                                                                   |
+| `pnpm db:up` / `pnpm db:down`                     | Postgres 16 (`127.0.0.1:5433`), Redis (`127.0.0.1:6379`), S3 giả (`127.0.0.1:7070`), Mailpit (SMTP `127.0.0.1:1025`, xem thư `:8025`) |
 
 Một gói riêng: `pnpm turbo run test --filter=@dnl/domain` (turbo build trước các gói phụ thuộc).
 
@@ -59,6 +59,7 @@ API cần env (xem `.env.example`; `JWT_ACCESS_SECRET` tự sinh, không commit)
 | `create-admin <username>`   | Tạo Admin, in mật khẩu ngẫu nhiên một lần, bắt buộc đổi khi đăng nhập                                                                                            |
 | `reset-password <username>` | Cứu hộ: đặt lại mật khẩu, in mật khẩu tạm một lần, đăng xuất mọi thiết bị                                                                                        |
 | `jobs:daily`                | Báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội, sinh việc định kỳ, nhắc báo cáo, lập phí, nhắc nợ, rủi ro (năm bước cuối tắt mặc định); chạy lại an toàn. |
+| `email:thu <địa chỉ>`       | Một thư thử qua đúng cổng SMTP và hàng rào `EMAIL_CHE_DO` (mặc định `tat`; cần `EMAIL_*`, `REDIS_URL`; runbook mục 17)                                           |
 
 Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-mapping.md`): `pnpm --filter @dnl/migrate build`, rồi `pnpm --filter @dnl/migrate start <lệnh>`. Thư mục dữ liệu phải ngoài repo (`E:\Home_PC\dnl-data\…`); công cụ từ chối thư mục trong repo và từ chối dữ liệu chưa ẩn danh nếu không có `--cho-phep-du-lieu-that` (chỉ dùng khi chuyển hẳn).
 
