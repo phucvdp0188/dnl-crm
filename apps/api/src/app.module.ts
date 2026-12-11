@@ -13,6 +13,7 @@ import { StripSecretsInterceptor } from './serialize/strip-secrets.interceptor.j
 import { UsersModule } from './users/users.module.js';
 import { ViecDinhKyModule } from './viec-dinh-ky/viec-dinh-ky.module.js';
 import { BangViecModule } from './bang-viec/bang-viec.module.js';
+import { BaoCaoModule } from './bao-cao/bao-cao.module.js';
 
 @Module({})
 export class AppModule {
@@ -30,6 +31,7 @@ export class AppModule {
         UsersModule,
         ViecDinhKyModule,
         BangViecModule,
+        BaoCaoModule,
         ...extra,
       ],
       controllers: [HealthController],

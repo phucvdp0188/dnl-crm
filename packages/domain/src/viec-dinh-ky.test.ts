@@ -6,6 +6,7 @@ import {
   diem_bang_viec,
   kiem_cau_hinh,
   kiem_roi_cho_duyet,
+  kiem_bot_buoc_checklist,
   kiem_sua_checklist,
   gui_duyet_viec,
   khach_can_chu_y,
@@ -425,7 +426,7 @@ describe('điểm kiểm soát 2026-12-10', () => {
     for (const u of ['u1', 'u3', 'u4']) {
       expect(() =>
         xac_nhan_viec({ ...xn, nguoi_xem: u, nguoi_thuc_hien: 'u9', nguoi_da_lam: da_lam }),
-      ).toThrow('đã làm, đã gửi duyệt hoặc từng được giao');
+      ).toThrow('đã làm hoặc đã gửi duyệt');
     }
     expect(
       xac_nhan_viec({ ...xn, nguoi_xem: 'u2', nguoi_thuc_hien: 'u9', nguoi_da_lam: da_lam })
@@ -466,7 +467,7 @@ describe('điểm kiểm soát 2026-12-10', () => {
     });
     expect(da_lam.sort()).toEqual(['u2', 'u9']);
     expect(() => xac_nhan_viec({ ...xn, nguoi_da_lam: da_lam, nguoi_thuc_hien: 'u9' })).toThrow(
-      'đã làm, đã gửi duyệt hoặc từng được giao',
+      'đã làm hoặc đã gửi duyệt',
     );
   });
 
@@ -492,6 +493,34 @@ describe('điểm kiểm soát 2026-12-10', () => {
       kiem_roi_cho_duyet({ trang_thai: 'cho_duyet', can_xac_nhan: false }),
     ).not.toThrow();
     expect(() => kiem_roi_cho_duyet({ trang_thai: 'dang_lam', can_xac_nhan: true })).not.toThrow();
+  });
+
+  it('2 (nới 2026-12-10): người chỉ từng được giao không còn là người đã làm', () => {
+    const da_lam = nguoi_da_lam_viec({
+      nguoi_thuc_hien: 'u9',
+      lich_su_duyet: [],
+      checklist: [],
+      doi_chieu: {},
+    });
+    expect(da_lam).toEqual(['u9']);
+    expect(
+      xac_nhan_viec({ ...xn, nguoi_xem: 'u2', nguoi_thuc_hien: 'u9', nguoi_da_lam: da_lam })
+        .trang_thai,
+    ).toBe('hoan_thanh');
+  });
+
+  it('chỉ người duyệt bớt hoặc đổi tên bước checklist của việc cần xác nhận', () => {
+    const p = { can_xac_nhan: true, cu: ['A', 'B'], la_nguoi_duyet: false };
+    expect(() => kiem_bot_buoc_checklist({ ...p, moi: ['A'] })).toThrow('chỉ người duyệt');
+    expect(() => kiem_bot_buoc_checklist({ ...p, moi: ['A', 'B2'] })).toThrow('(1 bước: B)');
+    expect(() => kiem_bot_buoc_checklist({ ...p, moi: [] })).toThrow('2 bước');
+    expect(() => kiem_bot_buoc_checklist({ ...p, cu: ['1', '2', '3', '4'], moi: [] })).toThrow(
+      '1; 2; 3…',
+    );
+    // Thêm bước, đổi thứ tự: tự do.
+    expect(() => kiem_bot_buoc_checklist({ ...p, moi: ['B', 'A', 'C'] })).not.toThrow();
+    expect(() => kiem_bot_buoc_checklist({ ...p, la_nguoi_duyet: true, moi: [] })).not.toThrow();
+    expect(() => kiem_bot_buoc_checklist({ ...p, can_xac_nhan: false, moi: [] })).not.toThrow();
   });
 
   it('người duyệt bấm Hoàn thành: phải đối chiếu đủ; việc đã chờ duyệt thì dùng Xác nhận', () => {

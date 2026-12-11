@@ -27,6 +27,7 @@ import { Public } from '../auth/decorators.js';
 import { so } from '../common/chung.js';
 import { caiDatChu } from '../common/du-lieu.js';
 import { parseBody, ProblemError } from '../common/problem.js';
+import { gioiHanIp } from '../common/gioi-han-ip.js';
 import { guiThongBao } from '../common/thong-bao.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
 import { doiChieu, khachHang } from '../db/schema/index.js';
@@ -47,8 +48,7 @@ export const RespondBody = z
     message: 'Báo chênh lệch cần ghi ý kiến hoặc số dư khách tính.',
   });
 
-/** Số yêu cầu mỗi phút cho một IP trên trang công khai. */
-export const GIOI_HAN_MOI_PHUT = 60;
+export { GIOI_HAN_MOI_PHUT } from '../common/gioi-han-ip.js';
 
 type Row = typeof doiChieu.$inferSelect;
 
@@ -61,13 +61,8 @@ export class PublicDoiChieuService {
     private readonly dc: DoiChieuService,
   ) {}
 
-  async gioiHan(ip: string): Promise<void> {
-    const key = `public:ip:${ip}`;
-    const n = await this.redis.incr(key);
-    if (n === 1) await this.redis.expire(key, 60);
-    if (n > GIOI_HAN_MOI_PHUT) {
-      throw new ProblemError(429, 'rate_limited', 'Thử lại sau ít phút.', { 'retry-after': '60' });
-    }
+  gioiHan(ip: string): Promise<void> {
+    return gioiHanIp(this.redis, ip);
   }
 
   private async mo(tx: DbOrTx, token: string, lock = false) {

@@ -2152,7 +2152,7 @@ export interface paths {
         };
         /**
          * Việc đang chờ tôi xác nhận (BV_DUYET)
-         * @description Không gồm việc mình đã làm, đã gửi duyệt hoặc từng được giao. Hạn duyệt sớm trước.
+         * @description Không gồm việc mình đã làm hoặc đã gửi duyệt (người chỉ từng được giao vẫn duyệt được). Hạn duyệt sớm trước.
          */
         get: operations["getWorkBoardReviewQueue"];
         put?: never;
@@ -2237,6 +2237,288 @@ export interface paths {
          * @description Bắt lý do; việc nhập liệu đã hoàn thành quay về Đang làm và người làm được báo.
          */
         post: operations["unlockPeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách báo cáo thuế (KH_XEM)
+         * @description Theo phạm vi khách (scope `kh`); không gồm phiếu lưu trữ. Mới nhất trước, phân trang theo mã.
+         */
+        get: operations["listReports"];
+        put?: never;
+        /**
+         * Lập phiếu báo cáo tay (BC_LAP)
+         * @description Khách phải trong phạm vi. Cờ quy trình lấy theo cấu hình hiện hành, chốt lại khi gửi duyệt.
+         */
+        post: operations["createReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết báo cáo, lịch sử, yêu cầu bổ sung, thao tác được phép (KH_XEM) */
+        get: operations["getReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa phiếu Nháp hoặc Trả về (BC_LAP) */
+        patch: operations["updateReport"];
+        trace?: never;
+    };
+    "/v1/reports/{id}:submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi duyệt hoặc gửi lại sau bổ sung (BC_LAP)
+         * @description Chốt cờ quy trình theo cấu hình hiện hành; gửi lại khi còn yêu cầu bổ sung mở thì chặn. Việc gắn phiếu không cần quản lý xác nhận thì sang Chờ duyệt.
+         */
+        post: operations["submitReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/{id}:approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duyệt cấp đang chờ (BC_DUYET1 / BC_DUYET2)
+         * @description Người lập không tự duyệt (kể cả quản trị); người đã duyệt cấp 1 không duyệt cấp 2.
+         */
+        post: operations["approveReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/{id}:return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trả về kèm yêu cầu bổ sung (BC_DUYET1 / BC_DUYET2)
+         * @description Ít nhất một mục; hạn mặc định +2 ngày. Việc gắn phiếu về Đang làm.
+         */
+        post: operations["returnReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/{id}/requests/{requestId}:resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ghi cách xử lý một mục yêu cầu bổ sung (BC_LAP)
+         * @description Phiếu phải ở Trả về.
+         */
+        post: operations["resolveReportRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/{id}:send-customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tạo link khách duyệt (BC_LAP)
+         * @description Phiếu ở Chờ khách duyệt. Thu hồi link cũ, cấp link mới (hạn theo cài đặt BC_HanLinkNgay, mặc định 14 ngày) và trả nội dung để nhân viên tự gửi; không gửi email.
+         */
+        post: operations["sendReportToCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/{id}:customer-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nhân viên ghi nhận quyết định của khách (BC_LAP)
+         * @description Bắt buộc kênh, người xác nhận và file bằng chứng; link đang mở bị thu hồi.
+         */
+        post: operations["recordReportCustomerDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/{id}:file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nộp cơ quan (BC_LAP)
+         * @description Phiếu Đã duyệt; lần nộp +1 và xóa kết quả của lần trước.
+         */
+        post: operations["fileReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/{id}:authority-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kết quả của cơ quan (BC_LAP)
+         * @description Chấp nhận cần file thông báo; không chấp nhận cần lý do, phiếu về Trả về với yêu cầu cấp 4.
+         */
+        post: operations["recordReportAuthorityResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/{id}:confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quản lý xác nhận đã nộp thành công (BC_XACNHAN)
+         * @description Người lập không tự xác nhận; đánh dấu đủ mục kiểm tra, hoặc yêu cầu kiểm tra lại.
+         */
+        post: operations["confirmReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/{id}:send-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ghi nhận gửi kết quả cho khách (BC_LAP)
+         * @description Phiếu nộp cơ quan đã Hoàn tất. Trả nội dung và danh sách file để nhân viên tự gửi; không gửi email.
+         */
+        post: operations["sendReportResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/reports/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Khách xem báo cáo cần duyệt (không đăng nhập)
+         * @description Chỉ thông tin tối thiểu; không lịch sử, không người duyệt, không link file. Link đã thu hồi hoặc sai: 404; quá hạn: 410.
+         */
+        get: operations["getPublicReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/reports/{token}:decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Khách đồng ý hoặc yêu cầu chỉnh sửa báo cáo
+         * @description Bắt buộc họ tên; yêu cầu sửa bắt buộc nội dung. Link dùng một lần: quyết xong thì thu hồi. Không tự coi là đồng ý khi hết hạn.
+         */
+        post: operations["decidePublicReport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5263,6 +5545,224 @@ export interface components {
             /** Format: uuid */
             viec_id: string | null;
             trang_thai_viec: string | null;
+        };
+        /** @enum {string} */
+        ReportStatus: "nhap" | "cho_tn_duyet" | "cho_gd_duyet" | "cho_kh_duyet" | "tra_ve" | "da_duyet" | "da_nop_cho_chap_nhan" | "cho_ql_xac_nhan" | "hoan_tat";
+        /** @description Phiếu báo cáo thuế (`ops.bao_cao`). Nhân viên thấy mọi cột trừ cột bí mật. */
+        Report: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+            /** Format: uuid */
+            khach_hang_id?: string | null;
+            ma_khach?: string | null;
+            ten_khach?: string | null;
+            loai_bc?: string | null;
+            ky?: string | null;
+            /** Format: date */
+            ngay_dau_ky?: string | null;
+            tinh_trang_ps?: string | null;
+            /** Format: uuid */
+            cong_viec_id?: string | null;
+            /** Format: uuid */
+            nguoi_lap?: string | null;
+            ten_nguoi_lap?: string | null;
+            /** Format: date */
+            ngay_lap?: string | null;
+            /** Format: date */
+            han_nop?: string | null;
+            file_dinh_kem?: string[] | null;
+            bo_ho_so?: unknown;
+            ghi_chu?: string | null;
+            can_duyet_gd?: boolean;
+            can_duyet_kh?: boolean;
+            can_xac_nhan?: boolean;
+            can_nop_cq?: boolean;
+            can_chap_nhan?: boolean;
+            trang_thai: components["schemas"]["ReportStatus"] | null;
+            /** Format: uuid */
+            nguoi_duyet_c1?: string | null;
+            /** Format: date */
+            ngay_duyet_c1?: string | null;
+            /** Format: uuid */
+            nguoi_duyet_c2?: string | null;
+            /** Format: date */
+            ngay_duyet_c2?: string | null;
+            /** Format: date-time */
+            ngay_gui_kh?: string | null;
+            /** Format: date-time */
+            kh_duyet_luc?: string | null;
+            kh_duyet_boi?: string | null;
+            kh_y_kien?: string | null;
+            lan_nop?: number | null;
+            /** Format: date */
+            ngay_nop_cq?: string | null;
+            ma_giao_dich?: string | null;
+            so_tiep_nhan?: string | null;
+            file_da_ky?: string[] | null;
+            file_tiep_nhan?: string[] | null;
+            ket_qua_cq?: string | null;
+            /** Format: date */
+            ngay_chap_nhan?: string | null;
+            file_chap_nhan?: string[] | null;
+            /** Format: uuid */
+            nguoi_xac_nhan?: string | null;
+            /** Format: date */
+            ngay_xac_nhan?: string | null;
+            /** Format: date-time */
+            ngay_gui_ket_qua?: string | null;
+            gui_ket_qua_toi?: string | null;
+            luu_tru?: boolean;
+        };
+        ReportPage: {
+            rows: components["schemas"]["Report"][];
+            next_cursor: string | null;
+        };
+        ReportDetail: components["schemas"]["Report"] & {
+            lich_su: {
+                /** Format: date-time */
+                luc: string | null;
+                /** Format: uuid */
+                nguoi_thao_tac: string | null;
+                ten_nguoi_thao_tac: string | null;
+                /** @description Mã HANH_DONG_BC (Q9) */
+                hanh_dong: string;
+                noi_dung: string | null;
+                file: string | null;
+            }[];
+            yeu_cau: {
+                /** Format: uuid */
+                id: string;
+                /** @description 1 TN, 2 GĐ, 3 khách, 4 cơ quan */
+                cap: number | null;
+                noi_dung: string | null;
+                /** Format: date */
+                han_xu_ly: string | null;
+                /** Format: uuid */
+                nguoi_yeu_cau: string | null;
+                ten_nguoi_yeu_cau: string | null;
+                trang_thai: string | null;
+                ghi_chu_xu_ly: string | null;
+                /** Format: date */
+                ngay_xu_ly: string | null;
+            }[];
+            /** @description Nút người xem được bấm (`bc_actions_`). */
+            thao_tac: ("submit" | "edit" | "approve" | "reject" | "resolve" | "sendKH" | "khManual" | "filed" | "accepted" | "confirm" | "download" | "sendResult" | "khDecide")[];
+            /** @description Mục kiểm tra khi quản lý xác nhận (`bc_checklist_`). */
+            muc_xac_nhan: ("ket_qua" | "ky" | "mst" | "ma_gd" | "chap_nhan" | "han_nop")[];
+        };
+        ReportCreate: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            loai_bc: string;
+            ky: string;
+            /** @enum {string} */
+            tinh_trang_ps?: "co_phat_sinh" | "khong_phat_sinh";
+            /** Format: date */
+            han_nop?: string | null;
+            file_dinh_kem?: string[];
+            ghi_chu?: string | null;
+        };
+        ReportPatch: {
+            /** @enum {string} */
+            tinh_trang_ps?: "co_phat_sinh" | "khong_phat_sinh";
+            /** Format: date */
+            han_nop?: string | null;
+            file_dinh_kem?: string[];
+            ghi_chu?: string | null;
+        };
+        ReportSubmit: {
+            file?: string[];
+            ghi_chu?: string | null;
+        };
+        ReportApprove: {
+            ghi_chu?: string | null;
+        };
+        ReportReturn: {
+            muc: {
+                noi_dung: string;
+                /** Format: date */
+                han_xu_ly?: string | null;
+            }[];
+        };
+        ReportResolve: {
+            ghi_chu: string;
+        };
+        ReportCustomerLink: {
+            bao_cao: components["schemas"]["ReportDetail"];
+            /** Format: date */
+            het_han: string;
+            /** Format: uri */
+            link: string;
+            noi_dung_mau: string;
+        };
+        ReportCustomerDecision: {
+            dong_y: boolean;
+            /** @description Bắt buộc khi khách yêu cầu sửa. */
+            noi_dung?: string | null;
+            kenh: string;
+            nguoi_xac_nhan: string;
+            /** Format: uri */
+            file_bang_chung: string;
+        };
+        ReportFile: {
+            ma_giao_dich?: string | null;
+            so_tiep_nhan?: string | null;
+            /** Format: date */
+            ngay_nop?: string | null;
+            file_da_ky?: string[];
+            file_tiep_nhan?: string[];
+        };
+        ReportAuthorityResult: {
+            /** @enum {string} */
+            ket_qua: "chap_nhan" | "khong_chap_nhan";
+            /** Format: date */
+            ngay_chap_nhan?: string | null;
+            file_chap_nhan?: string[];
+            ghi_chu?: string | null;
+        };
+        ReportConfirm: {
+            muc?: ("ket_qua" | "ky" | "mst" | "ma_gd" | "chap_nhan" | "han_nop")[];
+            kiem_tra_lai?: boolean;
+            ghi_chu?: string | null;
+        };
+        ReportSendResult: {
+            gui_toi: string;
+        };
+        ReportResult: {
+            bao_cao: components["schemas"]["ReportDetail"];
+            noi_dung_mau: string;
+            file: string[];
+        };
+        PublicReport: {
+            code: string;
+            version: number;
+            cong_ty: string;
+            ten_khach: string | null;
+            loai_bc: string | null;
+            ky: string | null;
+            /** Format: date */
+            han_nop: string | null;
+            so_file: number;
+            nguoi_phu_trach: string | null;
+            /** Format: date */
+            han_link: string;
+            cho_phep_quyet: boolean;
+            /** Format: date-time */
+            kh_duyet_luc: string | null;
+        };
+        PublicReportDecision: {
+            version: number;
+            /** @enum {string} */
+            quyet_dinh: "dong_y" | "yeu_cau_sua";
+            ten: string;
+            /** @description Bắt buộc khi yêu cầu sửa. */
+            y_kien?: string;
         };
     };
     responses: {
@@ -9936,6 +10436,576 @@ export interface operations {
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    listReports: {
+        parameters: {
+            query?: {
+                q?: string;
+                khach_hang_id?: string;
+                trang_thai?: components["schemas"]["ReportStatus"];
+                ky?: string;
+                loai_bc?: string;
+                nguoi_lap?: string;
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportCreate"];
+            };
+        };
+        responses: {
+            /** @description Đã tạo */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportPatch"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    submitReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReportSubmit"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    approveReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReportApprove"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    returnReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportReturn"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    resolveReportRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportResolve"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    sendReportToCustomer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCustomerLink"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    recordReportCustomerDecision: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportCustomerDecision"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    fileReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReportFile"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    recordReportAuthorityResult: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportAuthorityResult"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    confirmReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReportConfirm"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    sendReportResult: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportSendResult"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    getPublicReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReport"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            410: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
+    decidePublicReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicReportDecision"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            410: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
         };
     };
 }

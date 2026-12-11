@@ -595,6 +595,11 @@ Bước `sinh_viec_dinh_ky` (S7-M2) **tắt mặc định** (Q1): chỉ chạy k
 Bật khi đã chuyển hẳn module việc định kỳ (và đã tắt trigger sinh việc của hệ cũ). Kết quả log: `sinh_viec_bat`,
 `viec_da_sinh`, `chung_tu_da_sinh`, `sinh_viec_loi`. Xem trước bất cứ lúc nào bằng `POST /v1/recurring-tasks:preview`.
 
+Bước `nhac_bao_cao` (S7-M2 lát e) **tắt mặc định**: chỉ chạy khi `sys.cai_dat` có khóa `NhacBaoCaoTuDong` = `true`. Chỉ tạo
+thông báo trong app (sắp đến hạn, quá hạn, khách chưa duyệt, chờ chấp nhận, hồ sơ treo), mỗi phiếu mỗi mốc một lần một ngày. Bật khi đã chuyển hẳn
+module báo cáo và tắt trigger nhắc của hệ cũ. Kết quả log: `nhac_bao_cao_bat`, `nhac_bao_cao_da_tao`, `nhac_bao_cao_loi`.
+Hạn link khách duyệt báo cáo lấy từ khóa `BC_HanLinkNgay` (số ngày, thiếu thì 14).
+
 Hai bước S7e cũng **tắt mặc định**: `nhac_no` (nhắc nợ tự động, khóa `NhacNo_CauHinh` có `bat`) và `rui_ro_no` (hồ sơ rủi ro,
 `RuiRoNo_CauHinh`). Bật qua `PUT /v1/settings/dunning` và `/v1/settings/debt-risk` (CAIDAT). Mỗi bước một transaction
 và khóa riêng, lỗi một bước không chặn bước khác. **Chưa có SMTP**: job chạy từ CLI không có cổng gửi, nên `nhac_no`

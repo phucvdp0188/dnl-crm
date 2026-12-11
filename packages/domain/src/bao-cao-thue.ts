@@ -4,6 +4,7 @@
  * `bc_checklist_`, `bc_complete_`, `bc_reminders_`, `bc_actions_`, `bc_approver1_`.
  * Quyền và phạm vi do người gọi kiểm rồi truyền vào bằng cờ (ADR-004); không so tên vai trò.
  */
+import { cong_viec_da_dong } from './cong-viec.js';
 import { cong_ngay, so_ngay_giua } from './ky.js';
 import { LoiNghiepVu } from './loi.js';
 
@@ -549,4 +550,89 @@ export function chon_moc_nhac_bao_cao(phieu: readonly PhieuNhac[], hom_nay: stri
     }
   }
   return out;
+}
+
+/* ======================= Lát e: lịch sử phiếu, đồng bộ công việc ======================= */
+
+/** Thao tác của API báo cáo có ghi `ops.bao_cao_lich_su` (gửi duyệt dùng `hanh_dong` của `gui_duyet_bao_cao`). */
+export type ThaoTacGhiLichSu =
+  | 'approve'
+  | 'reject'
+  | 'resolve'
+  | 'sendKH'
+  | 'khDecide'
+  | 'khManual'
+  | 'filed'
+  | 'accepted'
+  | 'confirm'
+  | 'sendResult';
+
+/**
+ * Mã `HANH_DONG_BC` (Q9) cho một thao tác, theo kết quả chuyển trạng thái. Thêm dòng `hoan_tat` khi phiếu vừa
+ * hoàn tất (`bc_complete_` ghi riêng). Các mã `tra_ve`, `kh_yeu_cau_sua`, `cq_tu_choi` vào điểm chất lượng
+ * Bảng việc (`HANH_DONG_TRA_VE`), nên chọn đúng mã quan trọng hơn câu chữ.
+ */
+export function hanh_dong_lich_su(p: {
+  thao_tac: ThaoTacGhiLichSu;
+  trang_thai_moi: TrangThaiBaoCao;
+  /** Cấp vừa duyệt (`duyet_bao_cao`). */
+  cap?: 1 | 2;
+}): string[] {
+  const tra_ve = p.trang_thai_moi === 'tra_ve';
+  const ma = ((): string => {
+    switch (p.thao_tac) {
+      case 'approve':
+        return p.cap === 2 ? 'duyet_gd' : 'duyet_tn';
+      case 'reject':
+        return 'tra_ve';
+      case 'resolve':
+        return 'khac';
+      case 'sendKH':
+        return 'gui_kh';
+      case 'khDecide':
+      case 'khManual':
+        return tra_ve ? 'kh_yeu_cau_sua' : 'kh_duyet';
+      case 'filed':
+        return 'nop_cq';
+      case 'accepted':
+        return tra_ve ? 'cq_tu_choi' : 'cq_chap_nhan';
+      case 'confirm':
+        return p.trang_thai_moi === 'da_nop_cho_chap_nhan' ? 'kiem_tra_lai' : 'ql_xac_nhan';
+      case 'sendResult':
+        return 'gui_ket_qua';
+    }
+  })();
+  const xong = p.trang_thai_moi === 'hoan_tat' && p.thao_tac !== 'sendResult';
+  return xong ? [ma, 'hoan_tat'] : [ma];
+}
+
+export interface DongBoViec {
+  trang_thai: 'dang_lam' | 'cho_duyet' | 'hoan_thanh';
+  tien_do?: number;
+  ngay_hoan_thanh?: string;
+}
+
+/**
+ * Thay đổi trên công việc gắn phiếu khi phiếu đổi trạng thái (`bc_submit_`, `bc_reject_`, `bc_complete_`…).
+ * Chủ dự án chốt 2026-12-11 (khác hệ cũ có chủ đích): việc **cần quản lý xác nhận trên Bảng việc** chỉ bị
+ * kéo về Đang làm (phiếu bị trả về); luồng báo cáo không đưa việc đó vào Chờ duyệt hay Hoàn thành, việc
+ * đóng qua Xác nhận trên Bảng việc (điểm kiểm soát 2 không bị đi vòng). Việc khác đồng bộ như hệ cũ.
+ * Việc đã đóng (Hoàn thành, Hủy) không mở lại. `null` = không đổi gì.
+ */
+export function dong_bo_viec_tu_phieu(p: {
+  can_xac_nhan: boolean;
+  trang_thai_viec: string | null;
+  tien_do_viec: number | null;
+  cong_viec: ChuyenBaoCao['cong_viec'];
+}): DongBoViec | null {
+  const cv = p.cong_viec;
+  if (!cv || cong_viec_da_dong(p.trang_thai_viec)) return null;
+  if (p.can_xac_nhan && cv.trang_thai !== 'dang_lam') return null;
+  const doi_tien_do = cv.tien_do !== undefined && cv.tien_do !== p.tien_do_viec;
+  if (cv.trang_thai === p.trang_thai_viec && !doi_tien_do) return null;
+  return {
+    trang_thai: cv.trang_thai,
+    ...(cv.tien_do !== undefined ? { tien_do: cv.tien_do } : {}),
+    ...(cv.ngay_hoan_thanh ? { ngay_hoan_thanh: cv.ngay_hoan_thanh } : {}),
+  };
 }
