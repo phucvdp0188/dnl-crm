@@ -11,7 +11,7 @@
 | V4 | Tiêu đề sheet so với SCHEMA | ✓ | 78/78 tab, cột khớp 100%; 7 bảng khác thứ tự (`input/headers-diff.md`) | — | — |
 | V5 | Số dòng mỗi bảng | ✓ | Khoảng 12.303 dòng; chi tiết trong `input/headers.csv` | Lưu ý: đếm theo cột A | — |
 | V6 | Ma trận CH_PhanQuyen thật | ✓ | Trùng 100% với `Config.js:PERMISSIONS` (42 mã), bản xuất: `input/CH_PhanQuyen.csv`; có 6 dòng trùng lặp, cùng giá trị (DX_TAO, DX_XEM, DX_CHI, HQ_XEM, KPI_XEM, KPI_CHOT) | Khi chuyển dữ liệu thì loại bản trùng | — |
-| V7 | Nội dung bảng cấu hình CH_* khác (CH_DichVu, CH_BacThang, CH_MauCongViec, CH_MauDuAn, CH_LoaiDeXuat, CH_LienKetQT, CH_MauVanBan, CH_ThuLaoPL, CH_Luong3P, CH_DanhMuc) | ◐ | Mới có số dòng. **CH_DanhMuc chứa bí mật** (ví dụ `WebKhoa`, cấu hình Zalo); CH_DichVu và CH_BacThang có cột `MaKH` (giá riêng theo khách) | S3: xuất qua bản sao. Lọc bỏ nhóm CaiDat có bí mật, ẩn danh `MaKH` | P2/P3 |
+| V7 | Nội dung bảng cấu hình CH_* khác (CH_DichVu, CH_BacThang, CH_MauCongViec, CH_MauDuAn, CH_LoaiDeXuat, CH_LienKetQT, CH_MauVanBan, CH_ThuLaoPL, CH_Luong3P, CH_DanhMuc) | ◐ | Mới có số dòng. **CH_DanhMuc chứa bí mật** (ví dụ `WebKhoa`, cấu hình Zalo); CH_DichVu và CH_BacThang có cột `MaKH` (giá riêng theo khách) | S3: xuất qua bản sao. ETL đã lọc nhóm CaiDat theo danh sách cho phép (S14); còn: ẩn danh `MaKH` | P2/P3 |
 | V8 | Workspace hay Gmail cá nhân | ⚠ | — | Chủ dự án trả lời (câu hỏi mở số 1) | P7 (SSO), quota email |
 | V9 | "Web nhanh" và plugin WordPress có đang dùng | ⚠ | Code hỗ trợ cả hai (`Web.js:doPost`, `Bosung.js:wn_shell_`) | Chủ dự án trả lời (câu hỏi mở số 2) | P7 (tích hợp) |
 | V10 | Cấu hình Zalo OA, ZNS | ⚠ | ZaloLog 667 dòng, NV_Zalo 0 dòng (nhân viên chưa liên kết Zalo) | Chủ dự án xem trên Zalo Developers | P7 |

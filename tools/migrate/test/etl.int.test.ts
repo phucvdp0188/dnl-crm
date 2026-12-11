@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { doc_csv, ghi_csv } from '../src/io.js';
 import { lenh_anonymize } from '../src/lenh/anonymize.js';
 import { lenh_extract } from '../src/lenh/extract.js';
-import { lenh_fake } from '../src/lenh/fake.js';
+import { BI_MAT_GIA, lenh_fake } from '../src/lenh/fake.js';
 import { BANG_CHA, BANG_CON, lenh_load, type KetQuaLoad } from '../src/lenh/load.js';
 import { lenh_transform } from '../src/lenh/transform.js';
 import { lenh_verify } from '../src/lenh/verify.js';
@@ -444,6 +444,114 @@ describe('ETL khi khóa duy nhất đổi chủ giữa hai lần export', () => 
     for (const t of Object.values(lai.thong_ke)) expect(t).toEqual({ them: 0, sua: 0, xoa: 0 });
     const v = await lenh_verify({ vao: d('tf2'), nguon: anon2, database_url: db.url });
     expect(v.muc.filter((m) => m.ket_qua === 'FAIL')).toEqual([]);
+  });
+});
+
+describe('ETL không chép bí mật và không bật job', () => {
+  let db: CsdlThu;
+  let d: (x: string) => string;
+
+  const nap = () => lenh_load({ vao: d('tf_cu'), nguon: d('anon_cu'), database_url: db.url });
+  const muc_cai_dat = async () =>
+    (await lenh_verify({ vao: d('tf_cu'), nguon: d('anon_cu'), database_url: db.url })).muc.find(
+      (m) => m.ten === 'cai_dat',
+    )!;
+  const cai_dat = async () =>
+    (await db.pool.query<{ ten: string; gia_tri: string }>(`select ten, gia_tri from sys.cai_dat`))
+      .rows;
+  /** Mọi nơi `load` ghi: bảng đích, bản chép `staging`, sổ lỗi, kết quả chạy. */
+  const khong_co_bi_mat = async () => {
+    for (const bang of [
+      'sys.cai_dat',
+      'sys.danh_muc',
+      'staging."CH_DanhMuc"',
+      'mig.migration_issue',
+      'mig.run',
+    ]) {
+      const { rows } = await db.pool.query(`select to_jsonb(t) as j from ${bang} t`);
+      const s = JSON.stringify(rows);
+      for (const v of Object.values(BI_MAT_GIA)) expect(s, bang).not.toContain(v);
+    }
+  };
+
+  beforeAll(async () => {
+    db = await tao_csdl();
+    d = await chuan_bi('cai_dat');
+    // Thư mục nguồn tạo bằng bản ETL cũ: cài đặt còn nguyên bí mật.
+    lenh_anonymize({ vao: d('extract'), ra: d('anon_cu'), khoa: KHOA, mat_khau_thu: MAT_KHAU_THU });
+    const f = path.join(d('anon_cu'), 'CH_DanhMuc.csv');
+    const s = doc_csv(f);
+    for (const x of s.dong) {
+      if (x.GiaTri === 'WebKhoa=') x.GiaTri = `WebKhoa=${BI_MAT_GIA.web}`;
+    }
+    expect(JSON.stringify(s.dong)).toContain(BI_MAT_GIA.web);
+    ghi_csv(f, s.cot, s.dong);
+    lenh_transform({ vao: d('anon_cu'), ra: d('tf_cu') });
+    await nap();
+  });
+  afterAll(async () => {
+    await db?.xoa();
+  });
+
+  it('sau khi nạp: không có bí mật, nhắc nợ và rủi ro nợ tắt, verify PASS', async () => {
+    await khong_co_bi_mat();
+    const cd = await cai_dat();
+    expect(cd.map((x) => x.ten)).not.toContain('WebKhoa');
+    for (const ten of ['NhacNo_CauHinh', 'RuiRoNo_CauHinh']) {
+      expect(JSON.parse(cd.find((x) => x.ten === ten)!.gia_tri)).toMatchObject({ bat: false });
+    }
+    const v = await lenh_verify({ vao: d('tf_cu'), nguon: d('anon_cu'), database_url: db.url });
+    expect(v.muc.filter((m) => m.ket_qua === 'FAIL')).toEqual([]);
+    expect(v.ket_qua).toBe('PASS');
+  });
+
+  it('dòng bí mật do bản ETL cũ đã nạp: verify FAIL, load lại xóa hẳn', async () => {
+    // Như bản cũ: dòng trong sys.cai_dat kèm sổ nạp, một dòng đã bị xóa mềm.
+    await db.pool.query(
+      `insert into sys.cai_dat (code, ten, gia_tri, deleted_at)
+       values ('DM9001', 'WebKhoa', $1, null), ('DM9002', 'ZaloApp_ID', $2, now())`,
+      [BI_MAT_GIA.web, BI_MAT_GIA.zalo],
+    );
+    await db.pool.query(
+      `insert into mig.load_ledger (bang, code)
+       values ('sys.cai_dat', 'DM9001'), ('sys.cai_dat', 'DM9002')`,
+    );
+    // Dòng tạo trên hệ mới (không có trong sổ nạp) không bị đụng.
+    await db.pool.query(
+      `insert into sys.cai_dat (code, ten, gia_tri) values ('KhoaHeMoi', 'KhoaHeMoi', 'x')`,
+    );
+
+    const hong = await muc_cai_dat();
+    expect(hong.ket_qua).toBe('FAIL');
+    expect(hong.chi_tiet.join('; ')).toMatch(/WebKhoa.*ZaloApp_ID/);
+    expect(hong.chi_tiet.join('; ')).not.toContain(BI_MAT_GIA.web);
+
+    const r = await nap();
+    expect(r.thong_ke['sys.cai_dat']).toEqual({ them: 0, sua: 0, xoa: 2 });
+    const ten = (await cai_dat()).map((x) => x.ten);
+    expect(ten).not.toContain('WebKhoa');
+    expect(ten).not.toContain('ZaloApp_ID');
+    expect(ten).toContain('KhoaHeMoi');
+    expect((await muc_cai_dat()).ket_qua).toBe('PASS');
+  });
+
+  it('công tắc đang bật: verify FAIL; load lại tắt cấu hình trùng tên', async () => {
+    await db.pool.query(
+      `update sys.cai_dat set gia_tri = '{"bat":true}' where ten = 'RuiRoNo_CauHinh'`,
+    );
+    await db.pool.query(
+      `insert into sys.cai_dat (code, ten, gia_tri) values ('LapPhiTuDong', 'LapPhiTuDong', 'true')`,
+    );
+    const m = await muc_cai_dat();
+    expect(m.ket_qua).toBe('FAIL');
+    expect(m.chi_tiet).toEqual([
+      'LapPhiTuDong: công tắc job đang bật',
+      'RuiRoNo_CauHinh: công tắc job đang bật',
+    ]);
+    await nap();
+    expect((await muc_cai_dat()).chi_tiet).toEqual(['LapPhiTuDong: công tắc job đang bật']);
+    await db.pool.query(`delete from sys.cai_dat where ten = 'LapPhiTuDong'`);
+    expect((await muc_cai_dat()).ket_qua).toBe('PASS');
   });
 });
 

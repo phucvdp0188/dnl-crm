@@ -21,6 +21,7 @@ import {
   TIEU_DE_SHEET,
   sheet_goc,
 } from '../legacy/sheets.js';
+import { che_sheet } from '../mapping/cai-dat.js';
 import { BANG } from '../mapping/spec.js';
 import { doc_xlsx } from '../xlsx.js';
 
@@ -126,7 +127,8 @@ export async function lenh_extract(tc: TuyChonExtract) {
       }
     }
     const cot = [...mong_doi, ...s.cot.filter((c) => !mong_doi.includes(c))];
-    const sha = ghi_csv(path.join(tc.ra, `${ten}.csv`), cot, s.dong);
+    // Bí mật trong cài đặt cũ không rời file export (`mapping/cai-dat.ts`).
+    const sha = ghi_csv(path.join(tc.ra, `${ten}.csv`), cot, che_sheet({ ...s, ten }).dong);
     manifest.sheet[ten] = { so_dong: s.dong.length, sha256: sha };
   }
 

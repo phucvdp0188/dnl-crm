@@ -17,8 +17,8 @@
 | B2 | `load` luôn nạp **mọi bảng** và ghi đè theo `code`, kể cả `sys.cai_dat`, vai trò, trạng thái tài khoản | Chuyển module B bằng cách "chạy lại toàn bộ ETL" (ADR-005 mục 4) sẽ **đè dữ liệu module A đã sửa trên hệ mới** | C1. Nếu chuyển từng module: thêm tùy chọn chọn module cho `load` |
 | B3 | Lệnh `export-since` chưa cài đặt | Quay lui phải xuất bằng SQL (mục 7.3) và nhập tay | Làm lệnh, hoặc chấp nhận SQL |
 | B4 | Hệ mới chưa gửi được email | Không nhắc nợ, không gửi khách, không email tổng hợp | Kế hoạch hoàn thiện 2.1 |
-| B5 | ETL chép **nguyên cài đặt cũ** (`CH_DanhMuc` nhóm `CaiDat`) vào `sys.cai_dat`, gồm bí mật (ví dụ `WebKhoa`, cấu hình Zalo – V7). `anonymize` giữ nguyên bảng `CH_*` nên bí mật đi cả vào bộ "ẩn danh" | Lộ bí mật vào database, bản sao lưu, staging | Sửa ETL để lọc (C10). Kiểm ngay `sys.cai_dat` trên staging |
-| B6 | `NhacNo_CauHinh`, `RuiRoNo_CauHinh` **trùng tên** giữa hai hệ | Nạp xong, job mới có thể **tự bật** nếu hệ cũ đang bật | Mục 4 bước 9 bắt buộc |
+| B5 | **Đã sửa ở S14.** ETL chỉ chuyển cài đặt trong danh sách cho phép, bí mật không rời file export (`migration-mapping.md` mục 4.3) | Database nạp bằng bản ETL cũ vẫn còn bí mật | Staging: `runbook-staging.md` mục 7.5 |
+| B6 | **Đã sửa ở S14.** `NhacNo_CauHinh`, `RuiRoNo_CauHinh` được nạp với `"bat": false`; ba công tắc `…TuDong` không chuyển | Muốn dùng job thì phải bật tay trên hệ mới | `verify` mục `cai_dat` kiểm; bật ở mục 4 bước 12 |
 | B7 | File vẫn trên Drive; V12 chưa xác minh | Người dùng cần giữ quyền Drive | V12, kế hoạch 1.2 |
 | B8 | Đợt 1 của kế hoạch hoàn thiện và UAT trên staging chưa xong | Nhóm chưa dùng được hằng ngày | `ke-hoach-hoan-thien.md` mục 2 |
 
@@ -38,7 +38,7 @@
 - **C8. Mật khẩu**: dùng tiếp mật khẩu cũ (D4) hay bắt đổi khi đăng nhập lần đầu? Ai giữ tài khoản Admin?
 - **C9. Số liệu lệch công thức** (`lech_cong_thuc_don`, `lech_cong_thuc_cn`) hiện chỉ cảnh báo. Khi chuyển thật có phải
   sửa hết trước không? Kèm hai câu còn mở của S7b: ETL được sửa `tien_vat` cho khớp tổng không; giữ mã `gui_van_ban` không?
-- **C10. Cài đặt cũ**: nhóm khóa nào được chuyển sang, khóa nào phải loại (bí mật, cấu hình Zalo, website)?
+- **C10. Cài đặt cũ**: **đã chốt ở S14** – chỉ chuyển danh sách cho phép (`migration-mapping.md` mục 4.3).
 - **C11. Link khách đang chờ** (báo giá, xác nhận công nợ, duyệt báo cáo) không dùng được trên hệ mới. Ai gửi lại,
   có báo trước cho khách không?
 - **C12. Phần chưa chuyển** (câu T1–T7 trong `ra-tab-cu.md`): tab nào chặn việc chuyển hẳn?
@@ -81,7 +81,7 @@ Ghi giờ bắt đầu và kết thúc từng bước vào biên bản. Dừng n
 | 6 | Chủ dự án | `extract`, thay `CH_PhanQuyen.csv`, `transform` (lệnh dưới) | 0 lỗi mức `loi`; đã đọc `issues.jsonl` |
 | 7 | Người vận hành | Chép `extract` và `transform` lên production (kênh mã hóa), `load` | In `Load xong` |
 | 8 | Người vận hành | `verify`, rồi `seed-he-thong-tk` | `Verify PASS` |
-| 9 | Người vận hành | Kiểm và **tắt** công tắc job (mục 4.2) | Mọi công tắc tắt |
+| 9 | Người vận hành | Xác nhận công tắc job đang tắt (mục 4.2) | `verify` mục `cai_dat` PASS |
 | 10 | Chủ dự án + TN | Đối chiếu tay (mục 5) | Mọi dòng đạt |
 | 11 | Chủ dự án | **Go / No-go.** Go: ghi giờ mở `T_MO`, sao lưu database, mở link hệ mới | Có `T_MO` trong biên bản |
 | 12 | Người vận hành | Bật timer `jobs:daily` và từng công tắc theo C5, **chỉ sau khi** bước tương ứng bên cũ đã tắt | Log job đúng số mong đợi |
@@ -132,16 +132,17 @@ docker compose -f <compose> exec -T postgres psql -U dnl -d dnl_crm -c 'drop sch
 
 ### 4.2 Công tắc job
 
-Chạy **sau** `verify` (sửa trước thì `verify` báo lệch):
+ETL nạp `NhacNo_CauHinh`, `RuiRoNo_CauHinh` ở trạng thái tắt và không chuyển ba khóa `…TuDong`; `verify` mục `cai_dat`
+FAIL nếu một trong năm công tắc đang bật. Xem lại bất cứ lúc nào:
 
 ```bash
 docker compose -f <compose> exec -T postgres psql -U dnl -d dnl_crm -c "select ten, gia_tri from sys.cai_dat where ten in ('LapPhiTuDong','SinhViecTuDong','NhacBaoCaoTuDong','NhacNo_CauHinh','RuiRoNo_CauHinh') and deleted_at is null;"
 ```
 
-Đạt khi ba khóa `…TuDong` không có hoặc không phải `true`, và hai khóa `…_CauHinh` không có hoặc `bat` là tắt.
-Đang bật thì tắt qua API (có nhật ký): `PUT /v1/settings/dunning`, `PUT /v1/settings/debt-risk` (quyền `CAIDAT`).
+Bật ở bước 12: nhắc nợ và rủi ro nợ qua `PUT /v1/settings/dunning`, `PUT /v1/settings/debt-risk` (quyền `CAIDAT`; tham số
+cũ được giữ sẵn). `verify` chạy sau khi đã bật sẽ FAIL ở mục này.
 
-Mỗi lần `load` lại đều ghi đè các cài đặt này: **kiểm lại sau mọi lần nạp.**
+`load` lại sẽ **tắt lại** nhắc nợ và rủi ro nợ: bật lại sau mọi lần nạp.
 
 ## 5. Kiểm đối chiếu
 
@@ -172,9 +173,8 @@ không đăng nhập được.
 
 Trên staging, **chỉ dữ liệu ẩn danh**:
 
-1. Chủ dự án xuất `.xlsx` mới, chạy `extract` → `anonymize` → `transform` (`runbook-staging.md` mục 7.1). Bộ này còn
-   mang cài đặt bí mật (B5): ngay sau `verify`, xóa các khóa đó khỏi `sys.cai_dat`, xóa schema `staging` và thư mục
-   `etl-data`.
+1. Chủ dự án xuất `.xlsx` mới, chạy `extract` → `anonymize` → `transform` (`runbook-staging.md` mục 7.1) bằng bản ETL
+   từ S14 trở đi. Sau `verify`, xóa schema `staging` và thư mục `etl-data`.
 2. Sao lưu database staging (`runbook-staging.md` mục 9), tạo database trắng, `migrate`, `seed`.
 3. Làm mục 4 bước 7–11 (không cần cờ `--cho-phep-du-lieu-that`), mục 5.
 4. Tạo vài bản ghi trên hệ mới, rồi làm mục 7 (trừ các bước trên hệ cũ; các bước đó đọc to và đánh dấu).

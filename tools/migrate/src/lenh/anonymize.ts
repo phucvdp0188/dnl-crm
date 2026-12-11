@@ -19,6 +19,7 @@ import {
 } from '../io.js';
 import { SoIssue, type Issue } from '../issue.js';
 import { SHEET_LUU_TRU } from '../legacy/sheets.js';
+import { che_dong_cai_dat } from '../mapping/cai-dat.js';
 import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
 
 /**
@@ -27,7 +28,7 @@ import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
  * - Tất định theo khóa `ANON_KEY` (HMAC-SHA256): cùng giá trị gốc → cùng giá trị giả ở mọi bảng.
  * - Giữ định dạng (độ dài, số 0 đầu, dấu gạch MST, chữ số kiểm tra MST) và tính duy nhất.
  * - Mật khẩu: thay bằng hash của `ANON_TEST_PASSWORD`, giữ định dạng (pbkdf2 hoặc SHA-256 cũ).
- * - Bảng cấu hình `CH_*` giữ nguyên (D11).
+ * - Bảng cấu hình `CH_*` giữ nguyên (D11), trừ giá trị cài đặt không được chuyển (bí mật).
  */
 
 export type LoaiGiaTri =
@@ -666,7 +667,7 @@ export function an_danh(
   for (const [ten, s] of sheets) {
     const quy_tac = QUY_TAC[ten] ?? {};
     const dong: Dong[] = s.dong.map((d, i) => {
-      const moi: Dong = { ...d };
+      const moi: Dong = { ...(ten === 'CH_DanhMuc' ? che_dong_cai_dat(d) : d) };
       for (const [cot, loai] of Object.entries(quy_tac)) {
         const v = d[cot];
         if (v === undefined) continue;
