@@ -14,6 +14,7 @@ import { UsersModule } from './users/users.module.js';
 import { ViecDinhKyModule } from './viec-dinh-ky/viec-dinh-ky.module.js';
 import { BangViecModule } from './bang-viec/bang-viec.module.js';
 import { BaoCaoModule } from './bao-cao/bao-cao.module.js';
+import { TepModule } from './tep/tep.module.js';
 
 @Module({})
 export class AppModule {
@@ -32,6 +33,7 @@ export class AppModule {
         ViecDinhKyModule,
         BangViecModule,
         BaoCaoModule,
+        TepModule,
         ...extra,
       ],
       controllers: [HealthController],

@@ -25,6 +25,11 @@ describe('an_chuoi', () => {
     );
     expect(an_chuoi('/reconciliations/123 /v1/quotes/9')).toBe('/reconciliations/123 /v1/quotes/9');
   });
+  it('che chữ ký presigned URL của kho file', () => {
+    expect(
+      an_chuoi('https://x.example/b/k.pdf?X-Amz-Credential=AK%2F1&X-Amz-Signature=ab12 loi'),
+    ).toBe('https://x.example/b/k.pdf?X-Amz-Credential=[đã ẩn]&X-Amz-Signature=[đã ẩn] loi');
+  });
   it('giữ số ngắn và dài hơn', () => {
     expect(an_chuoi('đơn 12345 tổng 1234567890123456')).toBe('đơn 12345 tổng 1234567890123456');
   });

@@ -11,6 +11,7 @@ export * from './bang-viec.js';
 export * from './bao-cao-thue.js';
 export * from './khoa-so.js';
 export * from './loi.js';
+export * from './tep.js';
 export * from './co-hoi.js';
 export * from './lien-lac.js';
 export * from './mang.js';

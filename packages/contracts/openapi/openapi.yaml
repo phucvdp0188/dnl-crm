@@ -22,6 +22,9 @@ info:
     Mẫu việc, lịch nghĩa vụ, sinh việc định kỳ, hồ sơ chứng từ (S7-M2, ADR-008, chỉ nhân viên): xem
     trước và sinh việc dùng chung một phép tính; sinh lại không thêm dòng.
 
+    File tải lên (ADR-003, chỉ nhân viên): trường link của hồ sơ chứng từ, báo cáo và `link_ban_ky` của hợp
+    đồng nhận link http(s) cũ hoặc `tep:<id>` của file đã tải cho chính bản ghi đó (`/v1/files`).
+
     v1-pilot (S4b) đã đóng băng: thay đổi phá tương thích phải tăng phiên bản chính.
 servers:
   - url: http://localhost:3001
@@ -5468,6 +5471,122 @@ paths:
           $ref: '#/components/responses/Problem'
         '429':
           $ref: '#/components/responses/Problem'
+  /v1/files:
+    get:
+      operationId: listFiles
+      summary: Mọi phiên bản file đã tải xong của một bản ghi, mới nhất trước
+      description: >-
+        Quyền đọc theo `loai`: chung_tu, bao_cao cần KH_XEM; hop_dong cần HD_XEM. Bản ghi ngoài phạm vi: 404.
+      tags: [files]
+      parameters:
+        - {
+            name: loai,
+            in: query,
+            required: true,
+            schema: { $ref: '#/components/schemas/FileKind' },
+          }
+        - { name: doi_tuong_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileList' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createFile
+      summary: Khai báo một file và nhận URL PUT ngắn hạn để tải thẳng lên kho
+      description: >-
+        Quyền ghi theo `loai`: HS_SUA (chung_tu), BC_LAP (bao_cao), HD_SUA (hop_dong). `doi_tuong_id` là id mục
+        chứng từ, phiếu báo cáo hoặc hợp đồng. Sau khi PUT đúng `tai_len.headers` và nội dung, gọi
+        `:complete`, rồi đặt `tham_chieu` vào trường link của bản ghi (`link_file`, `link_ban_ky`, các trường
+        file của báo cáo). Mỗi lần gọi là một phiên bản mới; không ghi đè, không xóa. Chưa cấu hình kho: 503.
+      tags: [files]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FileCreate' }
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileUpload' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/files/{id}:complete:
+    post:
+      operationId: completeFile
+      summary: Xác nhận đã tải xong; máy chủ đối chiếu kích thước và loại với kho
+      description: Chỉ người đã khai báo file. Chưa thấy nội dung trên kho thì 409 `tep_chua_tai`.
+      tags: [files]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileInfo' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/files/{id}/download-url:
+    get:
+      operationId: getFileDownloadUrl
+      summary: URL tải về dùng trong 5 phút, cấp sau khi kiểm quyền; mỗi lần cấp có ghi nhật ký
+      tags: [files]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileDownload' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -5554,6 +5673,86 @@ components:
             $ref: '#/components/schemas/Problem'
 
   schemas:
+    FileKind:
+      type: string
+      enum: [chung_tu, bao_cao, hop_dong]
+    FileCreate:
+      type: object
+      required: [loai, doi_tuong_id, ten_file, kich_thuoc]
+      additionalProperties: false
+      properties:
+        loai: { $ref: '#/components/schemas/FileKind' }
+        doi_tuong_id: { type: string, format: uuid }
+        ten_file:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Tên gốc, đuôi nằm trong danh sách `DUOI_TEP` của `@dnl/domain`; không nhận svg, html.
+        kich_thuoc:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 20971520,
+            description: Byte,
+            đúng bằng nội dung sẽ PUT.,
+          }
+    FileInfo:
+      type: object
+      required:
+        [
+          id,
+          tham_chieu,
+          loai,
+          doi_tuong_id,
+          ten_file,
+          content_type,
+          kich_thuoc,
+          trang_thai,
+          nguoi_tai,
+          ten_nguoi_tai,
+          tai_luc,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        tham_chieu:
+          { type: string, description: '`tep:<id>`, giá trị đặt vào trường link của bản ghi.' }
+        loai: { $ref: '#/components/schemas/FileKind' }
+        doi_tuong_id: { type: string, format: uuid }
+        ten_file: { type: string }
+        content_type: { type: string }
+        kich_thuoc: { type: integer }
+        trang_thai: { type: string, enum: [cho_tai, san_sang] }
+        nguoi_tai: { type: [string, 'null'], format: uuid }
+        ten_nguoi_tai: { type: [string, 'null'] }
+        tai_luc: { type: string, format: date-time }
+    FileList:
+      type: object
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/FileInfo' } }
+    FileUpload:
+      type: object
+      required: [file, tai_len]
+      properties:
+        file: { $ref: '#/components/schemas/FileInfo' }
+        tai_len:
+          type: object
+          required: [method, url, headers, het_han]
+          properties:
+            method: { type: string, enum: [PUT] }
+            url: { type: string, format: uri }
+            headers:
+              type: object
+              description: Phải gửi nguyên các header này cùng lệnh PUT (đã nằm trong chữ ký).
+              additionalProperties: { type: string }
+            het_han: { type: string, format: date-time }
+    FileDownload:
+      type: object
+      required: [url, ten_file, het_han]
+      properties:
+        url: { type: string, format: uri }
+        ten_file: { type: string }
+        het_han: { type: string, format: date-time }
     Health:
       type: object
       additionalProperties: false

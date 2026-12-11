@@ -32,6 +32,26 @@ services:
       timeout: 3s
       retries: 20
 
+  # S3 giả cho dev và test (thay Cloudflare R2, ADR-003). Khóa chỉ dùng trên máy, dữ liệu giả.
+  s3:
+    image: versity/versitygw:v1.3.0
+    # Tạo sẵn bucket `dnl-dev` (backend posix: mỗi thư mục là một bucket).
+    entrypoint:
+      ['/bin/sh', '-c', 'mkdir -p /data/dnl-dev && exec versitygw --port :7070 --quiet posix /data']
+    environment:
+      ROOT_ACCESS_KEY: dnl_dev_s3
+      ROOT_SECRET_KEY: dnl_dev_only_s3
+    ports:
+      - '127.0.0.1:${S3_PORT:-7070}:7070'
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test: ['CMD', 'nc', '-z', '127.0.0.1', '7070']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
 volumes:
   postgres-data:
   redis-data:
+  s3-data:

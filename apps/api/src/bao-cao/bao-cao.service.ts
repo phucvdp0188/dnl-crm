@@ -32,6 +32,7 @@ import {
   nguoi_duyet_cap_1,
   nop_co_quan,
   thao_tac_cho_phep,
+  THAM_CHIEU_TEP,
   tra_ve_bao_cao,
   xac_nhan_bao_cao,
   type ChuyenBaoCao,
@@ -73,6 +74,7 @@ import { thamGiaPhieu } from './nguoi-tham-gia.js';
 import { taoLink, tokenCuaLink } from '../sales/public-link.js';
 import { sanitize } from '../serialize/sanitize.js';
 import { ScopeService } from '../scope/scope.service.js';
+import { kiemThamChieuTep } from '../tep/tham-chieu.js';
 
 export const MUC_DICH_DUYET_BAO_CAO = 'duyet_bao_cao';
 
@@ -80,8 +82,11 @@ const TT_BC = ENUM_VIEC_DINH_KY.TT_BC.ma as [TrangThaiBaoCao, ...TrangThaiBaoCao
 const TINH_TRANG_PS = ENUM_VIEC_DINH_KY.TINH_TRANG_PS.ma as [string, ...string[]];
 const NHAN_TT = ENUM_VIEC_DINH_KY.TT_BC.nhan_cua_ma;
 
-/** Link file (Drive cũ hoặc object storage): chỉ http(s), không nhận `javascript:` hay đường dẫn tương đối. */
-const link = z.url({ protocol: /^https?$/ }).max(1000);
+/**
+ * Link file: http(s) (Drive cũ) hoặc `tep:<id>` của file đã tải lên cho chính phiếu (ADR-003). Không nhận
+ * `javascript:` hay đường dẫn tương đối.
+ */
+const link = z.union([z.url({ protocol: /^https?$/ }).max(1000), z.string().regex(THAM_CHIEU_TEP)]);
 const dsLink = z.array(link).max(30);
 const chu = (max: number) => z.string().trim().min(1).max(max);
 
@@ -253,6 +258,19 @@ export class BaoCaoService {
       .where(and(eq(baoCao.id, id), this.trongPhamVi(actor)));
     if (!bc) throw notFound('Không tìm thấy báo cáo hoặc bạn không có quyền.');
     return this.view(actor, this.db, bc);
+  }
+
+  /** Cho module file (ADR-003): phiếu trong phạm vi và khách của nó. */
+  async choTep(tx: DbOrTx, actor: UserActor, id: string) {
+    const [bc] = await tx
+      .select({ khachHangId: baoCao.khachHangId, luuTru: baoCao.luuTru })
+      .from(baoCao)
+      .where(and(eq(baoCao.id, id), this.trongPhamVi(actor)));
+    if (!bc) throw notFound('Không tìm thấy báo cáo hoặc bạn không có quyền.');
+    return {
+      khach_hang_id: bc.khachHangId,
+      khong_tai: bc.luuTru ? 'Báo cáo đã lưu trữ, không tải thêm file.' : null,
+    };
   }
 
   /** `bc_detail_` + `bc_actions_` + `bc_checklist_`. */
@@ -577,6 +595,7 @@ export class BaoCaoService {
         ),
       );
     if (!kh) throw invalid('Khách hàng không tồn tại hoặc ngoài phạm vi của bạn.');
+    await kiemThamChieuTep(tx, 'bao_cao', null, input.file_dinh_kem ?? []);
     const co = chot_co_quy_trinh(await this.quyTrinh(tx, input.loai_bc, input.tinh_trang_ps));
     const [row] = await tx
       .insert(baoCao)
@@ -628,6 +647,7 @@ export class BaoCaoService {
           `Báo cáo đang "${NHAN_TT[trang] ?? trang}" – chỉ sửa khi Nháp hoặc Trả về.`,
         );
       }
+      await kiemThamChieuTep(tx, 'bao_cao', id, input.file_dinh_kem ?? []);
       const patch: Partial<typeof baoCao.$inferInsert> = {};
       if (input.tinh_trang_ps !== undefined) patch.tinhTrangPs = input.tinh_trang_ps;
       if (input.han_nop !== undefined) patch.hanNop = input.han_nop;
@@ -657,6 +677,7 @@ export class BaoCaoService {
   ) {
     const k = await this.khoa(tx, actor, id, version);
     const bc = k.bc;
+    await kiemThamChieuTep(tx, 'bao_cao', bc.id, input.file);
     const file = [...new Set([...(bc.fileDinhKem ?? []), ...input.file])];
     const mo = await tx
       .select({ id: baoCaoYeuCau.id })
@@ -902,6 +923,7 @@ export class BaoCaoService {
       noi_dung: input.noi_dung,
       hom_nay: ngay_viet_nam(),
     });
+    await kiemThamChieuTep(tx, 'bao_cao', k.bc.id, [input.file_bang_chung]);
     await this.thuHoiLink(tx, k.bc.id);
     const boi = `${input.nguoi_xac_nhan} (qua ${input.kenh}, NV ghi nhận)`;
     const row = await this.apDung(tx, actor, k, {
@@ -941,6 +963,7 @@ export class BaoCaoService {
     const k = await this.khoa(tx, actor, id, version);
     const bc = k.bc;
     const hom_nay = ngay_viet_nam();
+    await kiemThamChieuTep(tx, 'bao_cao', bc.id, [...input.file_da_ky, ...input.file_tiep_nhan]);
     const fileDaKy = input.file_da_ky.length ? input.file_da_ky : (bc.fileDaKy ?? []);
     const kq = nop_co_quan({
       co_quyen: can(actor, 'BC_LAP'),
@@ -997,6 +1020,7 @@ export class BaoCaoService {
       ghi_chu: input.ghi_chu,
       hom_nay,
     });
+    await kiemThamChieuTep(tx, 'bao_cao', k.bc.id, input.file_chap_nhan);
     const chapNhan = input.ket_qua === 'chap_nhan';
     const row = await this.apDung(tx, actor, k, {
       chuyen: kq,

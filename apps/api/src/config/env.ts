@@ -47,6 +47,24 @@ const schema = z.object({
   LOGIN_IP_THRESHOLD: z.coerce.number().int().min(5).default(20),
   ARGON2_MEMORY_KIB: z.coerce.number().int().min(8192).default(19456),
   ARGON2_TIME_COST: z.coerce.number().int().min(1).default(2),
+  /**
+   * Kho file S3-compatible (ADR-003; Cloudflare R2). Đủ cả bốn hoặc để trống cả: trống thì route file
+   * trả 503. Khóa là bí mật: không commit, không log.
+   */
+  FILE_S3_ENDPOINT: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  FILE_S3_REGION: z.preprocess((v) => (v === '' ? undefined : v), z.string().default('auto')),
+  FILE_S3_BUCKET: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, 'tên bucket không hợp lệ')
+      .optional(),
+  ),
+  FILE_S3_ACCESS_KEY_ID: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  FILE_S3_SECRET_ACCESS_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
   /** Sentry (tùy chọn): có DSN thì bật, không có thì tắt hẳn. Không gửi dữ liệu cá nhân (ADR-002). */
   SENTRY_DSN: z.preprocess(
     (v) => (v === '' ? undefined : v),
@@ -99,6 +117,18 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
   if (parsed.data.REFRESH_MOBILE_IDLE_SEC > parsed.data.REFRESH_MOBILE_MAX_SEC) {
     throw new Error('REFRESH_MOBILE_IDLE_SEC không được lớn hơn REFRESH_MOBILE_MAX_SEC');
+  }
+  const kho = [
+    parsed.data.FILE_S3_ENDPOINT,
+    parsed.data.FILE_S3_BUCKET,
+    parsed.data.FILE_S3_ACCESS_KEY_ID,
+    parsed.data.FILE_S3_SECRET_ACCESS_KEY,
+  ];
+  if (kho.some(Boolean) && !kho.every(Boolean)) {
+    throw new Error('Kho file: đặt đủ FILE_S3_ENDPOINT, BUCKET, ACCESS_KEY_ID, SECRET_ACCESS_KEY');
+  }
+  if (parsed.data.NODE_ENV === 'production' && kho[0]?.startsWith('http://')) {
+    throw new Error('FILE_S3_ENDPOINT phải là https khi chạy production');
   }
   return parsed.data;
 }

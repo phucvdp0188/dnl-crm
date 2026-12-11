@@ -6,6 +6,8 @@ import { seedHeThongTk } from './db/he-thong-tk.js';
 import { roleIdByCode, seedRbac } from './db/seed.js';
 import { auditLog, users } from './db/schema/index.js';
 import { chayHangNgay } from './jobs/daily.js';
+import { cauHinhKhoTuEnv } from './tep/kho-file.js';
+import { kiemKho } from './tep/kiem-kho.js';
 import { defineSystemActor } from './auth/system-actor.js';
 import { randomPassword } from './auth/password/random-password.js';
 import { datLaiMatKhauCli } from './users/reset-password-cli.js';
@@ -18,7 +20,8 @@ import { datLaiMatKhauCli } from './users/reset-password-cli.js';
  *   node dist/cli.js create-admin <username> [--ho-ten "Họ tên"] [--code AD001]
  *   node dist/cli.js reset-password <username>   (cứu hộ khi không còn ai đặt lại được trong app)
  *   node dist/cli.js jobs:daily      (chạy mỗi sáng; lập lịch do hạ tầng)
- * Chỉ cần DATABASE_URL.
+ *   node dist/cli.js check-storage   (thử kho file S3 bằng file giả; chỉ cần FILE_S3_*)
+ * Còn lại chỉ cần DATABASE_URL.
  */
 const CLI_ACTOR = defineSystemActor('cli-create-admin', ['ND_QL']);
 const ARGON2 = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
@@ -134,6 +137,14 @@ async function main(argv: string[]): Promise<void> {
     case 'reset-password':
       await resetPassword(args);
       return;
+    case 'check-storage': {
+      const cauHinh = cauHinhKhoTuEnv(process.env);
+      if (!cauHinh) throw new Error('Chưa đặt FILE_S3_*');
+      if (!(await kiemKho(cauHinh, (d) => console.log(d)))) {
+        throw new Error('Kho file không đạt, không dùng cho file thật.');
+      }
+      break;
+    }
     case 'jobs:daily': {
       const pool = createPool(databaseUrl());
       try {

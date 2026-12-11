@@ -1,9 +1,9 @@
 /**
  * Hồ sơ chứng từ khách phải nộp theo tháng (`HoSoChungTu`; `TABLE_ACL`: đọc `KH_XEM`, ghi `HS_SUA`,
  * phạm vi theo khách). Chỉ mảng Kế toán và tài khoản không giới hạn mảng thấy (`Auth.js:433`).
- * Tải file lên thuộc lát cổng khách; ở đây `link_file` là đường dẫn http(s), mỗi dòng một link.
+ * `link_file` mỗi dòng một link http(s) hoặc `tep:<id>` của file đã tải lên cho chính mục này (ADR-003).
  */
-import { ENUM_NGHIEP_VU, ngay_viet_nam } from '@dnl/domain';
+import { ENUM_NGHIEP_VU, ngay_viet_nam, THAM_CHIEU_TEP } from '@dnl/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -29,6 +29,7 @@ import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
 import { danhMuc, hoSoChungTu, khachHang } from '../db/schema/index.js';
 import { ScopeService } from '../scope/scope.service.js';
+import { kiemThamChieuTep } from '../tep/tham-chieu.js';
 
 const E = ENUM_NGHIEP_VU;
 const TT = E.TT_CT.ma as [string, ...string[]];
@@ -37,7 +38,13 @@ const linkFile = z
   .string()
   .trim()
   .max(4000)
-  .refine((v) => !v || v.split('\n').every((l) => /^https?:\/\/\S+$/i.test(l.trim())))
+  .refine(
+    (v) =>
+      !v ||
+      v
+        .split('\n')
+        .every((l) => /^https?:\/\/\S+$/i.test(l.trim()) || THAM_CHIEU_TEP.test(l.trim())),
+  )
   .nullable()
   .transform((v) => v || null)
   .optional();
@@ -152,6 +159,15 @@ export class DocumentChecklistsService {
     return this.view(this.db, await this.find(actor, this.db, id));
   }
 
+  /** Cho module file (ADR-003): bản ghi trong phạm vi và khách của nó. */
+  async choTep(tx: DbOrTx, actor: UserActor, id: string) {
+    const row = await this.find(actor, tx, id);
+    return {
+      khach_hang_id: row.khachHangId,
+      khong_tai: row.luuTru ? 'Mục chứng từ đã lưu trữ, không tải thêm file.' : null,
+    };
+  }
+
   /** Đã nhận thì phải có ngày nhận (`Api.js` lưu `HoSoChungTu`). */
   private ngayNhan(patch: Partial<HoSo>, cu?: HoSo) {
     const v = { ...cu, ...patch };
@@ -185,6 +201,7 @@ export class DocumentChecklistsService {
       )
       .limit(1);
     if (!loai) throw invalid('Loại chứng từ không có trong danh mục.');
+    await kiemThamChieuTep(tx, 'chung_tu', null, [input.link_file]);
     const patch = vaoCot<HoSo>(input);
     patch.trangThai ??= 'chua_nhan';
     this.ngayNhan(patch);
@@ -230,6 +247,7 @@ export class DocumentChecklistsService {
       const cur = await this.find(actor, tx, id, true);
       if (cur.version !== version) throw versionConflict();
       if (cur.luuTru) throw invalid('Mục chứng từ đã lưu trữ, không sửa được.');
+      await kiemThamChieuTep(tx, 'chung_tu', id, [input.link_file]);
       const patch = vaoCot<HoSo>(input);
       this.ngayNhan(patch, cur);
       const [row] = await tx

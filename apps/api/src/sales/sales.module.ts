@@ -15,6 +15,7 @@ import { QuotesService } from './quotes.service.js';
 /** Danh mục, báo giá, link công khai, chấp nhận, đơn hàng, thu tiền, hợp đồng (P3, S4b). */
 @Module({
   imports: [AuthModule, CrmModule],
+  exports: [ContractsService],
   controllers: [
     CatalogController,
     QuotesController,

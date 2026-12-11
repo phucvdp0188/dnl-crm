@@ -39,6 +39,8 @@ Mục lục:
 12. [Xem log](#12-xem-log)
 13. [Khôi phục khi lỗi](#13-khôi-phục-khi-lỗi)
 14. [Theo dõi: Sentry, uptime, log, smoke test](#14-theo-dõi-sentry-uptime-log-smoke-test)
+15. [Push Expo](#15-push-expo-s6i)
+16. [Kho file Cloudflare R2](#16-kho-file-cloudflare-r2-adr-003)
 
 ---
 
@@ -1041,3 +1043,51 @@ API gửi push nền cho thông báo mới của nhân viên. **Mặc định t�
 4. Xem hoạt động: `docker compose -f compose.staging.yaml logs api | grep PushSender` (chỉ có số đếm và mã lỗi như `http_503`). Trạng thái từng thông báo ở cột `sys.thong_bao.push_trang_thai` (`cho`, `da_gui`, `bo_qua`, `loi`).
 5. Token chết: Expo báo `DeviceNotRegistered` thì token bị xóa ngay; đổi/đặt lại mật khẩu, khóa tài khoản xóa mọi token của người đó; `jobs:daily` xóa token quá 90 ngày không thấy thiết bị.
 6. Tắt khẩn: `PUSH_EXPO_ENABLED=false` rồi `up -d api`. Thông báo trong app vẫn hoạt động bình thường.
+
+## 16. Kho file Cloudflare R2 (ADR-003)
+
+> **Chỉ file giả.** Chưa có ý kiến pháp lý (Nghị định 13/2023) thì không đưa file khách thật lên R2.
+
+Bỏ qua mục này thì ứng dụng vẫn chạy; chỉ các route `/v1/files` trả 503.
+
+### 16.1 Tạo bucket và khóa (trên dashboard Cloudflare)
+
+1. R2 → tạo bucket, kho loại **Standard**, ví dụ `dnl-crm-staging`. **Không** bật truy cập công khai
+   (không `r2.dev`, không custom domain).
+2. R2 → Manage API tokens → tạo token quyền **Object Read & Write**, **chỉ cho bucket đó**. Mỗi môi trường
+   một bucket và một token riêng.
+3. Bucket → Settings → CORS policy:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://crm.mocongty.net"],
+    "AllowedMethods": ["GET", "PUT"],
+    "AllowedHeaders": ["content-type", "content-disposition", "if-none-match"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+### 16.2 Điền cấu hình và kiểm
+
+Điền `FILE_S3_*` trong `.env.staging` trên VPS, rồi:
+
+```bash
+docker compose -f compose.staging.yaml up -d --wait
+```
+
+```bash
+docker compose -f compose.staging.yaml run --rm api node dist/cli.js check-storage
+```
+
+Cả bảy dòng phải `ĐẠT`. Lệnh chỉ dùng file giả trong `kiem-tra/` và tự xóa. Có dòng `LỖI` thì xóa
+`FILE_S3_*`, báo lại, đừng dùng.
+
+### 16.3 Giữ phiên bản
+
+R2 không có versioning. Ứng dụng giữ mọi phiên bản bằng khóa mới cho mỗi lần tải và không bao giờ xóa. Người
+có token hoặc quyền dashboard vẫn xóa được: với production, cân nhắc **bucket lock** cho tiền tố
+`khach_hang/` (đã khóa thì không xóa được cho tới hết hạn khóa).
+
+Sao lưu database (mục 9) **không** gồm nội dung file trên R2.

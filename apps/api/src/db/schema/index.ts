@@ -5,3 +5,4 @@ export * from './fin.js';
 export * from './ops.js';
 export * from './sys-viec-dinh-ky.js';
 export * from './mig.js';
+export * from './tep.js';

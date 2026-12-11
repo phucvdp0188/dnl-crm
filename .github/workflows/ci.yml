@@ -59,7 +59,10 @@ jobs:
         run: pnpm typecheck
       - name: Test
         run: pnpm test
-      - name: Test tích hợp (Postgres, Redis)
+      # S3 giả (versitygw) cần lệnh khởi động riêng nên không khai được ở `services`.
+      - name: S3 giả cho test tích hợp
+        run: docker compose up -d --wait s3
+      - name: Test tích hợp (Postgres, Redis, S3 giả)
         run: pnpm test:int
       - name: Build
         run: pnpm build
