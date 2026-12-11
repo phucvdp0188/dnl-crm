@@ -7,7 +7,7 @@ import { useState } from 'react';
 import {
   Bang,
   Form,
-  LoiHop,
+  HopThoai,
   Nhan,
   NutHop,
   O,
@@ -24,7 +24,7 @@ import { useGhi } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { ChonThang, TabBangViec, useThamSo } from './chung';
 import { HopDuyet } from './duyet';
-import { locKhoaSo, O_THANG, tenKy, TOI_DA_KHOA, type LocKhoaSo } from './quy-tac';
+import { khoaDuoc, locKhoaSo, O_THANG, tenKy, TOI_DA_KHOA, type LocKhoaSo } from './quy-tac';
 
 type Dong = S['PeriodLockRow'];
 
@@ -74,10 +74,11 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
   const [chon, setChon] = useState<string[]>([]);
   const [viec, setViec] = useState<string | null>(null);
   const [kq, setKq] = useState<KetQuaKhoa | null>(null);
+  const [hoi, setHoi] = useState(false);
   const rows = locKhoaSo(d.rows, loc);
-  const chuaKhoa = rows.filter((r) => r.o.st !== 'khoa').map((r) => r.khach_hang_id);
+  const chonDuoc = rows.filter(khoaDuoc).map((r) => r.khach_hang_id);
   // Chỉ gửi dòng đang thấy: đổi bộ lọc không khóa nhầm khách đã ẩn.
-  const daChon = chon.filter((id) => chuaKhoa.includes(id));
+  const daChon = chon.filter((id) => chonDuoc.includes(id));
   const khoaSo = useGhi(
     (body: S['PeriodLock'], khoa) =>
       lay(
@@ -87,6 +88,7 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
         }),
       ),
     (r) => {
+      setHoi(false);
       setChon([]);
       const ten = (id: string) => {
         const dong = d.rows.find((x) => x.khach_hang_id === id);
@@ -148,27 +150,47 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
           <div className="nhom-nut">
             <button
               type="button"
-              disabled={!chuaKhoa.length}
-              onClick={() => setChon(daChon.length ? [] : chuaKhoa.slice(0, TOI_DA_KHOA))}
+              disabled={!chonDuoc.length}
+              onClick={() => setChon(daChon.length ? [] : chonDuoc.slice(0, TOI_DA_KHOA))}
             >
-              {daChon.length ? 'Bỏ chọn' : 'Chọn mọi dòng chưa khóa'}
+              {daChon.length ? 'Bỏ chọn' : 'Chọn mọi dòng khóa được'}
             </button>
             <button
               type="button"
               className="chinh"
-              disabled={!daChon.length || daChon.length > TOI_DA_KHOA || khoaSo.isPending}
+              disabled={!daChon.length || daChon.length > TOI_DA_KHOA}
               onClick={() => {
                 setKq(null);
-                khoaSo.mutate({
-                  items: daChon.map((khach_hang_id) => ({ khach_hang_id, ky: d.ky })),
-                });
+                khoaSo.reset();
+                setHoi(true);
               }}
             >
-              {khoaSo.isPending ? 'Đang khóa…' : `Khóa sổ (${daChon.length})`}
+              Khóa sổ ({daChon.length})
             </button>
           </div>
         ) : null}
-        <LoiHop loi={khoaSo.error} />
+        <HopThoai ten={`Khóa sổ ${tenKy(d.ky)}`} mo={hoi} dong={() => setHoi(false)}>
+          <Form
+            nut="Xác nhận khóa sổ"
+            dangGui={khoaSo.isPending}
+            loi={khoaSo.error}
+            onGui={() =>
+              khoaSo.mutate({
+                items: daChon.map((khach_hang_id) => ({ khach_hang_id, ky: d.ky })),
+              })
+            }
+            phu={
+              <button type="button" onClick={() => setHoi(false)}>
+                Thôi
+              </button>
+            }
+          >
+            <p className="rong">
+              Xác nhận đã khóa sổ tháng {tenKy(d.ky)} trên phần mềm kế toán cho {daChon.length}{' '}
+              khách?
+            </p>
+          </Form>
+        </HopThoai>
         <Bang
           moTa={`Nhập liệu tháng ${tenKy(d.ky)}`}
           rong="Không có khách nào khớp bộ lọc."
@@ -179,7 +201,7 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
                   {
                     ten: 'Chọn',
                     o: (r: Dong) =>
-                      r.o.st === 'khoa' ? null : (
+                      !khoaDuoc(r) ? null : (
                         <input
                           type="checkbox"
                           aria-label={`Chọn ${tenKhach(r)}`}

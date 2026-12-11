@@ -81,6 +81,17 @@ export const O_THANG: Record<TrangThaiThang, { nhan: string; mau: MauNhan }> = {
   none: { nhan: 'Chưa có việc', mau: 'thuong' },
 };
 
+/**
+ * Dòng chọn được để khóa sổ (`BangViec.js` `khoaDuoc`): chưa khóa, và việc nhập liệu đã xác nhận hoặc không có.
+ */
+export function khoaDuoc(r: S['PeriodLockRow']): boolean {
+  const viec = r.trang_thai_viec;
+  return r.o.st !== 'khoa' && (!viec || viec === 'hoan_thanh' || viec === 'huy');
+}
+
+/** Tháng gõ xong: đủ `YYYY-MM` và năm 20xx (đang gõ năm thì trình duyệt cho ra 0002, 0020…). */
+export const thangGoXong = (v: string) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(v);
+
 /** Tối đa một lần khóa (giới hạn của API). */
 export const TOI_DA_KHOA = 300;
 

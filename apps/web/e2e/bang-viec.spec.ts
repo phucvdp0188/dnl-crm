@@ -162,6 +162,33 @@ test.describe.serial('bảng việc và khóa sổ', () => {
     };
   });
 
+  test('người duyệt mở việc chưa gửi: phải đồng ý mới tick thay, gửi thay thì hỏi lại', async ({
+    page,
+  }) => {
+    await dangNhapBang(page, bo.tn);
+    await page.goto(`/tasks/${bo.viec.id}`);
+    const canh = page.getByRole('note', { name: 'Cảnh báo làm thay' });
+    await expect(canh).toContainText('không xác nhận được');
+    const buoc = page
+      .getByRole('region', { name: 'Đầu mục kiểm tra' })
+      .getByRole('checkbox', { name: bo.viec.buoc })
+      .first();
+    await expect(buoc).toBeDisabled();
+    const duyet = page.getByRole('region', { name: 'Duyệt việc' });
+    const tk = nhom(duyet, 'Đối chiếu tài khoản').getByRole('checkbox').first();
+    await expect(tk).toBeDisabled();
+    await nut(canh, 'Tôi vẫn tick thay').click();
+    await expect(buoc).toBeEnabled();
+    await expect(tk).toBeEnabled();
+
+    await expect(nut(duyet, 'Gửi duyệt')).toHaveCount(0);
+    await nut(duyet, 'Gửi duyệt thay').click();
+    const hoi = nhom(duyet, 'Xác nhận gửi duyệt thay');
+    await expect(hoi).toContainText('không xác nhận được');
+    await nut(hoi, 'Thôi').click();
+    await expect(hoi).toHaveCount(0);
+  });
+
   test('nhân viên: thiếu bước bị chặn, đủ thì gửi duyệt', async ({ page }) => {
     await dangNhapBang(page, bo.nv);
     await page.goto(`/tasks/${bo.viec.id}`);
@@ -179,6 +206,11 @@ test.describe.serial('bảng việc và khóa sổ', () => {
     await nut(duyet, 'Gửi duyệt').click();
     await expect(duyet.getByRole('note')).toContainText('Đang chờ');
     await expect(nut(duyet, 'Xác nhận')).toHaveCount(0);
+    // Đang chờ duyệt: checklist và đối chiếu đều khóa.
+    await expect(buoc).toBeDisabled();
+    for (const c of await nhom(duyet, 'Đối chiếu tài khoản').getByRole('checkbox').all()) {
+      await expect(c).toBeDisabled();
+    }
 
     const tab = page.getByRole('navigation', { name: 'Các trang Bảng việc' });
     await page.goto('/work-board');
@@ -230,6 +262,12 @@ test.describe.serial('bảng việc và khóa sổ', () => {
 
   test('trưởng nhóm: xác nhận rồi khóa sổ, không có nút mở khóa', async ({ page }) => {
     await dangNhapBang(page, bo.tn);
+    // Việc chưa xác nhận thì không chọn được để khóa sổ.
+    const dong = page.getByRole('row').filter({ hasText: bo.khach.ten });
+    await page.goto(`/period-locks?ky=${bo.viec.ky}`);
+    await expect(dong).toContainText('Chờ duyệt');
+    await expect(dong.getByRole('checkbox')).toHaveCount(0);
+
     await page.goto('/work-board/review');
     await nut(page, `Kiểm tra ${bo.viec.code}`).click();
     const h = hop(page, 'Duyệt việc');
@@ -243,10 +281,18 @@ test.describe.serial('bảng việc và khóa sổ', () => {
     await nut(h, 'Đóng').click();
 
     await page.goto(`/period-locks?ky=${bo.viec.ky}`);
-    const dong = page.getByRole('row').filter({ hasText: bo.khach.ten });
     await expect(dong).toContainText('Đã xác nhận');
     await dong.getByRole('checkbox').check();
     await nut(page, 'Khóa sổ (1)').click();
+    const hoi = page.getByRole('dialog', { name: /^Khóa sổ/ });
+    await expect(hoi).toContainText(
+      `Xác nhận đã khóa sổ tháng ${tenKy(bo.viec.ky)} trên phần mềm kế toán cho 1 khách?`,
+    );
+    await nut(hoi, 'Thôi').click();
+    await expect(hoi).toBeHidden();
+    await expect(dong).toContainText('Đã xác nhận');
+    await nut(page, 'Khóa sổ (1)').click();
+    await nut(hoi, 'Xác nhận khóa sổ').click();
     await expect(page.getByRole('status').filter({ hasText: 'Đã khóa sổ 1 khách' })).toBeVisible();
     await expect(dong).toContainText('Đã khóa');
     await expect(nut(dong, 'Mở khóa')).toHaveCount(0);
@@ -284,19 +330,43 @@ test.describe.serial('bảng việc và khóa sổ', () => {
     await nv.dong();
   });
 
-  test('chốt điểm: tháng hiện tại bị từ chối, tháng đã qua thì chốt', async ({ page }) => {
+  test('ô chọn tháng: gõ bằng phím không nhảy qua năm dở dang', async ({ page }) => {
+    await dangNhapBang(page, 'admin');
+    await page.goto('/work-board?ky=2026-11');
+    const thang = o(page, 'Tháng');
+    await expect(thang).toHaveValue('2026-11');
+    const daQua: string[] = [];
+    page.on('framenavigated', () => daQua.push(new URL(page.url()).search));
+    await thang.focus();
+    await page.keyboard.type('03');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('2025', { delay: 250 });
+    await expect(page).toHaveURL(/ky=2025-03/);
+    await expect(thang).toHaveValue('2025-03');
+    expect(daQua.filter((s) => /ky=0/.test(s))).toEqual([]);
+
+    // Trình duyệt không có bộ chọn tháng thì đây là ô chữ.
+    await thang.evaluate((el: HTMLInputElement) => {
+      el.type = 'text';
+      // React gán lại `type` mỗi lần render; chặn để ô giữ nguyên là ô chữ.
+      Object.defineProperty(el, 'type', { get: () => 'text', set: () => {} });
+    });
+    await thang.fill('');
+    await thang.pressSequentially('2024-12', { delay: 50 });
+    await expect(thang).toHaveValue('2024-12');
+    await expect(page).toHaveURL(/ky=2024-12/);
+  });
+
+  test('chốt điểm: tháng hiện tại khóa nút, tháng đã qua thì chốt', async ({ page }) => {
     await dangNhapBang(page, 'admin');
     await page.goto('/work-board/team');
-    await nut(page, 'Chốt điểm tháng').click();
-    let h = page.getByRole('dialog', { name: /^Chốt điểm tháng/ });
-    await nut(h, 'Xác nhận chốt').click();
-    await expect(h.getByRole('alert')).toContainText('tháng đã qua');
-    await nut(h, 'Đóng').click();
+    await expect(nut(page, 'Chốt điểm tháng')).toBeDisabled();
+    await expect(page.getByText('Chỉ chốt tháng đã qua.')).toBeVisible();
 
     // Tháng trước mọi việc của dữ liệu giả nên không còn việc chờ duyệt nào chặn.
     await page.goto('/work-board/team?ky=2020-01');
     await nut(page, 'Chốt điểm tháng').click();
-    h = page.getByRole('dialog', { name: /^Chốt điểm tháng/ });
+    const h = page.getByRole('dialog', { name: /^Chốt điểm tháng/ });
     await nut(h, 'Xác nhận chốt').click();
     await expect(h).toBeHidden();
     await expect(

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { S } from '../../lib/kieu';
-import { chiTietO, diemSo, locKhoaSo, nhanO, tabBangViec, tenKy } from './quy-tac';
+import {
+  chiTietO,
+  diemSo,
+  locKhoaSo,
+  nhanO,
+  tabBangViec,
+  tenKy,
+  khoaDuoc,
+  thangGoXong,
+} from './quy-tac';
 
 const tab = (...permissions: S['MaQuyen'][]) => tabBangViec({ permissions }).map((t) => t.ten);
 
@@ -64,4 +73,25 @@ it('định dạng kỳ và điểm', () => {
   expect(tenKy('2026-11')).toBe('11/2026');
   expect(diemSo(87.25)).toBe('87,3');
   expect(diemSo(null)).toBe('—');
+});
+
+describe('khóa sổ và ô chọn tháng', () => {
+  const dong = (st: string, viec: string | null) =>
+    ({ o: { st }, trang_thai_viec: viec }) as Parameters<typeof khoaDuoc>[0];
+
+  it('chỉ chọn được dòng chưa khóa có việc đã xác nhận hoặc không có việc', () => {
+    expect(khoaDuoc(dong('done', 'hoan_thanh'))).toBe(true);
+    expect(khoaDuoc(dong('none', null))).toBe(true);
+    expect(khoaDuoc(dong('kps', 'huy'))).toBe(true);
+    expect(khoaDuoc(dong('wait', 'cho_duyet'))).toBe(false);
+    expect(khoaDuoc(dong('sua', 'dang_lam'))).toBe(false);
+    expect(khoaDuoc(dong('khoa', 'hoan_thanh'))).toBe(false);
+  });
+
+  it('chỉ nhận tháng đã gõ xong', () => {
+    expect(thangGoXong('2025-03')).toBe(true);
+    for (const v of ['', '2025-1', '2025-13', '0002-03', '0025-03', '0202-03']) {
+      expect(thangGoXong(v)).toBe(false);
+    }
+  });
 });

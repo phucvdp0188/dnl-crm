@@ -3,10 +3,11 @@
 /** Phần dùng chung của các trang Bảng việc: hàng tab, ô chọn tháng, kỳ trên URL. */
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { O } from '../../components/ui';
 import { homNay } from '../../lib/dinh-dang';
 import { useMe } from '../../lib/hooks';
-import { LA_KY, tabBangViec } from './quy-tac';
+import { LA_KY, tabBangViec, thangGoXong } from './quy-tac';
 
 /** Tham số trên URL, để chuyển tab và mở lại trang vẫn đúng tháng. */
 export function useThamSo() {
@@ -47,14 +48,29 @@ export function TabBangViec({ ky = '' }: { ky?: string }) {
   );
 }
 
+/**
+ * Giữ giá trị đang gõ trong ô: URL đổi chậm một nhịp, và trình duyệt không có bộ chọn tháng thì ô là ô chữ.
+ * Chỉ đổi URL khi đã gõ xong; rời ô mà gõ dở thì trở về tháng đang xem.
+ */
 export function ChonThang({ ky, doi }: { ky: string; doi: (ky: string) => void }) {
+  const [nhap, setNhap] = useState(ky);
+  const [truoc, setTruoc] = useState(ky);
+  if (ky !== truoc) {
+    setTruoc(ky);
+    setNhap(ky);
+  }
   return (
     <O
       ten="Tháng"
       type="month"
-      value={ky}
+      placeholder="YYYY-MM"
+      value={nhap}
       onChange={(e) => {
-        if (LA_KY.test(e.target.value)) doi(e.target.value);
+        setNhap(e.target.value);
+        if (thangGoXong(e.target.value)) doi(e.target.value);
+      }}
+      onBlur={() => {
+        if (!thangGoXong(nhap)) setNhap(ky);
       }}
     />
   );

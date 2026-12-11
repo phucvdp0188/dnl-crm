@@ -35,6 +35,7 @@ function ChotDiem({ ky }: { ky: string }) {
       ),
     setKq,
   );
+  const daQua = ky < kyNay();
   return (
     <>
       {kq && kq.ky === ky ? (
@@ -43,22 +44,30 @@ function ChotDiem({ ky }: { ky: string }) {
           {kq.da_co ? `; ${kq.da_co} người đã chốt từ trước` : ''}.
         </ThongBaoTot>
       ) : null}
-      <NutHop nut="Chốt điểm tháng" ten={`Chốt điểm tháng ${tenKy(ky)}`}>
-        {(dong) => (
-          <Form
-            nut="Xác nhận chốt"
-            dangGui={chot.isPending}
-            loi={chot.error}
-            onGui={() => chot.mutate({ ky }, { onSuccess: dong })}
-          >
-            <p className="rong">
-              Ghi điểm tháng {tenKy(ky)} cho mọi nhân viên có khách trong phạm vi của bạn. Điểm đã
-              chốt không đổi khi dữ liệu đổi và chưa có chức năng bỏ chốt. Chỉ chốt được tháng đã
-              qua.
-            </p>
-          </Form>
-        )}
-      </NutHop>
+      {daQua ? (
+        <NutHop nut="Chốt điểm tháng" ten={`Chốt điểm tháng ${tenKy(ky)}`}>
+          {(dong) => (
+            <Form
+              nut="Xác nhận chốt"
+              dangGui={chot.isPending}
+              loi={chot.error}
+              onGui={() => chot.mutate({ ky }, { onSuccess: dong })}
+            >
+              <p className="rong">
+                Ghi điểm tháng {tenKy(ky)} cho mọi nhân viên có khách trong phạm vi của bạn. Điểm đã
+                chốt không đổi khi dữ liệu đổi và chưa có chức năng bỏ chốt.
+              </p>
+            </Form>
+          )}
+        </NutHop>
+      ) : (
+        <>
+          <button type="button" disabled>
+            Chốt điểm tháng
+          </button>
+          <small className="mo">Chỉ chốt tháng đã qua.</small>
+        </>
+      )}
     </>
   );
 }

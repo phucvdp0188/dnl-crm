@@ -8,7 +8,7 @@
 import { ENUM_VIEC_DINH_KY } from '@dnl/domain';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Bang,
   CacTruong,
@@ -25,7 +25,7 @@ import {
 } from '../../components/ui';
 import { api, khop, lay } from '../../lib/api';
 import { ngay, nhan, thoiDiem } from '../../lib/dinh-dang';
-import { useGhi, useQuyen } from '../../lib/hooks';
+import { useGhi, useMe, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { OTick } from '../viec-dinh-ky/chung';
 import { tenHanhDong, tenKy } from './quy-tac';
@@ -52,6 +52,59 @@ const tenBaoCao = (ma: string | null) =>
 
 function bat<T>(ds: T[], x: T, chon: boolean): T[] {
   return chon ? [...ds, x] : ds.filter((y) => y !== x);
+}
+
+const HAU_QUA_LAM_THAY =
+  'bạn được tính là người đã làm việc này và sẽ không xác nhận được nó nữa, kể cả sau khi trả lại.';
+
+/**
+ * Người có quyền duyệt mà không phải người thực hiện: tick hay gửi thay là mất quyền xác nhận việc này,
+ * nên ô tick khóa cho tới khi họ chọn làm thay.
+ */
+function useLamThay(v: S['Task']) {
+  const me = useMe();
+  const coQuyen = useQuyen();
+  const d = useDuyet(v.id);
+  const [dongY, setDongY] = useState(false);
+  const nguoiKhac = v.nguoi_thuc_hien !== me.id && coQuyen('CV_SUA', 'BV_DUYET');
+  const tt = d.data?.trang_thai ?? '';
+  const can =
+    nguoiKhac && !!d.data?.can_xac_nhan && !['cho_duyet', 'hoan_thanh', 'huy'].includes(tt);
+  return {
+    can,
+    // Chưa tải xong trạng thái duyệt thì cũng chưa cho tick.
+    khoaTick: (can && !dongY) || (nguoiKhac && d.isPending),
+    // API không cho sửa checklist của việc cần xác nhận đang chờ duyệt.
+    khoaChoDuyet: !!d.data?.can_xac_nhan && tt === 'cho_duyet',
+    dongY: () => setDongY(true),
+  };
+}
+
+type LamThay = ReturnType<typeof useLamThay>;
+
+/** Một lần đồng ý làm thay dùng chung cho checklist, đối chiếu và nút gửi bên trong. */
+export function VungLamThay({
+  v,
+  children,
+}: {
+  v: S['Task'];
+  children: (lamThay: LamThay) => ReactNode;
+}) {
+  return children(useLamThay(v));
+}
+
+export function CanhBaoLamThay({ lamThay }: { lamThay: LamThay }) {
+  if (!lamThay.can) return null;
+  return (
+    <div className="bao loi" role="note" aria-label="Cảnh báo làm thay">
+      <p>Bạn không phải người thực hiện. Nếu tick hoặc gửi duyệt thay, {HAU_QUA_LAM_THAY}</p>
+      {lamThay.khoaTick ? (
+        <button type="button" onClick={lamThay.dongY}>
+          Tôi vẫn tick thay
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 function Checklist({ v, khoa: daKhoa }: { v: S['Task']; khoa: boolean }) {
@@ -88,7 +141,7 @@ function Checklist({ v, khoa: daKhoa }: { v: S['Task']; khoa: boolean }) {
   );
 }
 
-function DoiChieu({ d }: { d: S['TaskReview'] }) {
+function DoiChieu({ d, khoa: daKhoa }: { d: S['TaskReview']; khoa: boolean }) {
   const coQuyen = useQuyen();
   const tick = useGhi((x: S['TaskReconcile'], khoa) =>
     lay(
@@ -109,7 +162,7 @@ function DoiChieu({ d }: { d: S['TaskReview'] }) {
             <OTick
               ten={`TK ${t.tai_khoan}`}
               chon={t.xong}
-              disabled={tick.isPending || d.da_khoa_so || !coQuyen('CV_SUA')}
+              disabled={tick.isPending || daKhoa || !coQuyen('CV_SUA')}
               doi={(xong) => tick.mutate({ tai_khoan: t.tai_khoan, xong })}
             />
             {t.xong ? (
@@ -255,9 +308,10 @@ function FormTraLai({
   );
 }
 
-function ThaoTac({ d, v }: { d: S['TaskReview']; v: S['Task'] }) {
+function ThaoTac({ d, v, lamThay }: { d: S['TaskReview']; v: S['Task']; lamThay: boolean }) {
   const coQuyen = useQuyen();
   const [form, setForm] = useState<'xac_nhan' | 'tra_lai' | null>(null);
+  const [hoiThay, setHoiThay] = useState(false);
   const gui = useGhi((x: { version: number }, khoa) =>
     lay(
       api.POST('/v1/tasks/{id}:submit', {
@@ -282,16 +336,39 @@ function ThaoTac({ d, v }: { d: S['TaskReview']; v: S['Task'] }) {
           Đang chờ {d.ten_nguoi_duyet_mac_dinh ?? 'quản lý'} xác nhận.
         </p>
       ) : null}
-      {!choDuyet && !dong && coQuyen('CV_SUA') ? (
+      {!choDuyet && !dong && coQuyen('CV_SUA') && !hoiThay ? (
         <div className="nhom-nut">
           <button
             type="button"
-            className="chinh"
+            className={lamThay ? undefined : 'chinh'}
             disabled={gui.isPending}
-            onClick={() => gui.mutate({ version: d.version })}
+            onClick={() => (lamThay ? setHoiThay(true) : gui.mutate({ version: d.version }))}
           >
-            {gui.isPending ? 'Đang gửi…' : 'Gửi duyệt'}
+            {gui.isPending ? 'Đang gửi…' : lamThay ? 'Gửi duyệt thay' : 'Gửi duyệt'}
           </button>
+        </div>
+      ) : null}
+      {!choDuyet && !dong && hoiThay ? (
+        <div className="bao loi" role="group" aria-label="Xác nhận gửi duyệt thay">
+          <p>
+            Gửi duyệt thay {v.ten_nguoi_thuc_hien ?? 'người thực hiện'}? Sau khi gửi,{' '}
+            {HAU_QUA_LAM_THAY}
+          </p>
+          <div className="nhom-nut">
+            <button
+              type="button"
+              className="nguy-hiem"
+              onClick={() => {
+                setHoiThay(false);
+                gui.mutate({ version: d.version });
+              }}
+            >
+              Vẫn gửi thay
+            </button>
+            <button type="button" onClick={() => setHoiThay(false)}>
+              Thôi
+            </button>
+          </div>
         </div>
       ) : null}
       {d.duoc_xac_nhan && !form ? (
@@ -315,7 +392,19 @@ function ThaoTac({ d, v }: { d: S['TaskReview']; v: S['Task'] }) {
 }
 
 /** `gonLai`: trang chi tiết việc đã có checklist và thông tin việc, chỉ thêm phần duyệt. */
-function NoiDungDuyet({ d, v, gonLai }: { d: S['TaskReview']; v: S['Task']; gonLai?: boolean }) {
+function NoiDungDuyet({
+  d,
+  v,
+  lamThay,
+  gonLai,
+}: {
+  d: S['TaskReview'];
+  v: S['Task'];
+  lamThay: LamThay;
+  gonLai?: boolean;
+}) {
+  // Cùng điều kiện API từ chối: checklist khi việc cần xác nhận đang chờ duyệt; đối chiếu cả khi đã xong.
+  const choDuyet = d.trang_thai === 'cho_duyet';
   return (
     <div className="noi-dung-duyet">
       {gonLai ? null : (
@@ -345,9 +434,15 @@ function NoiDungDuyet({ d, v, gonLai }: { d: S['TaskReview']; v: S['Task']; gonL
           </Truong>
         ) : null}
       </CacTruong>
-      {gonLai ? null : <Checklist v={v} khoa={d.da_khoa_so} />}
-      <DoiChieu d={d} />
-      <ThaoTac d={d} v={v} />
+      {gonLai ? null : <CanhBaoLamThay lamThay={lamThay} />}
+      {gonLai ? null : (
+        <Checklist v={v} khoa={d.da_khoa_so || (d.can_xac_nhan && choDuyet) || lamThay.khoaTick} />
+      )}
+      <DoiChieu
+        d={d}
+        khoa={d.da_khoa_so || choDuyet || d.trang_thai === 'hoan_thanh' || lamThay.khoaTick}
+      />
+      <ThaoTac d={d} v={v} lamThay={lamThay.can} />
       {d.lich_su.length ? (
         <>
           <h3>Lịch sử duyệt</h3>
@@ -376,7 +471,9 @@ function ChiTietDuyet({ id }: { id: string }) {
         <Tai q={v}>
           {(vv) => (
             <>
-              <NoiDungDuyet d={dd} v={vv} />
+              <VungLamThay v={vv}>
+                {(lamThay) => <NoiDungDuyet d={dd} v={vv} lamThay={lamThay} />}
+              </VungLamThay>
               <p>
                 <Link href={`/tasks/${id}`}>Mở trang công việc</Link>
               </p>
@@ -397,13 +494,13 @@ export function HopDuyet({ viecId, dong }: { viecId: string | null; dong: () => 
 }
 
 /** Thẻ trên trang chi tiết việc (thông báo "Chờ bạn duyệt" dẫn vào đây). */
-export function TheDuyet({ v }: { v: S['Task'] }) {
+export function TheDuyet({ v, lamThay }: { v: S['Task']; lamThay: LamThay }) {
   const d = useDuyet(v.id);
   if (!d.data) return <LoiHop loi={d.error} />;
   if (!d.data.can_xac_nhan && !d.data.la_viec_nhap_lieu) return null;
   return (
     <The ten="Duyệt việc">
-      <NoiDungDuyet d={d.data} v={v} gonLai />
+      <NoiDungDuyet d={d.data} v={v} lamThay={lamThay} gonLai />
     </The>
   );
 }
