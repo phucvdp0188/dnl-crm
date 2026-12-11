@@ -51,13 +51,21 @@ export function TabBangViec({ ky = '' }: { ky?: string }) {
 /**
  * Giữ giá trị đang gõ trong ô: URL đổi chậm một nhịp, và trình duyệt không có bộ chọn tháng thì ô là ô chữ.
  * Chỉ đổi URL khi đã gõ xong; rời ô mà gõ dở thì trở về tháng đang xem.
+ *
+ * `ky` do chính ô này gửi đi có thể tới khi người dùng đã gõ tiếp (gõ xong tháng rồi sang năm), nên không
+ * ghi đè ô; chỉ `ky` đổi từ nơi khác mới ghi đè.
  */
 export function ChonThang({ ky, doi }: { ky: string; doi: (ky: string) => void }) {
   const [nhap, setNhap] = useState(ky);
   const [truoc, setTruoc] = useState(ky);
+  // Các tháng đã gửi lên URL mà URL chưa đuổi kịp, theo thứ tự gửi.
+  const [daGui, setDaGui] = useState<string[]>([]);
   if (ky !== truoc) {
     setTruoc(ky);
-    setNhap(ky);
+    const i = daGui.indexOf(ky);
+    // Router có thể bỏ qua các lần đổi ở giữa, nên bỏ luôn những tháng gửi trước `ky`.
+    setDaGui(i < 0 ? [] : daGui.slice(i + 1));
+    if (i < 0) setNhap(ky);
   }
   return (
     <O
@@ -67,9 +75,14 @@ export function ChonThang({ ky, doi }: { ky: string; doi: (ky: string) => void }
       value={nhap}
       onChange={(e) => {
         setNhap(e.target.value);
-        if (thangGoXong(e.target.value)) doi(e.target.value);
+        const v = e.target.value;
+        if (!thangGoXong(v)) return;
+        setDaGui((cac) => [...cac, v]);
+        doi(v);
       }}
       onBlur={() => {
+        // Hết gõ thì URL lại quyết định.
+        setDaGui([]);
         if (!thangGoXong(nhap)) setNhap(ky);
       }}
     />

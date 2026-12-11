@@ -357,6 +357,35 @@ test.describe.serial('bảng việc và khóa sổ', () => {
     await expect(page).toHaveURL(/ky=2024-12/);
   });
 
+  test('ô chọn tháng: URL đổi chậm không ghi đè năm đang gõ', async ({ page }) => {
+    await dangNhapBang(page, 'admin');
+    await page.goto('/work-board?ky=2026-11');
+    const thang = o(page, 'Tháng');
+    await expect(thang).toHaveValue('2026-11');
+    // Gõ xong tháng là URL đổi sang `2026-03`; giữ điều hướng đó lại để nó tới giữa lúc đang gõ năm.
+    let daGiu = 0;
+    await page.route(/\/work-board\?(.*&)?ky=2026-03/, async (route) => {
+      daGiu++;
+      await new Promise((xong) => setTimeout(xong, 600));
+      await route.continue();
+    });
+    await thang.focus();
+    await page.keyboard.type('03');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('2025', { delay: 250 });
+    expect(daGiu).toBeGreaterThan(0);
+    await expect(page).toHaveURL(/ky=2025-03/);
+    await expect(thang).toHaveValue('2025-03');
+
+    // Tháng đổi từ bên ngoài (menu bỏ `ky`) thì ô vẫn theo URL.
+    await page
+      .getByRole('navigation', { name: 'Menu chính' })
+      .getByRole('link', { name: 'Bảng việc' })
+      .click();
+    await expect(page).toHaveURL(/\/work-board$/);
+    await expect(thang).not.toHaveValue('2025-03');
+  });
+
   test('chốt điểm: tháng hiện tại khóa nút, tháng đã qua thì chốt', async ({ page }) => {
     await dangNhapBang(page, 'admin');
     await page.goto('/work-board/team');
