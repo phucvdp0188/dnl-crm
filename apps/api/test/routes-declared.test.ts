@@ -63,6 +63,8 @@ describe('mọi route phải khai báo quyền', () => {
       'PublicQuotesController.decide (public/quotes)',
       'PublicQuotesController.pdf (public/quotes)',
       'PublicQuotesController.view (public/quotes)',
+      'PublicReportsController.decide (public/reports)',
+      'PublicReportsController.view (public/reports)',
     ]);
   });
 });

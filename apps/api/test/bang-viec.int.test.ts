@@ -323,8 +323,25 @@ describe('điểm kiểm soát 2: không tự duyệt', () => {
     expect(ok(await doiTT('TN1', chuaLam, 'hoan_thanh')).trang_thai).toBe('hoan_thanh');
   });
 
-  it('người thực hiện cũ giao việc cho cấp dưới rồi bấm Hoàn thành thì chỉ là gửi duyệt', async () => {
-    const id = await taoViec({ mau: mau.gt, nv: w.id.TN1!, kh: w.kh.K1!, checklist: [] });
+  it('người chỉ từng được giao (chưa làm gì) rồi giao lại vẫn duyệt được (chốt 2026-12-10)', async () => {
+    const id = await taoViec({ mau: mau.gt, nv: w.id.TN1!, kh: w.kh.K1!, checklist: ['B'] });
+    const t = await viec('TN1', id);
+    ok(
+      await w.call('TN1', 'PATCH', `/v1/tasks/${id}`, {
+        body: { nguoi_thuc_hien: w.id.NV1 },
+        version: t.version,
+      }),
+    );
+    await tickHet('NV1', id);
+    ok(await hanhDong('NV1', id, 'submit'));
+    const q = ok(await w.call('TN1', 'GET', '/v1/work-board/review-queue'));
+    expect(q.rows.map((x: { id: string }) => x.id)).toContain(id);
+    expect(ok(await hanhDong('TN1', id, 'confirm', { muc: [0, 1] })).trang_thai).toBe('hoan_thanh');
+  });
+
+  it('người đã tick rồi giao việc cho cấp dưới thì bấm Hoàn thành chỉ là gửi duyệt', async () => {
+    const id = await taoViec({ mau: mau.gt, nv: w.id.TN1!, kh: w.kh.K1!, checklist: ['B'] });
+    await tickHet('TN1', id);
     const t = await viec('TN1', id);
     ok(
       await w.call('TN1', 'PATCH', `/v1/tasks/${id}`, {
@@ -335,6 +352,33 @@ describe('điểm kiểm soát 2: không tự duyệt', () => {
     expect(ok(await doiTT('TN1', id, 'hoan_thanh')).trang_thai).toBe('cho_duyet');
     loi(await hanhDong('TN1', id, 'confirm', { muc: [0, 1] }), 400, 'tu_duyet');
     ok(await hanhDong('QL', id, 'confirm', { muc: [0, 1] }));
+  });
+
+  it('việc cần xác nhận: chỉ người duyệt bớt hoặc đổi tên bước checklist (chốt 2026-12-10)', async () => {
+    const id = await taoViec({ mau: mau.gt, nv: w.id.NV1!, kh: w.kh.K1!, checklist: ['A', 'B'] });
+    const patch = async (who: string, checklist: string[]) =>
+      w.call(who, 'PATCH', `/v1/tasks/${id}`, {
+        body: { checklist },
+        version: (await viec('AD', id)).version,
+      });
+    loi(await patch('NV1', ['A']), 400, 'chi_nguoi_duyet_bot_buoc');
+    loi(await patch('NV1', ['A', 'B sửa']), 400, 'chi_nguoi_duyet_bot_buoc');
+    // Thêm bước, đổi thứ tự: người làm tự làm được.
+    ok(await patch('NV1', ['B', 'A', 'C']));
+    // Trưởng nhóm ngoài phạm vi không thấy việc này.
+    loi(await patch('TN2', ['A']), 404);
+    ok(await patch('TN1', ['A']));
+    expect((await viec('NV1', id)).checklist.map((c: { noi_dung: string }) => c.noi_dung)).toEqual([
+      'A',
+    ]);
+    // Việc không cần xác nhận: bớt tự do như cũ.
+    const ps = await taoViec({ nv: w.id.NV1!, kh: w.kh.K1!, checklist: ['A', 'B'] });
+    ok(
+      await w.call('NV1', 'PATCH', `/v1/tasks/${ps}`, {
+        body: { checklist: ['A'] },
+        version: (await viec('NV1', ps)).version,
+      }),
+    );
   });
 
   it('người duyệt bấm Hoàn thành việc nhập liệu vẫn phải đối chiếu đủ tài khoản', async () => {

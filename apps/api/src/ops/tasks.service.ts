@@ -6,6 +6,9 @@
  */
 import {
   cong_viec_da_dong,
+  duoc_duyet_viec,
+  type DongBoViec,
+  kiem_bot_buoc_checklist,
   kiem_roi_cho_duyet,
   kiem_sua_checklist,
   ENUM_NGHIEP_VU,
@@ -23,6 +26,7 @@ import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import {
   ConfirmBody,
   DuyetViecService,
+  type NguCanhViec,
   ReconcileBody,
   ReturnBody,
 } from '../bang-viec/duyet-viec.service.js';
@@ -432,7 +436,7 @@ export class TasksService {
 
   private async ghi(
     tx: DbOrTx,
-    actor: UserActor,
+    actor: UserActor | null,
     cur: CongViec,
     patch: Partial<typeof congViec.$inferInsert>,
     action: string,
@@ -440,7 +444,12 @@ export class TasksService {
   ): Promise<CongViec> {
     const [row] = await tx
       .update(congViec)
-      .set({ ...patch, version: cur.version + 1, updatedAt: new Date(), updatedBy: actor.id })
+      .set({
+        ...patch,
+        version: cur.version + 1,
+        updatedAt: new Date(),
+        updatedBy: actor?.id ?? null,
+      })
       .where(eq(congViec.id, cur.id))
       .returning();
     await this.audit.record(
@@ -448,6 +457,37 @@ export class TasksService {
       tx,
     );
     return row!;
+  }
+
+  /**
+   * Luồng báo cáo đổi trạng thái việc gắn phiếu (`Reports.js:bc_submit_`, `bc_reject_`, `bc_complete_`…),
+   * patch đã qua `dong_bo_viec_tu_phieu`. Người gọi đã khóa dòng việc (sau advisory khóa sổ). Việc nhập liệu
+   * của tháng đã khóa sổ thì từ chối như mọi đường sửa việc. `actor` null: khách quyết qua link công khai.
+   */
+  async dongBoTuBaoCao(
+    tx: DbOrTx,
+    actor: UserActor | null,
+    cur: CongViec,
+    patch: DongBoViec,
+    n: NguCanhViec,
+    ctx: RequestContext,
+  ): Promise<CongViec> {
+    await this.duyet.kiemChuaKhoa(tx, cur, n);
+    const dong = patch.trang_thai === 'hoan_thanh';
+    const row = await this.ghi(
+      tx,
+      actor,
+      cur,
+      {
+        trangThai: patch.trang_thai,
+        ...(patch.tien_do !== undefined ? { tienDo: String(patch.tien_do) } : {}),
+        ngayHoanThanh: dong ? (patch.ngay_hoan_thanh ?? ngay_viet_nam()) : null,
+      },
+      'cong_viec.dong_bo_bao_cao',
+      ctx,
+    );
+    if (dong) await this.moBuocSau(tx, actor, row, ctx);
+    return row;
   }
 
   /** `cl_merge_`: giữ dấu tick của đầu mục trùng nội dung. */
@@ -481,8 +521,29 @@ export class TasksService {
       const cur = await this.khoa(actor, id, version, tx);
       const n = await this.duyet.kiemChuaKhoa(tx, cur);
       const { checklist, ...rest } = input;
-      if (checklist)
+      if (checklist) {
         kiem_sua_checklist({ trang_thai: cur.trangThai, can_xac_nhan: n.can_xac_nhan });
+        // Chủ dự án chốt 2026-12-10: việc cần xác nhận thì chỉ người duyệt hợp lệ được bớt bước.
+        kiem_bot_buoc_checklist({
+          can_xac_nhan: n.can_xac_nhan,
+          cu: n.checklist.map((c) => c.noiDung),
+          moi: checklist,
+          la_nguoi_duyet:
+            n.can_xac_nhan &&
+            duoc_duyet_viec({
+              nguoi_xem: actor.id,
+              nguoi_thuc_hien: cur.nguoiThucHien,
+              nguoi_da_lam: n.nguoi_da_lam,
+              co_quyen: can(actor, 'BV_DUYET'),
+              trong_pham_vi: await this.duyet.trongPhamVi(
+                tx,
+                actor,
+                cur.nguoiThucHien,
+                n.truong_nhom,
+              ),
+            }),
+        });
+      }
       if (rest.nguoi_thuc_hien === null) throw invalid('Công việc phải có người thực hiện.');
       const doiNguoi = !!rest.nguoi_thuc_hien && rest.nguoi_thuc_hien !== cur.nguoiThucHien;
       const doiHan = rest.han_xu_ly !== undefined && rest.han_xu_ly !== cur.hanXuLy;
@@ -513,7 +574,7 @@ export class TasksService {
   }
 
   /** `wf_onTaskDone_`: mở các bước chờ việc vừa đóng, khi mọi bước trước của chúng đã đóng. */
-  private async moBuocSau(tx: DbOrTx, actor: UserActor, v: CongViec, ctx: RequestContext) {
+  private async moBuocSau(tx: DbOrTx, actor: UserActor | null, v: CongViec, ctx: RequestContext) {
     if (!v.duAnId) return;
     const sau = await tx
       .select()
@@ -550,7 +611,7 @@ export class TasksService {
       );
       await guiThongBao(tx, {
         den: [x.nguoiThucHien],
-        nguoiGui: actor.id,
+        nguoiGui: actor?.id ?? null,
         loai: 'buoc',
         tieuDe: `Đến lượt bạn: ${x.tieuDe ?? x.code}`,
         noiDung: `Bước trước "${v.tieuDe ?? v.code}" đã ${v.trangThai === 'huy' ? 'hủy' : 'xong'}.`,

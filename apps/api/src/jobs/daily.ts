@@ -8,6 +8,8 @@
  * (`NhacNo_CauHinh.bat`, `RuiRoNo_CauHinh.bat`). Thư đi qua cổng `EmailSender`; chưa có cổng thật thì không gửi và không ghi là đã gửi.
  * Bước `sinh_viec_dinh_ky` (S7-M2, Q1): thay `task_generate_`, transaction riêng, chỉ chạy khi cài đặt `SinhViecTuDong`
  * bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng sinh việc.
+ * Bước `nhac_bao_cao` (S7-M2 lát e, Q10): thay `bc_reminders_`, chỉ thông báo trong app, transaction riêng, chỉ chạy
+ * khi cài đặt `NhacBaoCaoTuDong` bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng nhắc.
  */
 import { bao_gia_qua_han, ngay_viet_nam, trang_thai_theo_han } from '@dnl/domain';
 import { and, eq, inArray, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
@@ -25,6 +27,7 @@ import { dongPushQuaHan, xoaPushTokenCu } from '../notifications/push-sender.ser
 import type { Db } from '../db/client.js';
 import { baoGia, coHoi, hopDong, khachHang } from '../db/schema/index.js';
 import { sinhViecDinhKy } from '../viec-dinh-ky/sinh-viec.js';
+import { nhacBaoCao } from '../bao-cao/nhac-bao-cao.js';
 
 const ACTOR = defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI', 'CN_LAP', 'CN_THU', 'CN_DUYET']);
 
@@ -52,6 +55,10 @@ export interface KetQuaHangNgay {
   viec_da_sinh: number;
   chung_tu_da_sinh: number;
   sinh_viec_loi: boolean;
+  /** Cài đặt `NhacBaoCaoTuDong` có bật không. */
+  nhac_bao_cao_bat: boolean;
+  nhac_bao_cao_da_tao: number;
+  nhac_bao_cao_loi: boolean;
 }
 
 export interface PhuThuocHangNgay {
@@ -87,6 +94,9 @@ export async function chayHangNgay(
       viec_da_sinh: 0,
       chung_tu_da_sinh: 0,
       sinh_viec_loi: false,
+      nhac_bao_cao_bat: false,
+      nhac_bao_cao_da_tao: 0,
+      nhac_bao_cao_loi: false,
     };
 
     const bg = await tx
@@ -191,6 +201,19 @@ export async function chayHangNgay(
     ket_qua.chung_tu_da_sinh = 0;
     ket_qua.sinh_viec_loi = true;
     process.stderr.write(`Sinh việc định kỳ lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
+`);
+  }
+  // Transaction riêng: nhắc báo cáo lỗi không đụng các bước khác.
+  try {
+    await db.transaction(async (tx) => {
+      ket_qua.nhac_bao_cao_bat = await caiDatBat(tx, 'NhacBaoCaoTuDong');
+      if (!ket_qua.nhac_bao_cao_bat) return;
+      ket_qua.nhac_bao_cao_da_tao = await nhacBaoCao(tx, homNay);
+    });
+  } catch (e) {
+    ket_qua.nhac_bao_cao_da_tao = 0;
+    ket_qua.nhac_bao_cao_loi = true;
+    process.stderr.write(`Nhắc báo cáo lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
 `);
   }
   // Transaction riêng: lập phí lỗi không làm mất các bước trên, cũng không chặn dọn push phía sau.

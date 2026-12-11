@@ -4776,7 +4776,7 @@ paths:
       operationId: getWorkBoardReviewQueue
       summary: Việc đang chờ tôi xác nhận (BV_DUYET)
       description: >-
-        Không gồm việc mình đã làm, đã gửi duyệt hoặc từng được giao. Hạn duyệt sớm trước.
+        Không gồm việc mình đã làm hoặc đã gửi duyệt (người chỉ từng được giao vẫn duyệt được). Hạn duyệt sớm trước.
       tags: [work-board]
       responses:
         '200':
@@ -4905,6 +4905,568 @@ paths:
         '409':
           $ref: '#/components/responses/Problem'
         '422':
+          $ref: '#/components/responses/Problem'
+  /v1/reports:
+    get:
+      operationId: listReports
+      summary: Danh sách báo cáo thuế (KH_XEM)
+      description: >-
+        Theo phạm vi khách (scope `kh`); không gồm phiếu lưu trữ. Mới nhất trước, phân trang theo mã.
+      tags: [reports]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
+        - {
+            name: khach_hang_id,
+            in: query,
+            required: false,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            name: trang_thai,
+            in: query,
+            required: false,
+            schema: { $ref: '#/components/schemas/ReportStatus' },
+          }
+        - { name: ky, in: query, required: false, schema: { type: string, maxLength: 10 } }
+        - { name: loai_bc, in: query, required: false, schema: { type: string, maxLength: 200 } }
+        - { name: nguoi_lap, in: query, required: false, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportPage' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createReport
+      summary: Lập phiếu báo cáo tay (BC_LAP)
+      description: >-
+        Khách phải trong phạm vi. Cờ quy trình lấy theo cấu hình hiện hành, chốt lại khi gửi duyệt.
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportCreate' }
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/reports/{id}:
+    get:
+      operationId: getReport
+      summary: Chi tiết báo cáo, lịch sử, yêu cầu bổ sung, thao tác được phép (KH_XEM)
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateReport
+      summary: Sửa phiếu Nháp hoặc Trả về (BC_LAP)
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportPatch' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/reports/{id}:submit:
+    post:
+      operationId: submitReport
+      summary: Gửi duyệt hoặc gửi lại sau bổ sung (BC_LAP)
+      description: >-
+        Chốt cờ quy trình theo cấu hình hiện hành; gửi lại khi còn yêu cầu bổ sung mở thì chặn. Việc gắn phiếu không cần quản lý xác nhận thì sang Chờ duyệt.
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportSubmit' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/reports/{id}:approve:
+    post:
+      operationId: approveReport
+      summary: Duyệt cấp đang chờ (BC_DUYET1 / BC_DUYET2)
+      description: >-
+        Người lập không tự duyệt (kể cả quản trị); người đã duyệt cấp 1 không duyệt cấp 2.
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportApprove' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/reports/{id}:return:
+    post:
+      operationId: returnReport
+      summary: Trả về kèm yêu cầu bổ sung (BC_DUYET1 / BC_DUYET2)
+      description: >-
+        Ít nhất một mục; hạn mặc định +2 ngày. Việc gắn phiếu về Đang làm.
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportReturn' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/reports/{id}/requests/{requestId}:resolve:
+    post:
+      operationId: resolveReportRequest
+      summary: Ghi cách xử lý một mục yêu cầu bổ sung (BC_LAP)
+      description: >-
+        Phiếu phải ở Trả về.
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportResolve' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/reports/{id}:send-customer:
+    post:
+      operationId: sendReportToCustomer
+      summary: Tạo link khách duyệt (BC_LAP)
+      description: >-
+        Phiếu ở Chờ khách duyệt. Thu hồi link cũ, cấp link mới (hạn theo cài đặt BC_HanLinkNgay, mặc định 14 ngày) và trả nội dung để nhân viên tự gửi; không gửi email.
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportCustomerLink' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/reports/{id}:customer-decision:
+    post:
+      operationId: recordReportCustomerDecision
+      summary: Nhân viên ghi nhận quyết định của khách (BC_LAP)
+      description: >-
+        Bắt buộc kênh, người xác nhận và file bằng chứng; link đang mở bị thu hồi.
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportCustomerDecision' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/reports/{id}:file:
+    post:
+      operationId: fileReport
+      summary: Nộp cơ quan (BC_LAP)
+      description: >-
+        Phiếu Đã duyệt; lần nộp +1 và xóa kết quả của lần trước.
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportFile' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/reports/{id}:authority-result:
+    post:
+      operationId: recordReportAuthorityResult
+      summary: Kết quả của cơ quan (BC_LAP)
+      description: >-
+        Chấp nhận cần file thông báo; không chấp nhận cần lý do, phiếu về Trả về với yêu cầu cấp 4.
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportAuthorityResult' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/reports/{id}:confirm:
+    post:
+      operationId: confirmReport
+      summary: Quản lý xác nhận đã nộp thành công (BC_XACNHAN)
+      description: >-
+        Người lập không tự xác nhận; đánh dấu đủ mục kiểm tra, hoặc yêu cầu kiểm tra lại.
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportConfirm' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/reports/{id}:send-result:
+    post:
+      operationId: sendReportResult
+      summary: Ghi nhận gửi kết quả cho khách (BC_LAP)
+      description: >-
+        Phiếu nộp cơ quan đã Hoàn tất. Trả nội dung và danh sách file để nhân viên tự gửi; không gửi email.
+      tags: [reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportSendResult' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportResult' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/public/reports/{token}:
+    get:
+      operationId: getPublicReport
+      summary: Khách xem báo cáo cần duyệt (không đăng nhập)
+      description: >-
+        Chỉ thông tin tối thiểu; không lịch sử, không người duyệt, không link file. Link đã thu hồi hoặc sai: 404; quá hạn: 410.
+      tags: [public]
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicReport' }
+        '404':
+          $ref: '#/components/responses/Problem'
+        '410':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+  /v1/public/reports/{token}:decide:
+    post:
+      operationId: decidePublicReport
+      summary: Khách đồng ý hoặc yêu cầu chỉnh sửa báo cáo
+      description: >-
+        Bắt buộc họ tên; yêu cầu sửa bắt buộc nội dung. Link dùng một lần: quyết xong thì thu hồi. Không tự coi là đồng ý khi hết hạn.
+      tags: [public]
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PublicReportDecision' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicReport' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '410':
+          $ref: '#/components/responses/Problem'
+        '429':
           $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
@@ -12861,3 +13423,313 @@ components:
         trang_thai: { type: [string, 'null'] }
         viec_id: { type: [string, 'null'], format: uuid }
         trang_thai_viec: { type: [string, 'null'] }
+    ReportStatus:
+      type: string
+      enum:
+        [
+          nhap,
+          cho_tn_duyet,
+          cho_gd_duyet,
+          cho_kh_duyet,
+          tra_ve,
+          da_duyet,
+          da_nop_cho_chap_nhan,
+          cho_ql_xac_nhan,
+          hoan_tat,
+        ]
+    Report:
+      type: object
+      additionalProperties: false
+      description: Phiếu báo cáo thuế (`ops.bao_cao`). Nhân viên thấy mọi cột trừ cột bí mật.
+      required: [id, code, version, trang_thai]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+        khach_hang_id: { type: [string, 'null'], format: uuid }
+        ma_khach: { type: [string, 'null'] }
+        ten_khach: { type: [string, 'null'] }
+        loai_bc: { type: [string, 'null'] }
+        ky: { type: [string, 'null'] }
+        ngay_dau_ky: { type: [string, 'null'], format: date }
+        tinh_trang_ps: { type: [string, 'null'] }
+        cong_viec_id: { type: [string, 'null'], format: uuid }
+        nguoi_lap: { type: [string, 'null'], format: uuid }
+        ten_nguoi_lap: { type: [string, 'null'] }
+        ngay_lap: { type: [string, 'null'], format: date }
+        han_nop: { type: [string, 'null'], format: date }
+        file_dinh_kem: { type: [array, 'null'], items: { type: string } }
+        bo_ho_so: {}
+        ghi_chu: { type: [string, 'null'] }
+        can_duyet_gd: { type: boolean }
+        can_duyet_kh: { type: boolean }
+        can_xac_nhan: { type: boolean }
+        can_nop_cq: { type: boolean }
+        can_chap_nhan: { type: boolean }
+        trang_thai: { oneOf: [{ $ref: '#/components/schemas/ReportStatus' }, { type: 'null' }] }
+        nguoi_duyet_c1: { type: [string, 'null'], format: uuid }
+        ngay_duyet_c1: { type: [string, 'null'], format: date }
+        nguoi_duyet_c2: { type: [string, 'null'], format: uuid }
+        ngay_duyet_c2: { type: [string, 'null'], format: date }
+        ngay_gui_kh: { type: [string, 'null'], format: date-time }
+        kh_duyet_luc: { type: [string, 'null'], format: date-time }
+        kh_duyet_boi: { type: [string, 'null'] }
+        kh_y_kien: { type: [string, 'null'] }
+        lan_nop: { type: [integer, 'null'] }
+        ngay_nop_cq: { type: [string, 'null'], format: date }
+        ma_giao_dich: { type: [string, 'null'] }
+        so_tiep_nhan: { type: [string, 'null'] }
+        file_da_ky: { type: [array, 'null'], items: { type: string } }
+        file_tiep_nhan: { type: [array, 'null'], items: { type: string } }
+        ket_qua_cq: { type: [string, 'null'] }
+        ngay_chap_nhan: { type: [string, 'null'], format: date }
+        file_chap_nhan: { type: [array, 'null'], items: { type: string } }
+        nguoi_xac_nhan: { type: [string, 'null'], format: uuid }
+        ngay_xac_nhan: { type: [string, 'null'], format: date }
+        ngay_gui_ket_qua: { type: [string, 'null'], format: date-time }
+        gui_ket_qua_toi: { type: [string, 'null'] }
+        luu_tru: { type: boolean }
+    ReportPage:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/Report' } }
+        next_cursor: { type: [string, 'null'] }
+    ReportDetail:
+      allOf:
+        - $ref: '#/components/schemas/Report'
+        - type: object
+          required: [lich_su, yeu_cau, thao_tac, muc_xac_nhan]
+          properties:
+            lich_su:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [luc, nguoi_thao_tac, ten_nguoi_thao_tac, hanh_dong, noi_dung, file]
+                properties:
+                  luc: { type: [string, 'null'], format: date-time }
+                  nguoi_thao_tac: { type: [string, 'null'], format: uuid }
+                  ten_nguoi_thao_tac: { type: [string, 'null'] }
+                  hanh_dong: { type: string, description: 'Mã HANH_DONG_BC (Q9)' }
+                  noi_dung: { type: [string, 'null'] }
+                  file:
+                    type: [string, 'null']
+                    description: Link file của thao tác; nhiều link cách nhau bằng xuống dòng
+            yeu_cau:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  [
+                    id,
+                    cap,
+                    noi_dung,
+                    han_xu_ly,
+                    nguoi_yeu_cau,
+                    ten_nguoi_yeu_cau,
+                    trang_thai,
+                    ghi_chu_xu_ly,
+                    ngay_xu_ly,
+                  ]
+                properties:
+                  id: { type: string, format: uuid }
+                  cap: { type: [integer, 'null'], description: '1 TN, 2 GĐ, 3 khách, 4 cơ quan' }
+                  noi_dung: { type: [string, 'null'] }
+                  han_xu_ly: { type: [string, 'null'], format: date }
+                  nguoi_yeu_cau: { type: [string, 'null'], format: uuid }
+                  ten_nguoi_yeu_cau: { type: [string, 'null'] }
+                  trang_thai: { type: [string, 'null'] }
+                  ghi_chu_xu_ly: { type: [string, 'null'] }
+                  ngay_xu_ly: { type: [string, 'null'], format: date }
+            thao_tac:
+              type: array
+              description: Nút người xem được bấm (`bc_actions_`).
+              items:
+                type: string
+                enum:
+                  [
+                    submit,
+                    edit,
+                    approve,
+                    reject,
+                    resolve,
+                    sendKH,
+                    khManual,
+                    filed,
+                    accepted,
+                    confirm,
+                    download,
+                    sendResult,
+                    khDecide,
+                  ]
+            muc_xac_nhan:
+              type: array
+              description: Mục kiểm tra khi quản lý xác nhận (`bc_checklist_`).
+              items: { type: string, enum: [ket_qua, ky, mst, ma_gd, chap_nhan, han_nop] }
+    ReportCreate:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, loai_bc, ky]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        loai_bc: { type: string, minLength: 1, maxLength: 200 }
+        ky: { type: string, pattern: '^\d{4}(-(0[1-9]|1[0-2])|-Q[1-4])?$' }
+        tinh_trang_ps: { type: string, enum: [co_phat_sinh, khong_phat_sinh] }
+        han_nop: { type: [string, 'null'], format: date }
+        file_dinh_kem:
+          { type: array, maxItems: 30, items: { type: string, format: uri, maxLength: 1000 } }
+        ghi_chu: { type: [string, 'null'], maxLength: 4000 }
+    ReportPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        tinh_trang_ps: { type: string, enum: [co_phat_sinh, khong_phat_sinh] }
+        han_nop: { type: [string, 'null'], format: date }
+        file_dinh_kem:
+          { type: array, maxItems: 30, items: { type: string, format: uri, maxLength: 1000 } }
+        ghi_chu: { type: [string, 'null'], maxLength: 4000 }
+    ReportSubmit:
+      type: object
+      additionalProperties: false
+      properties:
+        file: { type: array, maxItems: 30, items: { type: string, format: uri, maxLength: 1000 } }
+        ghi_chu: { type: [string, 'null'], maxLength: 2000 }
+    ReportApprove:
+      type: object
+      additionalProperties: false
+      properties:
+        ghi_chu: { type: [string, 'null'], maxLength: 2000 }
+    ReportReturn:
+      type: object
+      additionalProperties: false
+      required: [muc]
+      properties:
+        muc:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            type: object
+            additionalProperties: false
+            required: [noi_dung]
+            properties:
+              noi_dung: { type: string, maxLength: 2000 }
+              han_xu_ly: { type: [string, 'null'], format: date }
+    ReportResolve:
+      type: object
+      additionalProperties: false
+      required: [ghi_chu]
+      properties:
+        ghi_chu: { type: string, minLength: 1, maxLength: 2000 }
+    ReportCustomerLink:
+      type: object
+      additionalProperties: false
+      required: [bao_cao, het_han, link, noi_dung_mau]
+      properties:
+        bao_cao: { $ref: '#/components/schemas/ReportDetail' }
+        het_han: { type: string, format: date }
+        link: { type: string, format: uri }
+        noi_dung_mau: { type: string }
+    ReportCustomerDecision:
+      type: object
+      additionalProperties: false
+      required: [dong_y, kenh, nguoi_xac_nhan, file_bang_chung]
+      properties:
+        dong_y: { type: boolean }
+        noi_dung:
+          { type: [string, 'null'], maxLength: 4000, description: Bắt buộc khi khách yêu cầu sửa. }
+        kenh: { type: string, minLength: 1, maxLength: 100 }
+        nguoi_xac_nhan: { type: string, minLength: 1, maxLength: 200 }
+        file_bang_chung: { type: string, format: uri, maxLength: 1000 }
+    ReportFile:
+      type: object
+      additionalProperties: false
+      properties:
+        ma_giao_dich: { type: [string, 'null'], maxLength: 100 }
+        so_tiep_nhan: { type: [string, 'null'], maxLength: 100 }
+        ngay_nop: { type: [string, 'null'], format: date }
+        file_da_ky:
+          { type: array, maxItems: 30, items: { type: string, format: uri, maxLength: 1000 } }
+        file_tiep_nhan:
+          { type: array, maxItems: 30, items: { type: string, format: uri, maxLength: 1000 } }
+    ReportAuthorityResult:
+      type: object
+      additionalProperties: false
+      required: [ket_qua]
+      properties:
+        ket_qua: { type: string, enum: [chap_nhan, khong_chap_nhan] }
+        ngay_chap_nhan: { type: [string, 'null'], format: date }
+        file_chap_nhan:
+          { type: array, maxItems: 30, items: { type: string, format: uri, maxLength: 1000 } }
+        ghi_chu: { type: [string, 'null'], maxLength: 2000 }
+    ReportConfirm:
+      type: object
+      additionalProperties: false
+      properties:
+        muc:
+          {
+            type: array,
+            maxItems: 6,
+            items: { type: string, enum: [ket_qua, ky, mst, ma_gd, chap_nhan, han_nop] },
+          }
+        kiem_tra_lai: { type: boolean }
+        ghi_chu: { type: [string, 'null'], maxLength: 2000 }
+    ReportSendResult:
+      type: object
+      additionalProperties: false
+      required: [gui_toi]
+      properties:
+        gui_toi: { type: string, minLength: 1, maxLength: 300 }
+    ReportResult:
+      type: object
+      additionalProperties: false
+      required: [bao_cao, noi_dung_mau, file]
+      properties:
+        bao_cao: { $ref: '#/components/schemas/ReportDetail' }
+        noi_dung_mau: { type: string }
+        file: { type: array, items: { type: string } }
+    PublicReport:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          code,
+          version,
+          cong_ty,
+          ten_khach,
+          loai_bc,
+          ky,
+          han_nop,
+          so_file,
+          nguoi_phu_trach,
+          han_link,
+          cho_phep_quyet,
+          kh_duyet_luc,
+        ]
+      properties:
+        code: { type: string }
+        version: { type: integer }
+        cong_ty: { type: string }
+        ten_khach: { type: [string, 'null'] }
+        loai_bc: { type: [string, 'null'] }
+        ky: { type: [string, 'null'] }
+        han_nop: { type: [string, 'null'], format: date }
+        so_file: { type: integer }
+        nguoi_phu_trach: { type: [string, 'null'] }
+        han_link: { type: string, format: date }
+        cho_phep_quyet: { type: boolean }
+        kh_duyet_luc: { type: [string, 'null'], format: date-time }
+    PublicReportDecision:
+      type: object
+      additionalProperties: false
+      required: [version, quyet_dinh, ten]
+      properties:
+        version: { type: integer, minimum: 1 }
+        quyet_dinh: { type: string, enum: [dong_y, yeu_cau_sua] }
+        ten: { type: string, minLength: 1, maxLength: 200 }
+        y_kien: { type: string, maxLength: 4000, description: Bắt buộc khi yêu cầu sửa. }

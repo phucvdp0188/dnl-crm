@@ -132,6 +132,34 @@ Khác hệ cũ: `rr_touchFlush_` (đồng bộ hồ sơ sau thu/giảm trừ) ch
 cùng transaction với thu/giảm trừ. Danh sách rủi ro chỉ trả hồ sơ đã có (mở bằng job hoặc `POST /v1/debt-risk`), không
 quét trực tiếp khi đọc.
 
+## Báo cáo thuế (S7-M2 lát e)
+
+Quy tắc chuyển trạng thái là hàm thuần ở `@dnl/domain` `bao-cao-thue.ts` (golden bộ A `G18`–`G22`). Mọi lệnh ghi cần
+`Idempotency-Key` và `If-Match`, khóa advisory khóa sổ → việc → phiếu (ADR-008 mục 6). Lát e chỉ cho nhân viên; khách duyệt
+trong app (`KH_DUYETBC`) và phát file có kiểm quyền là lát f.
+
+| Hàm cũ (`Reports.js`) | Endpoint | Quyền | Ghi chú |
+| --------------------- | -------- | ----- | ------- |
+| `bc_detail_`, `bc_actions_` | `GET /v1/reports`, `GET /v1/reports/{id}` | KH_XEM | chi tiết kèm `lich_su`, `yeu_cau`, `thao_tac`, `muc_xac_nhan` |
+| `bc_save_` | `POST /v1/reports`, `PATCH /v1/reports/{id}` | BC_LAP | sửa chỉ khi Nháp / Trả về |
+| `bc_submit_` | `POST /v1/reports/{id}:submit` | BC_LAP | chốt cờ quy trình (`bc_rule_`, Q7); không xóa người duyệt cũ, như hệ cũ |
+| `bc_approve_` | `POST /v1/reports/{id}:approve` | KH_XEM + `BC_DUYET1` / `BC_DUYET2` theo cấp | điểm kiểm soát 3: hai cấp hai người |
+| `bc_reject_` | `POST /v1/reports/{id}:return` | như duyệt | `muc[]` bắt buộc, mỗi mục một yêu cầu bổ sung |
+| `bc_resolve_` | `POST /v1/reports/{id}/requests/{requestId}:resolve` | BC_LAP | |
+| `bc_sendKH_` | `POST /v1/reports/{id}:send-customer` | BC_LAP | trả link + nội dung mẫu, nhân viên tự gửi; hạn `BC_HanLinkNgay` (mặc định 14 ngày); thu hồi link cũ |
+| `bc_khManual_` | `POST /v1/reports/{id}:customer-decision` | BC_LAP | nhân viên ghi thay: kênh, người xác nhận, file bằng chứng bắt buộc; thu hồi link |
+| `bc_byToken_`, `bc_publicView_`, `bc_publicDecide_` | `GET`, `POST /v1/public/reports/{token}…` | công khai | 60 lần/phút/IP; xem tối thiểu, không link file; dùng một lần |
+| `bc_filed_` | `POST /v1/reports/{id}:file` | BC_LAP | `lan_nop + 1`, xóa kết quả lần trước |
+| `bc_accepted_` | `POST /v1/reports/{id}:authority-result` | BC_LAP | chưa ghi giấy phép ĐKDN vào khách (lát sau) |
+| `bc_confirm_`, `bc_checklist_`, `bc_complete_` | `POST /v1/reports/{id}:confirm` | BC_XACNHAN | Trưởng nhóm không có quyền này |
+| `bc_sendResult_` | `POST /v1/reports/{id}:send-result` | BC_LAP | trả nội dung mẫu + danh sách file |
+| `bc_reminders_` | bước `nhac_bao_cao` của `jobs:daily` | – | mặc định tắt (`NhacBaoCaoTuDong`); chỉ thông báo trong app |
+| `bc_zip_`, `bc_upMany_`, `bc_blobs_` | – | | – file vẫn là link; zip, upload để sau |
+| `bc_customerDecide_`, `bc_notifyCustomerUsers_` | – | | – khách duyệt trong app ở lát f |
+
+Khác hệ cũ: Admin không tự duyệt phiếu mình lập; việc **cần quản lý xác nhận** không bị luồng báo cáo đóng (đóng qua Xác nhận
+trên Bảng việc), xem `docs/input/golden/viec-dinh-ky/khac-co-chu-dich.md`.
+
 ## Quy tắc khác hệ cũ (S4b)
 
 | Quy tắc | Hệ cũ | Hệ mới |

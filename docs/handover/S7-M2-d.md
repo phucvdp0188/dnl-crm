@@ -64,7 +64,7 @@ Nhánh `s07-m2-d-api`, PR vào `main`.
 ## Chưa làm / để lại
 
 - Luồng báo cáo (lát e): gửi duyệt phiếu, duyệt hai cấp qua API. Tới lúc đó việc có phiếu Nháp **kẹt**: không xác nhận,
-  không hoàn thành được (hủy vẫn được). Đã chấp nhận khi duyệt plan.
+  không hoàn thành được (hủy vẫn được). Đã chấp nhận khi duyệt plan. **Xong ở lát e** (`docs/handover/S7-M2-e.md`).
 - Web, mobile cho Bảng việc và khóa sổ.
 - Sửa cấu hình Bảng việc, khai tài khoản PMKT của khách qua API; khảo sát hài lòng (điểm chất lượng chưa có cộng thưởng).
 - Bỏ chốt điểm tháng.
@@ -84,11 +84,11 @@ Nhánh `s07-m2-d-api`, PR vào `main`.
 9. Bỏ tick cũng tính là "đã làm" (thận trọng): người duyệt muốn sửa bước thì dùng Trả lại.
 10. Theo `/security-review`: mọi người từng là người thực hiện (đọc `before.nguoiThucHien` trong nhật ký kiểm toán) cũng là
     "người đã làm", chặn cách làm xong rồi giao cho cấp dưới để tự bấm Hoàn thành. Tính cả người chỉ được giao nhầm rồi đổi
-    (câu lỗi đã nói "từng được giao"); **chờ chủ dự án xác nhận có muốn chặt đến vậy** (ADR-008, `khac-co-chu-dich.md`).
+    (câu lỗi đã nói "từng được giao"). **Đã chốt 2026-12-10, sửa ở lát e**: nới, người chỉ từng được giao (chưa làm gì) duyệt
+    được; người đã tick, đã gửi duyệt rồi giao lại vẫn bị chặn.
 11. Review PR #48: việc cần xác nhận đang Chờ duyệt chỉ rời trạng thái qua `:confirm` / `:return` (`kiem_roi_cho_duyet`,
     `viec_dang_cho_duyet`). Hệ cũ cho rời tự do, nên trước đây rút về Đang làm rồi Hoàn thành là xác nhận thẳng không tick mục
-    kiểm tra. Đang chặn cả người làm tự rút lại và Hủy thẳng; **chủ dự án quyết** có mở lại hai đường này không (nếu mở, cần
-    quy tắc riêng để không thành đường tắt).
+    kiểm tra. Đang chặn cả người làm tự rút lại và Hủy thẳng. **Đã chốt 2026-12-10: giữ chặn** (lát e chỉ sửa tài liệu).
 12. Review PR #48: chốt điểm chặn khi còn việc Chờ duyệt chọn bằng `viec_trong_thang` trên dữ liệu điểm vừa nạp (hạn trong
     tháng và việc tồn, của người được chốt và thành viên tính vào điểm quản lý), thay cho "kỳ hoặc hạn trong tháng". Việc có kỳ
     tháng này mà hạn tháng sau không còn chặn.
@@ -124,7 +124,8 @@ Không chạy e2e (không đổi web).
 - Nợ golden: `tong_hop_bang`, `khach_can_chu_y`, `nhom_toan_cong_ty` (port từ `bv_team_`, `bv_company_`) mới có unit test viết
   tay, chưa có vector golden từ hệ cũ như CLAUDE.md yêu cầu. Cần sinh vector bằng harness `tools/legacy` ở phiên sau.
 - Có từ trước lát d, giữ như hệ cũ (`Tasks.js:cl_merge_` thay checklist tự do): khi việc chưa Chờ duyệt, PATCH
-  `checklist` xóa được bước chưa làm rồi gửi duyệt. **Chủ dự án quyết** có chặn không (ví dụ chỉ người duyệt được bớt bước).
+  `checklist` xóa được bước chưa làm rồi gửi duyệt. **Đã chốt 2026-12-10, sửa ở lát e**: việc cần xác nhận chỉ người duyệt
+  hợp lệ bớt hoặc đổi tên bước (`kiem_bot_buoc_checklist`).
 
 ## Phiên kế tiếp nên bắt đầu bằng
 

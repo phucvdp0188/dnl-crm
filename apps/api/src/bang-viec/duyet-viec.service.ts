@@ -34,6 +34,7 @@ import {
   type PhieuCuaViec,
   type TrangThaiBaoCao,
 } from '@dnl/domain';
+import { thamGiaPhieu } from '../bao-cao/nguoi-tham-gia.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -208,11 +209,6 @@ export class DuyetViecService {
           inArray(auditLog.action, [...NHAT_KY_DA_LAM]),
         ),
       );
-    // Mọi người từng là người thực hiện (đổi người qua PATCH): làm xong rồi giao cho cấp dưới cũng không tự duyệt.
-    const nguoiCu = await tx
-      .selectDistinct({ u: sql<string | null>`${auditLog.before} ->> 'nguoiThucHien'` })
-      .from(auditLog)
-      .where(and(eq(auditLog.entity, 'ops.cong_viec'), eq(auditLog.entityId, cur.id)));
     return {
       cfg,
       ma_mau,
@@ -227,7 +223,7 @@ export class DuyetViecService {
         lich_su_duyet: lich_su,
         checklist: checklist.map((c) => ({ nguoi_tick: c.nguoiTick })),
         doi_chieu,
-        tu_nhat_ky: [...nhatKy.map((r) => r.u), ...nguoiCu.map((r) => r.u)],
+        tu_nhat_ky: nhatKy.map((r) => r.u),
       }),
       truong_nhom: kh?.truong_nhom ?? null,
       bao_cao: bc ?? null,
@@ -273,6 +269,7 @@ export class DuyetViecService {
       ),
       nguoi_lap: bc.nguoiLap,
       co_quyen_duyet_c1: can(actor, 'BC_DUYET1'),
+      da_gui_hoac_sua: (await thamGiaPhieu(tx, bc.id)).gui_hoac_sua.has(actor.id),
     };
   }
 
@@ -808,19 +805,17 @@ export class DuyetViecService {
     }
     const nhatKy = new Map<string, (string | null)[]>();
     for (const r of await this.db
-      .select({
-        id: auditLog.entityId,
-        action: auditLog.action,
-        u: auditLog.actorId,
-        cu: sql<string | null>`${auditLog.before} ->> 'nguoiThucHien'`,
-      })
+      .selectDistinct({ id: auditLog.entityId, u: auditLog.actorId })
       .from(auditLog)
-      .where(and(eq(auditLog.entity, 'ops.cong_viec'), inArray(auditLog.entityId, ids)))) {
+      .where(
+        and(
+          eq(auditLog.entity, 'ops.cong_viec'),
+          inArray(auditLog.entityId, ids),
+          inArray(auditLog.action, [...NHAT_KY_DA_LAM]),
+        ),
+      )) {
       if (!r.id) continue;
-      const a = nhatKy.get(r.id) ?? [];
-      if (NHAT_KY_DA_LAM.includes(r.action)) a.push(r.u);
-      a.push(r.cu);
-      nhatKy.set(r.id, a);
+      nhatKy.set(r.id, [...(nhatKy.get(r.id) ?? []), r.u]);
     }
     const phamVi =
       actor.phamVi === 'tat_ca' ? null : new Set(await this.scope.userIdsInScope(actor, this.db));

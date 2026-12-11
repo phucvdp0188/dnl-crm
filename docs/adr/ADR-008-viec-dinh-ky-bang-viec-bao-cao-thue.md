@@ -203,15 +203,31 @@ Unique `(khach_hang_id, ky, loai_chung_tu)` where `deleted_at is null` — khóa
   2. **Không tự duyệt** so cả người đã làm: người thực hiện hiện tại, mọi người đã gửi duyệt, người đã tick bước checklist, người đã tick
      đối chiếu tài khoản (`nguoi_da_lam_viec`). Người duyệt đã làm mà bấm Hoàn thành thì thành gửi duyệt. Trả lại vẫn được.
   3. **Hai cấp hai người**: người đã duyệt cấp 1 phiếu báo cáo không duyệt cấp 2 (`duoc_duyet_cap_2`), không ngoại lệ cho Admin.
-     Lát d chỉ có hàm thuần và test; route duyệt phiếu ở lát e.
+     Lát d có hàm thuần và test; route `POST /v1/reports/{id}:approve` ở lát e.
   Bổ sung khi rà plan cùng ngày: người duyệt bấm Hoàn thành cũng phải đủ checklist và đối chiếu, việc đã Chờ duyệt phải qua
   Xác nhận (tick mục kiểm tra); "người đã làm" đọc thêm nhật ký kiểm toán; khóa theo thứ tự advisory khóa sổ → việc → phiếu.
-  Bổ sung theo `/security-review` và review PR #48 (2026-12-10, **chờ chủ dự án xác nhận mức chặt**): "người đã làm" gồm cả mọi
-  người **từng là người thực hiện** (đọc `before.nguoiThucHien` trong nhật ký kiểm toán), kể cả người chỉ được giao nhầm rồi đổi;
-  việc cần xác nhận đang Chờ duyệt chỉ rời trạng thái qua Xác nhận hoặc Trả lại (không rút về Đang làm, không Hủy thẳng;
-  `kiem_roi_cho_duyet`).
-  Hệ quả chấp nhận: việc có phiếu kẹt tới lát e (chưa có API gửi duyệt phiếu); ít người đủ quyền thì việc nằm ở Chờ duyệt đến khi người
-  khác (ví dụ Admin) xác nhận.
+  Bổ sung theo `/security-review` và review PR #48, chủ dự án chốt mức chặt 2026-12-10 (sửa ở lát e):
+  - "Người đã làm" **không** gồm người chỉ từng được giao rồi đổi, chưa làm gì (lát d từng đọc `before.nguoiThucHien` trong nhật ký;
+    lát e bỏ). Người đã tick, đã gửi duyệt, đã đối chiếu vẫn tính dù sau đó giao việc cho người khác.
+  - **Giữ chặn**: việc cần xác nhận đang Chờ duyệt chỉ rời trạng thái qua Xác nhận hoặc Trả lại (không rút về Đang làm, không Hủy
+    thẳng; `kiem_roi_cho_duyet`).
+  - Việc cần xác nhận: **chỉ người duyệt hợp lệ** (`duoc_duyet_viec`) bớt hoặc đổi tên bước checklist; đổi tên tính là bớt vì hệ ghép
+    bước theo nội dung (`kiem_bot_buoc_checklist`, mã `chi_nguoi_duyet_bot_buoc`). Thêm bước, đổi thứ tự vẫn tự do.
+  Hệ quả chấp nhận: ít người đủ quyền thì việc nằm ở Chờ duyệt đến khi người khác (ví dụ Admin) xác nhận. Việc có phiếu hết kẹt từ lát e.
+- **Luồng báo cáo trên API (lát e)**: `/v1/reports` (lập, sửa khi Nháp/Trả về, `:submit`, `:approve`, `:return`,
+  `/requests/{requestId}:resolve`, `:send-customer`, `:customer-decision`, `:file`, `:authority-result`, `:confirm`, `:send-result`)
+  và trang công khai `/v1/public/reports/{token}` (`:decide`). Tên action theo quy ước `/v1/tasks` (`:return`, không `:reject`).
+  - Mọi lệnh ghi khóa theo thứ tự quyết định 8 lát d: advisory khóa sổ → việc `FOR UPDATE` → phiếu `FOR UPDATE`, rồi kiểm lại version.
+  - Đồng bộ việc (chủ dự án chốt 2026-12-11): việc **cần quản lý xác nhận** không bị luồng báo cáo đưa sang Chờ duyệt hay Hoàn thành;
+    chỉ Trả về, khách yêu cầu sửa, cơ quan không chấp nhận đưa việc về Đang làm; việc đóng qua Xác nhận trên Bảng việc. Việc không cần
+    xác nhận đồng bộ như hệ cũ (gửi duyệt → Chờ duyệt, hoàn tất → Hoàn thành 100%). Việc nhập liệu tháng đã khóa sổ thì từ chối
+    (`thang_da_khoa`).
+  - Gửi khách, gửi kết quả: API tạo link (`muc_dich = duyet_bao_cao`, hạn `BC_HanLinkNgay`, mặc định 14 ngày, thu hồi ngay sau khi
+    khách quyết hoặc nhân viên ghi thay) và trả nội dung tin để nhân viên tự gửi; email tự động nối ở S7-M3. Trang công khai chỉ
+    hiện tên DN, loại, kỳ, hạn, **số** file, người phụ trách; không phát link file (lát f).
+  - Admin không tự duyệt phiếu mình lập (`cho_tu_duyet` luôn `false`), khác hệ cũ có chủ đích.
+  - (Chủ dự án chốt 2026-12-11) Người đã gửi duyệt hoặc sửa file của phiếu không duyệt phiếu đó, kể cả qua Xác nhận trên Bảng
+    việc (trả về vẫn được); người đã nộp cơ quan không xác nhận.
 - Phạm vi: `ScopeService` lọc `kh` cho `ho_so_chung_tu`, `bao_cao`, `khoa_so`, `pmkt_thong_tin`; `cv` cho `cong_viec`;
   `bc` cho `bao_cao_lich_su`, `bao_cao_yeu_cau`. Cột ẩn với khách qua `an-cot.ts` (`bao_cao`: ghi chú, người duyệt, người xác nhận).
 

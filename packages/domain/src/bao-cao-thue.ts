@@ -4,6 +4,7 @@
  * `bc_checklist_`, `bc_complete_`, `bc_reminders_`, `bc_actions_`, `bc_approver1_`.
  * Quyền và phạm vi do người gọi kiểm rồi truyền vào bằng cờ (ADR-004); không so tên vai trò.
  */
+import { cong_viec_da_dong } from './cong-viec.js';
 import { cong_ngay, so_ngay_giua } from './ky.js';
 import { LoiNghiepVu } from './loi.js';
 
@@ -203,9 +204,16 @@ export function duyet_bao_cao(p: {
   co_quyen: (cap: 1 | 2) => boolean;
   nguoi_xem: string;
   nguoi_duyet_c1: string | null;
+  /** Người xem đã gửi duyệt hoặc sửa file của phiếu (chủ dự án chốt 2026-12-11). */
+  da_gui_hoac_sua?: boolean;
   hom_nay: string;
 }): ChuyenBaoCao & { cap: 1 | 2 } {
   can(!p.la_nguoi_lap || p.cho_tu_duyet, 'tu_duyet', 'Không thể tự duyệt báo cáo do mình lập.');
+  can(
+    !p.da_gui_hoac_sua,
+    'tu_duyet',
+    'Bạn đã gửi duyệt hoặc sửa file của báo cáo này – người khác duyệt.',
+  );
   const cap = cap_dang_cho(p.trang_thai);
   can_quyen(p.co_quyen(cap));
   can(
@@ -377,11 +385,17 @@ export function xac_nhan_bao_cao(p: {
   da_danh_dau: readonly string[];
   kiem_tra_lai?: boolean;
   ghi_chu?: string | null;
+  /** Người xem đã nộp phiếu cho cơ quan (chủ dự án chốt 2026-12-11). */
+  da_nop?: boolean;
   hom_nay: string;
 }): ChuyenBaoCao {
   can_quyen(p.co_quyen);
   can(p.trang_thai === 'cho_ql_xac_nhan', 'sai_trang_thai', 'Báo cáo không ở bước chờ xác nhận.');
-  can(!p.la_nguoi_lap || p.cho_tu_duyet, 'tu_duyet', 'Người nộp không được tự xác nhận.');
+  can(
+    (!p.la_nguoi_lap || p.cho_tu_duyet) && !p.da_nop,
+    'tu_duyet',
+    'Người nộp không được tự xác nhận.',
+  );
   if (p.kiem_tra_lai) {
     can(!!p.ghi_chu?.trim(), 'thieu_noi_dung', 'Ghi rõ nội dung cần kiểm tra lại.');
     return { trang_thai: 'da_nop_cho_chap_nhan' };
@@ -429,6 +443,10 @@ export function thao_tac_cho_phep(p: {
   cho_tu_duyet: boolean;
   /** Người xem là người đã duyệt cấp 1 (`duoc_duyet_cap_2`): ở cấp 2 chỉ còn trả về. */
   da_duyet_cap_1: boolean;
+  /** Đã gửi duyệt hoặc sửa file: không còn nút duyệt, vẫn trả về được. */
+  da_gui_hoac_sua?: boolean;
+  /** Đã nộp cơ quan: không còn nút xác nhận. */
+  da_nop?: boolean;
   quyen: QuyenBaoCao;
 }): ThaoTacBaoCao[] {
   const tt = p.trang_thai;
@@ -440,16 +458,19 @@ export function thao_tac_cho_phep(p: {
   const tu_minh = p.la_nguoi_lap && !p.cho_tu_duyet;
   const a: ThaoTacBaoCao[] = [];
   if ((tt === 'nhap' || tt === 'tra_ve') && q.lap) a.push('submit', 'edit');
-  if (tt === 'cho_tn_duyet' && q.duyet_1 && !tu_minh) a.push('approve', 'reject');
+  if (tt === 'cho_tn_duyet' && q.duyet_1 && !tu_minh) {
+    if (!p.da_gui_hoac_sua) a.push('approve');
+    a.push('reject');
+  }
   if (tt === 'cho_gd_duyet' && q.duyet_2 && !tu_minh) {
-    if (!p.da_duyet_cap_1) a.push('approve');
+    if (!p.da_duyet_cap_1 && !p.da_gui_hoac_sua) a.push('approve');
     a.push('reject');
   }
   if (tt === 'tra_ve' && q.lap) a.push('resolve');
   if (tt === 'cho_kh_duyet' && q.lap) a.push('sendKH', 'khManual');
   if (tt === 'da_duyet' && q.lap) a.push('filed');
   if (tt === 'da_nop_cho_chap_nhan' && q.lap) a.push('accepted');
-  if (tt === 'cho_ql_xac_nhan' && q.xac_nhan && !tu_minh) a.push('confirm');
+  if (tt === 'cho_ql_xac_nhan' && q.xac_nhan && !tu_minh && !p.da_nop) a.push('confirm');
   if (tt === 'hoan_tat' && p.can_nop_cq) {
     a.push('download');
     if (q.lap) a.push('sendResult');
@@ -549,4 +570,89 @@ export function chon_moc_nhac_bao_cao(phieu: readonly PhieuNhac[], hom_nay: stri
     }
   }
   return out;
+}
+
+/* ======================= Lát e: lịch sử phiếu, đồng bộ công việc ======================= */
+
+/** Thao tác của API báo cáo có ghi `ops.bao_cao_lich_su` (gửi duyệt dùng `hanh_dong` của `gui_duyet_bao_cao`). */
+export type ThaoTacGhiLichSu =
+  | 'approve'
+  | 'reject'
+  | 'resolve'
+  | 'sendKH'
+  | 'khDecide'
+  | 'khManual'
+  | 'filed'
+  | 'accepted'
+  | 'confirm'
+  | 'sendResult';
+
+/**
+ * Mã `HANH_DONG_BC` (Q9) cho một thao tác, theo kết quả chuyển trạng thái. Thêm dòng `hoan_tat` khi phiếu vừa
+ * hoàn tất (`bc_complete_` ghi riêng). Các mã `tra_ve`, `kh_yeu_cau_sua`, `cq_tu_choi` vào điểm chất lượng
+ * Bảng việc (`HANH_DONG_TRA_VE`), nên chọn đúng mã quan trọng hơn câu chữ.
+ */
+export function hanh_dong_lich_su(p: {
+  thao_tac: ThaoTacGhiLichSu;
+  trang_thai_moi: TrangThaiBaoCao;
+  /** Cấp vừa duyệt (`duyet_bao_cao`). */
+  cap?: 1 | 2;
+}): string[] {
+  const tra_ve = p.trang_thai_moi === 'tra_ve';
+  const ma = ((): string => {
+    switch (p.thao_tac) {
+      case 'approve':
+        return p.cap === 2 ? 'duyet_gd' : 'duyet_tn';
+      case 'reject':
+        return 'tra_ve';
+      case 'resolve':
+        return 'khac';
+      case 'sendKH':
+        return 'gui_kh';
+      case 'khDecide':
+      case 'khManual':
+        return tra_ve ? 'kh_yeu_cau_sua' : 'kh_duyet';
+      case 'filed':
+        return 'nop_cq';
+      case 'accepted':
+        return tra_ve ? 'cq_tu_choi' : 'cq_chap_nhan';
+      case 'confirm':
+        return p.trang_thai_moi === 'da_nop_cho_chap_nhan' ? 'kiem_tra_lai' : 'ql_xac_nhan';
+      case 'sendResult':
+        return 'gui_ket_qua';
+    }
+  })();
+  const xong = p.trang_thai_moi === 'hoan_tat' && p.thao_tac !== 'sendResult';
+  return xong ? [ma, 'hoan_tat'] : [ma];
+}
+
+export interface DongBoViec {
+  trang_thai: 'dang_lam' | 'cho_duyet' | 'hoan_thanh';
+  tien_do?: number;
+  ngay_hoan_thanh?: string;
+}
+
+/**
+ * Thay đổi trên công việc gắn phiếu khi phiếu đổi trạng thái (`bc_submit_`, `bc_reject_`, `bc_complete_`…).
+ * Chủ dự án chốt 2026-12-11 (khác hệ cũ có chủ đích): việc **cần quản lý xác nhận trên Bảng việc** chỉ bị
+ * kéo về Đang làm (phiếu bị trả về); luồng báo cáo không đưa việc đó vào Chờ duyệt hay Hoàn thành, việc
+ * đóng qua Xác nhận trên Bảng việc (điểm kiểm soát 2 không bị đi vòng). Việc khác đồng bộ như hệ cũ.
+ * Việc đã đóng (Hoàn thành, Hủy) không mở lại. `null` = không đổi gì.
+ */
+export function dong_bo_viec_tu_phieu(p: {
+  can_xac_nhan: boolean;
+  trang_thai_viec: string | null;
+  tien_do_viec: number | null;
+  cong_viec: ChuyenBaoCao['cong_viec'];
+}): DongBoViec | null {
+  const cv = p.cong_viec;
+  if (!cv || cong_viec_da_dong(p.trang_thai_viec)) return null;
+  if (p.can_xac_nhan && cv.trang_thai !== 'dang_lam') return null;
+  const doi_tien_do = cv.tien_do !== undefined && cv.tien_do !== p.tien_do_viec;
+  if (cv.trang_thai === p.trang_thai_viec && !doi_tien_do) return null;
+  return {
+    trang_thai: cv.trang_thai,
+    ...(cv.tien_do !== undefined ? { tien_do: cv.tien_do } : {}),
+    ...(cv.ngay_hoan_thanh ? { ngay_hoan_thanh: cv.ngay_hoan_thanh } : {}),
+  };
 }

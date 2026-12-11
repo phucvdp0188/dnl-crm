@@ -19,10 +19,11 @@ Ba điểm kiểm soát chủ dự án chốt 2026-12-10 (lát d) và điểm D 
 | Điểm | Hàm cũ | Hệ cũ | Hệ mới | Ngày duyệt |
 | --- | --- | --- | --- | --- |
 | 1. Không đóng phiếu dở dang | `bv_review_`, `bv_onStatus_` | Xác nhận việc (kể cả người duyệt bấm Hoàn thành) kéo phiếu ở mọi trạng thái (trừ Q8) sang Hoàn tất | Chỉ phiếu chờ trưởng nhóm duyệt, không còn bước sau, người xác nhận khác người lập và có `BC_DUYET1`; còn lại chặn (`phieu_khi_dong_viec`) | 2026-12-10 |
-| 2. Không tự duyệt, so cả người đã làm | `bv_canReview_` | Chỉ so người thực hiện hiện tại | So thêm người đã gửi duyệt, đã tick bước, đã tick đối chiếu, và mọi người từng là người thực hiện (nhật ký kiểm toán, kể cả người chỉ được giao rồi đổi; chờ chủ dự án xác nhận mức chặt) (`nguoi_da_lam_viec`); trả lại vẫn được | 2026-12-10 |
+| 2. Không tự duyệt, so cả người đã làm | `bv_canReview_` | Chỉ so người thực hiện hiện tại | So thêm người đã gửi duyệt, đã tick bước, đã tick đối chiếu (`nguoi_da_lam_viec`); người chỉ từng được giao rồi đổi, chưa làm gì, vẫn duyệt được (chủ dự án chốt 2026-12-10, sửa ở lát e); trả lại vẫn được | 2026-12-10 |
 | D. Không đi tắt quanh Xác nhận | `bv_onStatus_` | Người duyệt bấm Hoàn thành thì xác nhận luôn, không mục kiểm tra, không đối chiếu, kể cả việc đang Chờ duyệt | Đòi checklist xong và đối chiếu đủ; việc đang Chờ duyệt thì phải dùng Xác nhận; Xác nhận cũng xét lại checklist, đối chiếu (vector `G15-G6`) | 2026-12-10 |
-| D2. Rời Chờ duyệt chỉ qua Xác nhận / Trả lại | `bv_onStatus_`, `task_save_` | Việc Chờ duyệt đổi sang Đang làm, Hủy… tự do (rồi Hoàn thành thẳng) | Việc cần xác nhận đang Chờ duyệt: đổi trạng thái thường bị chặn (`kiem_roi_cho_duyet`, mã `viec_dang_cho_duyet`); chờ chủ dự án quyết có cho người làm rút lại hoặc Hủy | 2026-12-10 |
-| 3. Hai cấp hai người | `bc_approve_`, `bc_actions_` | Một người có đủ quyền duyệt được cả cấp 1 và cấp 2 | Người duyệt cấp 1 không duyệt cấp 2, không ngoại lệ (`duoc_duyet_cap_2`) | 2026-12-10 |
+| D2. Rời Chờ duyệt chỉ qua Xác nhận / Trả lại | `bv_onStatus_`, `task_save_` | Việc Chờ duyệt đổi sang Đang làm, Hủy… tự do (rồi Hoàn thành thẳng) | Việc cần xác nhận đang Chờ duyệt: đổi trạng thái thường bị chặn (`kiem_roi_cho_duyet`, mã `viec_dang_cho_duyet`); chủ dự án chốt giữ chặn 2026-12-10: người làm không rút lại, không Hủy thẳng | 2026-12-10 |
+| 3. Hai cấp hai người | `bc_approve_`, `bc_actions_` | Một người có đủ quyền duyệt được cả cấp 1 và cấp 2 | Người duyệt cấp 1 không duyệt cấp 2, không ngoại lệ (`duoc_duyet_cap_2`); route `POST /v1/reports/{id}:approve` ở lát e | 2026-12-10 |
+| E. Chỉ người duyệt bớt bước checklist | `task_save_` | Ai sửa được việc cũng bớt hoặc đổi tên bước, kể cả việc cần quản lý xác nhận | Việc cần xác nhận: bớt bước hoặc đổi tên bước (hệ ghép bước theo nội dung, đổi tên làm mất dấu tick) chỉ người duyệt hợp lệ của việc (`duoc_duyet_viec`) làm được; thêm bước, đổi thứ tự vẫn tự do (`kiem_bot_buoc_checklist`, mã `chi_nguoi_duyet_bot_buoc`); lát e | 2026-12-10 |
 
 Khác biệt không làm đổi số nên không có vector riêng:
 
@@ -30,3 +31,13 @@ Khác biệt không làm đổi số nên không có vector riêng:
   ADR-009).
 - Lịch sử báo cáo dùng enum thay chuỗi (Q9); vector `G12-*` vẫn khớp.
 - Quyền duyệt, khóa sổ, mở khóa lấy từ mã `BV_*` thay vì tên vai trò (Q13); ma trận mặc định cho đúng kết quả cũ.
+- **Admin không tự duyệt, tự xác nhận phiếu báo cáo mình lập** (lát e): hệ cũ cho vai Admin (`bc_actions_`, cờ `cho_tu_duyet`).
+  API luôn truyền `cho_tu_duyet: false` vì ADR-004 cấm so tên vai trò và điểm kiểm soát 3 không ngoại lệ cho Admin. Harness golden
+  vẫn truyền cờ như hệ cũ nên không vector nào đổi; kiểm bằng `bao-cao.int.test.ts`.
+- **Đồng bộ việc từ luồng báo cáo** (lát e, chủ dự án chốt 2026-12-11): việc **cần quản lý xác nhận** trên Bảng việc không bị luồng
+  báo cáo đưa sang Chờ duyệt hay Hoàn thành (hệ cũ `bc_submit_`, `bc_complete_` có đưa); chỉ Trả về, khách yêu cầu sửa, cơ quan không
+  chấp nhận đưa việc về Đang làm; việc đóng qua Xác nhận trên Bảng việc. Việc không cần xác nhận đồng bộ như hệ cũ.
+- **Người đã góp tay không duyệt, không xác nhận phiếu** (lát e, chủ dự án chốt 2026-12-11): hệ cũ (`bc_approve_`,
+  `bc_confirm_`) chỉ so người lập. Hệ mới chặn thêm người đã gửi duyệt hoặc sửa file (duyệt, và Xác nhận trên Bảng việc khi
+  nó hoàn tất phiếu) và người đã nộp cơ quan (xác nhận). Trả về vẫn được. Không vector golden nào đổi.
+- Ma trận quyền lấy từ `phan-quyen.ts` (Trưởng nhóm **không** có `BC_XACNHAN`), không theo bảng vai trò rút gọn của harness golden.

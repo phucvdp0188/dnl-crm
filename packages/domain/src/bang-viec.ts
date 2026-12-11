@@ -1133,8 +1133,9 @@ export function duoc_duyet_viec(p: {
  * Điểm kiểm soát 2 (2026-12-10): người đã góp tay vào việc = người thực hiện hiện tại, mọi người đã gửi duyệt
  * (`lich_su_duyet` `hd='gui'`), người đã tick một bước checklist, người đã tick đối chiếu tài khoản.
  * `tu_nhat_ky`: từ nhật ký kiểm toán (bền, không mất khi bỏ tick, trả lại hay khi `lich_su_duyet` bị cắt):
- * người có thao tác tick / đối chiếu / gửi duyệt (bỏ tick cũng tính) và mọi người **từng là người thực hiện**
- * (kể cả người chỉ được giao rồi đổi, theo `/security-review` 2026-12-10).
+ * người có thao tác tick / đối chiếu / gửi duyệt (bỏ tick cũng tính).
+ * Người **chỉ từng được giao** (chưa tick, chưa đối chiếu, chưa gửi duyệt) rồi đổi người thì **không** tính:
+ * chủ dự án chốt 2026-12-10 nới luật này để trưởng nhóm giao lại việc vẫn duyệt được.
  */
 export function nguoi_da_lam_viec(p: {
   nguoi_thuc_hien: string | null;
@@ -1503,6 +1504,8 @@ export interface PhieuCuaViec {
   nguoi_lap: string | null;
   /** Người xác nhận có quyền duyệt báo cáo cấp 1 (`BC_DUYET1`): hoàn tất phiếu thay cho bước trưởng nhóm. */
   co_quyen_duyet_c1: boolean;
+  /** Người xác nhận đã gửi duyệt hoặc sửa file của phiếu: không hoàn tất phiếu thay được (2026-12-11). */
+  da_gui_hoac_sua?: boolean;
 }
 
 const NHAN_TT_BC: Readonly<Record<TrangThaiBaoCao, string>> = {
@@ -1544,6 +1547,12 @@ export function phieu_khi_dong_viec(phieu: PhieuCuaViec | null, nguoi_xem: strin
     throw new LoiNghiepVu(
       'tu_duyet',
       'Phiếu báo cáo của việc này do chính bạn lập – người khác xác nhận.',
+    );
+  }
+  if (phieu.da_gui_hoac_sua) {
+    throw new LoiNghiepVu(
+      'tu_duyet',
+      'Bạn đã gửi duyệt hoặc sửa file phiếu báo cáo của việc này – người khác xác nhận.',
     );
   }
   if (!phieu.co_quyen_duyet_c1) {
@@ -1624,9 +1633,35 @@ export function kiem_sua_checklist(p: { trang_thai: string | null; can_xac_nhan:
 }
 
 /**
+ * Điểm kiểm soát (chủ dự án chốt 2026-12-10): việc cần quản lý xác nhận thì chỉ **người duyệt hợp lệ**
+ * (`duoc_duyet_viec`) được bớt bước checklist; người làm chỉ thêm hoặc đổi thứ tự. Bước ghép theo nội dung
+ * (`Tasks.js:cl_merge_`) nên đổi tên một bước cũng là bớt bước đó (mất dấu tick). Khác hệ cũ có chủ đích:
+ * xóa bước chưa làm rồi gửi duyệt là lách điều kiện "xong hết mới gửi duyệt".
+ */
+export function kiem_bot_buoc_checklist(p: {
+  can_xac_nhan: boolean;
+  cu: readonly string[];
+  moi: readonly string[];
+  la_nguoi_duyet: boolean;
+}): void {
+  if (!p.can_xac_nhan || p.la_nguoi_duyet) return;
+  const con = new Set(p.moi);
+  const mat = p.cu.filter((b) => !con.has(b));
+  if (mat.length) {
+    throw new LoiNghiepVu(
+      'chi_nguoi_duyet_bot_buoc',
+      `Việc cần quản lý xác nhận – chỉ người duyệt được bớt hoặc đổi tên bước checklist (${mat.length} bước: ${mat
+        .slice(0, 3)
+        .join('; ')}${mat.length > 3 ? '…' : ''}).`,
+    );
+  }
+}
+
+/**
  * Việc cần quản lý xác nhận đang Chờ duyệt chỉ rời trạng thái qua Xác nhận hoặc Trả lại; đổi trạng thái
  * thường (Đang làm, Hủy…) thì chặn. Khác `bv_onStatus_` cũ (cho rời tự do) có chủ đích: tránh rút về Đang
- * làm rồi bấm Hoàn thành để xác nhận thẳng, không tick mục kiểm tra.
+ * làm rồi bấm Hoàn thành để xác nhận thẳng, không tick mục kiểm tra. Chủ dự án chốt giữ 2026-12-10 (không
+ * mở lại đường người làm tự rút về hay Hủy thẳng).
  */
 export function kiem_roi_cho_duyet(p: { trang_thai: string | null; can_xac_nhan: boolean }): void {
   if (p.can_xac_nhan && p.trang_thai === 'cho_duyet') {
@@ -1657,7 +1692,7 @@ function kiem_duoc_duyet(p: {
       tu_minh
         ? 'Không tự duyệt việc của mình – quản lý khác hoặc giám đốc duyệt.'
         : da_lam
-          ? 'Bạn đã làm, đã gửi duyệt hoặc từng được giao việc này – quản lý khác hoặc giám đốc xác nhận.'
+          ? 'Bạn đã làm hoặc đã gửi duyệt việc này – quản lý khác hoặc giám đốc xác nhận.'
           : 'Bạn không có quyền duyệt việc này.',
     );
   }
