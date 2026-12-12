@@ -1,0 +1,654 @@
+# Sổ tay vận hành DNL CRM
+
+Một file để tra nhanh: thuật ngữ, chạy thử trên máy, deploy lên `crm.mocongty.net`, chuẩn bị Cloudflare và các checklist.
+Soạn ngày 2026-12-12 theo `main` tại commit `86d5a6d`. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
+[`runbook-staging.md`](runbook-staging.md), [`runbook-cutover.md`](runbook-cutover.md), [`uat-pilot.md`](uat-pilot.md),
+[`huong-dan-tai-khoan-ha-tang.md`](huong-dan-tai-khoan-ha-tang.md) và [ADR-002](adr/ADR-002-hosting.md).
+
+Cách đọc các nhãn:
+
+- **Chạy ở máy dev (PowerShell)**: máy Windows của bạn, thư mục `E:\Home_PC\dnl-crm`.
+- **Chạy ở VPS (bash, qua SSH)**: máy chủ staging, thư mục `/opt/dnl-crm`. Lệnh PowerShell dán vào VPS sẽ lỗi, và ngược lại.
+- **(chưa kiểm)**: tôi chưa thử hoặc chưa tra được nguồn; đừng coi là chắc chắn.
+- **(đề xuất)**: gợi ý của người soạn, không phải quyết định của dự án.
+
+Không có bí mật, mật khẩu, địa chỉ IP hay dữ liệu khách trong file này. Đừng thêm vào.
+
+## Mục lục
+
+1. [Thuật ngữ](#1-thuật-ngữ)
+2. [Chạy thử trên localhost](#2-chạy-thử-trên-localhost)
+3. [Lỗi đã gặp và cách xử lý](#3-lỗi-đã-gặp-và-cách-xử-lý)
+4. [Deploy và redeploy staging](#4-deploy-và-redeploy-staging)
+5. [Chuẩn bị hạ tầng: Cloudflare](#5-chuẩn-bị-hạ-tầng-cloudflare)
+6. [Gợi ý thêm: lệnh hằng ngày, GitHub, checklist](#6-gợi-ý-thêm-lệnh-hằng-ngày-github-checklist)
+
+---
+
+## 1. Thuật ngữ
+
+### 1.1 Các môi trường và đường đi
+
+```
+dev (máy bạn)  ->  staging (VPS, crm.mocongty.net)  ->  pilot (nhóm nhỏ dùng thử)  ->  cutover  ->  production
+ dữ liệu giả        dữ liệu giả hoặc ẩn danh             vẫn là staging, dữ liệu ẩn danh        dữ liệu thật
+```
+
+| Môi trường | Là gì | Dữ liệu | Hiện trạng |
+| --- | --- | --- | --- |
+| dev | Máy Windows của bạn (`localhost:3000` và `3001`) | Giả | Đang dùng |
+| staging | VPS chạy Docker Compose, có tên miền và HTTPS | **Giả hoặc ẩn danh, không bao giờ dữ liệu khách thật** | `crm.mocongty.net` |
+| production | Bản dùng thật hằng ngày | Thật | **Chưa có** ([`runbook-cutover.md`](runbook-cutover.md) mục 0, B1) |
+
+### 1.2 Bảng thuật ngữ A–Z
+
+| Thuật ngữ | Nghĩa (một câu) | Ví dụ trong dự án |
+| --- | --- | --- |
+| ACME / Let's Encrypt | Giao thức và nhà cấp chứng chỉ HTTPS miễn phí, tự gia hạn | Caddy tự xin chứng chỉ cho `crm.mocongty.net` |
+| ADR | Tài liệu ghi một quyết định kiến trúc và lý do | `docs/adr/ADR-002-hosting.md` (hosting, môi trường, sao lưu) |
+| Anonymize (ẩn danh) | Biến dữ liệu thật thành dữ liệu không truy ngược được nhưng giữ định dạng | `pnpm --filter @dnl/migrate start anonymize` |
+| Backup / Restore | Sao lưu / khôi phục từ bản sao lưu | `ops/staging/backup-postgres.sh` chạy 02:00, giữ 7 bản |
+| Branch (nhánh) | Dòng thay đổi riêng, tách khỏi `main` | `s17-so-tay-van-hanh` |
+| Build | Biến mã nguồn thành bản chạy được | `docker compose -f compose.staging.yaml build`, `pnpm build` |
+| Caddy | Phần mềm reverse proxy của staging, tự lo HTTPS | `ops/staging/Caddyfile` |
+| CI | Máy chủ tự chạy kiểm tra mỗi khi có PR | `.github/workflows/ci.yml` (lint, typecheck, test, build, e2e) |
+| CD | Tự đưa bản đã qua CI lên máy chủ | **Chưa có**: deploy đang làm tay theo mục 4 |
+| Cloudflare proxy | Cloudflare đứng giữa người dùng và VPS (mây cam); "DNS only" là mây xám | Mục 5 |
+| Commit | Một lần ghi nhóm thay đổi vào lịch sử Git, kèm mô tả | `API: pnpm dev tự nạp .env ở thư mục gốc` |
+| Container / Image | Image là gói đóng sẵn của một app; container là bản đang chạy từ image | `dnl-crm/api:staging`, `dnl-crm/web:staging` |
+| Cutover | Thời điểm chuyển hẳn từ CRM Google Sheets cũ sang hệ mới, bắt đầu dùng dữ liệu thật | `runbook-cutover.md` |
+| Deploy | Đưa app lên máy chủ để chạy | Mục 4 |
+| Redeploy / Upgrade | Thay bản đang chạy bằng bản mới hơn | Runbook mục 11 "Nâng cấp phiên bản" |
+| DNS | Hệ thống đổi tên miền thành địa chỉ IP | Bản ghi `A` tên `crm` trỏ về VPS |
+| Docker Compose | Công cụ khai báo và chạy nhiều container cùng lúc | `compose.yaml` (dev), `compose.staging.yaml` (staging) |
+| Downtime | Thời gian app không dùng được | Vài giây khi `up -d` thay container; chưa đo (chưa kiểm) |
+| `.env` | File biến cấu hình trên máy, không vào git | `.env` (dev), `.env.staging` (VPS, quyền 600) |
+| E2E test | Test chạy cả luồng qua trình duyệt thật trên API thật | `pnpm e2e` (Playwright); xóa và tạo lại database `dnl_e2e` |
+| Environment (môi trường) | Một nơi chạy app riêng với database riêng | dev, staging, production |
+| ETL / Data migration | Rút dữ liệu từ hệ cũ, biến đổi, nạp vào hệ mới | `tools/migrate`: `extract`, `transform`, `load`, `verify` |
+| Handover | Tài liệu bàn giao cuối mỗi phiên làm việc | `docs/handover/S17.md` |
+| Healthcheck | Địa chỉ để hỏi "app còn sống không" | `/v1/health` (sống), `/v1/health/ready` (có database và Redis) |
+| Hotfix | Bản sửa gấp cho lỗi đang xảy ra ở hệ đang chạy | Làm bằng nhánh riêng rồi deploy như bình thường |
+| HTTPS / TLS | Mã hóa đường truyền giữa trình duyệt và máy chủ | Cookie `COOKIE_SECURE=true` |
+| Integration test | Test có database và Redis thật, không qua trình duyệt | `pnpm test:int` (cần `pnpm db:up`) |
+| Lint / format / typecheck | Kiểm phong cách, định dạng và kiểu của mã | `pnpm lint`, `pnpm format:check`, `pnpm typecheck` |
+| Merge | Gộp nhánh đã duyệt vào `main` | Chủ dự án bấm merge PR |
+| Migration (schema) | Cập nhật cấu trúc bảng database theo mã mới | `db:migrate` / `node dist/cli.js migrate` |
+| Monorepo / turbo | Nhiều gói trong một repo; turbo build gói theo đúng thứ tự | `apps/*`, `packages/*`, `turbo.json` |
+| Node.js / pnpm | Môi trường chạy JavaScript / trình cài gói | Node 22, pnpm 10.34.9 |
+| Pilot | Giai đoạn một nhóm nhỏ người thật dùng thử trước khi triển khai rộng | Nhóm nội bộ 5 người (NV, TN, QL), theo handover S6d |
+| Port (cổng) / PID | Cổng là "cửa" một chương trình lắng nghe; PID là số hiệu tiến trình | Web 3000, API 3001; PID 26280 từng giữ cổng 3001 |
+| Production | Bản dùng thật hằng ngày với dữ liệu thật | Chưa dựng |
+| Pull request (PR) | Đề nghị gộp một nhánh vào `main`, có chỗ để duyệt và chạy CI | PR #28 (`pnpm dev` tự nạp `.env`) |
+| Push / Pull / Clone | Đẩy commit lên GitHub / kéo về máy / tải cả repo | VPS `git pull --ff-only origin main` |
+| R2 | Kho lưu file của Cloudflare, dùng cho file đính kèm | Runbook mục 16 (khác Cloudflare proxy) |
+| Release | Một phiên bản được chốt để phát hành | Chưa dùng tag phiên bản (chưa kiểm) |
+| Reverse proxy | Cửa nhận mọi truy cập rồi chuyển vào đúng app phía sau | Caddy: `/v1/*` sang api, còn lại sang web |
+| Rollback | Quay về bản trước khi bản mới lỗi | Mục 4.6 |
+| Seed | Nạp dữ liệu nền cần thiết như vai trò, quyền | `db:seed` (vai trò, 49 mã quyền, ma trận mặc định) |
+| Sentry | Dịch vụ gom lỗi của app | Bật khi có `SENTRY_DSN` |
+| Smoke test | Thử nhanh các chức năng sống còn sau khi deploy | `pnpm smoke:staging` (chỉ đọc) |
+| SSH / VPS | Cách đăng nhập máy chủ từ xa / máy chủ thuê | Đăng nhập VPS rồi vào `/opt/dnl-crm` |
+| Staging | Môi trường thử giống thật trước khi dùng thật, dữ liệu giả hoặc ẩn danh | `crm.mocongty.net` |
+| systemd timer | Lịch chạy việc định kỳ trên Linux | `jobs:daily` 06:00 và sao lưu 02:00, giờ `Asia/Ho_Chi_Minh` |
+| UAT | Người dùng tự kiểm xem app có làm đúng nghiệp vụ không | [`uat-pilot.md`](uat-pilot.md) |
+| Unit test | Test từng hàm riêng lẻ, không cần Docker | `pnpm test` |
+| Uptime monitor | Dịch vụ ngoài gọi app định kỳ và báo khi hỏng | Runbook mục 14.2; hiện đang hoãn theo quyết định của chủ dự án |
+| Worktree | Thư mục làm việc riêng của một nhánh, để nhiều phiên không đè nhau | `.claude/worktrees/...` |
+| Zero-downtime deploy | Deploy mà người dùng không bị gián đoạn | Cách hiện tại chưa phải |
+
+---
+
+## 2. Chạy thử trên localhost
+
+### 2.1 Phần mềm cần có
+
+| Phần mềm | Yêu cầu của dự án | Ghi chú |
+| --- | --- | --- |
+| Node.js | 22 LTS (`.nvmrc` ghi `22`, `engines` ghi `>=22.13`) | Máy bạn đang dùng **26.1.0**: chạy được ở các lần thử nhưng lệch CI và staging; nên cài 22 (đề xuất) |
+| pnpm | 10.34.9 (`packageManager` trong `package.json`) | Cài: `npm i -g pnpm@10.34.9` |
+| Docker Desktop | Bản mới | Chạy Postgres 16, Redis, S3 giả ở dev |
+| Git | Bản mới | |
+| Chromium cho Playwright | Chỉ khi chạy e2e | `pnpm --filter @dnl/web exec playwright install chromium` |
+
+### 2.2 Mỗi lần mở máy
+
+Chạy ở máy dev (PowerShell):
+
+```powershell
+cd E:\Home_PC\dnl-crm
+```
+
+```powershell
+pnpm db:up
+```
+
+```powershell
+pnpm dev
+```
+
+Giữ cửa sổ này mở khi dùng app, `Ctrl+C` để tắt. Mở:
+
+- Web: http://localhost:3000
+- API: http://localhost:3001/v1/health, phải thấy trạng thái `ok`.
+
+Hết việc thì `pnpm db:down` (chỉ dừng container, **không** mất dữ liệu).
+
+### 2.3 Sau khi `git pull` (có mã mới)
+
+Chạy ở máy dev (PowerShell), từng lệnh một, lệnh nào lỗi thì dừng:
+
+```powershell
+git switch main
+```
+
+```powershell
+git pull
+```
+
+```powershell
+pnpm i
+```
+
+```powershell
+pnpm db:up
+```
+
+```powershell
+pnpm turbo run build --filter=@dnl/domain --filter=@dnl/contracts
+```
+
+```powershell
+pnpm --filter @dnl/api db:migrate
+```
+
+```powershell
+pnpm --filter @dnl/api db:seed
+```
+
+```powershell
+pnpm dev
+```
+
+Vì sao có bước build gói dùng chung: gói trong `packages/` xuất từ thư mục `dist/`, còn `db:migrate` chỉ chạy `tsc` của API
+chứ không build các gói nó dùng. `dist/` cũ thì TypeScript báo lỗi (xem mục 3). `pnpm dev` thì turbo tự build.
+
+`seed` cần chạy lại vì mã quyền tăng theo phiên bản; chạy lại an toàn. `db:seed-he-thong-tk` (danh mục tài khoản TT 133 / TT 99)
+chỉ chạy **sau** khi đã nạp dữ liệu cũ bằng ETL, nếu chạy trước thì bước nạp bị trùng mã.
+
+### 2.4 Đăng nhập, tài khoản, quên mật khẩu
+
+- Đăng nhập bằng tài khoản Admin bạn đã có tại http://localhost:3000.
+- Database trắng, chưa có tài khoản nào (thay `<username>`):
+
+```powershell
+pnpm --filter @dnl/api create-admin <username>
+```
+
+Lệnh in mật khẩu ngẫu nhiên **một lần**, bắt buộc đổi khi đăng nhập lần đầu.
+
+- Quên mật khẩu, in mật khẩu tạm một lần và đăng xuất mọi thiết bị:
+
+```powershell
+pnpm --filter @dnl/api reset-password <username>
+```
+
+### 2.5 `.env` được API tự nạp (từ PR #28)
+
+- Tạo một lần: sao chép `.env.example` thành `.env` ở thư mục gốc, điền `JWT_ACCESS_SECRET` (chuỗi ngẫu nhiên, ít nhất 32 byte). `.env` không vào git.
+- Sinh khóa:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+- `pnpm dev` của API và các lệnh `db:migrate`, `db:seed`, `db:seed-he-thong-tk`, `create-admin`, `reset-password`, `check-storage`, `jobs:daily` đều chạy
+  `node --env-file-if-exists=../../.env`, nên tự đọc `.env`. Biến đã đặt sẵn trong shell được ưu tiên hơn file. `start` không nạp (production lấy env từ Compose).
+- Vì sao phải làm vậy: API chỉ đọc biến môi trường của tiến trình (`loadEnv()`), trong khi `.env` trước đó chỉ Docker Compose đọc. Qua `pnpm dev`, turbo 2 (chế độ strict)
+  còn lọc bỏ cả biến đặt trong shell vì `turbo.json` không khai báo, nên API báo `DATABASE_URL`, `REDIS_URL`, `JWT_ACCESS_SECRET` là `undefined`.
+- Lưu ý an toàn: các lệnh CLI giờ đọc `.env` gốc nếu có. Đừng đặt `DATABASE_URL` của staging hay dữ liệu thật vào file này.
+
+### 2.6 Cần dữ liệu để xem app
+
+Database mới thì màn hình trống. Dữ liệu giả: xem [`runbook-staging.md`](runbook-staging.md) mục 7.4 (`fake`, `extract`, `transform`, rồi `load`).
+Dữ liệu thật **không** vào dev hay staging.
+
+### 2.7 Các lệnh kiểm tra mã
+
+| Lệnh | Việc | Cần Docker |
+| --- | --- | --- |
+| `pnpm test` | Unit test mọi gói | Không |
+| `pnpm test:int` | Test với Postgres, Redis, S3 giả | Có (`pnpm db:up`) |
+| `pnpm e2e` | Playwright trên API thật; **xóa và tạo lại database `dnl_e2e`**; cổng 3000 và 3001 phải trống | Có |
+| `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | Kiểm kiểu, ESLint, Prettier | Không |
+| `pnpm build` | Build mọi gói | Không |
+
+---
+
+## 3. Lỗi đã gặp và cách xử lý
+
+| Triệu chứng | Nguyên nhân | Cách xử lý |
+| --- | --- | --- |
+| `localhost:3001` báo "refused to connect"; log API: `Cấu hình môi trường không hợp lệ: DATABASE_URL, REDIS_URL, JWT_ACCESS_SECRET: expected string, received undefined` | API không thấy biến môi trường: script cũ không nạp `.env`, và turbo strict lọc biến của shell | Dùng bản có PR #28 (`git pull`), có `.env` ở thư mục gốc với `JWT_ACCESS_SECRET` đã điền; cửa sổ mới không phải nạp biến tay |
+| `pnpm --filter @dnl/api db:migrate` báo lỗi TypeScript, ví dụ `Argument of type '"KENH_NHAC"' is not assignable ...` ở `src/db/schema/fin.ts` | `packages/domain/dist` là bản build cũ, thiếu enum mới; `db:migrate` không tự build gói phụ thuộc | `pnpm turbo run build --filter=@dnl/domain --filter=@dnl/contracts`, rồi chạy lại `db:migrate` |
+| Cổng 3000 hoặc 3001 đang bận, hoặc `pnpm dev` / `pnpm e2e` không lên | Một tiến trình `node` cũ (phiên khác, lần chạy trước) còn giữ cổng | Xem cách tìm và tắt ngay dưới bảng |
+| `pnpm i` chạy rất lâu (hơn 10 phút), log `downloaded 0, reused ...` | Kho cache pnpm ở ổ khác với dự án nên không tạo được hard link, phải copy từng file; antivirus quét `node_modules` | `pnpm store path` để xem; nếu ở ổ `C:` mà dự án ở `E:`, đặt `pnpm config set store-dir E:\.pnpm-store --global`; để cài chạy xong, đừng ngắt giữa chừng |
+| Trên VPS dán `$env:SMOKE_BASE_URL = '...'; pnpm smoke:staging` thì báo `:SMOKE_BASE_URL: command not found` và `pnpm: command not found` | Lệnh PowerShell chạy nhầm trên máy Linux; VPS không có pnpm và không cần | Smoke test chạy ở **máy dev** (PowerShell); trên VPS chỉ dùng lệnh bash trong mục 4 |
+| Log `pnpm dev` lặp hàng loạt dòng `Restarting 'dist/main.js'` | `tsc --watch` ghi lại từng file trong `dist` nên `node --watch` khởi động lại theo | Bình thường; chỉ lo khi có lỗi đỏ ở cuối |
+| `node --version` ra 26.x | Máy dùng Node lệch `.nvmrc` (22) | Các lần thử trên 26 chạy được, nhưng cài Node 22 để khớp CI và staging (đề xuất; chưa kiểm hết các gói native trên 26) |
+| Smoke test PASS nhưng không chắc bản mới đã lên | Smoke test chỉ chứng minh app sống, không chứng minh phiên bản | Trên VPS: `git log -1 --oneline` và `docker compose -f compose.staging.yaml ps` (mục 4.4) |
+
+**Tìm và tắt tiến trình giữ cổng** (chạy ở máy dev, PowerShell). Chỉ tắt tiến trình **bạn biết là của mình**; nếu không chắc,
+hỏi lại phiên đã bật nó:
+
+```powershell
+Get-NetTCPConnection -State Listen -LocalPort 3000,3001 -ErrorAction SilentlyContinue | Select-Object LocalPort,OwningProcess
+```
+
+```powershell
+Get-CimInstance Win32_Process -Filter "ProcessId=<PID>" | Select-Object ProcessId,Name,CreationDate,CommandLine
+```
+
+```powershell
+Stop-Process -Id <PID>
+```
+
+`Access is denied` thì đóng cửa sổ terminal đã khởi động nó, hoặc Task Manager chọn End task. Tiến trình cha (`concurrently`, `tsc --watch`)
+có thể còn, và cổng bị chiếm lại ngay thì phải tắt cả chúng.
+
+---
+
+## 4. Deploy và redeploy staging
+
+### 4.1 Hiểu đúng cách mã lên VPS
+
+- VPS **không lấy mã từ máy bạn**. Nó `git pull` nhánh `main` trên GitHub, bằng một deploy key **chỉ đọc** (runbook mục 4), trong thư mục `/opt/dnl-crm`.
+- Vì vậy chỉ cái đã **merge vào `main`** mới lên được. Nhánh đang làm, file chưa commit trên máy bạn không lên.
+- Image được build **trên VPS** (không qua registry). `up -d` tạo lại container với image mới.
+- Deploy hiện là **làm tay** (chưa có CD). Việc đổi nhánh `main` không tự đổi staging.
+- Không cần dừng các phiên đang làm trên nhánh riêng. Chỉ nên tạm đừng merge PR mới trong lúc deploy để biết chắc mình đã đưa bản nào.
+
+### 4.2 Trước khi deploy (kiểm ở máy dev)
+
+- PR đã merge, **CI xanh trên đúng commit sẽ deploy** (GitHub → Actions, hoặc trang PR).
+- Báo người đang pilot về khoảng gián đoạn ngắn.
+- Biết commit đích: `git fetch` rồi `git log -1 --oneline origin/main`.
+
+### 4.3 Các bước (theo runbook mục 11, bổ sung bước 7)
+
+Đăng nhập SSH vào VPS rồi chạy từng lệnh một **ở VPS (bash)**; lệnh nào lỗi thì dừng và dán log lại.
+
+1. Ghi lại bản đang chạy, để còn đường quay về:
+
+```bash
+cd /opt/dnl-crm && git log -1 --oneline
+```
+
+2. Sao lưu database:
+
+```bash
+sudo systemctl start dnl-backup.service
+```
+
+3. Lấy mã mới (`--ff-only` từ chối nếu lịch sử không đi thẳng), rồi kiểm commit đúng bản đích:
+
+```bash
+git pull --ff-only origin main
+```
+
+```bash
+git log -1 --oneline
+```
+
+4. Build image (vài phút; bản cũ vẫn chạy trong lúc này):
+
+```bash
+docker compose -f compose.staging.yaml build
+```
+
+5. Chuyển sang bản mới (`--wait` chờ mọi healthcheck xanh):
+
+```bash
+docker compose -f compose.staging.yaml up -d --wait
+```
+
+6. Cập nhật cấu trúc database:
+
+```bash
+docker compose -f compose.staging.yaml exec api node dist/cli.js migrate
+```
+
+7. Cập nhật vai trò và quyền. **(đề xuất)**: runbook mục 11 chưa ghi bước này, nhưng số mã quyền đã tăng (42 → 49) nên cần; chạy lại an toàn:
+
+```bash
+docker compose -f compose.staging.yaml exec api node dist/cli.js seed
+```
+
+8. Chỉ khi cần danh mục tài khoản TT 133 / TT 99 và đã nạp xong dữ liệu cũ:
+
+```bash
+docker compose -f compose.staging.yaml exec api node dist/cli.js seed-he-thong-tk
+```
+
+Trong image production gọi `node dist/cli.js <lệnh>`, **không** dùng pnpm script (image không có TypeScript).
+
+### 4.4 Kiểm sau deploy
+
+Chạy ở VPS (bash): đúng commit, mọi service `running (healthy)` và cột `CREATED` là vừa tạo lại:
+
+```bash
+git log -1 --oneline
+```
+
+```bash
+docker compose -f compose.staging.yaml ps
+```
+
+```bash
+docker compose -f compose.staging.yaml logs --since 10m api | grep -i error
+```
+
+Chạy ở máy dev (PowerShell): smoke test chỉ đọc (health, readiness, trang đăng nhập, header bảo mật, hạn chứng chỉ, route cần đăng nhập trả 401):
+
+```powershell
+$env:SMOKE_BASE_URL = 'https://crm.mocongty.net'; pnpm smoke:staging
+```
+
+Rồi mở https://crm.mocongty.net, đăng nhập bằng một tài khoản thử và xem màn hình chính. Không dùng tài khoản Admin hay người pilot cho smoke test có đăng nhập (runbook mục 14.4).
+**Không** chạy `pnpm e2e` vào staging.
+
+### 4.5 Khi nào cần làm thêm gì
+
+| Bạn đổi | Cần làm (ở VPS) |
+| --- | --- |
+| Mã nguồn (đã merge vào `main`) | Mục 4.3 |
+| `.env.staging` | `docker compose -f compose.staging.yaml up -d --wait` (không cần build) |
+| Hostname hoặc `NEXT_PUBLIC_API_URL` | `docker compose -f compose.staging.yaml build --no-cache web`, rồi `up -d --wait` (giá trị này gắn vào bundle lúc build) |
+| `ops/staging/Caddyfile` | `docker compose -f compose.staging.yaml restart caddy` |
+| `ops/staging/postgres.conf` | `docker compose -f compose.staging.yaml restart postgres` |
+| File systemd trong `ops/staging/` | `sudo cp ... /etc/systemd/system/ && sudo systemctl daemon-reload` |
+| Đĩa đầy (`no space left`) | `docker image prune -f` và `docker builder prune -f` |
+
+### 4.6 Khi deploy hỏng: rollback và khôi phục
+
+Mục 13 của runbook là nguồn chính. Tóm tắt để chọn đường:
+
+| Tình huống | Hướng xử lý |
+| --- | --- |
+| App lỗi nhưng chưa chạy `migrate` | Quay mã về commit đã ghi ở bước 1, build lại, `up -d --wait` (**đề xuất, chưa diễn tập**) |
+| Đã `migrate`, mã mới lỗi | Migration không tự đảo ngược; thường phải **khôi phục database** từ bản sao lưu vừa tạo ở bước 2 (runbook 13.3) |
+| Container hỏng, dữ liệu vẫn ổn | Dựng lại stack, không mất dữ liệu (runbook 13.2) |
+| Muốn thử bản sao lưu có nạp lại được không | Diễn tập khôi phục không dừng app (runbook 13.4) |
+| Hỏng nặng | Staging dùng dữ liệu ẩn danh nên làm lại từ đầu được, khoảng 30 phút (runbook 13.5) |
+
+Quay mã về bản cũ, chạy ở VPS (bash), **(đề xuất, chưa diễn tập)**; thay `<sha>` bằng mã ở bước 1:
+
+```bash
+git switch --detach <sha>
+```
+
+```bash
+docker compose -f compose.staging.yaml build && docker compose -f compose.staging.yaml up -d --wait
+```
+
+Xong việc thì trở lại nhánh để lần pull sau không lỗi:
+
+```bash
+git switch main
+```
+
+Dựng lại stack không mất dữ liệu (`down` không xóa volume; **đừng** dùng `down -v` trừ khi muốn xóa sạch staging):
+
+```bash
+docker compose -f compose.staging.yaml down && docker compose -f compose.staging.yaml up -d --wait
+```
+
+Khi lỗi mà không biết nguyên nhân: xem bảng tra nhanh ở runbook mục 13.1 (chứng chỉ, 502, thiếu biến môi trường, hết phiên liên tục, hết RAM khi build...).
+
+---
+
+## 5. Chuẩn bị hạ tầng: Cloudflare
+
+> **Trạng thái:** có dùng Cloudflare phía trước `crm.mocongty.net` hay không **vẫn là câu hỏi mở** (handover S5b, câu 2). Runbook hiện khuyến nghị **DNS only** (mây xám).
+> Mục này chỉ là hướng dẫn chuẩn bị, **chưa làm gì trên Cloudflare, VPS hay DNS thật**. Các chỗ cần quyết định nằm ở mục 5.8.
+> Nguồn bên ngoài đã tra ngày 2026-12-12 (liên kết ở cuối mục); chi tiết giao diện dashboard có thể đã đổi.
+
+Đừng nhầm hai việc dùng cùng tên Cloudflare:
+
+| Việc | Là gì | Trạng thái |
+| --- | --- | --- |
+| Cloudflare R2 | Kho lưu file đính kèm (ADR-003), cấu hình `FILE_S3_*`, runbook mục 16 | Đã có hướng dẫn, chỉ file giả |
+| Cloudflare proxy / Tunnel | Cloudflare đứng trước web và API để bảo vệ, tăng tốc, che IP máy chủ | **Chưa quyết định**, là nội dung mục này |
+
+### 5.1 Ba mô hình để chọn
+
+| Mô hình | Cách hoạt động | Cần đổi trong dự án |
+| --- | --- | --- |
+| **A. DNS only (hiện tại)** | Cloudflare chỉ giữ bản ghi DNS (mây xám); người dùng nối thẳng vào VPS, Caddy xin chứng chỉ như hiện nay | Không đổi gì |
+| **B. Proxy (mây cam)** | Người dùng nối vào Cloudflare, Cloudflare nối vào Caddy trên VPS | Mục 5.3 đến 5.6: chế độ SSL, cách có chứng chỉ, tin IP Cloudflare ở Caddy, số hop, tường lửa |
+| **C. Cloudflare Tunnel** | `cloudflared` trên VPS gọi **ra** Cloudflare, VPS không cần mở cổng 80/443 ra Internet | Thêm container `cloudflared`, bỏ mở 80/443, đổi quy tắc tường lửa; chưa có trong repo (chưa kiểm chi tiết) |
+
+Mô hình A chạy được ngay và đủ cho staging. B và C chỉ đáng làm khi cần lớp bảo vệ (WAF, giới hạn truy cập) hoặc che địa chỉ VPS.
+
+### 5.2 DNS
+
+| Việc | Hướng dẫn |
+| --- | --- |
+| Đưa tên miền về Cloudflare | Đổi nameserver của `mocongty.net` sang cặp Cloudflare cấp; làm ở nơi quản lý tên miền. Giữ nguyên các bản ghi mail (MX...) và để chúng ở **DNS only** |
+| Bản ghi trỏ vào VPS | `A` (và `AAAA` nếu VPS có IPv6) tên `crm`, giá trị là IP của VPS; đã có sẵn theo runbook mục 3 |
+| Proxied hay DNS only | Mây cam = có proxy (mô hình B); mây xám = không (mô hình A) |
+| TTL | Với bản ghi proxy, TTL do Cloudflare quản; khi cần quay lại thì chuyển mây cam về mây xám |
+| Kiểm | `dig +short crm.mocongty.net`: bản ghi proxy trả về IP của Cloudflare, không phải IP VPS |
+
+Quay lui rất nhanh: đổi bản ghi về mây xám (DNS only). Làm trên dashboard Cloudflare, không cần đụng VPS.
+
+### 5.3 Chế độ SSL/TLS và chứng chỉ (chỉ cho mô hình B)
+
+- Đặt chế độ **Full (strict)** (khuyến nghị). Cloudflare khi đó kiểm chứng chỉ của VPS: chưa hết hạn, do CA công khai (như Let's Encrypt) hoặc Cloudflare Origin CA cấp, và tên khớp hostname.
+  Chứng chỉ Let's Encrypt của Caddy **dùng được** với Full (strict).
+- Không dùng Flexible: chặng Cloudflare đến VPS không mã hóa (kiến thức chung, chưa kiểm trong phiên này).
+- Chứng chỉ hết hạn mà chế độ Full (strict) thì Cloudflare **không tự hạ** xuống Full, người dùng thấy lỗi 526: phải giữ chứng chỉ trên VPS còn hạn.
+
+Chọn một cách có chứng chỉ trên VPS khi bật proxy:
+
+| Cách | Ưu | Nhược |
+| --- | --- | --- |
+| **Giữ Let's Encrypt, xác thực DNS-01** qua module `caddy-dns/cloudflare` và API token riêng | Chắc chắn chạy được sau proxy; chứng chỉ tự gia hạn | Image `caddy:2-alpine` trong `compose.staging.yaml` là bản gốc, **không có module này**; phải build Caddy riêng (xcaddy) và đổi compose. Cần API token Cloudflare quyền sửa DNS, là bí mật |
+| Giữ Let's Encrypt, xác thực HTTP-01 | Không đổi image | Cộng đồng Caddy báo lúc chạy được lúc lỗi khi sau proxy; TLS-ALPN-01 thì lỗi vì Cloudflare chặn |
+| **Cloudflare Origin CA** (chứng chỉ do Cloudflare cấp, đặt thủ công cho Caddy) | Không cần xin hay gia hạn qua ACME, hạn dài | Chỉ Cloudflare tin; tắt proxy (mây xám) thì trình duyệt báo lỗi chứng chỉ; phải sửa `Caddyfile` để dùng file chứng chỉ |
+| Tunnel (mô hình C) | Chứng chỉ phía người dùng do Cloudflare lo; không mở cổng | Mô hình khác hẳn, phải thêm `cloudflared` |
+
+### 5.4 Khóa cổng 80/443 chỉ cho Cloudflare vào (mô hình B)
+
+- Ý tưởng: sau khi bật proxy, VPS chỉ cần nhận kết nối từ dải IP của Cloudflare, người khác nối thẳng vào IP VPS thì bị chặn. Danh sách dải IP chính thức ở https://www.cloudflare.com/ips/ và **có thể đổi theo thời gian**, nên phải có cách cập nhật định kỳ.
+- Hiện tường lửa theo runbook mục 1.4 mở `22/tcp`, `80/tcp`, `443/tcp`, `443/udp` cho mọi nguồn. Chỉ giới hạn nguồn cho 80/443; **giữ nguyên SSH** theo cách runbook (khóa SSH và fail2ban).
+- **Cảnh báo (kiến thức chung, chưa kiểm trên VPS này):** cổng Docker publish thường đi **vòng qua `ufw`**, nên rule `ufw` giới hạn IP cho cổng 80/443 do Caddy publish có thể không có tác dụng; khi làm thật phải kiểm bằng cách thử nối từ một IP không thuộc Cloudflare.
+- Phương án khác: **Authenticated Origin Pulls** (Cloudflare gửi chứng chỉ khách để VPS xác minh) cần VPS vẫn nhận kết nối vào; và **không dùng chung** với Tunnel (theo tài liệu Cloudflare).
+
+### 5.5 Các tùy chọn nên cân nhắc trên Cloudflare
+
+| Tùy chọn | Ghi chú |
+| --- | --- |
+| Always Use HTTPS | Chuyển http sang https ở Cloudflare; chỉ hiện khi chế độ SSL không phải Off |
+| HSTS | `Caddyfile` **đã gửi** `Strict-Transport-Security: max-age=31536000; includeSubDomains`. HSTS không đảo ngược trong thời hạn `max-age`; chỉ bật ở một nơi, và đừng bật khi chưa chắc HTTPS luôn chạy |
+| WAF và giới hạn tần suất | Gói Free chỉ có quy tắc đếm theo IP với hành động Block, giới hạn thời lượng; **kiểm lại trên dashboard** gói đang dùng. Hữu ích cho `/v1/auth/*` (đăng nhập) |
+| Bot Fight Mode | Công tắc bật tắt, **không loại trừ được** bằng quy tắc ở gói Free. Có thể chặn nhầm truy cập tự động hợp lệ như uptime monitor, smoke test, app mobile (chưa kiểm): thử trước |
+| Cloudflare Access | Bắt đăng nhập (email, mã) trước khi vào web, gói Free tới 50 người; mỗi người đăng nhập chiếm một chỗ. Với staging dùng chung **một hostname** cho web, API và link công khai cho khách (`/bao-gia/<token>`), nên phải thiết kế riêng: chặn cả `/v1/*` có thể làm app mobile và link công khai không dùng được |
+
+Với staging ít người dùng, thứ tự ưu tiên hợp lý (đề xuất): Full (strict), Always Use HTTPS, rồi giới hạn tần suất cho đăng nhập; Access và Bot Fight Mode để sau khi đã thử.
+
+### 5.6 Những điểm phải kiểm hoặc đổi trong dự án khi bật proxy
+
+| # | Chỗ | Hiện tại | Khi có Cloudflare phía trước |
+| --- | --- | --- | --- |
+| 1 | `TRUST_PROXY_HOPS` (`.env.staging`, đọc ở `apps/api/src/app.ts`) | `1` (đúng một proxy: Caddy) | Số hop phải đúng, xem phân tích bên dưới. Dùng cho `req.ip` |
+| 2 | Cấu hình Caddy (`ops/staging/Caddyfile`) | Không khai báo proxy nào là tin cậy | Phải khai báo dải IP Cloudflare là tin cậy (`trusted_proxies`, có thể kèm `trusted_proxies_strict` từ Caddy 2.8, và `client_ip_headers`); nếu không, API chỉ thấy IP của Cloudflare |
+| 3 | Lấy IP thật của người dùng | Từ `X-Forwarded-For` do Caddy đặt | Cloudflare khuyến nghị đọc `CF-Connecting-IP` (một IP, ổn định) thay vì `X-Forwarded-For` |
+| 4 | `LOGIN_IP_THRESHOLD` (mặc định 20) | Khóa tạm theo IP từ lần sai thứ 20 | Nếu IP sai (mọi người cùng một IP của Cloudflare) thì **một người nhập sai nhiều lần có thể khóa cả công ty**; ngược lại IP bị giả thì khóa không có tác dụng |
+| 5 | Giới hạn tần suất trang công khai (60 lần/phút theo IP, handover S4b) | Theo IP | Cùng vấn đề với mục 4 |
+| 6 | `COOKIE_SECURE`, `CORS_ORIGINS`, `WEB_BASE_URL` | `true`, `https://crm.mocongty.net` | Suy luận: **không đổi** vì hostname và HTTPS phía người dùng không đổi (chưa kiểm trên hệ thật) |
+| 7 | Healthcheck trong Compose (`/v1/health`) | Gọi nội bộ | Không đổi. Uptime monitor ngoài (`/v1/health/ready`) đi qua Cloudflare nên chịu WAF và Bot Fight Mode |
+| 8 | `pnpm smoke:staging` | Kiểm HSTS và hạn chứng chỉ | Qua proxy, chứng chỉ người dùng thấy là của Cloudflare, không phải của Caddy; ý nghĩa của hai mục này đổi (chưa kiểm) |
+| 9 | Runbook mục 3 và 13.1 | Ghi "DNS only", "thêm Cloudflare proxy thì `TRUST_PROXY_HOPS` là 2" | Cần sửa lại khi đã chọn mô hình; **không** tự đổi trước khi chủ dự án quyết định |
+| 10 | Kho file R2 | Tải lên qua địa chỉ R2, không qua `crm.mocongty.net` | Suy luận: không đổi (chưa kiểm) |
+
+**Phân tích về số hop (suy ra từ tài liệu Caddy và `app.ts`, chưa thử trên hệ thật):**
+
+- Theo tài liệu Caddy, mặc định Caddy **không tin proxy nào** và bỏ qua `X-Forwarded-For` gửi tới, rồi tự đặt lại bằng địa chỉ của bên nối trực tiếp.
+  Với Cloudflare phía trước, bên nối trực tiếp là máy của Cloudflare, nên API nhận một chuỗi chỉ chứa IP Cloudflare.
+- `app.ts` tin đúng `TRUST_PROXY_HOPS` hop. Khi đó cả `1` lẫn `2` đều làm `req.ip` thành IP Cloudflare, không phải IP người dùng.
+  Vì vậy chỉ đổi số từ `1` sang `2` (như runbook đang ghi) **chưa đủ** nếu Caddy chưa tin dải IP Cloudflare.
+- Sau khi Caddy đã tin dải IP Cloudflare, chuỗi sẽ chứa IP người dùng và IP Cloudflare; số hop đúng phụ thuộc cấu hình chi tiết, **phải thử** trước khi chốt.
+- Cách thử trên staging, sau khi cấu hình, **ở VPS (bash)**: đăng nhập thử rồi xem IP API ghi lại (mỗi lần đăng nhập đều có một dòng nhật ký):
+
+```bash
+docker compose -f compose.staging.yaml exec -T postgres psql -U dnl -d dnl_crm -c "select at, action, ip from sys.audit_log where action like 'auth.login%' order by id desc limit 5;"
+```
+
+IP in ra phải là IP công cộng của máy bạn đang dùng, không phải dải IP Cloudflare. Nếu sai thì chỉnh Caddy hoặc `TRUST_PROXY_HOPS`, rồi thử lại.
+
+### 5.7 Thứ tự làm đề xuất khi chủ dự án chọn mô hình B
+
+1. Quyết định các câu ở mục 5.8; chuẩn bị tài khoản Cloudflare và đưa `mocongty.net` về Cloudflare (mây xám, chưa proxy). Kiểm staging vẫn chạy bình thường.
+2. Chốt cách có chứng chỉ (mục 5.3); nếu chọn DNS-01 thì build Caddy riêng và thử trước ở mây xám.
+3. Cấu hình Caddy tin dải IP Cloudflare; đặt `TRUST_PROXY_HOPS` theo kết quả thử; `up -d`.
+4. Đặt chế độ **Full (strict)**, rồi chuyển bản ghi sang mây cam.
+5. Kiểm: trang đăng nhập, đăng nhập thử, truy vấn nhật ký ở mục 5.6 thấy IP đúng, `pnpm smoke:staging`.
+6. Khóa nguồn vào cổng 80/443 chỉ cho Cloudflare (mục 5.4), rồi bật các tùy chọn ở mục 5.5 từng cái một.
+7. Cập nhật runbook mục 3, 13.1 và `.env.staging.example` theo mô hình đã chọn (phiên riêng).
+
+Có sự cố thì quay lại mây xám.
+
+### 5.8 Câu hỏi cho chủ dự án
+
+1. **Chọn mô hình nào** cho staging: A (DNS only), B (proxy) hay C (Tunnel)? Production sau này có theo cùng mô hình không, và dùng tên miền nào?
+2. Nếu chọn B: chứng chỉ theo **DNS-01** (phải build Caddy riêng và giữ một API token Cloudflare trên VPS) hay **Origin CA**?
+3. Có cần **Cloudflare Access** cho staging không, và ai nằm trong danh sách được vào? Chấp nhận việc app mobile và link công khai phải có ngoại lệ không?
+4. Có **giới hạn tần suất / WAF** ngay không, hay chỉ bật Full (strict) và Always Use HTTPS trước?
+5. Uptime monitor (runbook mục 14.2) đang hoãn: nếu bật proxy thì cần cho phép nó đi qua WAF.
+6. Ai giữ tài khoản Cloudflare và token (quyền tối thiểu, lưu trong trình quản lý mật khẩu, **không** gửi vào chat hay commit)?
+
+### 5.9 Nguồn đã tra (2026-12-12)
+
+- [Caddy: reverse_proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) và [tùy chọn toàn cục (`trusted_proxies`, `client_ip_headers`)](https://caddyserver.com/docs/caddyfile/options)
+- [Cloudflare: chế độ mã hóa SSL/TLS](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/), [Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/), [Origin CA](https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/)
+- [Cloudflare: khôi phục IP người dùng](https://developers.cloudflare.com/support/troubleshooting/restoring-visitor-ips/restoring-original-visitor-ips/) và [dải IP Cloudflare](https://www.cloudflare.com/ips/)
+- [Cloudflare: Authenticated Origin Pulls](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/) và [Tunnel](https://developers.cloudflare.com/tunnel/)
+- [Caddy phía sau Cloudflare (diễn đàn cộng đồng)](https://caddy.community/t/https-behind-cloudflare-proxy/13400) và [module `caddy-dns/cloudflare`](https://github.com/caddy-dns/cloudflare)
+
+---
+
+## 6. Gợi ý thêm: lệnh hằng ngày, GitHub, checklist
+
+### 6.1 Lệnh dùng hằng ngày
+
+| Việc | Ở đâu | Lệnh |
+| --- | --- | --- |
+| Bật database và Redis | Máy dev | `pnpm db:up` |
+| Chạy API và web | Máy dev | `pnpm dev` |
+| Tắt database và Redis (không mất dữ liệu) | Máy dev | `pnpm db:down` |
+| Kéo mã mới | Máy dev | `git switch main` rồi `git pull` |
+| Cập nhật database | Máy dev | `pnpm --filter @dnl/api db:migrate` rồi `db:seed` |
+| Kiểm mã | Máy dev | `pnpm lint`, `pnpm typecheck`, `pnpm test` |
+| Smoke test staging | Máy dev | `$env:SMOKE_BASE_URL = 'https://crm.mocongty.net'; pnpm smoke:staging` |
+| Xem trạng thái dịch vụ | VPS | `docker compose -f compose.staging.yaml ps` |
+| Xem log API | VPS | `docker compose -f compose.staging.yaml logs -f --tail 200 api` |
+| Sao lưu ngay | VPS | `sudo systemctl start dnl-backup.service` |
+| Lịch sắp chạy | VPS | `systemctl list-timers --all \| grep dnl` |
+
+Ở VPS, lệnh `docker compose` chạy trong `/opt/dnl-crm`.
+
+### 6.2 Quy trình làm việc với GitHub
+
+```
+nhánh sNN-ten  ->  commit  ->  push  ->  Pull Request  ->  CI  ->  chủ dự án duyệt và merge vào main  ->  deploy tay lên VPS
+```
+
+- Vai trò: GitHub là bản sao lưu ngoài máy, lịch sử thay đổi, **cổng duyệt** (chủ dự án merge mọi PR) và nơi chạy CI. Không có GitHub thì mã chỉ nằm ở một máy, không có bước duyệt, CI, và VPS không có nơi lấy mã.
+- Quy ước (`CLAUDE.md`): mỗi việc một nhánh `sNN-<tên>`, bắt đầu bằng kế hoạch chờ duyệt, kết thúc bằng `docs/handover/SNN.md`, không commit bí mật.
+- CI chạy hai job: `lint, typecheck, test, build` (cùng test tích hợp, kiểm client sinh khớp OpenAPI, migration khớp schema) và `e2e web trên API thật`.
+- Việc bảo vệ nhánh `main` (bắt buộc CI xanh, bắt buộc duyệt) trên GitHub: chưa kiểm cấu hình hiện tại.
+- Nhiều phiên cùng làm: mỗi phiên dùng worktree riêng; không sửa cùng một package cùng lúc; `packages/contracts` chỉ sửa trong phiên API.
+
+### 6.3 Checklist trước và sau khi deploy
+
+Trước:
+
+- [ ] PR đã merge, CI xanh trên đúng commit; biết commit đích.
+- [ ] Đã ghi commit đang chạy trên VPS (để quay về).
+- [ ] Đã sao lưu (`dnl-backup.service`) và thấy bản mới trong `/var/backups/dnl`.
+- [ ] Đã báo người pilot.
+- [ ] Không có thay đổi biến môi trường bắt buộc mới (đọc `.env.staging.example` và handover của các PR vừa merge).
+
+Sau:
+
+- [ ] `git log -1 --oneline` trên VPS đúng commit đích.
+- [ ] `docker compose ps`: mọi service `running (healthy)`, cột `CREATED` mới.
+- [ ] `migrate` và `seed` chạy không lỗi.
+- [ ] Smoke test toàn PASS; đăng nhập thử được.
+- [ ] Log API vài phút đầu không có lỗi mới; Sentry không có lỗi lạ (nếu đã bật).
+
+### 6.4 Checklist bảo mật cơ bản cho staging và pilot
+
+- [ ] **Không có dữ liệu khách thật** trong dev, staging, bản sao lưu của staging hay file chép sang VPS. ETL từ chối dữ liệu chưa ẩn danh; **không** dùng `--cho-phep-du-lieu-that` trên staging.
+- [ ] `.env.staging` quyền 600, không vào git, không dán nội dung vào chat; sinh khóa mới cho mỗi môi trường.
+- [ ] `ANON_TEST_PASSWORD` coi như bí mật (mọi tài khoản ẩn danh dùng chung mật khẩu này).
+- [ ] Tường lửa chỉ mở 22, 80, 443; SSH chỉ bằng khóa; `fail2ban` chạy; tự cập nhật bản vá bảo mật (runbook mục 1).
+- [ ] Postgres và Redis **không** publish cổng; deploy key của GitHub chỉ đọc.
+- [ ] Passphrase sao lưu lưu ở nơi khác (trình quản lý mật khẩu); mất nó là mất cả bản sao lưu.
+- [ ] Tài khoản pilot đúng vai trò tối thiểu (NV, TN, QL); mỗi người một tài khoản, đổi mật khẩu tạm lần đầu. Smoke test dùng một tài khoản thử riêng.
+- [ ] Không gửi body, header hay dữ liệu khách vào Sentry (đã có `an_du_lieu_su_kien`).
+- [ ] Mật khẩu hay token lỡ dán vào chat hoặc commit thì coi như lộ: đổi ngay.
+- [ ] Nếu bật Cloudflare: token chỉ quyền tối thiểu, bật xác thực hai bước cho tài khoản Cloudflare và GitHub.
+
+### 6.5 Lịch sao lưu và diễn tập khôi phục
+
+| Việc | Tần suất | Chi tiết |
+| --- | --- | --- |
+| Sao lưu `pg_dump` mã hóa | Hằng ngày 02:00 (giờ `Asia/Ho_Chi_Minh`) | Staging giữ 7 bản (`BACKUP_KEEP=7`); runbook mục 9 |
+| Chạy thử giải mã bản mới nhất | Sau lần đầu bật sao lưu, và khi đổi passphrase | Runbook mục 9: "bản sao lưu chưa giải mã được thì coi như chưa có" |
+| Diễn tập khôi phục không dừng app | Staging: sau mỗi thay đổi lớn về database (đề xuất). Production: **mỗi tháng**, ghi biên bản (ADR-002) | Runbook mục 13.4 |
+| Bản sao lưu sang vùng khác | Theo mỗi lần sao lưu (khi đã cấu hình `rclone`) | Runbook mục 10; trạng thái trên VPS: chưa kiểm |
+| Production | 30 bản hằng ngày và 12 bản hằng tháng, mã hóa, vùng khác | ADR-002 |
+| Báo khi sao lưu hoặc job không chạy | healthchecks.io, chu kỳ 1 ngày | Runbook mục 14.2 |
+
+Lưu ý: sao lưu database **không gồm** nội dung file trên R2 (runbook 16.3).
+
+### 6.6 Cách đọc log
+
+Ở VPS (bash), trong `/opt/dnl-crm`:
+
+| Muốn xem | Lệnh |
+| --- | --- |
+| Mọi service, 1 giờ qua | `docker compose -f compose.staging.yaml logs --since 1h --timestamps` |
+| Lỗi của API | `docker compose -f compose.staging.yaml logs api \| grep -i error` |
+| Truy cập HTTP, chứng chỉ | `docker compose -f compose.staging.yaml logs caddy` |
+| Phản hồi 5xx của Caddy | `docker compose -f compose.staging.yaml logs caddy \| grep -E '"status": ?5[0-9]{2}'` |
+| Truy vấn chậm (hơn 500ms) | `docker compose -f compose.staging.yaml logs postgres \| grep duration` |
+| Job hằng ngày | `sudo journalctl -u dnl-jobs-daily -n 100 --no-pager` |
+| Sao lưu | `sudo journalctl -u dnl-backup -n 100 --no-pager` |
+| RAM, đĩa | `free -h; df -h /; docker system df` |
+
+Log mỗi service giới hạn 5 file × 10 MB nên không làm đầy đĩa. Dán log lỗi (không dán `.env`) khi nhờ hỗ trợ.
+
+### 6.7 Việc nên làm trước cutover
+
+Chi tiết và các câu quyết định C1 đến C12 nằm ở [`runbook-cutover.md`](runbook-cutover.md); runbook đó ghi rõ **chưa diễn tập lần nào**. Tóm tắt:
+
+- [ ] Có môi trường production (compose, tên miền, sao lưu vùng khác); staging **cấm** dữ liệu thật.
+- [ ] Chủ dự án trả lời C1 đến C12 (chuyển một lần hay từng module, đóng băng hệ cũ thế nào, ngày chuyển, cửa sổ quay lui...).
+- [ ] Hệ mới gửi được email nếu cần nhắc nợ (đang chờ cổng SMTP).
+- [ ] Hoàn tất UAT pilot ([`uat-pilot.md`](uat-pilot.md)) và các đợt trong `ke-hoach-hoan-thien.md`.
+- [ ] Xác minh còn mở trong `verification-status.md` (V1, V2, V3, V11, V12, sheet `*_LT`).
+- [ ] Diễn tập chuyển và quay lui ít nhất một lần trên bản ẩn danh mới nhất, có biên bản; `verify` PASS.
+- [ ] Production đã sao lưu **và khôi phục thử được**.
+- [ ] Người dùng đã được hướng dẫn, có kênh báo lỗi trong ngày chuyển; đã báo trước khách nếu link cũ sẽ không dùng được.
+- [ ] Nếu dùng Cloudflare cho production: các quyết định ở mục 5.8 đã chốt và đã thử trên staging.
+
+### 6.8 Gợi ý cải tiến cho các phiên sau (đề xuất)
+
+- Cập nhật runbook mục 11 để có bước `seed` sau `migrate`.
+- Viết script `deploy` một lệnh trên VPS (sao lưu, pull, build, up, migrate, seed, kiểm) để giảm sai sót khi làm tay.
+- Diễn tập quay mã về bản cũ trên staging rồi ghi lại vào runbook.
+- Khi đã chọn mô hình Cloudflare: cập nhật runbook mục 3, 13.1 và `.env.staging.example`.
+- Bật uptime monitor (runbook mục 14.2) khi chủ dự án quyết định hết hoãn.

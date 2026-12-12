@@ -5,7 +5,7 @@
  * Bước `lap_cong_no` (ADR-007 mục 5, Q11): lập phí tháng trước, transaction và khóa riêng, chỉ chạy khi
  * cài đặt `LapPhiTuDong` bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng lập phí.
  * Bước `nhac_no` (Q14) và `rui_ro_no` (Q16), lát S7e: mỗi bước một transaction, một khóa, tự bắt lỗi; mặc định tắt
- * (`NhacNo_CauHinh.bat`, `RuiRoNo_CauHinh.bat`). Thư đi qua cổng `EmailSender`; chưa có cổng thật thì không gửi và không ghi là đã gửi.
+ * (`NhacNo_CauHinh.bat`, `RuiRoNo_CauHinh.bat`). Thư đi qua cổng `EmailSender`; không có cổng (`EMAIL_CHE_DO=tat`) thì không gửi và không ghi là đã gửi.
  * Bước `sinh_viec_dinh_ky` (S7-M2, Q1): thay `task_generate_`, transaction riêng, chỉ chạy khi cài đặt `SinhViecTuDong`
  * bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng sinh việc.
  * Bước `nhac_bao_cao` (S7-M2 lát e, Q10): thay `bc_reminders_`, chỉ thông báo trong app, transaction riêng, chỉ chạy
@@ -70,7 +70,7 @@ export async function chayHangNgay(
   homNay = ngay_viet_nam(),
   deps: PhuThuocHangNgay = {},
 ): Promise<KetQuaHangNgay> {
-  // Chưa có SMTP: CLI không truyền cổng gửi nên không thư nào được ghi là đã gửi.
+  // CLI chỉ truyền cổng gửi khi `EMAIL_CHE_DO` khác `tat`; không có cổng thì không ghi là đã gửi.
   const email = deps.email ?? null;
   const audit = new AuditService(db);
   const ket_qua = await db.transaction(async (tx) => {

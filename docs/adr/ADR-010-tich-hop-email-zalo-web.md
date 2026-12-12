@@ -94,6 +94,9 @@ Một bảng cho mọi kênh, vì cùng vòng đời (chờ → gửi → kết 
 - Rủi ro chấp nhận tạm: tiến trình chết sau commit, trước khi gửi → `nhac_no` kẹt "Đang gửi", không gửi lại (đúng tinh thần "nhiều nhất một
   lần"). Lát b chuyển nhắc nợ sang `sys.tin_di` và xóa rủi ro này.
 
+**Đã làm (S16, 2026-12-11)**, Q1 và Q4 đã duyệt. Khác mô tả trên: hạn mức đếm theo người nhận và giữ chỗ trước khi
+gửi; `nhac_no` chỉ chọn tối đa `còn lại − EMAIL_DU_TRU` khách mỗi lần chạy để phần dư không bị ghi lỗi và mất mốc.
+
 #### 3.3 Mẫu thư
 
 - Một bộ dựng thư dùng chung (`tich-hop/email/mau-thu.ts`): khung HTML đơn giản (tên công ty, lời chào, nội dung, nút, chân thư), bản text
@@ -204,11 +207,11 @@ này cần.
 | Unit test  | `HopThuGia` tiêm vào                                                                                                                    | `ZaloGia`                                                                                                | gọi controller với chữ ký tự tính                                                  |
 | Test tích hợp, e2e | `EMAIL_CHE_DO=gia` (ghi vào `sys.tin_di` trạng thái `da_gui`, `ket_qua_ma='gia'`)                                              | `ZALO_CHE_DO=gia`                                                                                        | như trên                                                                           |
 | Dev máy    | **Mailpit** (thêm vào `compose.yaml`, chỉ mở `127.0.0.1`): `EMAIL_CHE_DO=that`, SMTP trỏ Mailpit, xem thư ở giao diện web Mailpit          | `gia`                                                                                                    | script ký thử `tools/…/wp-ky-thu` (lát c)                                          |
-| Staging    | `EMAIL_CHE_DO=danh_sach`: chỉ gửi tới địa chỉ / tên miền trong `EMAIL_CHO_PHEP`; địa chỉ khác **chuyển hướng** về `EMAIL_CHUYEN_HUONG` với tiêu đề `[staging] ` (không ghi địa chỉ gốc vào tiêu đề); không đặt chuyển hướng → `bo_qua` | `gia` mặc định. **Không bao giờ** kết nối OA thật của công ty khi hệ cũ còn chạy (R10); muốn thử thật thì dùng **OA thử nghiệm riêng** | khóa riêng của staging, gọi từ một trang WordPress thử hoặc script; không trỏ plugin thật |
+| Staging    | `EMAIL_CHE_DO=danh_sach`: chỉ gửi tới địa chỉ đầy đủ trong `EMAIL_CHO_PHEP` (không nhận `@tên-miền`, S16 theo review); địa chỉ khác **chuyển hướng** về `EMAIL_CHUYEN_HUONG` với tiêu đề `[staging] ` (không ghi địa chỉ gốc vào tiêu đề); không đặt chuyển hướng → `bo_qua` | `gia` mặc định. **Không bao giờ** kết nối OA thật của công ty khi hệ cũ còn chạy (R10); muốn thử thật thì dùng **OA thử nghiệm riêng** | khóa riêng của staging, gọi từ một trang WordPress thử hoặc script; không trỏ plugin thật |
 | Production | `that`                                                                                                                                  | `that`                                                                                                   | khóa thật                                                                          |
 
 - Hàng rào kiểm lúc khởi động (zod `superRefine`): `EMAIL_CHE_DO=danh_sach` bắt buộc có `EMAIL_CHO_PHEP`; `that` bắt buộc
-  `EMAIL_XAC_NHAN_GUI_THAT=co` (một biến cố ý dài để không bật nhầm). Mặc định `tat` – giữ hành vi hiện tại (không cổng gửi).
+  `EMAIL_XAC_NHAN_GUI_THAT=gui-that-toi-khach-hang` khi máy chủ SMTP không phải loopback (Mailpit khi dev không cần); `compose.staging.yaml` đặt `MOI_TRUONG=staging` và `that` bị từ chối ở đó (S16 theo review). Mặc định `tat` – giữ hành vi hiện tại (không cổng gửi).
 - Hàng rào nằm **trong bộ chuyển**, không ở nghiệp vụ, nên mọi đường gửi (job, gửi tay, thư thử) đều qua.
 
 ### 7. Biến môi trường mới (đặt tên chốt ở đây; `.env.example`, `.env.staging.example` cập nhật ở lát làm)

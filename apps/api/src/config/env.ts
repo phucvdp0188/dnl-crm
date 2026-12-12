@@ -1,10 +1,102 @@
 import { z } from 'zod';
+import { duoc_phep, la_dia_chi, la_may_chu_noi_bo } from '../tich-hop/email/dia-chi.js';
 
 const boolean = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
 
 const duration = z.coerce.number().int().positive();
 
+/** Chuỗi rỗng trong file env nghĩa là chưa đặt. */
+const rong = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+const chuoi = z.preprocess(rong, z.string().trim().optional());
+const diaChi = z.preprocess(
+  rong,
+  z.string().trim().refine(la_dia_chi, 'phải là một địa chỉ email').optional(),
+);
+
+/**
+ * Email (ADR-010 mục 6, 7). Tách riêng vì CLI `jobs:daily`, `email:thu` chỉ cần phần này.
+ * Mặc định `tat`: không có cổng gửi. `SMTP_PASS` là bí mật: không commit, không log.
+ */
+const emailShape = {
+  EMAIL_CHE_DO: z.preprocess(rong, z.enum(['tat', 'gia', 'danh_sach', 'that']).default('tat')),
+  SMTP_HOST: chuoi,
+  SMTP_PORT: z.preprocess(rong, z.coerce.number().int().min(1).max(65535).default(587)),
+  /** true = TLS ngay (cổng 465); false = STARTTLS (cổng 587). */
+  SMTP_SECURE: z.preprocess(rong, boolean.default(false)),
+  SMTP_USER: chuoi,
+  SMTP_PASS: chuoi,
+  EMAIL_FROM: diaChi,
+  EMAIL_FROM_NAME: chuoi,
+  EMAIL_REPLY_TO: diaChi,
+  EMAIL_GIOI_HAN_NGAY: z.preprocess(rong, z.coerce.number().int().positive().default(100)),
+  /** Địa chỉ email đầy đủ, cách nhau bằng dấu phẩy. Không nhận `@tên-miền`. */
+  EMAIL_CHO_PHEP: z
+    .string()
+    .default('')
+    .transform((s) =>
+      s
+        .split(',')
+        .map((x) => x.trim().toLowerCase())
+        .filter(Boolean),
+    )
+    .refine(
+      (ds) => ds.every(la_dia_chi),
+      'mỗi mục phải là một địa chỉ email đầy đủ (không nhận @tên-miền)',
+    ),
+  EMAIL_CHUYEN_HUONG: diaChi,
+  /**
+   * `EMAIL_CHE_DO=that` với máy chủ SMTP ngoài máy này cần đúng giá trị `XAC_NHAN_GUI_THAT` (cố ý dài
+   * để không bật nhầm). Mailpit trên máy dev không cần.
+   */
+  EMAIL_XAC_NHAN_GUI_THAT: chuoi,
+  /** `compose.staging.yaml` đặt cố định `staging`: môi trường đó không bao giờ được gửi thật. */
+  MOI_TRUONG: chuoi,
+};
+
+export const XAC_NHAN_GUI_THAT = 'gui-that-toi-khach-hang';
+
+const emailSchema = z.object(emailShape);
+
+export type EmailEnv = z.infer<typeof emailSchema>;
+
+/** Hàng rào kiểm lúc khởi động: cấu hình thiếu thì dừng hẳn, không tự đoán. */
+function kiemEmail(e: EmailEnv): void {
+  const dung = (m: string) => {
+    throw new Error(`Cấu hình môi trường không hợp lệ: ${m}`);
+  };
+  if (e.EMAIL_CHE_DO !== 'danh_sach' && e.EMAIL_CHE_DO !== 'that') return;
+  if (!e.SMTP_HOST || !e.EMAIL_FROM) dung('gửi email cần SMTP_HOST và EMAIL_FROM');
+  if (!e.SMTP_USER !== !e.SMTP_PASS) dung('đặt cả SMTP_USER và SMTP_PASS, hoặc để trống cả hai');
+  if (e.EMAIL_CHE_DO === 'that') {
+    if (e.MOI_TRUONG === 'staging')
+      dung('EMAIL_CHE_DO=that bị cấm trên staging (MOI_TRUONG=staging)');
+    if (!la_may_chu_noi_bo(e.SMTP_HOST!) && e.EMAIL_XAC_NHAN_GUI_THAT !== XAC_NHAN_GUI_THAT) {
+      dung(
+        `EMAIL_CHE_DO=that gửi tới khách thật: cần EMAIL_XAC_NHAN_GUI_THAT=${XAC_NHAN_GUI_THAT}`,
+      );
+    }
+    return;
+  }
+  if (!e.EMAIL_CHO_PHEP.length) dung('EMAIL_CHE_DO=danh_sach cần EMAIL_CHO_PHEP');
+  if (e.EMAIL_CHUYEN_HUONG && !duoc_phep(e.EMAIL_CHUYEN_HUONG, e.EMAIL_CHO_PHEP)) {
+    dung('EMAIL_CHUYEN_HUONG phải nằm trong EMAIL_CHO_PHEP');
+  }
+}
+
+const loiCauHinh = (error: z.ZodError) =>
+  new Error(
+    `Cấu hình môi trường không hợp lệ: ${error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+  );
+
+export function loadEmailEnv(source: NodeJS.ProcessEnv = process.env): EmailEnv {
+  const parsed = emailSchema.safeParse(source);
+  if (!parsed.success) throw loiCauHinh(parsed.error);
+  kiemEmail(parsed.data);
+  return parsed.data;
+}
+
 const schema = z.object({
+  ...emailShape,
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
@@ -108,10 +200,8 @@ export type Env = z.infer<typeof schema>;
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = schema.safeParse(source);
-  if (!parsed.success) {
-    const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
-    throw new Error(`Cấu hình môi trường không hợp lệ: ${issues}`);
-  }
+  if (!parsed.success) throw loiCauHinh(parsed.error);
+  kiemEmail(parsed.data);
   if (parsed.data.REFRESH_WEB_IDLE_SEC > parsed.data.REFRESH_WEB_MAX_SEC) {
     throw new Error('REFRESH_WEB_IDLE_SEC không được lớn hơn REFRESH_WEB_MAX_SEC');
   }
