@@ -200,6 +200,219 @@ export interface paths {
         patch: operations["updateContact"];
         trace?: never;
     };
+    "/v1/digital-signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách chữ ký số trong phạm vi (KH_XEM) */
+        get: operations["listDigitalSignatures"];
+        put?: never;
+        /** Thêm chữ ký số, tự tính hạn từ ngày bắt đầu và gói (TK_SUA) */
+        post: operations["createDigitalSignature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/digital-signatures:review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rà soát chữ ký số đang dùng nhưng đã hết hạn quá N ngày (TK_SUA) */
+        get: operations["reviewDigitalSignatures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/digital-signatures:bulk-stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ngừng hàng loạt hoặc ghi khách đã gia hạn nơi khác (TK_SUA) */
+        post: operations["bulkStopDigitalSignatures"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/digital-signatures/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chữ ký số, lịch sử gia hạn và chuỗi thay thế (KH_XEM) */
+        get: operations["getDigitalSignature"];
+        put?: never;
+        post?: never;
+        /** Xóa mềm chữ ký số, đóng việc nhắc đang mở (TK_SUA) */
+        delete: operations["deleteDigitalSignature"];
+        options?: never;
+        head?: never;
+        /** Sửa chữ ký số (TK_SUA) */
+        patch: operations["updateDigitalSignature"];
+        trace?: never;
+    };
+    "/v1/digital-signatures/{id}:renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gia hạn: cùng chứng thư hoặc cấp mới (TK_SUA)
+         * @description Đóng việc nhắc đang mở. Bản đã thay thế trả 409 da_thay_the.
+         */
+        post: operations["renewDigitalSignature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/digital-signatures/{id}:stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ngừng sử dụng, cần lý do (TK_SUA) */
+        post: operations["stopDigitalSignature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/digital-signatures/{id}:resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dùng lại chữ ký số đang ngừng (TK_SUA) */
+        post: operations["resumeDigitalSignature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/digital-signatures/{id}:contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi nhận đã liên hệ khách về gia hạn, không gửi gì (GH_XEM + TK_SUA) */
+        post: operations["contactDigitalSignature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/term-services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách dịch vụ có thời hạn trong phạm vi (KH_XEM) */
+        get: operations["listTermServices"];
+        put?: never;
+        /** Thêm dịch vụ có thời hạn (TK_SUA) */
+        post: operations["createTermService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/term-services/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dịch vụ có thời hạn (KH_XEM) */
+        get: operations["getTermService"];
+        put?: never;
+        post?: never;
+        /** Xóa mềm dịch vụ, đóng việc nhắc đang mở (TK_SUA) */
+        delete: operations["deleteTermService"];
+        options?: never;
+        head?: never;
+        /** Sửa dịch vụ có thời hạn; đổi hạn thì đóng việc nhắc cũ (TK_SUA) */
+        patch: operations["updateTermService"];
+        trace?: never;
+    };
+    "/v1/term-services/{id}:contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi nhận đã liên hệ khách về gia hạn, không gửi gì (GH_XEM + TK_SUA) */
+        post: operations["contactTermService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/renewals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách nhắc gia hạn gom chữ ký số và dịch vụ, sắp theo số ngày còn lại (GH_XEM) */
+        get: operations["listRenewals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/leads": {
         parameters: {
             query?: never;
@@ -2728,6 +2941,305 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        DigitalSignature: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            khach_hang_id: string;
+            khach_hang_code: string | null;
+            ten_khach_hang: string | null;
+            nha_cung_cap: string | null;
+            ten_tren_cks: string | null;
+            so_serial: string | null;
+            /** @enum {string|null} */
+            goi_nam: "nam_1" | "nam_2" | "nam_3" | "nam_4" | null;
+            /** Format: date */
+            tu_ngay: string | null;
+            /** Format: date */
+            den_ngay: string | null;
+            nguoi_giu_token: string | null;
+            file_chung_thu: string | null;
+            ghi_chu: string | null;
+            /** Format: uuid */
+            don_hang_id: string | null;
+            /** @enum {string} */
+            trang_thai_lh: "chua_lien_he" | "da_gui_email" | "da_nhan_zalo" | "da_goi" | "khach_hen" | "da_gia_han" | "khong_gia_han";
+            /** Format: date-time */
+            lan_nhac_cuoi: string | null;
+            kenh_nhac_cuoi: string | null;
+            /** @enum {string} */
+            trang_thai_sd: "dang_dung" | "da_thay_the" | "ngung_su_dung";
+            /** Format: date */
+            ngay_ngung: string | null;
+            ly_do_ngung: string | null;
+            /** Format: uuid */
+            thay_bang_id: string | null;
+            /**
+             * @description Tính theo ngày hôm nay (giờ Việt Nam); null khi chưa có hạn.
+             * @enum {string|null}
+             */
+            tinh_trang: "het_han" | "sap_het_han" | "con_han" | "da_thay_the" | "ngung_su_dung" | "null" | null;
+            /** @description Số ngày còn lại, âm khi quá hạn; null khi đã ngừng, đã thay thế hoặc chưa có hạn. */
+            con_lai: number | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        DigitalSignatureDetail: components["schemas"]["DigitalSignature"] & Record<string, never>;
+        DigitalSignaturePage: {
+            rows: components["schemas"]["DigitalSignature"][];
+            next_cursor: string | null;
+        };
+        DigitalSignatureCreate: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            nha_cung_cap?: string | null;
+            ten_tren_cks?: string | null;
+            so_serial?: string | null;
+            /** @enum {string|null} */
+            goi_nam?: "nam_1" | "nam_2" | "nam_3" | "nam_4" | null;
+            /** Format: date */
+            tu_ngay?: string | null;
+            /**
+             * Format: date
+             * @description Bỏ trống thì tính từ ngày bắt đầu và gói.
+             */
+            den_ngay?: string | null;
+            nguoi_giu_token?: string | null;
+            file_chung_thu?: string | null;
+            ghi_chu?: string | null;
+            /** Format: uuid */
+            don_hang_id?: string | null;
+        };
+        DigitalSignatureUpdate: {
+            nha_cung_cap?: string | null;
+            ten_tren_cks?: string | null;
+            so_serial?: string | null;
+            /** @enum {string|null} */
+            goi_nam?: "nam_1" | "nam_2" | "nam_3" | "nam_4" | null;
+            /** Format: date */
+            tu_ngay?: string | null;
+            /**
+             * Format: date
+             * @description Bỏ trống thì tính từ ngày bắt đầu và gói.
+             */
+            den_ngay?: string | null;
+            nguoi_giu_token?: string | null;
+            file_chung_thu?: string | null;
+            ghi_chu?: string | null;
+            /** Format: uuid */
+            don_hang_id?: string | null;
+        };
+        DigitalSignatureRenew: {
+            /**
+             * @description cung = cùng chứng thư (ghi đè hạn); moi = cấp chứng thư mới, bản cũ thành da_thay_the.
+             * @enum {string}
+             */
+            cach: "cung" | "moi";
+            /** Format: date */
+            tu_ngay?: string | null;
+            /** Format: date */
+            den_ngay?: string | null;
+            /** @enum {string|null} */
+            goi_nam?: "nam_1" | "nam_2" | "nam_3" | "nam_4" | null;
+            so_serial?: string | null;
+            nha_cung_cap?: string | null;
+            /** @description Khách tự gia hạn ở nơi khác. */
+            noi_khac?: boolean;
+            ghi_chu?: string | null;
+        };
+        DigitalSignatureRenewResult: components["schemas"]["DigitalSignatureDetail"] & {
+            /**
+             * Format: uuid
+             * @description Id bản cũ khi cach = moi.
+             */
+            thay_the: string | null;
+            viec_da_dong: number;
+        };
+        DigitalSignatureStop: {
+            ly_do: string;
+            /** Format: date */
+            ngay?: string | null;
+        };
+        DigitalSignatureStopResult: components["schemas"]["DigitalSignatureDetail"] & {
+            viec_da_dong: number;
+        };
+        DigitalSignatureBulkStop: {
+            ids: string[];
+            /** @enum {string} */
+            hanh_dong: "ngung" | "noi_khac";
+            ly_do?: string | null;
+        };
+        DigitalSignatureBulkResult: {
+            so_ban_ghi: number;
+            viec_da_dong: number;
+        };
+        DigitalSignatureReview: {
+            ngay: number;
+            tong: number;
+            rows: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                version: number;
+                /** Format: uuid */
+                khach_hang_id: string;
+                khach_hang_code: string;
+                ten_khach_hang: string | null;
+                trang_thai_khach: string | null;
+                /** Format: uuid */
+                nv_phu_trach: string | null;
+                nha_cung_cap: string | null;
+                so_serial: string | null;
+                /** Format: date */
+                den_ngay: string;
+                tre_ngay: number;
+                trang_thai_lh: string;
+            }[];
+        };
+        TermService: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            khach_hang_id: string;
+            khach_hang_code: string | null;
+            ten_khach_hang: string | null;
+            ma_dv: string | null;
+            ten_dv: string | null;
+            nha_cung_cap: string | null;
+            so_serial: string | null;
+            /** Format: date */
+            tu_ngay: string | null;
+            /** Format: date */
+            den_ngay: string | null;
+            /** Format: uuid */
+            don_hang_id: string | null;
+            /** @enum {string} */
+            trang_thai: "dang_dung" | "da_gia_han" | "ngung";
+            /** @enum {string} */
+            trang_thai_lh: "chua_lien_he" | "da_gui_email" | "da_nhan_zalo" | "da_goi" | "khach_hen" | "da_gia_han" | "khong_gia_han";
+            /** Format: date-time */
+            lan_nhac_cuoi: string | null;
+            kenh_nhac_cuoi: string | null;
+            ghi_chu: string | null;
+            /** @description Số ngày còn lại, âm khi quá hạn; null khi đã ngừng. */
+            con_lai: number | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description Mã đối tác (chữ). Chỉ có khi người xem có quyền GIA_NHAP. */
+            doi_tac_code?: string | null;
+        };
+        TermServicePage: {
+            rows: components["schemas"]["TermService"][];
+            next_cursor: string | null;
+        };
+        TermServiceCreate: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_dv?: string | null;
+            ten_dv?: string | null;
+            doi_tac_code?: string | null;
+            nha_cung_cap?: string | null;
+            so_serial?: string | null;
+            /** Format: date */
+            tu_ngay?: string | null;
+            /** Format: date */
+            den_ngay: string;
+            /** Format: uuid */
+            don_hang_id?: string | null;
+            /** @enum {string|null} */
+            trang_thai?: "dang_dung" | "da_gia_han" | "ngung" | null;
+            ghi_chu?: string | null;
+        };
+        TermServiceUpdate: {
+            ma_dv?: string | null;
+            ten_dv?: string | null;
+            doi_tac_code?: string | null;
+            nha_cung_cap?: string | null;
+            so_serial?: string | null;
+            /** Format: date */
+            tu_ngay?: string | null;
+            /** Format: date */
+            den_ngay?: string;
+            /** Format: uuid */
+            don_hang_id?: string | null;
+            /** @enum {string|null} */
+            trang_thai?: "dang_dung" | "da_gia_han" | "ngung" | null;
+            ghi_chu?: string | null;
+        };
+        RenewalItem: {
+            ref: string;
+            /** @enum {string} */
+            loai: "cks" | "dv";
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            khach_hang_id: string;
+            khach_hang_code: string | null;
+            ten_khach_hang: string | null;
+            mst: string | null;
+            sdt: string | null;
+            email: string | null;
+            nguoi_lien_he: string | null;
+            /** Format: uuid */
+            nv_phu_trach: string | null;
+            ten_nv_phu_trach: string | null;
+            ten_dv: string | null;
+            ma_dv: string | null;
+            nha_cung_cap: string | null;
+            so_serial: string | null;
+            /** Format: date */
+            tu_ngay: string | null;
+            /** Format: date */
+            den_ngay: string;
+            con_lai: number;
+            /** @enum {string} */
+            nhom_han: "het" | "d7" | "d15" | "d30" | "d60";
+            /** @enum {string} */
+            trang_thai_lh: "chua_lien_he" | "da_gui_email" | "da_nhan_zalo" | "da_goi" | "khach_hen" | "da_gia_han" | "khong_gia_han";
+            /** Format: date-time */
+            lan_nhac_cuoi: string | null;
+            kenh_nhac_cuoi: string | null;
+            /** Format: uuid */
+            don_hang_id: string | null;
+            ghi_chu: string | null;
+        };
+        RenewalPage: {
+            tong: number;
+            thong_ke: {
+                het: number;
+                d7: number;
+                d15: number;
+                d30: number;
+                d60: number;
+            };
+            rows: components["schemas"]["RenewalItem"][];
+            /** @description Vị trí bắt đầu của trang sau (truyền vào cursor). */
+            next_cursor: number | null;
+        };
+        RenewalContact: {
+            /** @enum {string} */
+            trang_thai_lh?: "chua_lien_he" | "da_gui_email" | "da_nhan_zalo" | "da_goi" | "khach_hen" | "da_gia_han" | "khong_gia_han";
+            /** @description Email, Zalo, Gọi điện… */
+            kenh?: string;
+            ghi_chu?: string | null;
+        };
+        RenewalContactResult: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            loai: "cks" | "dv";
+            version: number;
+        };
         /** @enum {string} */
         FileKind: "chung_tu" | "bao_cao" | "hop_dong";
         FileCreate: {
@@ -6611,6 +7123,587 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             428: components["responses"]["Problem"];
+        };
+    };
+    listDigitalSignatures: {
+        parameters: {
+            query?: {
+                khach_hang_id?: string;
+                q?: string;
+                nha_cung_cap?: string;
+                trang_thai_sd?: "dang_dung" | "da_thay_the" | "ngung_su_dung" | "tat_ca";
+                tinh_trang?: "het_han" | "sap_het_han" | "con_han";
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigitalSignaturePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createDigitalSignature: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DigitalSignatureCreate"];
+            };
+        };
+        responses: {
+            /** @description Đã tạo */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigitalSignatureDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    reviewDigitalSignatures: {
+        parameters: {
+            query?: {
+                ngay?: number;
+                nv?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigitalSignatureReview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    bulkStopDigitalSignatures: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DigitalSignatureBulkStop"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigitalSignatureBulkResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getDigitalSignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigitalSignatureDetail"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteDigitalSignature: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xóa */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateDigitalSignature: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DigitalSignatureUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigitalSignatureDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    renewDigitalSignature: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DigitalSignatureRenew"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigitalSignatureRenewResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    stopDigitalSignature: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DigitalSignatureStop"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigitalSignatureStopResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    resumeDigitalSignature: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigitalSignatureDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    contactDigitalSignature: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenewalContact"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenewalContactResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listTermServices: {
+        parameters: {
+            query?: {
+                khach_hang_id?: string;
+                q?: string;
+                trang_thai?: "dang_dung" | "da_gia_han" | "ngung";
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermServicePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createTermService: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TermServiceCreate"];
+            };
+        };
+        responses: {
+            /** @description Đã tạo */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermService"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getTermService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermService"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteTermService: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xóa */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateTermService: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TermServiceUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermService"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    contactTermService: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenewalContact"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenewalContactResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listRenewals: {
+        parameters: {
+            query?: {
+                days?: number;
+                chi_het?: "true" | "false";
+                bo_het?: "true" | "false";
+                trang_thai_lh?: "chua" | "chua_lien_he" | "da_gui_email" | "da_nhan_zalo" | "da_goi" | "khach_hen" | "da_gia_han" | "khong_gia_han";
+                loai?: "cks" | "dv";
+                nv?: string;
+                nha_cung_cap?: string;
+                q?: string;
+                limit?: components["parameters"]["Limit"];
+                /** @description next_cursor của trang trước. */
+                cursor?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenewalPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     listLeads: {

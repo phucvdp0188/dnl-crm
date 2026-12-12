@@ -18,7 +18,7 @@
 | B3 | Lệnh `export-since` chưa cài đặt | Quay lui phải xuất bằng SQL (mục 7.3) và nhập tay | Làm lệnh, hoặc chấp nhận SQL |
 | B4 | Hệ mới chưa gửi được email | Không nhắc nợ, không gửi khách, không email tổng hợp | Kế hoạch hoàn thiện 2.1 |
 | B5 | **Đã sửa ở S14.** ETL chỉ chuyển cài đặt trong danh sách cho phép, bí mật không rời file export (`migration-mapping.md` mục 4.3) | Database nạp bằng bản ETL cũ vẫn còn bí mật | Staging: `runbook-staging.md` mục 7.5 |
-| B6 | **Đã sửa ở S14.** `NhacNo_CauHinh`, `RuiRoNo_CauHinh` được nạp với `"bat": false`; ba công tắc `…TuDong` không chuyển | Muốn dùng job thì phải bật tay trên hệ mới | `verify` mục `cai_dat` kiểm; bật ở mục 4 bước 12 |
+| B6 | **Đã sửa ở S14.** `NhacNo_CauHinh`, `RuiRoNo_CauHinh` được nạp với `"bat": false`; bốn công tắc `…TuDong` không chuyển | Muốn dùng job thì phải bật tay trên hệ mới | `verify` mục `cai_dat` kiểm; bật ở mục 4 bước 12 |
 | B7 | File vẫn trên Drive; V12 chưa xác minh | Người dùng cần giữ quyền Drive | V12, kế hoạch 1.2 |
 | B8 | Đợt 1 của kế hoạch hoàn thiện và UAT trên staging chưa xong | Nhóm chưa dùng được hằng ngày | `ke-hoach-hoan-thien.md` mục 2 |
 
@@ -30,7 +30,7 @@
 - **C3. Đóng băng hệ cũ bằng cách nào?** (a) tắt bản triển khai web app: chặn mọi đường ghi, nhưng không ai xem được app
   cũ (vẫn xem Sheet); (b) khóa quyền ghi trong `CH_PhanQuyen`: còn xem được, nhưng **Admin vẫn ghi được**
   (`Auth.js:can_`), trang công khai theo token và form website vẫn ghi.
-- **C4. Trigger `chayHangNgay` của hệ cũ**: tắt hẳn thì mất cả nhắc của phần chưa chuyển (chữ ký số, gói hóa đơn,
+- **C4. Trigger `chayHangNgay` của hệ cũ**: tắt hẳn thì mất cả nhắc của phần chưa chuyển (gói hóa đơn,
   gia hạn, email khách, khảo sát, cam kết dự án). Chấp nhận nhắc tay, hay chờ làm xong các phần đó?
 - **C5. Bật job tự động nào, từ ngày nào?** (mục 4 bước 12)
 - **C6. Ngày chuyển.** Đề xuất: ngoài hạn nộp thuế và đầu tháng lập phí, tối thứ Sáu.
@@ -132,11 +132,11 @@ docker compose -f <compose> exec -T postgres psql -U dnl -d dnl_crm -c 'drop sch
 
 ### 4.2 Công tắc job
 
-ETL nạp `NhacNo_CauHinh`, `RuiRoNo_CauHinh` ở trạng thái tắt và không chuyển ba khóa `…TuDong`; `verify` mục `cai_dat`
-FAIL nếu một trong năm công tắc đang bật. Xem lại bất cứ lúc nào:
+ETL nạp `NhacNo_CauHinh`, `RuiRoNo_CauHinh` ở trạng thái tắt và không chuyển bốn khóa `…TuDong`; `verify` mục `cai_dat`
+FAIL nếu một trong sáu công tắc đang bật. Xem lại bất cứ lúc nào:
 
 ```bash
-docker compose -f <compose> exec -T postgres psql -U dnl -d dnl_crm -c "select ten, gia_tri from sys.cai_dat where ten in ('LapPhiTuDong','SinhViecTuDong','NhacBaoCaoTuDong','NhacNo_CauHinh','RuiRoNo_CauHinh') and deleted_at is null;"
+docker compose -f <compose> exec -T postgres psql -U dnl -d dnl_crm -c "select ten, gia_tri from sys.cai_dat where ten in ('LapPhiTuDong','SinhViecTuDong','NhacBaoCaoTuDong','NhacGiaHanTuDong','NhacNo_CauHinh','RuiRoNo_CauHinh') and deleted_at is null;"
 ```
 
 Bật ở bước 12: nhắc nợ và rủi ro nợ qua `PUT /v1/settings/dunning`, `PUT /v1/settings/debt-risk` (quyền `CAIDAT`; tham số

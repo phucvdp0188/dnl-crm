@@ -98,6 +98,16 @@ export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGi
   },
   KH_LienHe: { GhiChu: 'van_ban' },
   KH_DichVu: { GhiChu: 'van_ban' },
+  ChuKySo: {
+    TenTrenCKS: 'ten_dn',
+    SoSerial: 'chuoi_cung_dang',
+    NguoiGiuToken: 'van_ban',
+    FileChungThu: 'ds_link',
+    GhiChu: 'van_ban',
+    LyDoNgung: 'van_ban',
+    LichSu: 'json_van_ban',
+  },
+  DichVuCoHan: { SoSerial: 'chuoi_cung_dang', GhiChu: 'van_ban' },
   CoHoi: { TenCH: 'van_ban', TenDNMoi: 'ten_dn', LyDoThua: 'van_ban', GhiChu: 'van_ban' },
   CoHoi_HoatDong: { NoiDung: 'van_ban' },
   BaoGia: {

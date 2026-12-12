@@ -1,0 +1,19 @@
+import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module.js';
+import { IdempotencyService } from '../common/idempotency.service.js';
+import { ChuKySoService } from './chu-ky-so.service.js';
+import { DichVuCoHanService } from './dich-vu-co-han.service.js';
+import {
+  DigitalSignaturesController,
+  RenewalsController,
+  TermServicesController,
+} from './gia-han-dich-vu.controller.js';
+import { NhacGiaHanService } from './nhac-gia-han.service.js';
+
+/** Gia hạn dịch vụ có thời hạn và chữ ký số (S18, việc 2.2). */
+@Module({
+  imports: [AuthModule],
+  controllers: [DigitalSignaturesController, TermServicesController, RenewalsController],
+  providers: [ChuKySoService, DichVuCoHanService, NhacGiaHanService, IdempotencyService],
+})
+export class GiaHanDichVuModule {}

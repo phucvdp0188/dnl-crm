@@ -219,3 +219,73 @@ export const coHoiHoatDong = crm.table(
     index('co_hoi_hoat_dong_co_hoi_idx').on(t.coHoiId),
   ],
 );
+
+/**
+ * ChuKySo – chữ ký số của khách, hạn và nhắc gia hạn (S18, việc 2.2). Ánh xạ: `docs/migration-mapping.md`.
+ * `lich_su` là JSON như hệ cũ (tối đa 30 mục). `thay_bang_id` nối bản cũ với bản mới khi cấp chứng thư mới.
+ */
+export const chuKySo = crm.table(
+  'chu_ky_so',
+  {
+    ...cotChuan(),
+    khachHangId: uuid('khach_hang_id')
+      .notNull()
+      .references((): AnyPgColumn => khachHang.id),
+    nhaCungCap: text('nha_cung_cap'),
+    tenTrenCks: text('ten_tren_cks'),
+    soSerial: text('so_serial'),
+    goiNam: enumText('goi_nam'),
+    tuNgay: date('tu_ngay'),
+    denNgay: date('den_ngay'),
+    nguoiGiuToken: text('nguoi_giu_token'),
+    /** Link Drive dạng chữ khi chuyển từ hệ cũ, hoặc `tep:<id>` (ADR-003). */
+    fileChungThu: text('file_chung_thu'),
+    ghiChu: text('ghi_chu'),
+    donHangId: uuid('don_hang_id').references((): AnyPgColumn => donHang.id),
+    trangThaiLh: enumText('trang_thai_lh'),
+    lanNhacCuoi: thoiDiem('lan_nhac_cuoi'),
+    kenhNhacCuoi: text('kenh_nhac_cuoi'),
+    trangThaiSd: enumText('trang_thai_sd'),
+    ngayNgung: date('ngay_ngung'),
+    lyDoNgung: text('ly_do_ngung'),
+    thayBangId: uuid('thay_bang_id').references((): AnyPgColumn => chuKySo.id),
+    lichSu: jsonb('lich_su'),
+  },
+  (t) => [
+    kiemEnum('chu_ky_so', t.goiNam, 'GOI_CKS'),
+    kiemEnum('chu_ky_so', t.trangThaiLh, 'TT_LH'),
+    kiemEnum('chu_ky_so', t.trangThaiSd, 'TT_SD_CKS'),
+    index('chu_ky_so_khach_hang_idx').on(t.khachHangId),
+    index('chu_ky_so_den_ngay_idx').on(t.denNgay),
+  ],
+);
+
+/** DichVuCoHan – dịch vụ có thời hạn ngoài chữ ký số (S18). `doi_tac_code` giữ mã chữ như `chi_tiet_don`. */
+export const dichVuCoHan = crm.table(
+  'dich_vu_co_han',
+  {
+    ...cotChuan(),
+    khachHangId: uuid('khach_hang_id')
+      .notNull()
+      .references((): AnyPgColumn => khachHang.id),
+    maDv: text('ma_dv'),
+    tenDv: text('ten_dv'),
+    doiTacCode: text('doi_tac_code'),
+    nhaCungCap: text('nha_cung_cap'),
+    soSerial: text('so_serial'),
+    tuNgay: date('tu_ngay'),
+    denNgay: date('den_ngay'),
+    donHangId: uuid('don_hang_id').references((): AnyPgColumn => donHang.id),
+    trangThai: enumText('trang_thai'),
+    trangThaiLh: enumText('trang_thai_lh'),
+    lanNhacCuoi: thoiDiem('lan_nhac_cuoi'),
+    kenhNhacCuoi: text('kenh_nhac_cuoi'),
+    ghiChu: text('ghi_chu'),
+  },
+  (t) => [
+    kiemEnum('dich_vu_co_han', t.trangThai, 'TT_DVCH'),
+    kiemEnum('dich_vu_co_han', t.trangThaiLh, 'TT_LH'),
+    index('dich_vu_co_han_khach_hang_idx').on(t.khachHangId),
+    index('dich_vu_co_han_den_ngay_idx').on(t.denNgay),
+  ],
+);

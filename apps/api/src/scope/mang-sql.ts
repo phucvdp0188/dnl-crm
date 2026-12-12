@@ -93,3 +93,15 @@ export function mangCongNo(mang: MangRieng | null): SQL | undefined {
     order by (v.khach_hang_id is null and v.linh_vuc is null) desc, length(v.code), v.code
     limit 1), '') not in ${loaiTru(mang, 'NhomDV')}`;
 }
+
+/**
+ * `mang_row_` cho `DichVuCoHan` (`Auth.js:357`): nhóm của mã dịch vụ không thuộc riêng mảng kia.
+ * Dòng không có mã dịch vụ dùng chung. `ChuKySo` thuộc nhóm `Sản phẩm số` (chung cho mọi mảng) nên không lọc.
+ */
+export function mangDichVuCoHan(mang: MangRieng | null): SQL | undefined {
+  if (!mang) return undefined;
+  return sql`coalesce((select v.nhom_dv from sales.dich_vu v
+    where v.ma_dv = crm.dich_vu_co_han.ma_dv and v.deleted_at is null
+    order by (v.khach_hang_id is null and v.linh_vuc is null) desc, length(v.code), v.code
+    limit 1), '') not in ${loaiTru(mang, 'NhomDV')}`;
+}
