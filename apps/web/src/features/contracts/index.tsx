@@ -2,13 +2,104 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useState } from 'react';
+import { ChonKhach } from '../../components/chon';
 import { DsTep, PhienBan } from '../../components/tep';
-import { CacTruong, NutHop, Tai, The, TieuDe, TrangThai, Truong } from '../../components/ui';
+import {
+  Bang,
+  CacTruong,
+  LoiHop,
+  NutHop,
+  O,
+  OChon,
+  Tai,
+  TaiThem,
+  The,
+  TieuDe,
+  TrangThai,
+  Truong,
+} from '../../components/ui';
 import { api, lay } from '../../lib/api';
-import { ngay, nhan, tien } from '../../lib/dinh-dang';
-import { useQuyen } from '../../lib/hooks';
+import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
+import { useDanhSach, useQuyen, useTre } from '../../lib/hooks';
+import type { S } from '../../lib/kieu';
 import { FormSuaHopDong, FormThanhLy, XacNhanKichHoat } from './hanh-dong';
 import { coTheKichHoat, coTheSua, coTheThanhLy } from './quy-tac';
+
+type TtHd = NonNullable<S['Contract']['trang_thai']>;
+
+/** Danh sách hợp đồng (HD_XEM). Hợp đồng tạo từ báo giá hoặc đơn, nên không có nút thêm. */
+export function DanhSachHopDong() {
+  const [tim, setTim] = useState('');
+  const q = useTre(tim.trim());
+  const [tt, setTt] = useState('');
+  const [khach, setKhach] = useState('');
+  const ds = useDanhSach(['contracts', q, tt, khach], (cursor) =>
+    lay(
+      api.GET('/v1/contracts', {
+        params: {
+          query: {
+            q: q || undefined,
+            trang_thai: (tt || undefined) as TtHd | undefined,
+            khach_hang_id: khach || undefined,
+            cursor,
+          },
+        },
+      }),
+    ),
+  );
+  return (
+    <>
+      <TieuDe ten="Hợp đồng" phu="Hợp đồng được tạo từ báo giá đã chấp nhận hoặc từ đơn hàng." />
+      <div className="loc">
+        <O
+          ten="Tìm hợp đồng"
+          type="search"
+          placeholder="Mã hoặc số hợp đồng"
+          value={tim}
+          onChange={(e) => setTim(e.target.value)}
+        />
+        <OChon
+          ten="Trạng thái"
+          trong="Tất cả"
+          luaChon={luaChon('TT_HD')}
+          value={tt}
+          onChange={(e) => setTt(e.target.value)}
+        />
+        <ChonKhach giaTri={khach} doi={setKhach} />
+      </div>
+      <The>
+        <LoiHop loi={ds.error} />
+        {ds.isPending ? (
+          <p role="status">Đang tải…</p>
+        ) : (
+          <Bang
+            moTa="Danh sách hợp đồng"
+            rong="Không có hợp đồng."
+            rows={ds.rows}
+            cot={[
+              {
+                ten: 'Hợp đồng',
+                o: (r) => <Link href={`/contracts/${r.id}`}>{r.so_hd ?? r.code}</Link>,
+              },
+              { ten: 'Khách', o: (r) => r.ten_khach_hang ?? '—' },
+              { ten: 'Loại', o: (r) => nhan('LOAI_HD', r.loai_hd) },
+              { ten: 'Ngày ký', o: (r) => ngay(r.ngay_ky) },
+              { ten: 'Từ ngày', o: (r) => ngay(r.tu_ngay) },
+              { ten: 'Đến ngày', o: (r) => ngay(r.den_ngay) },
+              { ten: 'Giá trị', so: true, o: (r) => tien(r.gia_tri) },
+              {
+                ten: 'Trạng thái',
+                o: (r) => <TrangThai ma={r.trang_thai} nhan={nhan('TT_HD', r.trang_thai)} />,
+              },
+            ]}
+          />
+        )}
+        <TaiThem q={ds} />
+      </The>
+    </>
+  );
+}
 
 /** Xem, sửa, kích hoạt, thanh lý (HD_SUA). Hợp đồng tạo từ báo giá hoặc đơn, không tạo tay. */
 export function ChiTietHopDong({ id }: { id: string }) {

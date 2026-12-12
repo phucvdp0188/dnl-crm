@@ -103,7 +103,7 @@ export function Kanban() {
                             e.dataTransfer.effectAllowed = 'move';
                           }}
                         >
-                          <Link href={`/leads/${r.id}`} draggable={false}>
+                          <Link id={`ch-${r.id}`} href={`/leads/${r.id}`} draggable={false}>
                             {r.ten_ch ?? r.code}
                           </Link>
                           <small>
@@ -120,7 +120,9 @@ export function Kanban() {
                             </small>
                           ) : null}
                           <select
-                            aria-label={`Giai đoạn của ${r.ten_ch ?? r.code}`}
+                            // Tên cơ hội chỉ nối qua id, không nằm trong `aria-label`: Sentry chép thuộc tính đó khi bấm.
+                            aria-label="Giai đoạn"
+                            aria-describedby={`ch-${r.id}`}
                             value={gd}
                             disabled={chuyen.dangGui}
                             onChange={(e) => chuyen.chuyen(r.id, e.target.value as GiaiDoan)}

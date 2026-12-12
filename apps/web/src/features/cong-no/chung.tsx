@@ -11,7 +11,7 @@ export const TRANG_CONG_NO = [
   { href: '/receivables', ten: 'Phải thu' },
   { href: '/reconciliations', ten: 'Đối chiếu' },
   { href: '/dunning', ten: 'Nhắc nợ' },
-  { href: '/payment-extensions', ten: 'Gia hạn' },
+  { href: '/payment-extensions', ten: 'Gia hạn thanh toán' },
   { href: '/debt-risk', ten: 'Rủi ro nợ' },
 ] as const;
 

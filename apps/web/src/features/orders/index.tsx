@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { NutXuat } from '../../components/nut-xuat';
 import {
   Bang,
   CacTruong,
@@ -26,7 +27,9 @@ import { docTien, homNay, hoacNull, luaChon, ngay, nhan, tien } from '../../lib/
 import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { FormDuAn } from '../projects/form';
+import { layHetTrang, tenTepXuat } from '../../lib/xuat';
 import { FormDon } from './form';
+import { bangXuatDon } from './xuat';
 
 type TtDon = NonNullable<S['Order']['trang_thai']>;
 type TtTt = NonNullable<S['Order']['trang_thai_tt']>;
@@ -37,7 +40,8 @@ export function DanhSachDon() {
   const sp = useSearchParams();
   const [tt, setTt] = useState(sp.get('trang_thai') ?? '');
   const [thu, setThu] = useState(sp.get('trang_thai_tt') ?? '');
-  const ds = useDanhSach(['orders', tt, thu], (cursor) =>
+  // Màn hình và nút xuất Excel dùng chung lệnh gọi này nên cùng bộ lọc, cùng quyền.
+  const tai = (cursor?: string) =>
     lay(
       api.GET('/v1/orders', {
         params: {
@@ -48,11 +52,17 @@ export function DanhSachDon() {
           },
         },
       }),
-    ),
-  );
+    );
+  const ds = useDanhSach(['orders', tt, thu], tai);
   return (
     <>
       <TieuDe ten="Đơn hàng" phu="Đơn thường được tạo khi chấp nhận báo giá; có thể tạo tay.">
+        <NutXuat
+          dung={async () => ({
+            tep: tenTepXuat('don-hang'),
+            trang: [bangXuatDon(await layHetTrang(tai))],
+          })}
+        />
         {coQuyen('DH_SUA') ? (
           <NutHop nut="Tạo đơn thủ công" ten="Tạo đơn hàng" chinh>
             {(dong) => (

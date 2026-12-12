@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { NutXuat } from '../../components/nut-xuat';
 import {
   Bang,
   CacTruong,
@@ -26,6 +27,7 @@ import { api, khop, lay } from '../../lib/api';
 import { ngay, tien } from '../../lib/dinh-dang';
 import { useGhi, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
+import { layHetTrang, tenTepXuat } from '../../lib/xuat';
 import { TabCongNo } from './chung';
 import { FormLapPhi } from './form-lap-phi';
 import { FormThu } from './form-thu';
@@ -38,6 +40,7 @@ import {
   traThua,
   tuOptions,
 } from './quy-tac';
+import { bangXuatCongNo, khopTong, LOI_LECH_TONG } from './xuat';
 
 type Dong = S['Receivable'];
 
@@ -84,33 +87,47 @@ export function DanhSachCongNo() {
   const khach = sp.get('khach_hang_id') ?? undefined;
   const dat = (k: keyof typeof loc) => (e: { target: { value: string } }) =>
     setLoc((x) => ({ ...x, [k]: e.target.value }));
+  // Màn hình và nút xuất Excel dùng chung lệnh gọi này nên cùng bộ lọc, cùng quyền.
+  const tai = (cursor?: string): Promise<S['ReceivablePage']> =>
+    lay(
+      api.GET('/v1/receivables', {
+        params: {
+          query: {
+            q: qTre || undefined,
+            tu_thang: loc.tu_thang || undefined,
+            den_thang: loc.den_thang || undefined,
+            trang_thai: (loc.trang_thai || undefined) as Dong['trang_thai'] | undefined,
+            tuoi_no: (loc.tuoi_no || undefined) as NonNullable<Dong['tuoi_no']> | undefined,
+            con_no: (loc.con_no || undefined) as 'true' | 'false' | undefined,
+            khach_hang_id: khach,
+            cursor,
+          },
+        },
+      }),
+    );
   const ds = useInfiniteQuery({
     queryKey: ['receivables', qTre, loc, khach],
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (t: S['ReceivablePage']) => t.next_cursor ?? undefined,
-    queryFn: ({ pageParam }): Promise<S['ReceivablePage']> =>
-      lay(
-        api.GET('/v1/receivables', {
-          params: {
-            query: {
-              q: qTre || undefined,
-              tu_thang: loc.tu_thang || undefined,
-              den_thang: loc.den_thang || undefined,
-              trang_thai: (loc.trang_thai || undefined) as Dong['trang_thai'] | undefined,
-              tuoi_no: (loc.tuoi_no || undefined) as NonNullable<Dong['tuoi_no']> | undefined,
-              con_no: (loc.con_no || undefined) as 'true' | 'false' | undefined,
-              khach_hang_id: khach,
-              cursor: pageParam,
-            },
-          },
-        }),
-      ),
+    queryFn: ({ pageParam }) => tai(pageParam),
   });
+  const xuat = async () => {
+    let tong: S['ReceivablePage']['tong'] | undefined;
+    const dong = await layHetTrang(async (c) => {
+      const t = await tai(c);
+      tong ??= t.tong;
+      return t;
+    });
+    // Lệch so với số trên màn hình (dữ liệu đổi giữa chừng) thì không cho tải file sai.
+    if (!khopTong(dong, tong)) throw new Error(LOI_LECH_TONG);
+    return { tep: tenTepXuat('cong-no'), trang: [bangXuatCongNo(dong)] };
+  };
   const rows = ds.data?.pages.flatMap((t) => t.rows) ?? [];
   const tong = ds.data?.pages[0]?.tong;
   return (
     <>
       <TieuDe ten="Công nợ" phu="Phí dịch vụ định kỳ và các khoản phải thu.">
+        <NutXuat dung={xuat} />
         {coQuyen('CN_LAP', 'CN_XEM') ? (
           <NutHop nut="Lập phí tháng" ten="Lập phí tháng" chinh>
             {(dong) => <FormLapPhi xong={dong} />}

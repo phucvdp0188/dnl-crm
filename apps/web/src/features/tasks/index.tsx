@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ChonKhach, ChonNhanVien } from '../../components/chon';
+import { NutXuat } from '../../components/nut-xuat';
 import {
   CacTruong,
   Form,
@@ -25,9 +26,11 @@ import { luaChon, ngay, nhan, thoiDiem } from '../../lib/dinh-dang';
 import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { CanhBaoLamThay, TheDuyet, VungLamThay } from '../bang-viec/duyet';
+import { layHetTrang, tenTepXuat } from '../../lib/xuat';
 import { BangViec } from './bang';
 import { FormViec } from './form';
 import { FormSuaViec } from './form-sua';
+import { bangXuatViec } from './xuat';
 
 type TtCv = S['TaskStatus']['trang_thai'];
 
@@ -42,7 +45,8 @@ export function DanhSachViec() {
   const q = useTre(tim.trim());
   const [nguoi, setNguoi] = useState('');
   const [khach, setKhach] = useState('');
-  const ds = useDanhSach(['tasks', cuaToi, loc, tt, q, nguoi, khach], (cursor) =>
+  // Màn hình và nút xuất Excel dùng chung lệnh gọi này nên cùng bộ lọc, cùng quyền.
+  const tai = (cursor?: string) =>
     lay(
       api.GET('/v1/tasks', {
         params: {
@@ -59,11 +63,17 @@ export function DanhSachViec() {
           },
         },
       }),
-    ),
-  );
+    );
+  const ds = useDanhSach(['tasks', cuaToi, loc, tt, q, nguoi, khach], tai);
   return (
     <>
       <TieuDe ten="Công việc">
+        <NutXuat
+          dung={async () => ({
+            tep: tenTepXuat('cong-viec'),
+            trang: [bangXuatViec(await layHetTrang(tai))],
+          })}
+        />
         {coQuyen('CV_SUA') ? (
           <NutHop nut="Thêm việc" chinh>
             {(dong) => (

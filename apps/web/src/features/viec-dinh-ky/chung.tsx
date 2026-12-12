@@ -175,13 +175,17 @@ export function ChonNhieuKhach({
         <ul className="da-chon">
           {chon.map((id) => (
             <li key={id}>
-              {nhanCua(id)}{' '}
+              <span id={`da-chon-${id}`}>{nhanCua(id)}</span>{' '}
               <button
                 type="button"
-                aria-label={`Bỏ ${nhanCua(id)}`}
+                // Tên khách không đặt vào `aria-label`: Sentry chép thuộc tính đó khi bấm.
+                aria-labelledby={`bo-chon-${id} da-chon-${id}`}
                 onClick={() => doi(chon.filter((x) => x !== id))}
               >
-                ✕
+                <span aria-hidden="true">✕</span>
+                <span className="an" id={`bo-chon-${id}`}>
+                  Bỏ
+                </span>
               </button>
             </li>
           ))}
