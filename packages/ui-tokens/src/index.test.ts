@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { colors } from './index.js';
+import { colors, colorsGh } from './index.js';
 
-describe('colors', () => {
+describe.each([
+  ['colors', colors],
+  ['colorsGh', colorsGh],
+])('%s', (_ten, colors) => {
   it('chế độ sáng và tối có cùng tập tên màu', () => {
     expect(Object.keys(colors.dark)).toEqual(Object.keys(colors.light));
   });
