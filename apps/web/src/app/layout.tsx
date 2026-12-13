@@ -1,8 +1,10 @@
-import { colors, fontSize, spacing } from '@dnl/ui-tokens';
+import { colors, colorsGh, fontSize, spacing } from '@dnl/ui-tokens';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Providers } from '../components/providers';
+import { KHOI_DONG_GIAO_DIEN } from '../lib/giao-dien-khoi-dong';
 import './globals.css';
+import './giao-dien-a.css';
 
 export const metadata: Metadata = {
   title: 'DNL CRM',
@@ -18,14 +20,16 @@ const bien = (tien_to: string, o: Record<string, string | number>, don_vi = '') 
 
 const BIEN_CSS = [
   `:root{${bien('', colors.light)};${bien('s-', spacing, 'px')};${bien('co-', fontSize, 'px')};color-scheme:light}`,
-  `@media (prefers-color-scheme:dark){:root{${bien('', colors.dark)};color-scheme:dark}}`,
+  `:root[data-giao-dien='gh']{${bien('', colorsGh.light)}}`,
+  `@media (prefers-color-scheme:dark){:root{${bien('', colors.dark)};color-scheme:dark}:root[data-giao-dien='gh']{${bien('', colorsGh.dark)}}}`,
 ].join('');
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning>
       <head>
         <style>{BIEN_CSS}</style>
+        <script dangerouslySetInnerHTML={{ __html: KHOI_DONG_GIAO_DIEN }} />
       </head>
       <body>
         <Providers>{children}</Providers>

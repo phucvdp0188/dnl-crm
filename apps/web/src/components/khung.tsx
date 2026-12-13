@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { api, lay, phien } from '../lib/api';
+import { GIAO_DIEN, doc_giao_dien, doi_giao_dien, useGiaoDien } from '../lib/giao-dien';
 import { usePhien } from '../lib/hooks';
 import { BieuTuong } from './bieu-tuong';
 import { Chuong } from './chuong';
@@ -31,6 +33,23 @@ export function Khung({ children }: { children: ReactNode }) {
   const router = useRouter();
   const duong = usePathname();
   const [moMenu, setMoMenu] = useState(false);
+
+  const giaoDien = useGiaoDien();
+  const coBangViec =
+    p.trang_thai === 'da_dang_nhap' &&
+    !p.me.must_change_password &&
+    p.me.permissions.includes('KH_XEM');
+  // Huy hiệu chỉ có ở mẫu A; lỗi tải thì không hiện, trang Công việc vẫn báo lỗi của nó.
+  const quaHan = useQuery({
+    queryKey: ['tasks', 'huy-hieu'],
+    queryFn: () =>
+      lay(
+        api.GET('/v1/tasks', {
+          params: { query: { cua_toi: 'true', mo: 'true', qua_han: 'true', limit: 100 } },
+        }),
+      ),
+    enabled: coBangViec && giaoDien === 'a',
+  });
 
   const phaiDoiMk = p.trang_thai === 'da_dang_nhap' && p.me.must_change_password;
   useEffect(() => {
@@ -61,6 +80,10 @@ export function Khung({ children }: { children: ReactNode }) {
   }
 
   const muc = menuTheoQuyen(me.permissions);
+  const soQuaHan =
+    giaoDien === 'a' && quaHan.data?.rows.length
+      ? `${quaHan.data.rows.length}${quaHan.data.next_cursor ? '+' : ''}`
+      : null;
   const day = MENU_DAY.flatMap((h) => muc.filter((m) => m.href === h));
 
   return (
@@ -83,12 +106,37 @@ export function Khung({ children }: { children: ReactNode }) {
               href={m.href}
               onClick={() => setMoMenu(false)}
               aria-current={dangO(duong, m.href) ? 'page' : undefined}
+              aria-describedby={m.href === '/work-board' && soQuaHan ? 'so-qua-han' : undefined}
             >
               <BieuTuong ten={m.icon} />
               {m.ten}
+              {m.href === '/work-board' && soQuaHan ? (
+                <span className="huy-hieu" aria-hidden="true">
+                  {soQuaHan}
+                </span>
+              ) : null}
             </Link>
           </Fragment>
         ))}
+        {soQuaHan ? (
+          <span id="so-qua-han" className="an">
+            {soQuaHan} việc quá hạn của tôi
+          </span>
+        ) : null}
+        <div className="chon-giao-dien">
+          <label htmlFor="giao-dien">Giao diện</label>
+          <select
+            id="giao-dien"
+            value={giaoDien}
+            onChange={(e) => doi_giao_dien(doc_giao_dien(e.target.value))}
+          >
+            {GIAO_DIEN.map((g) => (
+              <option key={g.ma} value={g.ma}>
+                {g.nhan}
+              </option>
+            ))}
+          </select>
+        </div>
       </nav>
       <div className="phan-chinh">
         <header className="dinh">

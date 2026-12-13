@@ -1,0 +1,103 @@
+/* Mẫu A "Điều hành" (`docs/demo-giao-dien/a.html`): phần khác với nền chung ở globals.css. */
+:root:not([data-giao-dien='gh']) {
+  .ben {
+    background: var(--side);
+    border-right: 0;
+    color: #b8c4d6;
+  }
+
+  .cong-ty {
+    color: #fff;
+  }
+
+  .cong-ty i {
+    background: var(--pri);
+  }
+
+  .cong-ty small,
+  .nhom-menu {
+    color: #93a5c1;
+    opacity: 1;
+  }
+
+  .ben a {
+    color: #b8c4d6;
+  }
+
+  .ben a:hover {
+    background: #16294a;
+    color: #fff;
+  }
+
+  .ben a[aria-current='page'] {
+    background: var(--pri);
+    border-color: var(--pri);
+    color: #fff;
+    box-shadow: none;
+  }
+
+  .ben a[aria-current='page'] svg {
+    color: #fff;
+  }
+
+  .chon-giao-dien {
+    border-color: #1e3358;
+  }
+
+  .the,
+  .so-chinh > a {
+    border-radius: 14px;
+    box-shadow:
+      0 1px 2px rgba(16, 24, 40, 0.07),
+      0 4px 12px rgba(16, 24, 40, 0.04);
+  }
+
+  .noi-dung {
+    max-width: 1500px;
+  }
+
+  .bang th {
+    background: color-mix(in srgb, var(--line) 40%, var(--card));
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+  }
+
+  .nhan {
+    border-color: transparent;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  .cot {
+    background: color-mix(in srgb, var(--line) 65%, var(--bg));
+  }
+
+  .so-chinh b {
+    font-size: 26px;
+  }
+
+  .so-chinh > a.xau b,
+  .so-chinh > a.xau small {
+    color: var(--bad);
+    opacity: 1;
+  }
+
+  .so-chinh > a.tot small {
+    color: var(--ok);
+    opacity: 1;
+  }
+
+  @media (min-width: 761px) {
+    .dinh {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .ben {
+      border-bottom: 0;
+    }
+  }
+}
