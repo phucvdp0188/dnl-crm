@@ -36,7 +36,7 @@ import { ScopeService } from '../scope/scope.service.js';
 import { sanitize } from '../serialize/sanitize.js';
 import { khoaGhi } from '../common/chung.js';
 import { canMangTatCa, CAI_DAT_NHAC_NO, docCauHinhNhacNo, ghiCaiDat } from './cau-hinh-cn.js';
-import { nhanDaGui, type EmailSender } from './email-sender.js';
+import { nhanDaGui, type ChoGui, type EmailSender } from './email-sender.js';
 import { docKhoanNo } from './so-cai.js';
 
 const ngay = z.iso.date();
@@ -375,22 +375,27 @@ export class NhacNoService {
 
 export interface KetQuaNhacNoTuDong {
   bat: boolean;
-  /** Số thư đã ghi nhật ký và gửi (hoặc đã thử gửi). */
+  /** Số thư đã giao cho cổng gửi. */
   da_gui: number;
+  /** Thư gửi lỗi, cộng khách không gửi được (địa chỉ sai, hàng rào, Redis, máy chủ SMTP). */
   loi: number;
 }
 
 interface ThuCho {
   nhacNoId: string;
-  den: string;
+  cho: ChoGui;
   tieuDe: string;
   noiDung: string;
 }
 
 /**
- * Chọn khách cần nhắc hôm nay, **ghi nhật ký trước** (trong transaction, dưới khóa của bước), commit,
- * rồi mới gửi: nhờ vậy chạy lại, hai tiến trình cùng lúc, hoặc tiến trình chết giữa chừng không bao giờ
- * gửi trùng (tối đa một lần cho mỗi mốc). Thư chưa gửi được thì nhật ký ghi `Lỗi gửi`.
+ * Chọn khách cần nhắc hôm nay, **giữ chỗ hạn mức rồi ghi nhật ký** (trong transaction, dưới khóa của
+ * bước), commit, rồi mới gửi: nhờ vậy chạy lại, hai tiến trình cùng lúc, hoặc tiến trình chết giữa chừng
+ * không bao giờ gửi trùng (tối đa một lần cho mỗi mốc).
+ *
+ * Không gửi được **trước khi giao thư** (hạn mức, hàng rào, địa chỉ sai, Redis, máy chủ SMTP) thì không ghi
+ * gì, mốc còn nguyên cho lần chạy sau (như `fin_nnDaily_`). Lỗi sau khi đã bắt đầu giao thư thì ghi
+ * `Lỗi gửi` và vẫn tính mốc, vì không chắc thư chưa đi.
  */
 export async function nhacNoTuDong(
   db: Db,
@@ -401,6 +406,13 @@ export async function nhacNoTuDong(
 ): Promise<KetQuaNhacNoTuDong> {
   // Không có cổng gửi: không ghi gì, để mốc còn nguyên cho khi gửi được.
   if (!email) return { bat: (await docCauHinhNhacNo(db)).bat, da_gui: 0, loi: 0 };
+  if (!(await docCauHinhNhacNo(db)).bat) return { bat: false, da_gui: 0, loi: 0 };
+  const san = await email.sanSang();
+  if (!san.ok) {
+    process.stderr.write(`Nhắc nợ: máy chủ email không dùng được (${san.loi}), không gửi\n`);
+    return { bat: true, da_gui: 0, loi: 1 };
+  }
+  let boQua = 0;
   const cho = await db.transaction(async (tx) => {
     await khoaGhi(tx, 'jobs.daily.nhac_no');
     const cauHinh = await docCauHinhNhacNo(tx);
@@ -442,11 +454,28 @@ export async function nhacNoTuDong(
     });
     const congTy = await caiDatChu(tx, 'TenCongTy');
     const ra: ThuCho[] = [];
-    // `chon_moc_nhac` chỉ so hạn mức một lần: cắt tại đây để khách vượt hạn mức không bị ghi "Lỗi gửi" và
-    // mất mốc nhắc. Không ghi gì cho họ, lần chạy sau xét lại.
-    const toiDa = quota === null ? quyetDinh.gui.length : Math.max(0, quota - EMAIL_DU_TRU);
-    for (const qd of quyetDinh.gui.slice(0, toiDa)) {
+    // `chon_moc_nhac` chỉ so hạn mức một lần: giữ chỗ từng khách (theo số địa chỉ, chừa dự trữ) trước khi
+    // ghi nhật ký. Khách không giữ được chỗ thì không ghi gì, lần chạy sau xét lại.
+    for (const qd of quyetDinh.gui) {
       const k = khs.find((x) => x.id === qd.khach_hang_id)!;
+      const giu = await email.giuCho(k.email!, EMAIL_DU_TRU);
+      if (!giu.ok) {
+        if (giu.loi === 'het_han_muc') continue;
+        boQua++;
+        if (giu.loi === 'redis_loi') break;
+        if (giu.loi === 'dia_chi_sai') {
+          await guiThongBao(tx, {
+            den: [k.nv, k.tn],
+            nguoiGui: null,
+            loai: 'cn',
+            tieuDe: `Chưa gửi được nhắc nợ: ${k.ten ?? ''}`,
+            noiDung: 'Địa chỉ email của khách không hợp lệ. Sửa địa chỉ để hệ thống gửi lại.',
+            link: `customers/${k.id}`,
+            khoaTrung: `nhac-no-dia-chi:${k.id}:${qd.moc}`,
+          });
+        }
+        continue;
+      }
       const nd = noiDungNhacNo({
         cong_ty: congTy,
         ten_khach: k.ten,
@@ -486,7 +515,7 @@ export async function nhacNoTuDong(
         link: `customers/${k.id}`,
         khoaTrung: `nhac-no:${k.id}:${qd.moc}:${homNay}`,
       });
-      ra.push({ nhacNoId: row!.id, den: k.email!, tieuDe: nd.tieu_de, noiDung: nd.noi_dung });
+      ra.push({ nhacNoId: row!.id, cho: giu, tieuDe: nd.tieu_de, noiDung: nd.noi_dung });
     }
     return ra;
   });
@@ -496,7 +525,7 @@ export async function nhacNoTuDong(
   for (const t of cho) {
     let ket: string;
     try {
-      const r = await email.gui({ den: t.den, tieuDe: t.tieuDe, noiDung: t.noiDung });
+      const r = await t.cho.gui({ tieuDe: t.tieuDe, noiDung: t.noiDung });
       ket = r.ok ? nhanDaGui(r) : `Lỗi gửi (${r.loi ?? 'khong_ro'})`;
       if (!r.ok) loi++;
     } catch (e) {
@@ -505,5 +534,5 @@ export async function nhacNoTuDong(
     }
     await db.update(nhacNo).set({ ketQua: ket, ghiChu: null }).where(eq(nhacNo.id, t.nhacNoId));
   }
-  return { bat: true, da_gui: cho.length - loi, loi };
+  return { bat: true, da_gui: cho.length - loi, loi: loi + boQua };
 }

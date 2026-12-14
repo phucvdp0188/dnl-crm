@@ -1179,7 +1179,14 @@ và thư tới hộp của bạn.
   đặt từ 30 trở xuống thì không thư nhắc nợ nào đi.
 - Thư bị chuyển hướng ghi `Đã gửi (chuyển hướng staging)` ở `nhac_no.ket_qua` và vẫn tính mốc: khách không nhận gì trên staging.
 - `RuiRoNo_CauHinh` dùng chung cổng này; bật thì thông báo nợ của hồ sơ rủi ro cũng đi.
-- `Lỗi gửi (<mã>)` trong nhật ký: `smtp_5xx` máy chủ từ chối, `ETIMEDOUT`/`ECONNECTION` không nối được, `EAUTH` sai khóa,
-  `het_han_muc`, `dia_chi_sai` (ô email của khách sai dạng). Thư lỗi **không tự gửi lại**.
+- Không gửi được **trước khi giao thư** (hết hạn mức, `dia_chi_sai`, `bo_qua`, `redis_loi`, không nối hoặc đăng nhập được SMTP)
+  thì không ghi `nhac_no`, mốc còn nguyên, lần chạy sau xét lại. Job báo `nhac_no_loi: true` (trừ hết hạn mức); máy chủ SMTP
+  hỏng thì dòng log ghi mã (`EAUTH` sai khóa, `ETIMEDOUT`/`ECONNECTION` không nối được). Địa chỉ sai dạng: NV phụ trách nhận
+  thông báo trong app, sửa email của khách.
+- Hồ sơ rủi ro nợ không gửi được thông báo lần 1/2: hồ sơ và việc vẫn chạy, nhật ký hồ sơ ghi `chưa gửi thông báo nợ lần N`,
+  NV phụ trách nhận thông báo để **gửi tay**. Hệ không tự gửi lại.
+- `Lỗi gửi (<mã>)` trong nhật ký là lỗi sau khi đã bắt đầu giao thư (`smtp_5xx` máy chủ từ chối, đứt giữa chừng): vẫn tính mốc,
+  **không tự gửi lại**.
+- `EMAIL_CHE_DO=gia` (chỉ cho dev, test) bị từ chối trên staging và production: API và CLI không khởi động.
 
 **Tắt khẩn:** đặt `EMAIL_CHE_DO=tat`, rồi `docker compose -f compose.staging.yaml up -d api`.

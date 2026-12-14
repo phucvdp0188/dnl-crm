@@ -49,7 +49,7 @@ import {
   ghiCaiDat,
   nguoiCoQuyen,
 } from './cau-hinh-cn.js';
-import { nhanDaGui, type EmailSender } from './email-sender.js';
+import { nhanDaGui, type ChoGui, type EmailSender } from './email-sender.js';
 import { noiDungNhacNo } from './nhac-no.service.js';
 import {
   ghiNhatKyRR,
@@ -369,10 +369,28 @@ export async function dongBoSauGhiTien(
 
 interface ThuRuiRoCho {
   nhacNoId: string;
-  den: string;
+  cho: ChoGui;
   tieuDe: string;
   noiDung: string;
 }
+
+interface GuiThongBaoNo {
+  /** null = không có cổng hoặc máy chủ email không dùng được. */
+  email: EmailSender | null;
+  /** Lý do ghi vào nhật ký hồ sơ khi `email` null. */
+  lyDo: string;
+  /** Thư đã giữ chỗ, gửi sau commit. */
+  thu: ThuRuiRoCho[];
+  /** Thông báo nợ đến hạn gửi nhưng không gửi được. */
+  chuaGui: number;
+}
+
+const LY_DO_KHONG_GUI: Record<string, string> = {
+  het_han_muc: 'hết hạn mức email trong ngày',
+  dia_chi_sai: 'địa chỉ email không hợp lệ',
+  bo_qua: 'địa chỉ ngoài danh sách được gửi',
+  redis_loi: 'lỗi đếm hạn mức email',
+};
 
 /**
  * `rr_act_`: việc của mức. Trả phần cập nhật hồ sơ, ghi chú log, thư chờ gửi (gửi sau khi commit).
@@ -386,8 +404,8 @@ async function lamViecCuaMuc(
     muc: 1 | 2 | 3;
     cauHinh: CauHinhRuiRo;
     homNay: string;
-    /** Thư chờ gửi sau commit; null = không có cổng gửi, không ghi nhật ký thông báo. */
-    thu: ThuRuiRoCho[] | null;
+    /** null = thao tác tay: không gửi thư, không ghi nhật ký thông báo. */
+    gui: GuiThongBaoNo | null;
   },
 ) {
   const lead = await truongNhomCua(tx, p.k);
@@ -400,44 +418,66 @@ async function lamViecCuaMuc(
     truong_nhom_id: lead,
   });
   const ghi: string[] = [];
-  if (v.thong_bao_khach && !p.thu) {
+  /** Ghi vào nhật ký hồ sơ và báo NV phụ trách gửi tay; không ghi `nhac_no` (không tính là đã gửi). */
+  const chuaGui = async (lan: 1 | 2, lyDo: string) => {
+    ghi.push(`chưa gửi thông báo nợ lần ${lan} (${lyDo})`);
+    if (!p.gui) return;
+    p.gui.chuaGui++;
+    await guiThongBao(tx, {
+      den: [p.k.nv, lead],
+      nguoiGui: null,
+      loai: 'cn',
+      tieuDe: `Cần gửi tay thông báo nợ lần ${lan}: ${p.k.ten ?? ''}`,
+      noiDung: `Hệ thống chưa gửi được (${lyDo}).`,
+      link: 'debt-risk',
+      khoaTrung: `rr-chua-gui:${p.k.id}:${lan}:${p.homNay}`,
+    });
+  };
+  if (v.thong_bao_khach && !p.gui) {
     ghi.push(`chưa gửi thông báo nợ lần ${v.thong_bao_khach} (chưa có cổng gửi email)`);
-  } else if (v.thong_bao_khach && p.thu) {
+  } else if (v.thong_bao_khach && p.gui) {
+    const lan = v.thong_bao_khach;
     const no = await docKhoanNo(tx, sql`crm.khach_hang.id = ${p.k.id}`, false);
     const khoan = (await import('@dnl/domain')).khoan_qua_han({
       cong_no: no.cong_no,
       hom_nay: p.homNay,
     });
     if (p.k.email && khoan.length) {
-      const nd = noiDungNhacNo({
-        cong_ty: await caiDatChu(tx, 'TenCongTy'),
-        ten_khach: p.k.ten,
-        khoan,
-      });
-      const [row] = await tx
-        .insert(nhacNo)
-        .values({
-          code: await nextCode(tx, 'fin.nhac_no'),
-          khachHangId: p.k.id,
-          luc: new Date(),
-          loai: v.thong_bao_khach === 1 ? 'thong_bao_no_1' : 'thong_bao_no_2',
-          moc: Math.max(...khoan.map((x) => x.so_ngay_tre)),
-          soTien: String(nd.tong_no),
-          kenh: 'email',
-          nguoiThucHien: null,
-          ketQua: 'Đang gửi',
-        })
-        .returning();
-      p.thu.push({
-        nhacNoId: row!.id,
-        den: p.k.email,
-        tieuDe:
-          v.thong_bao_khach === 1
-            ? nd.tieu_de
-            : `${nd.tieu_de} (lần 2, hạn ${dmy(cong_ngay(p.homNay, p.cauHinh.han_tb2))})`,
-        noiDung: nd.noi_dung,
-      });
-      ghi.push(`gửi thông báo nợ lần ${v.thong_bao_khach}`);
+      // Không chừa dự trữ: rủi ro nợ chạy sau nhắc nợ và hệ cũ (`rr_act_`) cũng không chừa.
+      const giu = p.gui.email ? await p.gui.email.giuCho(p.k.email) : null;
+      if (!giu?.ok) {
+        await chuaGui(lan, giu ? (LY_DO_KHONG_GUI[giu.loi] ?? giu.loi) : p.gui.lyDo);
+      } else {
+        const nd = noiDungNhacNo({
+          cong_ty: await caiDatChu(tx, 'TenCongTy'),
+          ten_khach: p.k.ten,
+          khoan,
+        });
+        const [row] = await tx
+          .insert(nhacNo)
+          .values({
+            code: await nextCode(tx, 'fin.nhac_no'),
+            khachHangId: p.k.id,
+            luc: new Date(),
+            loai: lan === 1 ? 'thong_bao_no_1' : 'thong_bao_no_2',
+            moc: Math.max(...khoan.map((x) => x.so_ngay_tre)),
+            soTien: String(nd.tong_no),
+            kenh: 'email',
+            nguoiThucHien: null,
+            ketQua: 'Đang gửi',
+          })
+          .returning();
+        p.gui.thu.push({
+          nhacNoId: row!.id,
+          cho: giu,
+          tieuDe:
+            lan === 1
+              ? nd.tieu_de
+              : `${nd.tieu_de} (lần 2, hạn ${dmy(cong_ngay(p.homNay, p.cauHinh.han_tb2))})`,
+          noiDung: nd.noi_dung,
+        });
+        ghi.push(`gửi thông báo nợ lần ${lan}`);
+      }
     }
   }
   if (v.tao_viec) {
@@ -796,7 +836,7 @@ export class RuiRoService {
       muc: 3,
       cauHinh,
       homNay: ngay_viet_nam(),
-      thu: null,
+      gui: null,
     });
     return ghiNhatKyRR(tx, cs, actor.id, `${lyDo}: ${a.note}`, {
       ...a.patch,
@@ -1077,7 +1117,15 @@ export async function ruiRoTuDong(
   homNay: string,
 ): Promise<KetQuaRuiRoTuDong> {
   const kq: KetQuaRuiRoTuDong = { bat: false, moi: 0, len_muc: 0, dong_bo: 0, da_gui: 0, loi: 0 };
-  const thu: ThuRuiRoCho[] | null = email ? [] : null;
+  let gui: GuiThongBaoNo | null = null;
+  if (email && (await docCauHinhRuiRo(db)).bat) {
+    // Kiểm trước transaction: máy chủ email hỏng thì hồ sơ, việc vẫn chạy, chỉ không ghi là đã thông báo.
+    const san = await email.sanSang();
+    if (!san.ok) {
+      process.stderr.write(`Rủi ro nợ: máy chủ email không dùng được (${san.loi}), không gửi\n`);
+    }
+    gui = { email: san.ok ? email : null, lyDo: 'máy chủ email lỗi', thu: [], chuaGui: 0 };
+  }
   await db.transaction(async (tx) => {
     await khoaGhi(tx, 'jobs.daily.rui_ro_no');
     const cauHinh = await docCauHinhRuiRo(tx);
@@ -1127,7 +1175,7 @@ export async function ruiRoTuDong(
             trangThai: 'dang_xu_ly',
           })
           .returning();
-        const a = await lamViecCuaMuc(tx, audit, actor, { k, muc, cauHinh, homNay, thu });
+        const a = await lamViecCuaMuc(tx, audit, actor, { k, muc, cauHinh, homNay, gui });
         const moi = await ghiNhatKyRR(
           tx,
           row!,
@@ -1153,7 +1201,7 @@ export async function ruiRoTuDong(
         tongNo: String(s.tong_no),
       };
       if (cs.trangThai === 'dang_xu_ly' && muc > cs.muc) {
-        const a = await lamViecCuaMuc(tx, audit, actor, { k, muc, cauHinh, homNay, thu });
+        const a = await lamViecCuaMuc(tx, audit, actor, { k, muc, cauHinh, homNay, gui });
         const moi = await ghiNhatKyRR(
           tx,
           cs,
@@ -1183,10 +1231,11 @@ export async function ruiRoTuDong(
   });
   if (!kq.bat) return kq;
 
-  for (const t of thu ?? []) {
+  kq.loi += gui?.chuaGui ?? 0;
+  for (const t of gui?.thu ?? []) {
     let ket: string;
     try {
-      const r = await email!.gui({ den: t.den, tieuDe: t.tieuDe, noiDung: t.noiDung });
+      const r = await t.cho.gui({ tieuDe: t.tieuDe, noiDung: t.noiDung });
       ket = r.ok ? nhanDaGui(r) : `Lỗi gửi (${r.loi ?? 'khong_ro'})`;
       if (r.ok) kq.da_gui++;
       else kq.loi++;

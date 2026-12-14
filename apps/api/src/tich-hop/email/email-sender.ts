@@ -22,9 +22,26 @@ export interface KetQuaGui {
   chuyenHuong?: boolean;
 }
 
+/** Thư đã qua hàng rào và đã giữ chỗ hạn mức, chờ gửi. */
+export interface ChoGui {
+  ok: true;
+  /** Người nhận đã cố định lúc giữ chỗ. Chỉ gọi một lần. */
+  gui(thu: Omit<ThuDiDen, 'den'>): Promise<KetQuaGui>;
+}
+
+export type KetQuaGiuCho = ChoGui | { ok: false; loi: string };
+
 export interface EmailSender {
   /** Số email còn gửi được hôm nay; null = không giới hạn (`MailApp.getRemainingDailyQuota`). */
   quotaConLai(): Promise<number | null>;
+  /** Kiểm kết nối, TLS và đăng nhập, không gửi gì. Job gọi trước khi ghi nhật ký. */
+  sanSang(): Promise<{ ok: boolean; loi?: string }>;
+  /**
+   * Kiểm địa chỉ, hàng rào và giữ chỗ hạn mức trong ngày, chừa lại `duTru` lượt. Gọi **trước** khi ghi nhật
+   * ký: không được thì không có gì để tính là đã gửi.
+   */
+  giuCho(den: string, duTru?: number): Promise<KetQuaGiuCho>;
+  /** `giuCho` rồi gửi ngay (thư thử). */
   gui(thu: ThuDiDen): Promise<KetQuaGui>;
 }
 
@@ -36,6 +53,14 @@ export class HopThuGia implements EmailSender {
 
   quotaConLai(): Promise<number | null> {
     return Promise.resolve(null);
+  }
+
+  sanSang(): Promise<{ ok: boolean; loi?: string }> {
+    return Promise.resolve({ ok: true });
+  }
+
+  giuCho(den: string): Promise<KetQuaGiuCho> {
+    return Promise.resolve({ ok: true, gui: (thu) => this.gui({ ...thu, den }) });
   }
 
   gui(thu: ThuDiDen): Promise<KetQuaGui> {
