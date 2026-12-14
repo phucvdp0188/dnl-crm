@@ -340,6 +340,31 @@ kbd {
   align-items: end;
 }
 
+.loc-nhanh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-xs);
+}
+
+.loc-nhanh button {
+  border-radius: 999px;
+}
+
+.loc-nhanh button[aria-pressed='true'] {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: #fff;
+}
+
+.nut-loc {
+  display: none;
+}
+
+/* Màn rộng: các ô thu gọn nằm thẳng trong lưới lọc. */
+.loc-them {
+  display: contents;
+}
+
 .luoi-o {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
@@ -374,6 +399,10 @@ kbd {
   color: var(--ok);
 }
 
+.bao.canh {
+  color: var(--warn);
+}
+
 .nhan {
   display: inline-block;
   padding: 0 var(--s-sm);
@@ -401,7 +430,9 @@ kbd {
   color: var(--pri);
 }
 
+/* `relative`: giữ chữ ẩn (`.an`) trong vùng cuộn, không thì nó đẩy rộng cả trang. */
 .bang-khung {
+  position: relative;
   overflow-x: auto;
 }
 
@@ -473,7 +504,7 @@ dialog::backdrop {
 .kanban {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(240px, 1fr);
+  grid-auto-columns: minmax(165px, 1fr);
   gap: var(--s-md);
   overflow-x: auto;
   align-items: start;
@@ -513,6 +544,20 @@ dialog::backdrop {
   flex-direction: column;
   gap: var(--s-xs);
   cursor: grab;
+  overflow-wrap: anywhere;
+}
+
+/* Ô "Giai đoạn" gọn lại cho thẻ thấp bớt; vẫn giữ vì điện thoại và bàn phím không kéo thả được. */
+.the-ch select {
+  min-height: 28px;
+  padding-block: 0;
+  font-size: var(--co-sm);
+}
+
+@media (max-width: 760px) {
+  .kanban {
+    grid-auto-columns: minmax(220px, 1fr);
+  }
 }
 
 .so-lieu {
@@ -700,34 +745,92 @@ dialog::backdrop {
   }
 
   .bang,
-  .bang tbody,
-  .bang tr,
-  .bang td {
+  .bang tbody {
     display: block;
     width: 100%;
   }
 
+  /* Mỗi dòng là một thẻ: ô đầu làm tiêu đề, các ô sau xếp hai cột, nhãn nằm trên giá trị. */
   .bang tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-xs) var(--s-md);
     border: 1px solid var(--line);
     border-radius: 8px;
-    padding: var(--s-xs) var(--s-sm);
+    padding: var(--s-sm);
     margin-bottom: var(--s-sm);
+    line-height: 1.3;
   }
 
   .bang td,
   .bang td.so {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--s-md);
-    text-align: right;
+    display: block;
+    min-width: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
     border: 0;
-    padding: var(--s-xs) 0;
+    padding: 0;
   }
 
   .bang td::before {
     content: attr(data-cot);
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
     opacity: 0.7;
-    text-align: left;
+  }
+
+  .bang td:first-child,
+  .bang td[data-cot='Thao tác'] {
+    grid-column: 1 / -1;
+  }
+
+  .bang td:first-child {
+    font-weight: 600;
+  }
+
+  /* Tiêu đề thẻ không cần nhãn. */
+  .bang td:first-child::before {
+    content: none;
+  }
+
+  .loc-nhanh {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: var(--s-xs);
+  }
+
+  .loc-nhanh button {
+    white-space: nowrap;
+  }
+
+  .nut-loc {
+    display: inline-flex;
+    justify-self: start;
+  }
+
+  .loc-them {
+    display: none;
+  }
+
+  .loc-them.hien {
+    display: contents;
+  }
+}
+
+/* Giữ dòng tiêu đề bảng khi cuộn trang, chỉ với bảng chiếm cả chiều rộng và vừa khung (`.vua`, do
+   `Bang` đo); ma trận và bảng rộng hơn khung vẫn cuộn ngang. */
+@media (min-width: 761px) {
+  .noi-dung > .the > .bang-khung.vua {
+    overflow: visible;
+  }
+
+  .noi-dung > .the > .bang-khung.vua > .bang thead th {
+    position: sticky;
+    top: var(--dinh-cao, 0px);
+    z-index: 2;
+    background: var(--card);
   }
 }
 

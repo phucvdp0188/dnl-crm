@@ -20,6 +20,8 @@ import {
   TieuDe,
   TrangThai,
   Truong,
+  LocNhanh,
+  ThanhLoc,
 } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, thoiDiem } from '../../lib/dinh-dang';
@@ -87,26 +89,31 @@ export function DanhSachViec() {
           </NutHop>
         ) : null}
       </TieuDe>
-      <div className="loc">
-        <O
-          ten="Tìm việc"
-          type="search"
-          placeholder="Mã hoặc tiêu đề"
-          value={tim}
-          onChange={(e) => setTim(e.target.value)}
-        />
-        <OChon
-          ten="Hiển thị"
-          luaChon={[
-            { ma: 'mo', nhan: 'Đang mở' },
-            { ma: 'hom_nay', nhan: 'Hạn hôm nay' },
-            { ma: '7_ngay', nhan: 'Hạn 7 ngày tới' },
-            { ma: 'qua_han', nhan: 'Quá hạn' },
-            { ma: 'tat_ca', nhan: 'Tất cả' },
-          ]}
-          value={loc}
-          onChange={(e) => setLoc(e.target.value)}
-        />
+      <LocNhanh
+        ten="Hiển thị"
+        tatCa={false}
+        luaChon={[
+          { ma: 'mo', nhan: 'Đang mở' },
+          { ma: 'hom_nay', nhan: 'Hạn hôm nay' },
+          { ma: '7_ngay', nhan: 'Hạn 7 ngày tới' },
+          { ma: 'qua_han', nhan: 'Quá hạn' },
+          { ma: 'tat_ca', nhan: 'Tất cả' },
+        ]}
+        value={loc}
+        doi={setLoc}
+      />
+      <ThanhLoc
+        dang={[tt, nguoi, khach].filter(Boolean).length}
+        tim={
+          <O
+            ten="Tìm việc"
+            type="search"
+            placeholder="Mã hoặc tiêu đề"
+            value={tim}
+            onChange={(e) => setTim(e.target.value)}
+          />
+        }
+      >
         <OChon
           ten="Trạng thái"
           trong="Tất cả"
@@ -136,7 +143,7 @@ export function DanhSachViec() {
           />
           Việc của tôi
         </label>
-      </div>
+      </ThanhLoc>
       <The>
         <LoiHop loi={ds.error} />
         {ds.isPending ? <p role="status">Đang tải…</p> : <BangViec rows={ds.rows} />}
@@ -178,7 +185,7 @@ export function ChiTietViec({ id }: { id: string }) {
             ) : null}
           </TieuDe>
           {v.bi_khoa ? (
-            <p className="bao loi" role="status">
+            <p className="bao canh" role="status">
               Chưa làm được: bước trước chưa hoàn thành.
             </p>
           ) : null}

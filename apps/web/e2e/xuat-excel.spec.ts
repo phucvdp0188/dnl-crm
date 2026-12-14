@@ -5,7 +5,7 @@
  */
 import { expect, test, type Download, type Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { Api, chon, dangNhap, dangNhapBang, nut, UNG_VIEN } from './ho-tro';
+import { Api, chon, dangNhap, dangNhapBang, nut, UNG_VIEN, locNhanh } from './ho-tro';
 
 type Hang = (string | number | null)[];
 
@@ -108,7 +108,7 @@ test.describe('xuất Excel', () => {
     await dangNhap(page);
     await page.goto('/tasks');
     await page.getByRole('checkbox', { name: 'Việc của tôi' }).uncheck();
-    await chon(page, 'Hiển thị').selectOption('tat_ca');
+    await locNhanh(page, 'Hiển thị', 'Tất cả').click();
     await expect(page.locator('table.bang tbody tr')).toHaveCount(50);
     const tatCa = await admin.tatCa('/v1/tasks?limit=200');
 
@@ -124,7 +124,7 @@ test.describe('xuất Excel', () => {
     expect(b.at(-1)).toEqual(['Số việc', tatCa.length, null, null, null, null, null]);
 
     // Đổi bộ lọc thì file đổi theo: chỉ các việc quá hạn.
-    await chon(page, 'Hiển thị').selectOption('qua_han');
+    await locNhanh(page, 'Hiển thị', 'Quá hạn').click();
     await expect(page.locator('table.bang tbody tr, p.mo').first()).toBeVisible();
     const qua = await admin.tatCa('/v1/tasks?qua_han=true&limit=200');
     const f2 = (await xuat(page)).sheets.get('Công việc')!;
@@ -246,7 +246,7 @@ test.describe('danh sách hợp đồng, nhãn tab, nhãn nút khóa sổ', () =
     await expect(hang).toHaveCount(Math.min(50, tatCa.length));
 
     const hieuLuc = await admin.tatCa('/v1/contracts?trang_thai=hieu_luc&limit=200');
-    await chon(page, 'Trạng thái').selectOption('hieu_luc');
+    await locNhanh(page, 'Trạng thái', 'Hiệu lực').click();
     await expect(hang).toHaveCount(Math.min(50, hieuLuc.length));
     if (hieuLuc.length) {
       for (const t of await hang.locator('td[data-cot="Trạng thái"]').allInnerTexts()) {

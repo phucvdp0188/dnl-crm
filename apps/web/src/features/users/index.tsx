@@ -20,6 +20,7 @@ import {
   The,
   TieuDe,
   Truong,
+  ThanhLoc,
 } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { thoiDiem } from '../../lib/dinh-dang';
@@ -187,8 +188,10 @@ export function DanhSachNguoiDung() {
           )}
         </NutHop>
       </TieuDe>
-      <div className="loc">
-        <O ten="Tìm" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+      <ThanhLoc
+        dang={[status, vaiTro].filter(Boolean).length}
+        tim={<O ten="Tìm" type="search" value={q} onChange={(e) => setQ(e.target.value)} />}
+      >
         <OChon
           ten="Trạng thái"
           trong="Tất cả"
@@ -203,7 +206,7 @@ export function DanhSachNguoiDung() {
           value={vaiTro}
           onChange={(e) => setVaiTro(e.target.value)}
         />
-      </div>
+      </ThanhLoc>
       <The>
         <LoiHop loi={ds.error} />
         {ds.isPending ? (

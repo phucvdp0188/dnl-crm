@@ -88,6 +88,9 @@
   }
 
   @media (min-width: 761px) {
+    /* Thanh trên dính đầu trang nên tiêu đề bảng phải dừng ngay dưới nó. */
+    --dinh-cao: 53px;
+
     .dinh {
       position: sticky;
       top: 0;

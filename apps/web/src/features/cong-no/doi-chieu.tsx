@@ -21,6 +21,7 @@ import {
   ThongBaoTot,
   TieuDe,
   Truong,
+  LocNhanh,
 } from '../../components/ui';
 import { api, API_URL, khop, lay, phien, type LoiApi } from '../../lib/api';
 import { homNay, luaChon, ngay, nhan, thoiDiem, tien } from '../../lib/dinh-dang';
@@ -57,15 +58,7 @@ export function DanhSachDoiChieu() {
     <>
       <TieuDe ten="Đối chiếu công nợ" phu="Biên bản lập từ thẻ Công nợ của từng khách." />
       <TabCongNo />
-      <div className="loc">
-        <OChon
-          ten="Trạng thái"
-          trong="Tất cả"
-          luaChon={luaChon('TT_DC')}
-          value={tt}
-          onChange={(e) => setTt(e.target.value)}
-        />
-      </div>
+      <LocNhanh ten="Trạng thái" luaChon={luaChon('TT_DC')} value={tt} doi={setTt} />
       {khach ? (
         <p className="mo">
           Đang lọc theo một khách. <Link href="/reconciliations">Bỏ lọc</Link>

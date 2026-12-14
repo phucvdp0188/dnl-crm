@@ -22,9 +22,11 @@ import {
   Truong,
   XungDotPhienBan,
   type MauNhan,
+  LocNhanh,
+  ThanhLoc,
 } from '../../components/ui';
 import { api, khop, lay } from '../../lib/api';
-import { ngay, tien } from '../../lib/dinh-dang';
+import { ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useGhi, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { layHetTrang, tenTepXuat } from '../../lib/xuat';
@@ -138,17 +140,18 @@ export function DanhSachCongNo() {
         </Link>
       </TieuDe>
       <TabCongNo />
-      <div className="loc">
-        <O ten="Tìm khách, mã" value={q} onChange={(e) => setQ(e.target.value)} />
+      <LocNhanh
+        ten="Trạng thái"
+        luaChon={tuOptions(TRANG_THAI_CN)}
+        value={loc.trang_thai}
+        doi={(v) => setLoc((x) => ({ ...x, trang_thai: v }))}
+      />
+      <ThanhLoc
+        dang={[loc.tu_thang, loc.den_thang, loc.tuoi_no, loc.con_no].filter(Boolean).length}
+        tim={<O ten="Tìm khách, mã" value={q} onChange={(e) => setQ(e.target.value)} />}
+      >
         <O ten="Từ tháng" type="month" value={loc.tu_thang} onChange={dat('tu_thang')} />
         <O ten="Đến tháng" type="month" value={loc.den_thang} onChange={dat('den_thang')} />
-        <OChon
-          ten="Trạng thái"
-          trong="Tất cả"
-          luaChon={tuOptions(TRANG_THAI_CN)}
-          value={loc.trang_thai}
-          onChange={dat('trang_thai')}
-        />
         <OChon
           ten="Tuổi nợ"
           trong="Tất cả"
@@ -166,7 +169,7 @@ export function DanhSachCongNo() {
           value={loc.con_no}
           onChange={dat('con_no')}
         />
-      </div>
+      </ThanhLoc>
       {khach ? (
         <p className="mo">
           Đang lọc theo một khách. <Link href="/receivables">Bỏ lọc</Link>
@@ -279,7 +282,7 @@ export function ChiTietCongNo({ id }: { id: string }) {
               cot={[
                 { ten: 'Mã phiếu', o: (p) => p.code },
                 { ten: 'Ngày thu', o: (p) => ngay(p.ngay_tt) },
-                { ten: 'Hình thức', o: (p) => p.hinh_thuc ?? '—' },
+                { ten: 'Hình thức', o: (p) => nhan('HINH_THUC_TT', p.hinh_thuc) },
                 { ten: 'Người thu', o: (p) => p.ten_nguoi_thu ?? '—' },
                 { ten: 'Số tiền', so: true, o: (p) => tien(p.so_tien) },
               ]}

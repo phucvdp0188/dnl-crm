@@ -16,6 +16,7 @@ import {
   TaiThem,
   The,
   TieuDe,
+  ThanhLoc,
 } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { hoacNull, luaChon, ngay } from '../../lib/dinh-dang';
@@ -54,8 +55,10 @@ export function DanhSachBaoCao() {
           </NutHop>
         ) : null}
       </TieuDe>
-      <div className="loc">
-        <O ten="Mã phiếu" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+      <ThanhLoc
+        dang={[tt, ky, loai, khach, nguoiLap].filter(Boolean).length}
+        tim={<O ten="Mã phiếu" type="search" value={q} onChange={(e) => setQ(e.target.value)} />}
+      >
         <OChon
           ten="Trạng thái"
           trong="Tất cả"
@@ -67,7 +70,7 @@ export function DanhSachBaoCao() {
         <O ten="Loại báo cáo" value={loai} onChange={(e) => setLoai(e.target.value)} />
         <ChonKhach giaTri={khach} doi={setKhach} />
         <ChonNhanVien ten="Người lập" trong="Tất cả" giaTri={nguoiLap} doi={setNguoiLap} />
-      </div>
+      </ThanhLoc>
       <The ten="Danh sách phiếu">
         <LoiHop loi={ds.error} />
         {ds.isPending ? (

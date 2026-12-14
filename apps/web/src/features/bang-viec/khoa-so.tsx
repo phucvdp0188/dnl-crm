@@ -17,6 +17,7 @@ import {
   The,
   ThongBaoTot,
   TieuDe,
+  ThanhLoc,
 } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { thoiDiem } from '../../lib/dinh-dang';
@@ -110,13 +111,17 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
   const dem = (st: Dong['o']['st']) => d.rows.filter((r) => r.o.st === st).length;
   return (
     <>
-      <div className="loc">
-        <O
-          ten="Tìm khách"
-          type="search"
-          value={loc.q}
-          onChange={(e) => setLoc({ ...loc, q: e.target.value })}
-        />
+      <ThanhLoc
+        dang={[loc.st, loc.nv].filter(Boolean).length}
+        tim={
+          <O
+            ten="Tìm khách"
+            type="search"
+            value={loc.q}
+            onChange={(e) => setLoc({ ...loc, q: e.target.value })}
+          />
+        }
+      >
         <OChon
           ten="Trạng thái"
           trong="Tất cả"
@@ -133,7 +138,7 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
           value={loc.nv}
           onChange={(e) => setLoc({ ...loc, nv: e.target.value })}
         />
-      </div>
+      </ThanhLoc>
       {kq?.tot ? <ThongBaoTot>{kq.tot}</ThongBaoTot> : null}
       {kq?.loi.length ? (
         <div role="alert" className="bao loi">

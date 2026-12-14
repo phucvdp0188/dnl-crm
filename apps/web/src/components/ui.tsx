@@ -156,9 +156,20 @@ export function Bang<T extends { id: string }>({
   rows: T[];
   rong?: string;
 }) {
+  const [khung, setKhung] = useState<HTMLDivElement | null>(null);
+  // Chỉ dính tiêu đề khi bảng vừa khung: bảng rộng hơn phải giữ cuộn ngang. Đo thật vì bề rộng tùy phông và dữ liệu.
+  const [vua, setVua] = useState(false);
+  useEffect(() => {
+    const bang = khung?.querySelector('table');
+    if (!khung || !bang) return;
+    const do_ = new ResizeObserver(() => setVua(bang.offsetWidth <= khung.clientWidth));
+    do_.observe(khung);
+    do_.observe(bang);
+    return () => do_.disconnect();
+  }, [khung]);
   if (!rows.length) return <p className="mo">{rong}</p>;
   return (
-    <div className="bang-khung">
+    <div className={vua ? 'bang-khung vua' : 'bang-khung'} ref={setKhung}>
       <table className="bang">
         <caption className="an">{moTa}</caption>
         <thead>
@@ -182,6 +193,66 @@ export function Bang<T extends { id: string }>({
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** Lọc nhanh bằng nút bấm, thay ô chọn cho bộ lọc chính của một danh sách. */
+export function LocNhanh({
+  ten,
+  luaChon,
+  value,
+  doi,
+  tatCa = true,
+}: {
+  ten: string;
+  luaChon: { ma: string; nhan: string }[];
+  value: string;
+  doi: (ma: string) => void;
+  /** Thêm nút "Tất cả" (giá trị rỗng) ở đầu. */
+  tatCa?: boolean;
+}) {
+  return (
+    <div className="loc-nhanh" role="group" aria-label={ten}>
+      {(tatCa ? [{ ma: '', nhan: 'Tất cả' }, ...luaChon] : luaChon).map((l) => (
+        <button key={l.ma} type="button" aria-pressed={value === l.ma} onClick={() => doi(l.ma)}>
+          {l.nhan}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Thanh lọc: ô tìm luôn hiện, các bộ lọc còn lại thu vào nút "Bộ lọc" trên điện thoại.
+ * Màn rộng hiện tất cả như một lưới lọc thường. `dang` là số bộ lọc thu gọn đang có giá trị.
+ */
+export function ThanhLoc({
+  tim,
+  dang,
+  children,
+}: {
+  tim?: ReactNode;
+  dang: number;
+  children: ReactNode;
+}) {
+  const [hien, setHien] = useState(false);
+  const id = useId();
+  return (
+    <div className="loc">
+      {tim}
+      <button
+        type="button"
+        className="nut-loc"
+        aria-expanded={hien}
+        aria-controls={id}
+        onClick={() => setHien((x) => !x)}
+      >
+        Bộ lọc{dang ? ` (${dang})` : ''}
+      </button>
+      <div id={id} className={hien ? 'loc-them hien' : 'loc-them'}>
+        {children}
+      </div>
     </div>
   );
 }

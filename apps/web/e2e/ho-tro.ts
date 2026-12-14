@@ -23,6 +23,9 @@ export const nut = (g: Page | Locator, ten: string) =>
   g.getByRole('button', { name: ten, exact: true });
 export const hop = (page: Page, ten: string) =>
   page.getByRole('dialog', { name: ten, exact: true });
+/** Một nút lọc nhanh trong nhóm `ten`. */
+export const locNhanh = (page: Page, ten: string, nhan: string) =>
+  nut(page.getByRole('group', { name: ten, exact: true }), nhan);
 export const the = (page: Page, ten: string) =>
   page.getByRole('region', { name: ten, exact: true });
 
