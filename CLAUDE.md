@@ -13,6 +13,7 @@ Trước khi làm: đọc file này, handover mới nhất trong `docs/handover/
 - Kết thúc phiên bằng `docs/handover/SNN.md` theo mẫu ở `docs/KE_HOACH_DNL_CRM.md` mục 7.5.
 - Không commit bí mật. Cấu hình lấy từ biến môi trường; `.env` không vào git.
 - `packages/contracts` chỉ sửa trong phiên API. Hai phiên không sửa cùng một package cùng lúc.
+- Máy dev chỉ có 12 GB RAM: trước khi chạy `test:int` hoặc `e2e`, kiểm tra không có vitest/playwright nào đang chạy (kể cả ở worktree khác); nếu có thì chờ, không tự tắt. Chạy `pnpm test:int --concurrency=1`.
 
 ## Cấu trúc
 
