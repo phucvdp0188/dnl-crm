@@ -41,6 +41,7 @@ export function TheHoaDonThang({ khachId }: { khachId: string }) {
         </div>
       ) : null}
       <Bang
+        toiDa={12}
         moTa="Hóa đơn phát sinh theo tháng"
         rows={q.data?.rows ?? []}
         rong="Chưa nhập hóa đơn tháng nào."

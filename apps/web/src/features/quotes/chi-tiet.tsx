@@ -21,7 +21,9 @@ import {
   TieuDe,
   TrangThai,
   Truong,
+  SoChinh,
 } from '../../components/ui';
+import { BuocTrangThai } from '../../components/buoc-trang-thai';
 import { api, API_URL, lay, phien } from '../../lib/api';
 import { homNay, hoacNull, luaChon, ngay, nhan, thoiDiem, tien } from '../../lib/dinh-dang';
 import { useGhi, useQuyen } from '../../lib/hooks';
@@ -59,7 +61,11 @@ export function ChiTietBaoGia({ id }: { id: string }) {
         const chapNhanDuoc = ['nhap', 'da_gui', 'khach_dong_y'].includes(b.trang_thai ?? '');
         return (
           <>
-            <TieuDe ten={`Báo giá ${b.code}`} phu={b.ten_khach ?? undefined}>
+            <TieuDe
+              ten={`Báo giá ${b.code}`}
+              phu={b.ten_khach ?? undefined}
+              ve={{ href: '/quotes', nhan: 'Danh sách báo giá' }}
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -113,6 +119,14 @@ export function ChiTietBaoGia({ id }: { id: string }) {
             <LoiHop loi={loiPdf ?? send.error} />
             {gui ? <LinkGui gui={gui} /> : null}
             {kq ? <KetQuaChapNhan kq={kq} /> : null}
+            <BuocTrangThai loai="bao_gia" ma={b.trang_thai} />
+            <SoChinh
+              ds={[
+                { ten: 'Trước thuế', gia_tri: tien(b.tong_truoc_thue) },
+                { ten: 'VAT', gia_tri: tien(b.tien_vat) },
+                { ten: 'Tổng cộng', gia_tri: tien(b.tong_tien) },
+              ]}
+            />
 
             <The ten="Thông tin">
               <p>

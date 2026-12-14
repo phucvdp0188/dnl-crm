@@ -20,7 +20,9 @@ import {
   Truong,
   LocNhanh,
   O,
+  SoChinh,
 } from '../../components/ui';
+import { BuocTrangThai } from '../../components/buoc-trang-thai';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
@@ -142,7 +144,11 @@ export function ChiTietDuAn({ id }: { id: string }) {
     <Tai q={q}>
       {(p) => (
         <>
-          <TieuDe ten={p.ten_da ?? p.code} phu={p.code}>
+          <TieuDe
+            ten={p.ten_da ?? p.code}
+            phu={p.code}
+            ve={{ href: '/projects', nhan: 'Danh sách dự án' }}
+          >
             <NutHop nut="Sửa" ten="Sửa dự án">
               {(dong) => <FormSuaDuAn p={p} xong={dong} />}
             </NutHop>
@@ -162,45 +168,58 @@ export function ChiTietDuAn({ id }: { id: string }) {
             ) : null}
           </TieuDe>
           <LoiHop loi={sinh.error} />
-          <div className="hai-cot">
-            <The ten="Thông tin">
-              <p>
-                <TrangThai ma={p.trang_thai} nhan={nhan('TT_DA', p.trang_thai)} />{' '}
-                <Nhan>
-                  {p.viec_xong}/{p.so_viec} việc ({p.tien_do}%)
-                </Nhan>
-              </p>
-              <progress value={p.tien_do} max={100} aria-label="Tiến độ dự án" />
-              <CacTruong>
-                <Truong ten="Khách hàng">
-                  {p.khach_hang_id ? (
-                    <Link href={`/customers/${p.khach_hang_id}`}>{p.ten_khach_hang}</Link>
-                  ) : null}
-                </Truong>
-                <Truong ten="Loại">{p.loai_da}</Truong>
-                <Truong ten="Quản lý">{p.ten_quan_ly}</Truong>
-                <Truong ten="Thành viên">{p.ten_thanh_vien.join(', ')}</Truong>
-                <Truong ten="Bắt đầu">{ngay(p.ngay_bat_dau)}</Truong>
-                <Truong ten="Hạn">{ngay(p.han_hoan_thanh)}</Truong>
-                <Truong ten="Kết thúc">{ngay(p.ngay_ket_thuc)}</Truong>
-                {p.don_hang_id ? (
-                  <Truong ten="Đơn hàng">
-                    <Link href={`/orders/${p.don_hang_id}`}>Xem đơn hàng</Link>
+          <BuocTrangThai loai="du_an" ma={p.trang_thai} />
+          <SoChinh
+            ds={[
+              { ten: 'Tiến độ', gia_tri: `${p.tien_do}%` },
+              { ten: 'Việc xong', gia_tri: `${p.viec_xong}/${p.so_viec}` },
+              { ten: 'Hạn', gia_tri: ngay(p.han_hoan_thanh) },
+            ]}
+          />
+          <div className="ct">
+            <div className="ct-chinh">
+              <The ten="Thông tin">
+                <p>
+                  <TrangThai ma={p.trang_thai} nhan={nhan('TT_DA', p.trang_thai)} />{' '}
+                  <Nhan>
+                    {p.viec_xong}/{p.so_viec} việc ({p.tien_do}%)
+                  </Nhan>
+                </p>
+                <progress value={p.tien_do} max={100} aria-label="Tiến độ dự án" />
+                <CacTruong>
+                  <Truong ten="Khách hàng">
+                    {p.khach_hang_id ? (
+                      <Link href={`/customers/${p.khach_hang_id}`}>{p.ten_khach_hang}</Link>
+                    ) : null}
                   </Truong>
-                ) : null}
-                <Truong ten="Doanh thu">{tien(p.gia_tri)}</Truong>
-                <Truong ten="Lý do sửa doanh thu">{p.dt_ly_do}</Truong>
-                <Truong ten="Mô tả">{p.mo_ta}</Truong>
-                <Truong ten="Kết luận">{p.ket_luan}</Truong>
-              </CacTruong>
-            </The>
-            {p.duoc_sua ? <DoiTrangThai p={p} /> : null}
+                  <Truong ten="Loại">{p.loai_da}</Truong>
+                  <Truong ten="Quản lý">{p.ten_quan_ly}</Truong>
+                  <Truong ten="Thành viên">{p.ten_thanh_vien.join(', ')}</Truong>
+                  <Truong ten="Bắt đầu">{ngay(p.ngay_bat_dau)}</Truong>
+                  <Truong ten="Kết thúc">{ngay(p.ngay_ket_thuc)}</Truong>
+                  {p.don_hang_id ? (
+                    <Truong ten="Đơn hàng">
+                      <Link href={`/orders/${p.don_hang_id}`}>Xem đơn hàng</Link>
+                    </Truong>
+                  ) : null}
+                  <Truong ten="Doanh thu">{tien(p.gia_tri)}</Truong>
+                  <Truong ten="Lý do sửa doanh thu">{p.dt_ly_do}</Truong>
+                  <Truong ten="Mô tả">{p.mo_ta}</Truong>
+                  <Truong ten="Kết luận">{p.ket_luan}</Truong>
+                </CacTruong>
+              </The>
+              <The ten="Công việc">
+                <LoiHop loi={viec.error} />
+                <BangViec rows={viec.rows} />
+                <TaiThem q={viec} />
+              </The>
+            </div>
+            {p.duoc_sua ? (
+              <aside className="ct-phu">
+                <DoiTrangThai p={p} />
+              </aside>
+            ) : null}
           </div>
-          <The ten="Công việc">
-            <LoiHop loi={viec.error} />
-            <BangViec rows={viec.rows} />
-            <TaiThem q={viec} />
-          </The>
         </>
       )}
     </Tai>

@@ -65,7 +65,7 @@ test('đối chiếu: lập, gửi link, khách đồng ý, rồi báo chênh l�
   const api = await Api.dangNhap(playwright, 'admin');
   const khach = (await dongNo(api))[0]!.khach_hang_id;
   await dangNhap(page);
-  await page.goto(`/customers/${khach}`);
+  await page.goto(`/customers/${khach}?tab=cong-no`);
   await nut(page, 'Lập biên bản đối chiếu').click();
   const h = hop(page, 'Lập biên bản đối chiếu');
   await nut(h, 'Xem trước').click();
@@ -157,7 +157,7 @@ test('nhắc nợ: soạn thư, ghi hẹn trả, cấu hình mốc', async ({ pa
   await expect(h).toBeHidden();
   expect((await nhatKy())[0]).toMatchObject({ loai: 'goi_dien', hen_tra: hen });
 
-  await page.goto(`/customers/${khach}`);
+  await page.goto(`/customers/${khach}?tab=cong-no`);
   await expect(the(page, 'Nhật ký nhắc nợ')).toContainText('Khách hẹn chuyển khoản');
 
   await page.goto('/dunning');
@@ -189,7 +189,7 @@ test('gia hạn: nhân viên đề nghị, người khác duyệt, hạn công n
   expect(dong, 'cần một NV có khách còn nợ').toBeTruthy();
 
   await dangNhapBang(page, ten);
-  await page.goto(`/customers/${dong!.khach_hang_id}`);
+  await page.goto(`/customers/${dong!.khach_hang_id}?tab=cong-no`);
   await nut(page, 'Đề nghị gia hạn').click();
   const h = hop(page, 'Đề nghị gia hạn thanh toán');
   await h.getByRole('checkbox').first().check();
@@ -238,7 +238,7 @@ test('rủi ro nợ: tạm ngừng chặn lập phí, trả đủ thì khôi ph�
   expect((await api.goi('GET', '/v1/settings/debt-risk')).body.bat).toBe(true);
 
   const moHoSo = async (khach: string) => {
-    await page.goto(`/customers/${khach}`);
+    await page.goto(`/customers/${khach}?tab=cong-no`);
     await nut(page, 'Hồ sơ rủi ro nợ').click();
     await expect(page).toHaveURL(/\/debt-risk\/[0-9a-f-]{36}$/);
     await expect(page.getByRole('heading', { level: 1, name: /^Hồ sơ rủi ro / })).toBeVisible();
