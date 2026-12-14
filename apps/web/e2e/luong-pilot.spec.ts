@@ -47,7 +47,8 @@ test('từ cơ hội đến dự án hoàn thành', async ({ page, browser }) =>
     await page.getByRole('link', { name: 'Cơ hội', exact: true }).click();
     const cot = (gd: string) => the(page, `Cột ${nhan('GD_CH', gd)}`);
     const theCoHoi = (gd: string) => cot(gd).getByRole('listitem').filter({ hasText: tenCoHoi });
-    await theCoHoi('moi').dragTo(cot('tu_van'));
+    // Thả ở đầu cột: thả giữa cột dài thì Playwright cuộn trang lúc đang giữ chuột và nhấc nhầm thẻ.
+    await theCoHoi('moi').dragTo(cot('tu_van'), { targetPosition: { x: 20, y: 20 } });
     await expect(theCoHoi('tu_van')).toBeVisible();
     // Tải lại: phiên giữ bằng cookie refresh, giai đoạn đã lưu ở máy chủ.
     await page.reload();

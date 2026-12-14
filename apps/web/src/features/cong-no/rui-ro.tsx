@@ -20,6 +20,7 @@ import {
   ThongBaoTot,
   TieuDe,
   Truong,
+  ThanhLoc,
 } from '../../components/ui';
 import { api, khop, lay } from '../../lib/api';
 import { homNay, luaChon, ngay, nhan, thoiDiem, tien } from '../../lib/dinh-dang';
@@ -104,7 +105,7 @@ export function DanhSachRuiRo() {
         ) : null}
       </TieuDe>
       <TabCongNo />
-      <div className="loc">
+      <ThanhLoc dang={[loc.muc, loc.trang_thai, loc.nv, loc.ca_cu].filter(Boolean).length}>
         <OChon
           ten="Mức"
           trong="Tất cả"
@@ -134,7 +135,7 @@ export function DanhSachRuiRo() {
           />{' '}
           Cả hồ sơ đã giải quyết
         </label>
-      </div>
+      </ThanhLoc>
       <The ten="Danh sách hồ sơ">
         <Tai q={q}>
           {(d) => (

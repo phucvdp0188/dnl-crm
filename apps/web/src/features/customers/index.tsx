@@ -21,6 +21,8 @@ import {
   TieuDe,
   TrangThai,
   Truong,
+  LocNhanh,
+  ThanhLoc,
 } from '../../components/ui';
 import { CongNoKhach } from '../cong-no/the-khach';
 import { api, lay } from '../../lib/api';
@@ -67,17 +69,13 @@ export function DanhSachKhach() {
           </NutHop>
         ) : null}
       </TieuDe>
-      <div className="loc">
-        <O ten="Tìm" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
-        <OChon
-          ten="Trạng thái"
-          trong="Tất cả"
-          luaChon={luaChon('TT_KH')}
-          value={trangThai}
-          onChange={(e) => setTrangThai(e.target.value)}
-        />
+      <LocNhanh ten="Trạng thái" luaChon={luaChon('TT_KH')} value={trangThai} doi={setTrangThai} />
+      <ThanhLoc
+        dang={nv ? 1 : 0}
+        tim={<O ten="Tìm" type="search" value={q} onChange={(e) => setQ(e.target.value)} />}
+      >
         <ChonNhanVien ten="NV phụ trách" trong="Tất cả" giaTri={nv} doi={setNv} />
-      </div>
+      </ThanhLoc>
       <The>
         <LoiHop loi={ds.error} />
         {ds.isPending ? (

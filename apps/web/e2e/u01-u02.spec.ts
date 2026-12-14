@@ -4,7 +4,7 @@
  * Câu "file xuất cùng phạm vi" thuộc việc xuất Excel, chưa kiểm ở đây.
  */
 import { expect, test, type PlaywrightWorkerArgs } from '@playwright/test';
-import { Api, chon, dangNhap, dangNhapBang, khop, nut, UNG_VIEN } from './ho-tro';
+import { Api, chon, dangNhap, dangNhapBang, khop, nut, UNG_VIEN, locNhanh } from './ho-tro';
 
 const homNay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
   new Date(),
@@ -267,7 +267,7 @@ test.describe.serial('U01: bảng việc và công việc', () => {
     const bang = page.getByRole('table', { name: 'Danh sách công việc' });
     const co = (ten: string) => bang.getByRole('link', { name: ten, exact: true });
 
-    await chon(page, 'Hiển thị').selectOption('hom_nay');
+    await locNhanh(page, 'Hiển thị', 'Hạn hôm nay').click();
     await expect(co('U01 hạn hôm nay')).toBeVisible();
     await expect(co('U01 khách người khác')).toBeVisible();
     await expect(co('U01 hạn năm ngày nữa')).toHaveCount(0);
@@ -275,7 +275,7 @@ test.describe.serial('U01: bảng việc và công việc', () => {
     // Việc đã đóng không tính là việc phải làm hôm nay.
     await expect(co('U01 đã xong tháng này')).toHaveCount(0);
 
-    await chon(page, 'Hiển thị').selectOption('7_ngay');
+    await locNhanh(page, 'Hiển thị', 'Hạn 7 ngày tới').click();
     await expect(co('U01 hạn năm ngày nữa')).toBeVisible();
 
     await chon(page, 'Khách hàng').selectOption({ label: await nhanKhach(page, bo.b.ten) });

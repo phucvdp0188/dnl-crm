@@ -13,13 +13,13 @@ import {
   Nhan,
   NutHop,
   O,
-  OChon,
   OVan,
   Tai,
   TaiThem,
   The,
   TieuDe,
   Truong,
+  LocNhanh,
 } from '../../components/ui';
 import { api, khop, lay } from '../../lib/api';
 import { homNay, luaChon, ngay, nhan, thoiDiem, tien } from '../../lib/dinh-dang';
@@ -129,15 +129,7 @@ export function DanhSachGiaHan() {
     <>
       <TieuDe ten="Gia hạn thanh toán" phu="Đề nghị lập từ thẻ Công nợ của từng khách." />
       <TabCongNo />
-      <div className="loc">
-        <OChon
-          ten="Trạng thái"
-          trong="Tất cả"
-          luaChon={luaChon('TT_GH')}
-          value={tt}
-          onChange={(e) => setTt(e.target.value)}
-        />
-      </div>
+      <LocNhanh ten="Trạng thái" luaChon={luaChon('TT_GH')} value={tt} doi={setTt} />
       <The ten="Danh sách đề nghị">
         <LoiHop loi={ds.error} />
         {ds.isPending ? (

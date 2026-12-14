@@ -186,6 +186,66 @@ export function Bang<T extends { id: string }>({
   );
 }
 
+/** Lọc nhanh bằng nút bấm, thay ô chọn cho bộ lọc chính của một danh sách. */
+export function LocNhanh({
+  ten,
+  luaChon,
+  value,
+  doi,
+  tatCa = true,
+}: {
+  ten: string;
+  luaChon: { ma: string; nhan: string }[];
+  value: string;
+  doi: (ma: string) => void;
+  /** Thêm nút "Tất cả" (giá trị rỗng) ở đầu. */
+  tatCa?: boolean;
+}) {
+  return (
+    <div className="loc-nhanh" role="group" aria-label={ten}>
+      {(tatCa ? [{ ma: '', nhan: 'Tất cả' }, ...luaChon] : luaChon).map((l) => (
+        <button key={l.ma} type="button" aria-pressed={value === l.ma} onClick={() => doi(l.ma)}>
+          {l.nhan}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Thanh lọc: ô tìm luôn hiện, các bộ lọc còn lại thu vào nút "Bộ lọc" trên điện thoại.
+ * Màn rộng hiện tất cả như một lưới lọc thường. `dang` là số bộ lọc thu gọn đang có giá trị.
+ */
+export function ThanhLoc({
+  tim,
+  dang,
+  children,
+}: {
+  tim?: ReactNode;
+  dang: number;
+  children: ReactNode;
+}) {
+  const [hien, setHien] = useState(false);
+  const id = useId();
+  return (
+    <div className="loc">
+      {tim}
+      <button
+        type="button"
+        className="nut-loc"
+        aria-expanded={hien}
+        aria-controls={id}
+        onClick={() => setHien((x) => !x)}
+      >
+        Bộ lọc{dang ? ` (${dang})` : ''}
+      </button>
+      <div id={id} className={hien ? 'loc-them hien' : 'loc-them'}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function TaiThem({
   q,
 }: {

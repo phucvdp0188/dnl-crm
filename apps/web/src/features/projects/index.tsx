@@ -18,10 +18,12 @@ import {
   TieuDe,
   TrangThai,
   Truong,
+  LocNhanh,
+  O,
 } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
-import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
+import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { BangViec } from '../tasks/bang';
 import { FormViec } from '../tasks/form';
@@ -35,11 +37,14 @@ export function DanhSachDuAn() {
   const coQuyen = useQuyen();
   const [tt, setTt] = useState('');
   const [cuaToi, setCuaToi] = useState(false);
-  const ds = useDanhSach(['projects', tt, cuaToi], (cursor) =>
+  const [tim, setTim] = useState('');
+  const q = useTre(tim.trim());
+  const ds = useDanhSach(['projects', q, tt, cuaToi], (cursor) =>
     lay(
       api.GET('/v1/projects', {
         params: {
           query: {
+            q: q || undefined,
             trang_thai: (tt || undefined) as TtDa | undefined,
             cua_toi: cuaToi ? 'true' : undefined,
             cursor,
@@ -64,13 +69,14 @@ export function DanhSachDuAn() {
           </NutHop>
         ) : null}
       </TieuDe>
+      <LocNhanh ten="Trạng thái" luaChon={luaChon('TT_DA')} value={tt} doi={setTt} />
       <div className="loc">
-        <OChon
-          ten="Trạng thái"
-          trong="Tất cả"
-          luaChon={luaChon('TT_DA')}
-          value={tt}
-          onChange={(e) => setTt(e.target.value)}
+        <O
+          ten="Tìm dự án"
+          type="search"
+          placeholder="Mã hoặc tên dự án"
+          value={tim}
+          onChange={(e) => setTim(e.target.value)}
         />
         <label>
           <input type="checkbox" checked={cuaToi} onChange={(e) => setCuaToi(e.target.checked)} />

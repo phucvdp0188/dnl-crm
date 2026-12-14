@@ -21,10 +21,12 @@ import {
   TieuDe,
   TrangThai,
   Truong,
+  LocNhanh,
+  ThanhLoc,
 } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { docTien, homNay, hoacNull, luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
-import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
+import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { FormDuAn } from '../projects/form';
 import { layHetTrang, tenTepXuat } from '../../lib/xuat';
@@ -40,12 +42,15 @@ export function DanhSachDon() {
   const sp = useSearchParams();
   const [tt, setTt] = useState(sp.get('trang_thai') ?? '');
   const [thu, setThu] = useState(sp.get('trang_thai_tt') ?? '');
+  const [tim, setTim] = useState('');
+  const q = useTre(tim.trim());
   // Màn hình và nút xuất Excel dùng chung lệnh gọi này nên cùng bộ lọc, cùng quyền.
   const tai = (cursor?: string) =>
     lay(
       api.GET('/v1/orders', {
         params: {
           query: {
+            q: q || undefined,
             trang_thai: (tt || undefined) as TtDon | undefined,
             trang_thai_tt: (thu || undefined) as TtTt | undefined,
             cursor,
@@ -53,7 +58,7 @@ export function DanhSachDon() {
         },
       }),
     );
-  const ds = useDanhSach(['orders', tt, thu], tai);
+  const ds = useDanhSach(['orders', q, tt, thu], tai);
   return (
     <>
       <TieuDe ten="Đơn hàng" phu="Đơn thường được tạo khi chấp nhận báo giá; có thể tạo tay.">
@@ -76,14 +81,19 @@ export function DanhSachDon() {
           </NutHop>
         ) : null}
       </TieuDe>
-      <div className="loc">
-        <OChon
-          ten="Trạng thái"
-          trong="Tất cả"
-          luaChon={luaChon('TT_DON')}
-          value={tt}
-          onChange={(e) => setTt(e.target.value)}
-        />
+      <LocNhanh ten="Trạng thái" luaChon={luaChon('TT_DON')} value={tt} doi={setTt} />
+      <ThanhLoc
+        dang={thu ? 1 : 0}
+        tim={
+          <O
+            ten="Tìm đơn hàng"
+            type="search"
+            placeholder="Mã hoặc tên khách"
+            value={tim}
+            onChange={(e) => setTim(e.target.value)}
+          />
+        }
+      >
         <OChon
           ten="Thanh toán"
           trong="Tất cả"
@@ -91,7 +101,7 @@ export function DanhSachDon() {
           value={thu}
           onChange={(e) => setThu(e.target.value)}
         />
-      </div>
+      </ThanhLoc>
       <The>
         <LoiHop loi={ds.error} />
         {ds.isPending ? (

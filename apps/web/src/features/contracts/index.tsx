@@ -11,13 +11,14 @@ import {
   LoiHop,
   NutHop,
   O,
-  OChon,
   Tai,
   TaiThem,
   The,
   TieuDe,
   TrangThai,
   Truong,
+  LocNhanh,
+  ThanhLoc,
 } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
@@ -51,23 +52,21 @@ export function DanhSachHopDong() {
   return (
     <>
       <TieuDe ten="Hợp đồng" phu="Hợp đồng được tạo từ báo giá đã chấp nhận hoặc từ đơn hàng." />
-      <div className="loc">
-        <O
-          ten="Tìm hợp đồng"
-          type="search"
-          placeholder="Mã hoặc số hợp đồng"
-          value={tim}
-          onChange={(e) => setTim(e.target.value)}
-        />
-        <OChon
-          ten="Trạng thái"
-          trong="Tất cả"
-          luaChon={luaChon('TT_HD')}
-          value={tt}
-          onChange={(e) => setTt(e.target.value)}
-        />
+      <LocNhanh ten="Trạng thái" luaChon={luaChon('TT_HD')} value={tt} doi={setTt} />
+      <ThanhLoc
+        dang={khach ? 1 : 0}
+        tim={
+          <O
+            ten="Tìm hợp đồng"
+            type="search"
+            placeholder="Mã hoặc số hợp đồng"
+            value={tim}
+            onChange={(e) => setTim(e.target.value)}
+          />
+        }
+      >
         <ChonKhach giaTri={khach} doi={setKhach} />
-      </div>
+      </ThanhLoc>
       <The>
         <LoiHop loi={ds.error} />
         {ds.isPending ? (

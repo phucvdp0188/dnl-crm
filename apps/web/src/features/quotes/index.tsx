@@ -4,10 +4,20 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { Bang, LoiHop, OChon, Tai, TaiThem, The, TieuDe, TrangThai } from '../../components/ui';
+import {
+  Bang,
+  LoiHop,
+  Tai,
+  TaiThem,
+  The,
+  TieuDe,
+  TrangThai,
+  LocNhanh,
+  O,
+} from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
-import { useDanhSach, useQuyen } from '../../lib/hooks';
+import { useDanhSach, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { FormBaoGia } from './form';
 
@@ -16,10 +26,18 @@ type TrangThaiBg = NonNullable<S['Quote']['trang_thai']>;
 export function DanhSachBaoGia() {
   const coQuyen = useQuyen();
   const [tt, setTt] = useState(useSearchParams().get('trang_thai') ?? '');
-  const ds = useDanhSach(['quotes', tt], (cursor) =>
+  const [tim, setTim] = useState('');
+  const q = useTre(tim.trim());
+  const ds = useDanhSach(['quotes', q, tt], (cursor) =>
     lay(
       api.GET('/v1/quotes', {
-        params: { query: { trang_thai: (tt || undefined) as TrangThaiBg | undefined, cursor } },
+        params: {
+          query: {
+            q: q || undefined,
+            trang_thai: (tt || undefined) as TrangThaiBg | undefined,
+            cursor,
+          },
+        },
       }),
     ),
   );
@@ -32,13 +50,14 @@ export function DanhSachBaoGia() {
           </Link>
         ) : null}
       </TieuDe>
+      <LocNhanh ten="Trạng thái" luaChon={luaChon('TT_BG')} value={tt} doi={setTt} />
       <div className="loc">
-        <OChon
-          ten="Trạng thái"
-          trong="Tất cả"
-          luaChon={luaChon('TT_BG')}
-          value={tt}
-          onChange={(e) => setTt(e.target.value)}
+        <O
+          ten="Tìm báo giá"
+          type="search"
+          placeholder="Mã, tên khách hoặc MST"
+          value={tim}
+          onChange={(e) => setTim(e.target.value)}
         />
       </div>
       <The>
