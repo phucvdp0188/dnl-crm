@@ -405,7 +405,7 @@ describe('bậc thang (CAIDAT)', () => {
       body: { bac: [{ tu_so_hd: 0, den_so_hd: null, muc_phi: 1 }] },
     });
     expect(nam.status).toBe(422);
-    expect(nam.body.detail).toContain('thu theo năm');
+    expect(nam.body.detail).toContain('theo tháng, quý');
   });
 
   it('lưu hợp lệ thay cả nhóm', async () => {
@@ -554,5 +554,37 @@ describe('khóa chung cong_no.lap', () => {
     const r = await luu!;
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     expect(await dongCua(dv.K1_KT02!, '2026-08')).toMatchObject({ soLuongHd: 5, soTien: '600000', trangThai: 'chua_thu' }); // prettier-ignore
+  });
+});
+
+// Để cuối file: thêm dịch vụ vào thế giới dùng chung.
+describe('bậc thang thu theo năm (S23)', () => {
+  it('không tính được thì diễn giải nói rõ, không ghi "chờ số liệu"', async () => {
+    const db = w.tdb.db;
+    await db.insert(dichVu).values({
+      code: 'G0012',
+      maDv: 'KT04',
+      tenDv: 'Bậc thang năm',
+      nhomDv: 'ke_toan',
+      cachTinhPhi: 'bac_thang',
+      chuKyThu: 'nam',
+    });
+    await db.insert(khDichVu).values({
+      code: 'DVK999',
+      khachHangId: w.kh.K1!,
+      maDv: 'KT04',
+      trangThai: 'dang_dung',
+      tuNgay: '2026-01-01',
+    });
+    const r = ok(
+      await w.call('AD', 'POST', '/v1/receivables:generate', {
+        body: { ky: '2026-12', khach_hang_id: w.kh.K1, xem_truoc: true },
+        key: null,
+      }),
+    );
+    const d = r.dong.find((x: { ma_dv: string }) => x.ma_dv === 'KT04');
+    expect(d).toMatchObject({ ky: '2026', trang_thai: 'cho_so_lieu', tong_tien: 0 });
+    expect(d.dien_giai).toContain('không tính được: bậc thang chỉ tính theo tháng / quý');
+    expect(d.dien_giai).not.toContain('chờ số liệu');
   });
 });

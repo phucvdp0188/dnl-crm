@@ -746,12 +746,13 @@ describe('ETL trên dữ liệu có lỗi chủ đích', () => {
     const w = await db.pool.query<{ ma_loi: string }>(
       `select distinct ma_loi from mig.migration_issue
         where buoc = 'verify' and ma_loi in ('lech_cong_thuc_cn', 'bac_thang_lo_hong',
-              'cau_hinh_bac_thang_nam', 'checklist_lech_buoc') order by 1`,
+              'cau_hinh_bac_thang_nam', 'checklist_lech_buoc', 'dich_vu_khong_lap_phi') order by 1`,
     );
     expect(w.rows.map((x) => x.ma_loi)).toEqual([
       'bac_thang_lo_hong',
       'cau_hinh_bac_thang_nam',
       'checklist_lech_buoc',
+      'dich_vu_khong_lap_phi',
       'lech_cong_thuc_cn',
     ]);
     // Việc nhập liệu thiếu bước so với cấu hình chỉ cảnh báo: mục viec_dinh_ky vẫn PASS.

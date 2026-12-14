@@ -594,12 +594,12 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   const ngay_vn = (ng: string) => `${ng.slice(8, 10)}/${ng.slice(5, 7)}/${ng.slice(0, 4)}`;
   const file_drive = () => `https://drive.google.com/file/d/${f.string.alphanumeric(28)}`;
 
-  // Dịch vụ tính phí theo bậc thang; dịch vụ cuối cố ý thu theo năm (Q5: verify cảnh báo).
+  // Dịch vụ tính phí theo bậc thang, thu theo tháng; dịch vụ cuối cố ý thu theo năm (Q5: verify cảnh báo).
   const BAC_THANG = MA_DV.slice(0, 4);
   for (const d of dv) {
     if (d.MaKH || d.LinhVuc || !BAC_THANG.includes(d.MaDV!)) continue;
     d.CachTinhPhi = 'Bậc thang';
-    if (d.MaDV === BAC_THANG[3]) d.ChuKyThu = 'Năm';
+    d.ChuKyThu = d.MaDV === BAC_THANG[3] ? 'Năm' : 'Tháng';
   }
 
   // CH_BacThang: khung chung, khung theo lĩnh vực, khung riêng khách; có dòng 0–0 và bậc vượt mức.

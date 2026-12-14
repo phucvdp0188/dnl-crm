@@ -20,7 +20,7 @@ Ghi chú:
 - Q10: sổ và biên bản đối chiếu phải khớp số còn nợ. Dòng công nợ đã lưu trữ (`CongNo_LT` của hệ cũ) ở hệ mới vẫn nằm trong
   cùng bảng `fin.cong_no` nên vẫn vào sổ; hệ cũ mất phần phát sinh sau khi lưu trữ.
 - Các quyết định đã duyệt khác **không** làm lệch số: Q1 (làm tròn từng bước), Q2 (bậc thang giữ nguyên, chỉ thêm kiểm tra khi
-  lưu cấu hình), Q3 (kỳ quý/năm), Q4 (giữ "Bằng phí tháng 12"), Q5 (chặn **khi lưu cấu hình** bậc thang chu kỳ năm, còn `tinh_phi` giữ nguyên `cho_so_lieu` như hệ cũ),
+  lưu cấu hình), Q3 (kỳ quý/năm), Q4 (giữ "Bằng phí tháng 12"), Q5 (chặn **khi lưu cấu hình** bậc thang chu kỳ năm, từ S23 chặn cả `goi`, `hai_lan`…`nam_lan`; `tinh_phi` giữ nguyên `cho_so_lieu` như hệ cũ),
   Q6 (chống trùng theo khách + mã dịch vụ + kỳ), Q8 (VAT theo
   khách), Q9 (cho phép `con_lai` âm), Q13 (mã quyền mới, không đổi số tiền).
 - `ngay-nhap-khong-hop-le`: vector golden là `no-cu-doc-ky-khong-hop-le`. Hệ cũ lưu kỳ vào ô chữ của Sheet nên `2024-13`
