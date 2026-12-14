@@ -8,8 +8,8 @@ Giá và tên nút có thể đổi: thấy khác thì tin trang của họ và 
 | Thứ tự | Dịch vụ     | Để làm gì                      | Tạo xong dùng được chưa?                                        | Chi phí khởi đầu |
 | ------ | ----------- | ------------------------------ | --------------------------------------------------------------- | ---------------- |
 | 1      | Sentry      | Báo lỗi của ứng dụng           | **Được ngay** cho API và web; mobile chờ có bản build           | 0 USD            |
-| 2      | Expo (EAS)  | Đóng gói app Android           | **Chưa**: cần một phiên sửa mã ([mục 6](#6-việc-mã-còn-thiếu))  | 0 USD            |
-| 3      | Firebase    | Thông báo đẩy (push) tới máy   | **Chưa**: cần cùng phiên sửa mã đó                              | 0 USD            |
+| 2      | Expo (EAS)  | Đóng gói app Android           | **Được thử**: mã đã sẵn ([mục 6](#6-việc-mã-còn-thiếu)), chưa build thử | 0 USD            |
+| 3      | Firebase    | Thông báo đẩy (push) tới máy   | **Được thử** sau khi có bản build Expo                          | 0 USD            |
 | 4      | Email (SMTP) | Gửi thư nhắc nợ cho khách     | **Được** (S16): làm mục 4 rồi `runbook-staging.md` mục 17       | 0 USD            |
 
 Giả định của tài liệu (sai thì báo lại): app mobile bản đầu **chỉ Android**; thư gửi đi từ **tên miền công ty bạn sửa được
@@ -45,8 +45,8 @@ New-Item -ItemType Directory -Force E:\Home_PC\dnl-secrets
 > **Không dán** mật khẩu, khóa, token, `google-services.json` hay file service account vào chat (kể cả chat với Claude),
 > email, Zalo hay ảnh chụp màn hình. Khi cần hỏi, chỉ gửi **thông báo lỗi** đã che giá trị.
 
-> `.gitignore` của repo **chưa chặn** `google-services.json` và file service account. Vì vậy đừng bao giờ chép hai file đó
-> vào thư mục `E:\Home_PC\dnl-crm`.
+> `.gitignore` của repo chặn `google-services.json` và file khóa service account theo tên mặc định của Firebase, nhưng
+> file khóa đổi tên hay tạo từ Google Cloud có thể lọt. Vì vậy đừng bao giờ chép hai file đó vào thư mục `E:\Home_PC\dnl-crm`.
 
 ---
 
@@ -156,9 +156,9 @@ Nguồn: [giá](https://sentry.io/pricing/) · [tính phí](https://docs.sentry.
 2. Bật 2FA bằng ứng dụng xác thực: <https://expo.dev/settings#two-factor-auth>. Cất file mã khôi phục.
 3. Báo lại **tên tài khoản (username) hoặc tên tổ chức** trên Expo (đây không phải bí mật).
 
-### 2.2 Việc làm trong phiên sửa mã
+### 2.2 Nối dự án với Expo và build
 
-Các bước này ghi vào file của dự án nên làm trên một nhánh riêng, cùng với [mục 6](#6-việc-mã-còn-thiếu).
+`eas init` ghi vào file của dự án: làm trên một nhánh riêng rồi mở PR. Cần chạy `pnpm i` ở thư mục gốc trước.
 
 ```powershell
 npm install --global eas-cli
@@ -176,8 +176,9 @@ eas init
 
 Lệnh tạo dự án trên Expo và cấp `projectId` (không phải bí mật). Mã app đọc `extra.eas.projectId` để lấy token push.
 App có cả `app.json` và `app.config.js`; nếu lệnh không tự ghi được thì nó in ra ID để thêm vào `app.json`.
+Xem lại bằng `git diff app.json` rồi commit.
 
-Sau khi mục 6 xong và đã làm Firebase (mục 3):
+Sau khi đã làm Firebase (mục 3):
 
 ```powershell
 eas build --platform android --profile preview
@@ -241,7 +242,7 @@ Trên expo.dev: **Project settings → Environment variables → Add Variables**
 
 Cùng chỗ này, thêm `EXPO_PUBLIC_SENTRY_DSN` (DSN của `dnl-mobile`, visibility plain text) cho môi trường `preview`.
 
-> Biến này chỉ có tác dụng sau khi mục 6 đã thêm dòng đọc `GOOGLE_SERVICES_JSON` vào cấu hình app.
+> Thiếu biến này thì vẫn build được nhưng app **không nhận được push**.
 
 ### 3.4 Bật push trên staging và kiểm tra
 
@@ -358,7 +359,8 @@ Nguồn: [giá Resend](https://resend.com/pricing) · [SMTP](https://resend.com/
 - [ ] Sentry: điền ba biến trên VPS, build lại web, thấy tin thử
 - [ ] Expo: tài khoản, 2FA, báo lại tên tài khoản
 - [ ] Firebase: dự án, app `vn.dnl.crm`, tải `google-services.json`
-- [ ] Phiên sửa mã mục 6, `eas init`
+- [x] Phiên sửa mã mục 6
+- [ ] `eas init`, commit `projectId`
 - [ ] Khóa FCM V1 và biến `GOOGLE_SERVICES_JSON` trên Expo
 - [ ] Build APK `preview`, bật push, thử trên điện thoại
 - [ ] Resend: tên miền gửi đã xác thực, khóa API đã cất, thư thử `PASS`
@@ -369,15 +371,8 @@ Nguồn: [giá Resend](https://resend.com/pricing) · [SMTP](https://resend.com/
 
 Dành cho phiên lập trình, chủ dự án không phải tự làm. Phát hiện khi đọc mã, **chưa build thử trên EAS**.
 
-**Mobile (`apps/mobile`, `.gitignore`):**
-
-1. `eas init`: thêm `extra.eas.projectId` (và `owner` nếu dùng tổ chức) vào cấu hình app.
-2. `app.config.js`: đặt `android.googleServicesFile` từ `process.env.GOOGLE_SERVICES_JSON`.
-3. `eas.json`: gắn `"environment": "preview"` cho profile `preview` để nhận biến trên Expo.
-4. Các gói `@dnl/*` xuất từ `dist/`: cần script `eas-build-post-install` build chúng trên máy EAS; kiểm tra thêm phiên bản
-   Node và pnpm của EAS.
-5. Profile `development` đặt `developmentClient: true` nhưng chưa có gói `expo-dev-client`. Thêm gói hoặc bỏ profile.
-6. `.gitignore`: chặn `google-services.json` và file khóa service account.
+**Mobile (`apps/mobile`, `.gitignore`):** đã làm ở phiên `s08-mobile-eas` (`docs/handover/S8-mobile-eas.md`). Còn lại một
+việc cần tài khoản Expo: `eas init` (thêm `extra.eas.projectId`, và `owner` nếu dùng tổ chức) theo [mục 2.2](#22-nối-dự-án-với-expo-và-build).
 
 **API (email):** đã làm ở S16 (`apps/api/src/tich-hop/email/`).
 

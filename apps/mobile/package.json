@@ -6,7 +6,8 @@
   "scripts": {
     "dev:mobile": "expo start",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eas-build-post-install": "pnpm --filter \"@dnl/mobile^...\" run build"
   },
   "dependencies": {
     "@dnl/contracts": "workspace:*",

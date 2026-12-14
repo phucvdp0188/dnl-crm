@@ -7,8 +7,8 @@ Chỉ dùng tài khoản và dữ liệu giả; không commit mật khẩu.
    `pnpm --filter @dnl/migrate start fake` + `load`, `pnpm --filter @dnl/api create-admin <tên>`
    (mật khẩu tạm in một lần; đăng nhập bằng app để đổi, hoặc dùng tài khoản đã đổi).
 2. `pnpm dev` (API cổng 3001). Emulator Android thấy máy chủ ở `http://10.0.2.2:3001` (mặc định).
-3. Chạy app trên emulator: dev build (`eas build --profile development`) hoặc Expo Go.
-   - Expo Go dùng `APP_ID=host.exp.exponent`; dev build/preview dùng `vn.dnl.crm`.
+3. Chạy app trên emulator bằng Expo Go (APK `preview` trỏ thẳng staging, không dùng với API ở máy dev).
+   - Expo Go dùng `APP_ID=host.exp.exponent`; APK `preview` dùng `vn.dnl.crm`.
 4. Chạy:
 
 ```powershell
