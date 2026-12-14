@@ -68,7 +68,11 @@ for (const vai of VAI) {
     expect([...api.me.permissions].sort()).toEqual([...MA_TRAN_MAC_DINH[vai as MaVaiTro]].sort());
     await dangNhapBang(page, ten);
     const mong = MENU.filter(([, q]) => !q || coQuyen(vai, q)).map(([t]) => t);
-    await expect(menuChinh(page).getByRole('link')).toHaveText(mong);
+    // So tên truy cập, không so chữ: huy hiệu việc quá hạn (aria-hidden) nằm trong link "Bảng việc"
+    // và tải xong lúc nào tùy máy.
+    const muc = menuChinh(page).getByRole('link');
+    await expect(muc).toHaveCount(mong.length);
+    for (const [i, ten] of mong.entries()) await expect(muc.nth(i)).toHaveAccessibleName(ten);
     // Người dùng chỉ Admin
     expect(mong.includes('Người dùng')).toBe(vai === 'AD');
     await page.goto('/users');
