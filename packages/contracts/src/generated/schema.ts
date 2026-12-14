@@ -3009,7 +3009,25 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
-        DigitalSignatureDetail: components["schemas"]["DigitalSignature"] & Record<string, never>;
+        DigitalSignatureDetail: components["schemas"]["DigitalSignature"] & {
+            /** @description Lịch sử gia hạn (JSON như hệ cũ, tối đa 30 mục). Khóa mục tự do. */
+            lich_su: {
+                [key: string]: unknown;
+            }[];
+            chuoi_thay_the: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** @enum {string} */
+                vai: "thay_cho" | "thay_bang";
+                nha_cung_cap: string | null;
+                so_serial: string | null;
+                /** Format: date */
+                tu_ngay: string | null;
+                /** Format: date */
+                den_ngay: string | null;
+            }[];
+        };
         DigitalSignaturePage: {
             rows: components["schemas"]["DigitalSignature"][];
             next_cursor: string | null;

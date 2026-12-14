@@ -156,7 +156,13 @@ describe('danh sách nhắc (gh_list_, gh_moc_)', () => {
 });
 
 describe('việc nhắc (cks_reminders_, gh_tasks_)', () => {
-  const v = (con_lai: number, lh: string | null = null, kh: string | null = 'dang_hop_tac') => ({
+  const v = (
+    con_lai: number,
+    lh: string | null = null,
+    kh: string | null = 'dang_hop_tac',
+    loai: 'cks' | 'dv' = 'dv',
+  ) => ({
+    loai,
     con_lai,
     trang_thai_lh: lh,
     khach_trang_thai: kh,
@@ -174,6 +180,10 @@ describe('việc nhắc (cks_reminders_, gh_tasks_)', () => {
     expect(can_tao_viec_nhac(v(5, 'khong_gia_han'))).toBe(false);
     expect(can_tao_viec_nhac(v(5, 'da_goi'))).toBe(true);
   });
+  it('chữ ký số không xét `da_gia_han` (cks_reminders_), vẫn bỏ `khong_gia_han`', () => {
+    expect(can_tao_viec_nhac(v(5, 'da_gia_han', null, 'cks'))).toBe(true);
+    expect(can_tao_viec_nhac(v(5, 'khong_gia_han', null, 'cks'))).toBe(false);
+  });
   it('hạn xử lý', () => {
     expect(han_xu_ly_viec_nhac('2026-12-20', '2026-12-12')).toBe('2026-12-17');
     expect(han_xu_ly_viec_nhac('2026-12-01', '2026-12-12')).toBe('2026-12-12');
@@ -182,7 +192,12 @@ describe('việc nhắc (cks_reminders_, gh_tasks_)', () => {
 
 describe('cài đặt nhắc gia hạn (S26)', () => {
   const tu_den = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-  const viec = (con_lai: number) => ({ con_lai, trang_thai_lh: null, khach_trang_thai: null });
+  const viec = (con_lai: number) => ({
+    loai: 'cks' as const,
+    con_lai,
+    trang_thai_lh: null,
+    khach_trang_thai: null,
+  });
 
   it('golden: mặc định đúng như trước khi có cài đặt (tạo việc −60..29; mốc 60, 30, 15, 7, 0)', () => {
     for (const cauHinh of [CAU_HINH_GIA_HAN_MAC_DINH, doc_cau_hinh_gia_han('', '')]) {

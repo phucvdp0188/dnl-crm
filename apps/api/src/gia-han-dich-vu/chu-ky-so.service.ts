@@ -378,6 +378,8 @@ export class ChuKySoService {
           ...(d.goi_nam !== undefined ? { goiNam: d.goi_nam } : {}),
           ...(d.tu_ngay !== undefined ? { tuNgay: d.tu_ngay } : {}),
           denNgay: kq.den_ngay,
+          // Đổi hạn thì trạng thái liên hệ của hạn cũ không còn đúng.
+          ...(kq.den_ngay !== cu.denNgay ? { trangThaiLh: 'chua_lien_he' } : {}),
           ...(d.nguoi_giu_token !== undefined ? { nguoiGiuToken: d.nguoi_giu_token } : {}),
           ...(d.file_chung_thu !== undefined ? { fileChungThu: d.file_chung_thu } : {}),
           ...(d.ghi_chu !== undefined ? { ghiChu: d.ghi_chu } : {}),
@@ -529,7 +531,8 @@ export class ChuKySoService {
           trangThaiSd: 'dang_dung',
           ngayNgung: null,
           lyDoNgung: null,
-          trangThaiLh: 'da_gia_han',
+          // Kỳ mới chưa liên hệ, để còn được nhắc (lịch sử giữ dấu vết lần gia hạn).
+          trangThaiLh: 'chua_lien_he',
           lichSu: themLichSu(cu.lichSu, {
             luc: hn,
             nguon: input.noi_khac ? 'Khách tự gia hạn nơi khác' : 'Gia hạn cùng chứng thư',

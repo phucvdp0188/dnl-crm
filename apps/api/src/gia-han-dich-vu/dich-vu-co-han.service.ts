@@ -291,6 +291,8 @@ export class DichVuCoHanService {
           ...(d.so_serial !== undefined ? { soSerial: d.so_serial } : {}),
           ...(d.tu_ngay !== undefined ? { tuNgay: d.tu_ngay } : {}),
           ...(d.den_ngay ? { denNgay: d.den_ngay } : {}),
+          // Đổi hạn thì trạng thái liên hệ của hạn cũ không còn đúng.
+          ...(d.den_ngay && d.den_ngay !== cu.denNgay ? { trangThaiLh: 'chua_lien_he' } : {}),
           ...(d.don_hang_id !== undefined ? { donHangId: d.don_hang_id } : {}),
           ...(d.trang_thai ? { trangThai: d.trang_thai } : {}),
           ...(d.ghi_chu !== undefined ? { ghiChu: d.ghi_chu } : {}),

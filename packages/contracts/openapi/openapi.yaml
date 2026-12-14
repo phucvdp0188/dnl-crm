@@ -6587,23 +6587,23 @@ components:
         - type: object
           required: [lich_su, chuoi_thay_the]
           properties:
-          lich_su:
-            type: array
-            description: Lịch sử gia hạn (JSON như hệ cũ, tối đa 30 mục). Khóa mục tự do.
-            items: { type: object, additionalProperties: true }
-          chuoi_thay_the:
-            type: array
-            items:
-              type: object
-              required: [id, code, vai, nha_cung_cap, so_serial, tu_ngay, den_ngay]
-              properties:
-                id: { type: string, format: uuid }
-                code: { type: string }
-                vai: { type: string, enum: [thay_cho, thay_bang] }
-                nha_cung_cap: { type: [string, 'null'] }
-                so_serial: { type: [string, 'null'] }
-                tu_ngay: { type: [string, 'null'], format: date }
-                den_ngay: { type: [string, 'null'], format: date }
+            lich_su:
+              type: array
+              description: Lịch sử gia hạn (JSON như hệ cũ, tối đa 30 mục). Khóa mục tự do.
+              items: { type: object, additionalProperties: true }
+            chuoi_thay_the:
+              type: array
+              items:
+                type: object
+                required: [id, code, vai, nha_cung_cap, so_serial, tu_ngay, den_ngay]
+                properties:
+                  id: { type: string, format: uuid }
+                  code: { type: string }
+                  vai: { type: string, enum: [thay_cho, thay_bang] }
+                  nha_cung_cap: { type: [string, 'null'] }
+                  so_serial: { type: [string, 'null'] }
+                  tu_ngay: { type: [string, 'null'], format: date }
+                  den_ngay: { type: [string, 'null'], format: date }
     DigitalSignaturePage:
       type: object
       required: [rows, next_cursor]

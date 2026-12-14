@@ -165,7 +165,12 @@ export async function nhacGiaHan(tx: DbOrTx, homNay: string): Promise<KetQuaNhac
     const dmy = m.den_ngay.split('-').reverse().join('/');
     if (
       can_tao_viec_nhac(
-        { con_lai: left, trang_thai_lh: m.trang_thai_lh, khach_trang_thai: kh.tt },
+        {
+          loai: m.mau === 'CKS' ? 'cks' : 'dv',
+          con_lai: left,
+          trang_thai_lh: m.trang_thai_lh,
+          khach_trang_thai: kh.tt,
+        },
         cauHinh.nguong_tao_viec,
       ) &&
       !da_co.has(`${m.khach_hang_id}|${m.mau}|${ky}`)

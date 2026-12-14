@@ -210,6 +210,7 @@ export function thong_ke_nhac(ds: readonly { con_lai: number }[]): Record<NhomHa
 }
 
 export interface NhacViec {
+  readonly loai: MucNhac['loai'];
   readonly con_lai: number;
   readonly trang_thai_lh: string | null;
   readonly khach_trang_thai: string | null;
@@ -217,11 +218,13 @@ export interface NhacViec {
 
 /**
  * Có tạo việc nhắc không (`cks_reminders_`, `gh_tasks_`): còn dưới `nguong` ngày (mặc định 30), chưa quá hạn 60
- * ngày, khách không `ngung`/`da_thanh_ly`, chưa `da_gia_han`/`khong_gia_han`.
+ * ngày, khách không `ngung`/`da_thanh_ly`, chưa `khong_gia_han`. Dịch vụ còn bỏ qua `da_gia_han` (`gh_tasks_`);
+ * chữ ký số thì không, đúng `cks_reminders_` (dữ liệu cũ đã gia hạn vẫn ghi `da_gia_han` cho kỳ mới).
  */
 export function can_tao_viec_nhac(m: NhacViec, nguong: number = CKS_NGAY_CANH_BAO): boolean {
   if (m.con_lai >= nguong || m.con_lai < -NGAY_THOI_NHAC_QUA_HAN) return false;
-  if (DA_XONG.includes(m.trang_thai_lh ?? '')) return false;
+  if (m.trang_thai_lh === 'khong_gia_han') return false;
+  if (m.loai === 'dv' && m.trang_thai_lh === 'da_gia_han') return false;
   return !['ngung', 'da_thanh_ly'].includes(m.khach_trang_thai ?? '');
 }
 
