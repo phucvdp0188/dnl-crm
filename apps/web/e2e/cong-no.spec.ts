@@ -58,7 +58,7 @@ test('Admin: thu nhanh một phần rồi hết, và giảm trừ', async ({ pag
 
   await dangNhap(page);
   // Thu một phần 1.000 đ rồi thu hết phần còn lại.
-  await page.goto(`/customers/${khachThu}`);
+  await page.goto(`/customers/${khachThu}?tab=cong-no`);
   await nut(page, 'Thu nhanh').click();
   let h = hop(page, 'Thu nhanh công nợ');
   await o(h, 'Số tiền (₫)').fill('1000');
@@ -91,7 +91,7 @@ test('Admin: nhập hóa đơn tháng, không phát sinh, sửa', async ({ page,
   const api = await Api.dangNhap(playwright, 'admin');
   const khach = (await api.tatCa('/v1/customers'))[0]!;
   await dangNhap(page);
-  await page.goto(`/customers/${khach.id}`);
+  await page.goto(`/customers/${khach.id}?tab=dich-vu`);
 
   await nut(page, 'Nhập hóa đơn tháng').click();
   let h = hop(page, 'Nhập hóa đơn tháng');
@@ -100,6 +100,8 @@ test('Admin: nhập hóa đơn tháng, không phát sinh, sửa', async ({ page,
   await nut(h, 'Lưu và tính lại công nợ').click();
   await expect(h.getByRole('status')).toContainText('Đã lưu hóa đơn tháng 2019-05');
   await dongHop(h).click();
+  // Tháng cũ nằm cuối bảng, sau nút "Xem thêm".
+  await page.getByRole('button', { name: /^Xem thêm/ }).click();
   await expect(page.getByRole('table', { name: 'Hóa đơn phát sinh theo tháng' })).toContainText(
     '2019-05',
   );

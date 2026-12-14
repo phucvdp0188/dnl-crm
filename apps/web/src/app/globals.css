@@ -482,6 +482,126 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+/* Trang chi tiết. */
+.ve {
+  display: inline-block;
+  font-size: var(--co-sm);
+  text-decoration: none;
+}
+
+.so-ct {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 45%), 1fr));
+  gap: var(--s-md);
+  margin: 0;
+}
+
+.so-ct > div {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: var(--s-sm) var(--s-lg);
+}
+
+.so-ct dt {
+  font-size: var(--co-sm);
+  opacity: 0.75;
+}
+
+.so-ct dd {
+  margin: 0;
+  font-size: var(--co-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.so-ct .xau dd {
+  color: var(--bad);
+}
+
+.buoc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-sm);
+}
+
+.buoc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-xs);
+}
+
+.buoc li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-xs);
+  padding: var(--s-xs) var(--s-md) var(--s-xs) var(--s-xs);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: var(--co-sm);
+}
+
+.buoc li span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--hover);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.buoc li.xong span {
+  background: var(--ok);
+  color: var(--card);
+}
+
+.buoc li.dang {
+  border-color: var(--pri);
+  font-weight: 700;
+}
+
+.buoc li.dang span {
+  background: var(--pri);
+  color: #fff;
+}
+
+.ct,
+.ct-chinh,
+.ct-phu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-lg);
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .ct {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    align-items: start;
+  }
+
+  .ct > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.chua-co {
+  margin: 0;
+  font-size: var(--co-sm);
+}
+
+.xem-them {
+  margin-top: var(--s-sm);
+}
+
 dialog {
   border: 1px solid var(--line);
   border-radius: 12px;

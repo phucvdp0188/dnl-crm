@@ -21,6 +21,7 @@ import {
   TieuDe,
   Truong,
   ThanhLoc,
+  SoChinh,
 } from '../../components/ui';
 import { api, khop, lay } from '../../lib/api';
 import { homNay, luaChon, ngay, nhan, thoiDiem, tien } from '../../lib/dinh-dang';
@@ -190,7 +191,11 @@ export function ChiTietRuiRo({ id }: { id: string }) {
         const hien = d.tinh_trang_hien_tai;
         return (
           <>
-            <TieuDe ten={`Hồ sơ rủi ro ${d.code}`} phu={d.ten_khach_hang ?? undefined}>
+            <TieuDe
+              ten={`Hồ sơ rủi ro ${d.code}`}
+              phu={d.ten_khach_hang ?? undefined}
+              ve={{ href: '/debt-risk', nhan: 'Danh sách hồ sơ' }}
+            >
               {mo && coQuyen('CN_THU') ? (
                 <>
                   <NutHop nut="Ghi kết quả" ten="Ghi kết quả gặp khách" chinh>
@@ -219,6 +224,13 @@ export function ChiTietRuiRo({ id }: { id: string }) {
               {coQuyen('CN_THU', 'CN_XEM') ? <NutThu khachId={d.khach_hang_id} /> : null}
             </TieuDe>
             <TabCongNo />
+            <SoChinh
+              ds={[
+                { ten: 'Tổng nợ', gia_tri: tien(d.tong_no), mau: mo ? 'xau' : undefined },
+                { ten: 'Số tháng nợ', gia_tri: d.so_thang },
+                { ten: 'Hạn bước', gia_tri: ngay(d.han_buoc) },
+              ]}
+            />
             <The ten="Hồ sơ">
               <p>
                 <NhanMuc muc={d.muc} /> <NhanRuiRo tt={d.trang_thai} />
@@ -232,10 +244,7 @@ export function ChiTietRuiRo({ id }: { id: string }) {
                 <Truong ten="Phụ trách">{ten(d.nv_phu_trach)}</Truong>
                 <Truong ten="Vào diện">{thoiDiem(d.ngay_vao)}</Truong>
                 <Truong ten="Lên mức hiện tại">{thoiDiem(d.ngay_len_muc)}</Truong>
-                <Truong ten="Số tháng nợ">{d.so_thang}</Truong>
-                <Truong ten="Tổng nợ">{tien(d.tong_no)}</Truong>
                 <Truong ten="Bước tiếp">{d.buoc_tiep}</Truong>
-                <Truong ten="Hạn bước">{ngay(d.han_buoc)}</Truong>
                 <Truong ten="Người xử lý">{ten(d.nguoi_xu_ly)}</Truong>
                 {d.ngay_dong ? <Truong ten="Ngày đóng">{thoiDiem(d.ngay_dong)}</Truong> : null}
               </CacTruong>

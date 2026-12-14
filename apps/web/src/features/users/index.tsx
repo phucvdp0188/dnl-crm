@@ -454,7 +454,11 @@ export function ChiTietNguoiDung({ id }: { id: string }) {
           const laToi = u.id === me.id;
           return (
             <>
-              <TieuDe ten={u.ho_ten} phu={`${u.code} · ${u.username}`}>
+              <TieuDe
+                ten={u.ho_ten}
+                phu={`${u.code} · ${u.username}`}
+                ve={{ href: '/users', nhan: 'Danh sách người dùng' }}
+              >
                 <NutHop nut="Sửa" ten="Sửa người dùng">
                   {(dong) => <FormSuaNguoiDung u={u} xong={dong} />}
                 </NutHop>

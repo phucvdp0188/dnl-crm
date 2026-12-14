@@ -4,7 +4,19 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { PhienBan } from '../../components/tep';
-import { Bang, CacTruong, Nhan, NutHop, Tai, The, TieuDe, Truong } from '../../components/ui';
+import {
+  Bang,
+  CacTruong,
+  Nhan,
+  NutHop,
+  Tai,
+  The,
+  TieuDe,
+  Truong,
+  Buoc,
+  SoChinh,
+} from '../../components/ui';
+import { viTriBaoCao } from '../../lib/buoc';
 import { api, lay } from '../../lib/api';
 import { ngay, nhan, thoiDiem } from '../../lib/dinh-dang';
 import type { S } from '../../lib/kieu';
@@ -101,14 +113,29 @@ function NoiDung({ d }: { d: Phieu }) {
   const ten = useTenNhanVien();
   const coNop =
     d.can_nop_cq && (d.lan_nop || d.ket_qua_cq || d.trang_thai === 'da_nop_cho_chap_nhan');
+  // Âm khi nháp, bị trả về, hoặc trạng thái không khớp quy trình ghi trên phiếu: khi đó ghi nhãn cạnh thanh.
+  const buocHien = viTriBaoCao(cacBuoc(d), d.trang_thai ?? 'nhap');
   return (
     <>
-      <TieuDe ten={`Báo cáo ${d.code}`} phu={d.ten_khach ?? undefined}>
+      <TieuDe
+        ten={`Báo cáo ${d.code}`}
+        phu={d.ten_khach ?? undefined}
+        ve={{ href: '/reports', nhan: 'Danh sách báo cáo' }}
+      >
         <NutThaoTac d={d} />
       </TieuDe>
-      <p>
-        <Link href="/reports">← Danh sách báo cáo</Link>
-      </p>
+      <Buoc
+        cac={cacBuoc(d)}
+        hien={buocHien}
+        ngoai={buocHien < 0 ? nhan('TT_BC', d.trang_thai) : null}
+      />
+      <SoChinh
+        ds={[
+          { ten: 'Kỳ', gia_tri: d.ky ?? '—' },
+          { ten: 'Hạn nộp', gia_tri: ngay(d.han_nop) },
+          { ten: 'Lần nộp', gia_tri: d.lan_nop ?? 0 },
+        ]}
+      />
       <The ten="Thông tin">
         <p>
           <NhanBc tt={d.trang_thai} />
@@ -120,16 +147,13 @@ function NoiDung({ d }: { d: Phieu }) {
             ) : null}
           </Truong>
           <Truong ten="Loại báo cáo">{d.loai_bc}</Truong>
-          <Truong ten="Kỳ">{d.ky}</Truong>
           <Truong ten="Phát sinh">{nhan('TINH_TRANG_PS', d.tinh_trang_ps)}</Truong>
-          <Truong ten="Hạn nộp">{ngay(d.han_nop)}</Truong>
           <Truong ten="Người lập">{d.ten_nguoi_lap}</Truong>
           <Truong ten="Ngày lập">{ngay(d.ngay_lap)}</Truong>
           <Truong ten="Công việc">
             {d.cong_viec_id ? <Link href={`/tasks/${d.cong_viec_id}`}>Mở công việc</Link> : null}
           </Truong>
           <Truong ten="Ghi chú">{d.ghi_chu}</Truong>
-          <Truong ten="Quy trình">{cacBuoc(d).join(' → ')}</Truong>
           <Truong ten="File đính kèm">
             <DsFile id={d.id} ds={d.file_dinh_kem ?? []} />
           </Truong>

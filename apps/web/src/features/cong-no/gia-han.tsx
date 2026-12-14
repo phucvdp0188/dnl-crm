@@ -20,6 +20,7 @@ import {
   TieuDe,
   Truong,
   LocNhanh,
+  SoChinh,
 } from '../../components/ui';
 import { api, khop, lay } from '../../lib/api';
 import { homNay, luaChon, ngay, nhan, thoiDiem, tien } from '../../lib/dinh-dang';
@@ -179,7 +180,11 @@ export function ChiTietGiaHan({ id }: { id: string }) {
         const duyet = cho && d.duoc_quyet_dinh && !cuaToi;
         return (
           <>
-            <TieuDe ten={`Gia hạn ${d.code}`} phu={d.ten_khach_hang ?? undefined}>
+            <TieuDe
+              ten={`Gia hạn ${d.code}`}
+              phu={d.ten_khach_hang ?? undefined}
+              ve={{ href: '/payment-extensions', nhan: 'Danh sách đề nghị' }}
+            >
               {duyet ? (
                 <>
                   <NutHop nut="Duyệt" ten="Duyệt gia hạn" chinh>
@@ -195,6 +200,13 @@ export function ChiTietGiaHan({ id }: { id: string }) {
               ) : null}
             </TieuDe>
             <TabCongNo />
+            <SoChinh
+              ds={[
+                { ten: 'Số tiền', gia_tri: tien(d.so_tien) },
+                { ten: 'Hạn cũ', gia_tri: ngay(d.han_cu) },
+                { ten: 'Hạn mới', gia_tri: ngay(d.han_moi) },
+              ]}
+            />
             <The ten="Thông tin">
               <p>
                 <NhanGiaHan tt={d.trang_thai} />
@@ -205,9 +217,6 @@ export function ChiTietGiaHan({ id }: { id: string }) {
                     {d.ten_khach_hang ?? d.ma_khach_hang}
                   </Link>
                 </Truong>
-                <Truong ten="Số tiền">{tien(d.so_tien)}</Truong>
-                <Truong ten="Hạn cũ">{ngay(d.han_cu)}</Truong>
-                <Truong ten="Hạn mới">{ngay(d.han_moi)}</Truong>
                 <Truong ten="Lần gia hạn">{d.lan}</Truong>
                 <Truong ten="Cấp duyệt">{nhan('CAP_DUYET_GH', d.cap_duyet)}</Truong>
                 <Truong ten="Người đề nghị">{ten(d.nguoi_de_nghi)}</Truong>

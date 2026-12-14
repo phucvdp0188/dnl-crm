@@ -148,7 +148,9 @@ test('từ cơ hội đến dự án hoàn thành', async ({ page, browser }) =>
       await chon(page, 'Trạng thái mới').selectOption('hoan_thanh');
       await nut(page, 'Cập nhật trạng thái').click();
       await expect(
-        the(page, 'Thông tin').getByText(nhan('TT_CV', 'hoan_thanh'), { exact: true }),
+        the(page, 'Thông tin')
+          .locator('.nhan')
+          .getByText(nhan('TT_CV', 'hoan_thanh'), { exact: true }),
       ).toBeVisible();
     }
   });
@@ -159,11 +161,15 @@ test('từ cơ hội đến dự án hoàn thành', async ({ page, browser }) =>
     await chon(page, 'Trạng thái mới').selectOption('hoan_thanh');
     await nut(page, 'Cập nhật trạng thái').click();
     await expect(
-      the(page, 'Thông tin').getByText(nhan('TT_DA', 'hoan_thanh'), { exact: true }),
+      the(page, 'Thông tin')
+        .locator('.nhan')
+        .getByText(nhan('TT_DA', 'hoan_thanh'), { exact: true }),
     ).toBeVisible();
     await page.goto(donUrl);
     await expect(
-      the(page, 'Thông tin').getByText(nhan('TT_DON', 'hoan_thanh'), { exact: true }),
+      the(page, 'Thông tin')
+        .locator('.nhan')
+        .getByText(nhan('TT_DON', 'hoan_thanh'), { exact: true }),
     ).toBeVisible();
   });
 

@@ -23,7 +23,9 @@ import {
   Truong,
   LocNhanh,
   ThanhLoc,
+  SoChinh,
 } from '../../components/ui';
+import { BuocTrangThai } from '../../components/buoc-trang-thai';
 import { api, lay } from '../../lib/api';
 import { docTien, homNay, hoacNull, luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
@@ -159,7 +161,11 @@ export function ChiTietDon({ id }: { id: string }) {
         const mo = !don_da_dong(d.trang_thai);
         return (
           <>
-            <TieuDe ten={`Đơn hàng ${d.code}`} phu={d.ten_khach_hang ?? undefined}>
+            <TieuDe
+              ten={`Đơn hàng ${d.code}`}
+              phu={d.ten_khach_hang ?? undefined}
+              ve={{ href: '/orders', nhan: 'Danh sách đơn hàng' }}
+            >
               {coQuyen('DH_SUA') && mo && d.khach_hang_id ? (
                 <NutHop nut="Sửa đơn" ten="Sửa đơn hàng">
                   {(dong) => <FormDon don={d} xong={dong} />}
@@ -197,73 +203,87 @@ export function ChiTietDon({ id }: { id: string }) {
               ) : null}
             </TieuDe>
             <LoiHop loi={hopDong.error} />
+            <BuocTrangThai loai="don" ma={d.trang_thai} />
+            <SoChinh
+              ds={[
+                { ten: 'Tổng tiền', gia_tri: tien(d.tong_tien) },
+                { ten: 'Đã thu', gia_tri: tien(d.da_thu) },
+                {
+                  ten: 'Còn lại',
+                  gia_tri: tien(d.con_lai),
+                  mau: (d.con_lai ?? 0) > 0 ? 'xau' : undefined,
+                },
+              ]}
+            />
 
-            <div className="hai-cot">
-              <The ten="Thông tin">
-                <p>
-                  <TrangThai ma={d.trang_thai} nhan={nhan('TT_DON', d.trang_thai)} />{' '}
-                  <TrangThai ma={d.trang_thai_tt} nhan={nhan('TT_TT_DON', d.trang_thai_tt)} />
-                </p>
-                <CacTruong>
-                  <Truong ten="Khách hàng">
-                    {d.khach_hang_id ? (
-                      <Link href={`/customers/${d.khach_hang_id}`}>{d.ten_khach_hang}</Link>
+            <div className="ct">
+              <div className="ct-chinh">
+                <The ten="Thông tin">
+                  <p>
+                    <TrangThai ma={d.trang_thai} nhan={nhan('TT_DON', d.trang_thai)} />{' '}
+                    <TrangThai ma={d.trang_thai_tt} nhan={nhan('TT_TT_DON', d.trang_thai_tt)} />
+                  </p>
+                  <CacTruong>
+                    <Truong ten="Khách hàng">
+                      {d.khach_hang_id ? (
+                        <Link href={`/customers/${d.khach_hang_id}`}>{d.ten_khach_hang}</Link>
+                      ) : null}
+                    </Truong>
+                    <Truong ten="Ngày đăng ký">{ngay(d.ngay_dang_ky)}</Truong>
+                    <Truong ten="Phụ trách">{d.ten_nguoi_phu_trach}</Truong>
+                    <Truong ten="Ngày giao">{ngay(d.ngay_giao)}</Truong>
+                    {d.loi_nhuan !== undefined ? (
+                      <Truong ten="Lợi nhuận">{tien(d.loi_nhuan)}</Truong>
                     ) : null}
-                  </Truong>
-                  <Truong ten="Ngày đăng ký">{ngay(d.ngay_dang_ky)}</Truong>
-                  <Truong ten="Phụ trách">{d.ten_nguoi_phu_trach}</Truong>
-                  <Truong ten="Ngày giao">{ngay(d.ngay_giao)}</Truong>
-                  <Truong ten="Tổng tiền">{tien(d.tong_tien)}</Truong>
-                  <Truong ten="Đã thu">{tien(d.da_thu)}</Truong>
-                  <Truong ten="Còn lại">{tien(d.con_lai)}</Truong>
-                  {d.loi_nhuan !== undefined ? (
-                    <Truong ten="Lợi nhuận">{tien(d.loi_nhuan)}</Truong>
-                  ) : null}
-                  {d.hop_dong_id ? (
-                    <Truong ten="Hợp đồng">
-                      <Link href={`/contracts/${d.hop_dong_id}`}>Xem hợp đồng</Link>
-                    </Truong>
-                  ) : null}
-                  {d.bao_gia_id ? (
-                    <Truong ten="Báo giá">
-                      <Link href={`/quotes/${d.bao_gia_id}`}>Xem báo giá</Link>
-                    </Truong>
-                  ) : null}
-                  <Truong ten="Ghi chú">{d.ghi_chu}</Truong>
-                </CacTruong>
-              </The>
-              {coQuyen('DH_SUA') ? <DoiTrangThai d={d} khoa={!mo} /> : null}
+                    {d.hop_dong_id ? (
+                      <Truong ten="Hợp đồng">
+                        <Link href={`/contracts/${d.hop_dong_id}`}>Xem hợp đồng</Link>
+                      </Truong>
+                    ) : null}
+                    {d.bao_gia_id ? (
+                      <Truong ten="Báo giá">
+                        <Link href={`/quotes/${d.bao_gia_id}`}>Xem báo giá</Link>
+                      </Truong>
+                    ) : null}
+                    <Truong ten="Ghi chú">{d.ghi_chu}</Truong>
+                  </CacTruong>
+                </The>
+                <The ten="Dịch vụ">
+                  <Bang
+                    moTa="Dòng đơn hàng"
+                    rows={d.dong}
+                    cot={[
+                      { ten: 'Dịch vụ', o: (l) => l.ten_dv ?? l.ma_dv },
+                      { ten: 'Số lượng', so: true, o: (l) => l.so_luong ?? 1 },
+                      { ten: 'Đơn giá', so: true, o: (l) => tien(l.don_gia) },
+                      { ten: 'VAT', so: true, o: (l) => tien(l.tien_vat) },
+                      { ten: 'Thành tiền', so: true, o: (l) => tien(l.thanh_tien) },
+                    ]}
+                  />
+                </The>
+                <The ten="Phiếu thu, chi">
+                  <Bang
+                    moTa="Phiếu thu chi của đơn"
+                    rows={d.thanh_toan}
+                    rong="Chưa thu tiền."
+                    cot={[
+                      { ten: 'Mã', o: (p) => p.code },
+                      { ten: 'Loại', o: (p) => nhan('LOAI_TC', p.loai) },
+                      { ten: 'Ngày', o: (p) => ngay(p.ngay_tt) },
+                      { ten: 'Hình thức', o: (p) => nhan('HINH_THUC_TT', p.hinh_thuc) },
+                      { ten: 'Người thu', o: (p) => p.ten_nguoi_thu ?? '—' },
+                      { ten: 'Ghi chú', o: (p) => p.ghi_chu ?? '—' },
+                      { ten: 'Số tiền', so: true, o: (p) => tien(p.so_tien) },
+                    ]}
+                  />
+                </The>
+              </div>
+              {coQuyen('DH_SUA') ? (
+                <aside className="ct-phu">
+                  <DoiTrangThai d={d} khoa={!mo} />
+                </aside>
+              ) : null}
             </div>
-
-            <The ten="Dịch vụ">
-              <Bang
-                moTa="Dòng đơn hàng"
-                rows={d.dong}
-                cot={[
-                  { ten: 'Dịch vụ', o: (l) => l.ten_dv ?? l.ma_dv },
-                  { ten: 'Số lượng', so: true, o: (l) => l.so_luong ?? 1 },
-                  { ten: 'Đơn giá', so: true, o: (l) => tien(l.don_gia) },
-                  { ten: 'VAT', so: true, o: (l) => tien(l.tien_vat) },
-                  { ten: 'Thành tiền', so: true, o: (l) => tien(l.thanh_tien) },
-                ]}
-              />
-            </The>
-            <The ten="Phiếu thu, chi">
-              <Bang
-                moTa="Phiếu thu chi của đơn"
-                rows={d.thanh_toan}
-                rong="Chưa thu tiền."
-                cot={[
-                  { ten: 'Mã', o: (p) => p.code },
-                  { ten: 'Loại', o: (p) => nhan('LOAI_TC', p.loai) },
-                  { ten: 'Ngày', o: (p) => ngay(p.ngay_tt) },
-                  { ten: 'Hình thức', o: (p) => nhan('HINH_THUC_TT', p.hinh_thuc) },
-                  { ten: 'Người thu', o: (p) => p.ten_nguoi_thu ?? '—' },
-                  { ten: 'Ghi chú', o: (p) => p.ghi_chu ?? '—' },
-                  { ten: 'Số tiền', so: true, o: (p) => tien(p.so_tien) },
-                ]}
-              />
-            </The>
           </>
         );
       }}
