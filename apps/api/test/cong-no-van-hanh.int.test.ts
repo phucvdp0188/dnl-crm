@@ -433,6 +433,8 @@ describe('job nhắc nợ tự động', () => {
     ok(await batNhacNo(true));
     const hong = {
       quotaConLai: () => Promise.reject(new Error('quota hỏng')),
+      sanSang: () => Promise.resolve({ ok: true }),
+      giuCho: () => Promise.reject(new Error('không được tới đây')),
       gui: () => Promise.resolve({ ok: true }),
     };
     ok(

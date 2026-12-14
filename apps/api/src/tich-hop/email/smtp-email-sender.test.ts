@@ -23,6 +23,10 @@ function redisGia(hong = false) {
   const hetHan = new Map<string, number>();
   const redis = {
     get: (k: string) => Promise.resolve(kho.has(k) ? String(kho.get(k)) : null),
+    decrby(k: string, n: number) {
+      kho.set(k, (kho.get(k) ?? 0) - n);
+      return Promise.resolve(kho.get(k)!);
+    },
     multi() {
       let tong = 0;
       const chuoi = {
@@ -154,6 +158,90 @@ describe('hạn mức ngày', () => {
     const r = await cong({}, redisGia(true)).gui(thu('chu@example.com'));
     expect(r).toEqual({ ok: false, loi: 'redis_loi' });
     expect(smtp.thu).toHaveLength(0);
+  });
+});
+
+describe('giữ chỗ (T1)', () => {
+  it('giữ chỗ tính ngay, không gửi gì; hai lần giữ song song không vượt trần, chỗ bị từ chối được trả lại', async () => {
+    const r = redisGia();
+    const c = cong({ EMAIL_GIOI_HAN_NGAY: '3' }, r);
+    const [a, b] = await Promise.all([
+      c.giuCho('chu@example.com', 2),
+      c.giuCho('chu@example.com', 2),
+    ]);
+    expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
+    expect(await c.quotaConLai()).toBe(2);
+    expect(await c.giuCho('chu@example.com', 2)).toEqual({ ok: false, loi: 'het_han_muc' });
+    expect(await c.quotaConLai()).toBe(2);
+    expect(smtp.thu).toHaveLength(0);
+  });
+
+  it('ô nhiều địa chỉ tốn đủ lượt; không đủ chỗ thì không gửi cho ai', async () => {
+    const c = cong({ EMAIL_GIOI_HAN_NGAY: '1' });
+    expect(await c.giuCho('chu@example.com; ban@noibo.example.com')).toEqual({
+      ok: false,
+      loi: 'het_han_muc',
+    });
+    expect(await c.quotaConLai()).toBe(1);
+  });
+
+  it('chỗ đã giữ gửi đúng một thư qua hàng rào, không đếm thêm', async () => {
+    const c = cong({ EMAIL_GIOI_HAN_NGAY: '5' });
+    const giu = await c.giuCho('khach@khach-that.example.net');
+    if (!giu.ok) throw new Error(giu.loi);
+    expect(await c.quotaConLai()).toBe(4);
+    expect(await giu.gui({ tieuDe: 'Nhac no', noiDung: 'x' })).toMatchObject({
+      ok: true,
+      chuyenHuong: true,
+    });
+    expect(await giu.gui({ tieuDe: 'Nhac no', noiDung: 'x' })).toEqual({
+      ok: false,
+      loi: 'da_dung',
+    });
+    expect(smtp.thu.map((t) => t.rcpt)).toEqual([['chu@example.com']]);
+    expect(await c.quotaConLai()).toBe(4);
+  });
+
+  it('địa chỉ sai, hàng rào, Redis lỗi: báo ngay lúc giữ chỗ', async () => {
+    expect(await cong().giuCho('rac')).toEqual({ ok: false, loi: 'dia_chi_sai' });
+    expect(await cong({ EMAIL_CHUYEN_HUONG: '' }).giuCho('a@example.org')).toEqual({
+      ok: false,
+      loi: 'bo_qua',
+    });
+    expect(await cong({}, redisGia(true)).giuCho('chu@example.com')).toEqual({
+      ok: false,
+      loi: 'redis_loi',
+    });
+  });
+});
+
+describe('kiểm máy chủ', () => {
+  it('sanSang: kết nối được thì ok, không gửi gì; không kết nối được thì mã ngắn', async () => {
+    expect(await cong().sanSang()).toEqual({ ok: true });
+    expect(smtp.thu).toHaveLength(0);
+    const tat = await taoSmtpGia();
+    await tat.dong();
+    const r = await cong({ SMTP_PORT: String(tat.port) }).sanSang();
+    expect(r.ok).toBe(false);
+    expect(r.loi).toMatch(/^[A-Z_]+$/);
+  });
+
+  it('máy chủ ngoài danh sách nội bộ không chịu STARTTLS: không gửi trần', async () => {
+    // 127.0.0.2 vẫn là máy này nhưng không thuộc danh sách được miễn TLS.
+    const ngoai = await taoSmtpGia('127.0.0.2');
+    try {
+      const c = cong({
+        EMAIL_CHE_DO: 'that',
+        SMTP_HOST: '127.0.0.2',
+        SMTP_PORT: String(ngoai.port),
+        EMAIL_XAC_NHAN_GUI_THAT: 'gui-that-toi-khach-hang',
+      });
+      expect(await c.sanSang()).toEqual({ ok: false, loi: 'smtp_502' });
+      expect(await c.gui(thu('a@example.org'))).toMatchObject({ ok: false, loi: 'smtp_502' });
+      expect(ngoai.thu).toHaveLength(0);
+    } finally {
+      await ngoai.dong();
+    }
   });
 });
 

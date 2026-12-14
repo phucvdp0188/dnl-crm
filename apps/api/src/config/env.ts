@@ -51,6 +51,8 @@ const emailShape = {
   EMAIL_XAC_NHAN_GUI_THAT: chuoi,
   /** `compose.staging.yaml` đặt cố định `staging`: môi trường đó không bao giờ được gửi thật. */
   MOI_TRUONG: chuoi,
+  /** Có ở đây để CLI cũng chặn được `gia` trên môi trường chạy thật. */
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 };
 
 export const XAC_NHAN_GUI_THAT = 'gui-that-toi-khach-hang';
@@ -64,6 +66,10 @@ function kiemEmail(e: EmailEnv): void {
   const dung = (m: string) => {
     throw new Error(`Cấu hình môi trường không hợp lệ: ${m}`);
   };
+  // Hộp thư giả ghi "Đã gửi" mà không gửi gì: đặt nhầm thì nhật ký sai và mốc nhắc bị tiêu.
+  if (e.EMAIL_CHE_DO === 'gia' && (e.NODE_ENV === 'production' || e.MOI_TRUONG === 'staging')) {
+    dung('EMAIL_CHE_DO=gia chỉ dùng cho dev và test, bị cấm trên staging và production');
+  }
   if (e.EMAIL_CHE_DO !== 'danh_sach' && e.EMAIL_CHE_DO !== 'that') return;
   if (!e.SMTP_HOST || !e.EMAIL_FROM) dung('gửi email cần SMTP_HOST và EMAIL_FROM');
   if (!e.SMTP_USER !== !e.SMTP_PASS) dung('đặt cả SMTP_USER và SMTP_PASS, hoặc để trống cả hai');
@@ -97,7 +103,6 @@ export function loadEmailEnv(source: NodeJS.ProcessEnv = process.env): EmailEnv 
 
 const schema = z.object({
   ...emailShape,
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),

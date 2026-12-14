@@ -1,4 +1,4 @@
-/** Máy SMTP giả tối thiểu trên 127.0.0.1: nhận thư vào bộ nhớ, không chuyển đi đâu. */
+/** Máy SMTP giả tối thiểu (mặc định 127.0.0.1), không STARTTLS: nhận thư vào bộ nhớ, không chuyển đi đâu. */
 import { createServer, type AddressInfo, type Socket } from 'node:net';
 
 export interface ThuNhan {
@@ -34,7 +34,7 @@ export function tieuDeCua(data: string): string {
     );
 }
 
-export async function taoSmtpGia(): Promise<SmtpGia> {
+export async function taoSmtpGia(host = '127.0.0.1'): Promise<SmtpGia> {
   const sockets = new Set<Socket>();
   const gia: SmtpGia = {
     port: 0,
@@ -85,6 +85,8 @@ export async function taoSmtpGia(): Promise<SmtpGia> {
         } else if (lenh === 'DATA') {
           trongData = true;
           tra('354 gui noi dung');
+        } else if (lenh === 'STAR') {
+          tra('502 khong ho tro STARTTLS');
         } else if (lenh === 'QUIT') {
           tra('221 tam biet');
           socket.end();
@@ -93,7 +95,7 @@ export async function taoSmtpGia(): Promise<SmtpGia> {
     });
     tra('220 smtp-gia');
   });
-  await new Promise<void>((xong) => server.listen(0, '127.0.0.1', () => xong()));
+  await new Promise<void>((xong) => server.listen(0, host, () => xong()));
   gia.port = (server.address() as AddressInfo).port;
   return gia;
 }

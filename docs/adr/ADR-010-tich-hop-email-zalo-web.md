@@ -97,6 +97,11 @@ Một bảng cho mọi kênh, vì cùng vòng đời (chờ → gửi → kết 
 **Đã làm (S16, 2026-12-11)**, Q1 và Q4 đã duyệt. Khác mô tả trên: hạn mức đếm theo người nhận và giữ chỗ trước khi
 gửi; `nhac_no` chỉ chọn tối đa `còn lại − EMAIL_DU_TRU` khách mỗi lần chạy để phần dư không bị ghi lỗi và mất mốc.
 
+**Bổ sung S22 (2026-12-14):** cổng `EmailSender` thêm `sanSang()` và `giuCho(den, duTru)`; job giữ chỗ hạn mức **trước** khi ghi
+`nhac_no`. Không gửi được trước khi giao thư thì không tính mốc; hồ sơ rủi ro nợ thì ghi nhật ký và báo gửi tay (chủ dự án
+duyệt). `EMAIL_CHE_DO=gia` bị cấm khi `NODE_ENV=production` hoặc `MOI_TRUONG=staging`. Lát b thay bộ đếm Redis bằng đếm từ
+`sys.tin_di`.
+
 #### 3.3 Mẫu thư
 
 - Một bộ dựng thư dùng chung (`tich-hop/email/mau-thu.ts`): khung HTML đơn giản (tên công ty, lời chào, nội dung, nút, chân thư), bản text

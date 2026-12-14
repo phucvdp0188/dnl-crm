@@ -124,6 +124,23 @@ describe('cấu hình email (ADR-010 mục 6)', () => {
     ).toBe('danh_sach');
   });
 
+  it('gia (ghi "Đã gửi" mà không gửi) bị cấm trên staging và production, còn dev và test thì được', () => {
+    for (const them of [
+      { NODE_ENV: 'production' },
+      { MOI_TRUONG: 'staging' },
+      { NODE_ENV: 'test', MOI_TRUONG: 'staging' },
+    ]) {
+      expect(() => loadEmailEnv({ EMAIL_CHE_DO: 'gia', ...them })).toThrow(/EMAIL_CHE_DO=gia/);
+      expect(() => loadEnv({ ...base, EMAIL_CHE_DO: 'gia', ...them })).toThrow(/EMAIL_CHE_DO=gia/);
+    }
+    for (const NODE_ENV of ['development', 'test']) {
+      expect(loadEmailEnv({ EMAIL_CHE_DO: 'gia', NODE_ENV }).EMAIL_CHE_DO).toBe('gia');
+    }
+    expect(loadEmailEnv({ NODE_ENV: 'production', MOI_TRUONG: 'staging' }).EMAIL_CHE_DO).toBe(
+      'tat',
+    );
+  });
+
   it('danh_sach cần danh sách địa chỉ đầy đủ, chuyển hướng phải nằm trong danh sách, cần máy chủ và người gửi', () => {
     const ds = { EMAIL_CHE_DO: 'danh_sach', ...smtp };
     expect(() => loadEmailEnv(ds)).toThrow(/EMAIL_CHO_PHEP/);
