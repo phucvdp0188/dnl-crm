@@ -152,6 +152,17 @@ Danh mục `NgayLe` trong bản dữ liệu ẩn danh chỉ có 01/9/2026, 02/9/
 
 Ký xong mới sửa lịch, mẫu việc, ngày lễ trên hệ thống và bấm **Đã rà soát** cho đúng những dòng đã ký.
 
+### Ghi nhận của chủ dự án (trả lời trong chat, 15/12/2026)
+
+- Căn cứ pháp lý: "Xác nhận, đã đối chiếu, sẽ kiểm tra cập nhật nếu có trong thời gian tới".
+- Ngày nghỉ Tết và 03/09 năm 2027: "Xác nhận theo thông tin chung từ cơ quan chức năng".
+
+Đây **không** thay cho chữ ký từng dòng: cột **DNL xác nhận** và bảng ký ở trên vẫn trống, lịch và mẫu việc chưa sửa.
+Còn để mở:
+
+- Dòng 19 vẫn lệch hạn (đề xuất 05/6 và 05/12). Dòng 12, 13 (năm nhuận) và 18 (thông tư mới) chưa sửa.
+- 27/7/2027 chưa được xác nhận riêng. Theo phép đếm, 13 ngày đã nhập trên staging không gồm ngày này.
+
 ## Nguồn
 
 Truy cập ngày 14/12/2026.
