@@ -18,6 +18,13 @@ export const MENU: MucMenu[] = [
   { href: '/quotes', ten: 'Báo giá', icon: 'phieu', nhom: 'Bán hàng', quyen: 'HD_XEM' },
   { href: '/contracts', ten: 'Hợp đồng', icon: 'but', nhom: 'Bán hàng', quyen: 'HD_XEM' },
   { href: '/orders', ten: 'Đơn hàng', icon: 'gio', nhom: 'Bán hàng', quyen: 'DH_XEM' },
+  {
+    href: '/renewals',
+    ten: 'Gia hạn dịch vụ',
+    icon: 'vong',
+    nhom: 'Bán hàng',
+    quyen: 'GH_XEM',
+  },
   { href: '/projects', ten: 'Dự án', icon: 'cap', nhom: 'Triển khai', quyen: 'DA_XEM' },
   { href: '/tasks', ten: 'Công việc', icon: 'tick', nhom: 'Triển khai', quyen: 'KH_XEM' },
   { href: '/compliance-calendar', ten: 'Việc định kỳ', icon: 'lich', nhom: 'Triển khai' },

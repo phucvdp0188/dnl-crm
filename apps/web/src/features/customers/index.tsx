@@ -25,6 +25,8 @@ import {
   ThanhLoc,
 } from '../../components/ui';
 import { CongNoKhach } from '../cong-no/the-khach';
+import { TheCksKhach } from '../gia-han-dich-vu/chu-ky-so';
+import { TheDvKhach } from '../gia-han-dich-vu/dich-vu';
 import { api, lay } from '../../lib/api';
 import { hoacNull, luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useGhi, useMe, useQuyen, useTre } from '../../lib/hooks';
@@ -381,6 +383,8 @@ export function ChiTietKhach({ id }: { id: string }) {
                 />
               </The>
             </div>
+            <TheCksKhach khachId={k.id} />
+            <TheDvKhach khachId={k.id} />
             <CongNoKhach khachId={k.id} />
           </>
         );

@@ -13,11 +13,13 @@ import { MENU_DAY, menuTheoQuyen } from './menu';
 import { TimNhanh } from './tim-nhanh';
 import { TRANG_BANG_VIEC } from '../features/bang-viec/quy-tac';
 import { TRANG_CONG_NO } from '../features/cong-no/chung';
+import { TRANG_GIA_HAN } from '../features/gia-han-dich-vu/quy-tac';
 import { TRANG_VIEC_DINH_KY } from '../features/viec-dinh-ky/chung';
 
 /** Mục đại diện của một nhóm trang sáng ở mọi trang trong nhóm. */
 const NHOM_TRANG: Record<string, readonly string[]> = {
   '/receivables': TRANG_CONG_NO.map((t) => t.href),
+  '/renewals': TRANG_GIA_HAN.map((t) => t.href),
   '/compliance-calendar': TRANG_VIEC_DINH_KY,
   '/work-board': TRANG_BANG_VIEC,
 };
