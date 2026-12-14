@@ -468,18 +468,50 @@ async function kiem_cong_no(
     `${con_lai_db.size} khoản công nợ: ${lech_so} lệch ConLai, ${lech_tt} lệch trạng thái`,
   );
 
-  // 2. Q5: dịch vụ tính phí bậc thang nhưng chu kỳ thu theo năm (hệ cũ vẫn tính theo tháng).
+  // 2. Q5: dịch vụ tính phí bậc thang có chu kỳ thu không tính được (năm, gói, 2 lần…).
   let bt_nam = 0;
   for (const d of lay_sheet(nguon, 'CH_DichVu')) {
     if ((d.CachTinhPhi ?? '').trim() !== 'Bậc thang') continue;
-    if ((d.ChuKyThu ?? '').trim() !== 'Năm') continue;
+    const chu_ky = (d.ChuKyThu ?? '').trim();
+    if (['', 'Tháng', 'Quý', '1 lần'].includes(chu_ky)) continue;
     bt_nam++;
     canh_bao(
       'CH_DichVu',
       (d.ID ?? '').trim(),
       'ChuKyThu',
       'cau_hinh_bac_thang_nam',
-      `Dịch vụ ${(d.MaDV ?? '').trim()} tính phí bậc thang nhưng chu kỳ thu "Năm" (Q5)`,
+      `Dịch vụ ${(d.MaDV ?? '').trim()} tính phí bậc thang nhưng chu kỳ thu "${chu_ky}" nên không tính được phí (Q5)`,
+    );
+  }
+
+  // Dịch vụ khách đang dùng mà sẽ không bao giờ ra tiền. Dòng danh mục mặc định như `dv_catalog_`.
+  const danh_muc = new Map<string, Dong>();
+  for (const d of lay_sheet(nguon, 'CH_DichVu')) {
+    const ma = (d.MaDV ?? '').trim();
+    const mac_dinh = !(d.MaKH ?? '').trim() && !(d.LinhVuc ?? '').trim();
+    if (mac_dinh ? !danh_muc.get(`md|${ma}`) : !danh_muc.has(ma)) {
+      danh_muc.set(mac_dinh ? `md|${ma}` : ma, d);
+    }
+  }
+  let khong_lap = 0;
+  for (const s of lay_sheet(nguon, 'KH_DichVu')) {
+    if (['Tạm dừng', 'Kết thúc'].includes((s.TrangThai ?? '').trim())) continue;
+    const ma = (s.MaDV ?? '').trim();
+    const dv = danh_muc.get(`md|${ma}`) ?? danh_muc.get(ma);
+    const chu_ky = (dv?.ChuKyThu ?? '').trim();
+    // Chu kỳ `Năm` vẫn lập dòng, nhưng bậc thang không tính được trừ khi có phí riêng.
+    const bac_thang_nam =
+      chu_ky === 'Năm' &&
+      (dv?.CachTinhPhi ?? '').trim() === 'Bậc thang' &&
+      !(Number(chuan_tien(s.MucPhiRieng ?? '').gia_tri ?? 0) > 0);
+    if (['', 'Tháng', 'Quý', 'Năm', '1 lần'].includes(chu_ky) && !bac_thang_nam) continue;
+    khong_lap++;
+    canh_bao(
+      'KH_DichVu',
+      (s.ID ?? '').trim(),
+      'MaDV',
+      'dich_vu_khong_lap_phi',
+      `Khách ${(s.MaKH ?? '').trim()} dùng ${ma} (chu kỳ "${chu_ky}") sẽ không được tính phí định kỳ`,
     );
   }
 
@@ -517,7 +549,8 @@ async function kiem_cong_no(
     }
   }
   chi_tiet.push(
-    `${khung.size} khung bậc thang: ${lo_hong} lỗ hổng/chồng lấn, ${bt_nam} dịch vụ bậc thang thu theo năm`,
+    `${khung.size} khung bậc thang: ${lo_hong} lỗ hổng/chồng lấn, ${bt_nam} dịch vụ bậc thang không tính được phí`,
+    `${khong_lap} dịch vụ khách đang dùng sẽ không được tính phí định kỳ`,
   );
   return { ten: 'cong_no', ket_qua: 'PASS', chi_tiet: chi_tiet.slice(0, 50) };
 }

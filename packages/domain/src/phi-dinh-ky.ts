@@ -5,7 +5,7 @@
  * Nguồn: `Billing.js:bestMatch_`, `priceFixed_`, `priceTier_`, `tierMonth_`, `invoiceCount_`,
  * `xnkApplies_`, `quyDiscount_`, `calcFee_`, `quyDue_`, `debt_generate_` (phần hạn), `Db.js:money_`.
  * Quy tắc đã chốt: Q1 (làm tròn từng bước), Q2 (bậc thang giữ hành vi cũ, thêm kiểm tra cấu hình),
- * Q4 (giữ "Bằng phí tháng 12"), Q5 (chặn cấu hình bậc thang chu kỳ năm khi lưu), Q7 (phụ thu 0 = miễn),
+ * Q4 (giữ "Bằng phí tháng 12"), Q5 (chặn cấu hình bậc thang chu kỳ không tính được khi lưu), Q7 (phụ thu 0 = miễn),
  * Q8 (VAT theo khách).
  *
  * Hàm thuần: mọi dữ liệu cấu hình và dữ liệu khách truyền vào qua `boi_canh`.
@@ -293,15 +293,23 @@ export type LoiCauHinhBac =
   | { readonly ma: 'den_nho_hon_tu'; readonly tu_so_hd: number }
   | { readonly ma: 'phi_them_thieu_buoc'; readonly tu_so_hd: number }
   | { readonly ma: 'nhieu_bac_tro_len' }
-  | { readonly ma: 'chu_ky_nam_khong_tinh_duoc' };
+  | { readonly ma: 'chu_ky_khong_tinh_duoc' };
+
+/**
+ * Chu kỳ thu tính được bậc thang: kỳ lập ra là tháng hoặc quý. `nam` ra kỳ năm mà
+ * `thang_cua_ky` trả rỗng; `goi`, `hai_lan`… không được lập phí định kỳ.
+ */
+const CHU_KY_TINH_BAC_THANG: readonly string[] = ['thang', 'quy', 'mot_lan'];
 
 export function kiem_cau_hinh_bac_thang(
   khung: readonly DongBacThang[],
   chu_ky_thu?: string | null,
 ): LoiCauHinhBac[] {
   const loi: LoiCauHinhBac[] = [];
-  // Q5: bậc thang chu kỳ năm không bao giờ tính được (`thang_cua_ky('2026')` rỗng).
-  if (chu_ky_thu === 'nam') loi.push({ ma: 'chu_ky_nam_khong_tinh_duoc' });
+  // Q5 (mở rộng ở S23): chặn mọi chu kỳ không bao giờ tính được, không chỉ `nam`.
+  if (chu_ky_thu && !CHU_KY_TINH_BAC_THANG.includes(chu_ky_thu)) {
+    loi.push({ ma: 'chu_ky_khong_tinh_duoc' });
+  }
   if (!khung.length) return loi;
 
   const ds = khung

@@ -74,8 +74,8 @@ const fmt = (n: number) => n.toLocaleString('vi-VN');
 /** Câu tiếng Việt cho mã lỗi cấu hình (domain trả mã, API dựng câu). */
 export function cauLoiBacThang(l: LoiCauHinhBac): string {
   switch (l.ma) {
-    case 'chu_ky_nam_khong_tinh_duoc':
-      return 'Dịch vụ thu theo năm không dùng được bậc thang (Q5).';
+    case 'chu_ky_khong_tinh_duoc':
+      return 'Bậc thang chỉ dùng cho dịch vụ thu theo tháng, quý hoặc 1 lần (Q5).';
     case 'chong_lan':
       return `Bậc từ ${fmt(l.tu_so_hd)} hóa đơn chồng lên bậc trước.`;
     case 'lo_hong':

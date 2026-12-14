@@ -112,7 +112,10 @@ export function dienGiai(tenDv: string, ky: string, chiTiet: ChiTietPhi, quyThu:
   if (chiTiet.kieu === 'bac_thang' && chiTiet.bac.length === 1) {
     s += ` (${chiTiet.bac[0]!.so_hd} hóa đơn)`;
   }
-  if (chiTiet.kieu.startsWith('cho_so_lieu')) s += ' – chờ số liệu hóa đơn';
+  // Kỳ năm: nhập đủ hóa đơn cũng không tính được (`Billing.js:calcFee_`), đừng ghi "chờ số liệu".
+  if (chiTiet.kieu === 'cho_so_lieu_ky_khong_ho_tro') {
+    s += ' – không tính được: bậc thang chỉ tính theo tháng / quý';
+  } else if (chiTiet.kieu.startsWith('cho_so_lieu')) s += ' – chờ số liệu hóa đơn';
   if (chiTiet.kieu === 'chua_cai_bac_thang') s += ' – chưa cài bậc thang';
   if (quyThu) s += ` · Thu theo ${NHAN_KY(quyThu)}`;
   return s;

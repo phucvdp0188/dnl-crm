@@ -6,10 +6,12 @@ import {
   han_thu_quy,
   kiem_cau_hinh_bac_thang,
   phu_thu_xnk,
+  tinh_phi,
   ty_le_phu_thu_xnk,
   type DongBacThang,
   type DongGiaDichVu,
 } from './phi-dinh-ky.js';
+import type { Ky } from './ky.js';
 
 function bac(p: Partial<DongBacThang> & { tu_so_hd: number }): DongBacThang {
   return { ma_dv: 'KT01', den_so_hd: null, muc_phi: 1_000_000, ...p };
@@ -32,12 +34,17 @@ describe('kiem_cau_hinh_bac_thang (Q2, Q5)', () => {
 
   it('khung rỗng chỉ báo lỗi chu kỳ', () => {
     expect(ma([])).toEqual([]);
-    expect(ma([], 'nam')).toEqual(['chu_ky_nam_khong_tinh_duoc']);
+    expect(ma([], 'nam')).toEqual(['chu_ky_khong_tinh_duoc']);
   });
 
-  it('chu kỳ năm luôn bị chặn (Q5)', () => {
-    expect(ma([bac({ tu_so_hd: 0 })], 'nam')).toContain('chu_ky_nam_khong_tinh_duoc');
-    expect(ma([bac({ tu_so_hd: 0 })], 'quy')).not.toContain('chu_ky_nam_khong_tinh_duoc');
+  it('chỉ tháng, quý, 1 lần dùng được bậc thang (Q5)', () => {
+    const khung = [bac({ tu_so_hd: 0 })];
+    for (const ck of ['nam', 'goi', 'hai_lan', 'ba_lan', 'bon_lan', 'nam_lan']) {
+      expect(ma(khung, ck), ck).toContain('chu_ky_khong_tinh_duoc');
+    }
+    for (const ck of ['thang', 'quy', 'mot_lan', null, undefined]) {
+      expect(ma(khung, ck), String(ck)).toEqual([]);
+    }
   });
 
   it('không phủ từ 0', () => {
@@ -195,5 +202,32 @@ describe('ngày 0 trong cấu hình hạn (giữ đúng hệ cũ)', () => {
     expect(han_thu_quy({ han_thu_ngay: 0 }, '2026-09', KHONG_LE, {})).toBe('2026-10-12');
     // Kẹp [1, 28]: ngày 31 thành 28.
     expect(han_thu_quy({ han_thu_ngay: 31 }, '2026-09', KHONG_LE, {})).toBe('2026-10-28');
+  });
+});
+
+// `Billing.js:calcFee_` + `kyMonths_('2026') = []`: hệ cũ cũng không tính kỳ năm (quyết định S23).
+describe('bậc thang kỳ năm', () => {
+  it('đủ hóa đơn 12 tháng vẫn không tính, ghi rõ kỳ không hỗ trợ', () => {
+    const ra = tinh_phi(
+      {
+        gia_dich_vu: [{ ma_dv: 'KT01', cach_tinh_phi: 'bac_thang', chu_ky_thu: 'nam' }],
+        bac_thang: [bac({ tu_so_hd: 0 })],
+        hoa_don_thang: Array.from({ length: 12 }, (_, i) => ({
+          khach_hang_id: 'KH1',
+          ky: `2026-${String(i + 1).padStart(2, '0')}` as Ky,
+          so_hd_dau_vao: 5,
+          so_hd_dau_ra: 5,
+        })),
+        dich_vu_khach: [],
+      },
+      { id: 'KH1' },
+      { id: 'DVK1', khach_hang_id: 'KH1', ma_dv: 'KT01' },
+      '2026',
+    );
+    expect(ra).toMatchObject({
+      cho_so_lieu: true,
+      tong_tien: 0,
+      chi_tiet: { kieu: 'cho_so_lieu_ky_khong_ho_tro', ky: '2026' },
+    });
   });
 });
