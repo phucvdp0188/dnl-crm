@@ -145,6 +145,7 @@ quét trực tiếp khi đọc.
 | `DichVuCoHan` (lưu qua `crud`) | `GET/POST /v1/term-services`, `GET/PATCH/DELETE /v1/term-services/{id}` |
 | `gh_list_` | `GET /v1/renewals` |
 | `gh_mark_` | `POST /v1/digital-signatures/{id}:contact`, `POST /v1/term-services/{id}:contact` |
+| cài đặt `GH_MocNhac`, hằng `CKS_WARN_DAYS` | `GET/PUT /v1/settings/renewals` (`CAIDAT`) |
 | `cks_reminders_`, `gh_tasks_` | bước `nhac_gia_han` của `jobs:daily` (công tắc `NhacGiaHanTuDong`, mặc định tắt) |
 
 Khác hệ cũ: ghi nhận liên hệ `da_gia_han`/`khong_gia_han` đóng luôn việc nhắc đang mở; việc nhắc ghi `ky = <mã>@<ngày hết hạn>`;

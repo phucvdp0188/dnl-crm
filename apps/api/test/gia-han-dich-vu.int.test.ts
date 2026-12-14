@@ -2,6 +2,7 @@ import { and, eq, like, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ngay_viet_nam } from '@dnl/domain';
 import { caiDat, chuKySo, congViec, dichVuCoHan } from '../src/db/schema/index.js';
+import { nhacGiaHan } from '../src/gia-han-dich-vu/viec-nhac.js';
 import { chayHangNgay } from '../src/jobs/daily.js';
 import { createCrmWorld, type CrmWorld, type Res } from './support/crm.js';
 
@@ -117,7 +118,7 @@ describe('chữ ký số', () => {
     expect(kq.id).toBe(c.id);
     expect(kq.den_ngay > c.den_ngay).toBe(true);
     expect(kq.lich_su.length).toBe(1);
-    expect(kq.trang_thai_lh).toBe('da_gia_han');
+    expect(kq.trang_thai_lh).toBe('chua_lien_he');
   });
 
   it('gia hạn cấp mới: bản cũ da_thay_the, bản mới đang dùng, chuỗi thay thế', async () => {
@@ -316,6 +317,129 @@ describe('job nhắc gia hạn', () => {
     const x = viec.find((v) => v.ky === `${d.code}@${d.den_ngay}`)!;
     expect(x.nguoiThucHien).toBe(w.id.NV1);
     expect(x.hanXuLy).toBe(lech(-3, d.den_ngay));
+  });
+
+  it('cài đặt: CAIDAT, kiểm giá trị, mặc định như cũ, đổi thì job theo', async () => {
+    const macDinh = { moc_nhac: [60, 30, 15, 7, 0], nguong_tao_viec: 30 };
+    const duong = '/v1/settings/renewals';
+    loi(await w.call(null, 'GET', duong), 401);
+    loi(await w.call('QL', 'GET', duong), 403);
+    loi(await w.call('NV1', 'PUT', duong, { body: macDinh }), 403);
+    expect(ok(await w.call('AD', 'GET', duong))).toEqual(macDinh);
+    for (const sai of [
+      { moc_nhac: [], nguong_tao_viec: 30 },
+      { moc_nhac: [-1], nguong_tao_viec: 30 },
+      { moc_nhac: [366], nguong_tao_viec: 30 },
+      { moc_nhac: [1.5], nguong_tao_viec: 30 },
+      { moc_nhac: Array.from({ length: 11 }, (_, i) => i), nguong_tao_viec: 30 },
+      { moc_nhac: [30], nguong_tao_viec: 0 },
+      { moc_nhac: [30], nguong_tao_viec: 366 },
+      { moc_nhac: [30] },
+      { ...macDinh, la: 1 },
+    ]) {
+      loi(await w.call('AD', 'PUT', duong, { body: sai }), 400);
+    }
+
+    // Còn 40 ngày (ngoài ngưỡng cũ) và 90 ngày (ngoài cửa sổ cũ).
+    const a = await taoDv('QL', w.kh.K1!, { den_ngay: lech(40), ten_dv: 'Tên miền' });
+    const b = await taoDv('QL', w.kh.K1!, { den_ngay: lech(90), ten_dv: 'Email' });
+    const viecCua = async (d: { code: string; den_ngay: string }) =>
+      (
+        await w.tdb.db
+          .select()
+          .from(congViec)
+          .where(eq(congViec.ky, `${d.code}@${d.den_ngay}`))
+      ).length;
+    const mocCua = async (d: { code: string; den_ngay: string }, moc: number) =>
+      (
+        await w.tdb.db.execute(
+          sql`select 1 from sys.thong_bao where khoa_trung like ${`%gh:${d.code}:${d.den_ngay}:moc${moc}%`}`,
+        )
+      ).rows.length;
+
+    await chayHangNgay(w.tdb.db, HOM_NAY);
+    expect([await viecCua(a), await viecCua(b), await mocCua(b, 90)]).toEqual([0, 0, 0]);
+
+    const moi = ok(
+      await w.call('AD', 'PUT', duong, { body: { moc_nhac: [0, 90, 90], nguong_tao_viec: 45 } }),
+    );
+    expect(moi).toEqual({ moc_nhac: [90, 0], nguong_tao_viec: 45 });
+    expect(ok(await w.call('AD', 'GET', duong))).toEqual(moi);
+    await chayHangNgay(w.tdb.db, HOM_NAY);
+    expect([await viecCua(a), await viecCua(b), await mocCua(b, 90)]).toEqual([1, 0, 1]);
+
+    // Giá trị hỏng trong database (sửa tay, ETL) đọc thành mặc định.
+    await w.tdb.db.update(caiDat).set({ giaTri: 'hỏng' }).where(eq(caiDat.ten, 'GH_MocNhac'));
+    await w.tdb.db.update(caiDat).set({ giaTri: '-3' }).where(eq(caiDat.ten, 'GH_NguongTaoViec'));
+    expect(ok(await w.call('AD', 'GET', duong))).toEqual(macDinh);
+  });
+
+  it('kỳ sau khi gia hạn, đổi hạn vẫn được nhắc', async () => {
+    const soViec = async (code: string, den_ngay: string) =>
+      (
+        await w.tdb.db
+          .select()
+          .from(congViec)
+          .where(eq(congViec.ky, `${code}@${den_ngay}`))
+      ).length;
+    const daLienHe = async (loai: 'digital-signatures' | 'term-services', x: Res['body']) => {
+      ok(
+        await w.call('QL', 'POST', `/v1/${loai}/${x.id}:contact`, {
+          body: { trang_thai_lh: 'da_gia_han' },
+          version: x.version,
+        }),
+      );
+      return ok(await w.call('QL', 'GET', `/v1/${loai}/${x.id}`));
+    };
+
+    // Gia hạn cùng chứng thư: tới gần hạn mới phải có việc và thông báo theo mốc.
+    const c = await taoCks('QL', w.kh.K1!, { tu_ngay: lech(-350) });
+    const moi = ok(
+      await w.call('QL', 'POST', `/v1/digital-signatures/${c.id}:renew`, {
+        body: { cach: 'cung', goi_nam: 'nam_1' },
+        version: c.version,
+      }),
+    );
+    await nhacGiaHan(w.tdb.db, lech(-7, moi.den_ngay));
+    expect(await soViec(c.code, moi.den_ngay)).toBe(1);
+    const moc = await w.tdb.db.execute(
+      sql`select 1 from sys.thong_bao where khoa_trung = ${`gh:${c.code}:${moi.den_ngay}:moc7`}`,
+    );
+    expect(moc.rows.length).toBe(1);
+
+    // Sửa hạn chữ ký số, đổi hạn dịch vụ: trạng thái liên hệ của hạn cũ không còn đúng.
+    for (const loai of ['digital-signatures', 'term-services'] as const) {
+      const x = await daLienHe(
+        loai,
+        loai === 'term-services'
+          ? await taoDv('QL', w.kh.K1!, { den_ngay: lech(50) })
+          : await taoCks('QL', w.kh.K1!, { tu_ngay: lech(-320) }),
+      );
+      expect(x.trang_thai_lh).toBe('da_gia_han');
+      const sua = ok(
+        await w.call('QL', 'PATCH', `/v1/${loai}/${x.id}`, {
+          body: { den_ngay: lech(400) },
+          version: x.version,
+        }),
+      );
+      expect(sua.trang_thai_lh).toBe('chua_lien_he');
+      await nhacGiaHan(w.tdb.db, lech(390));
+      expect(await soViec(sua.code, sua.den_ngay)).toBe(1);
+    }
+
+    // Dữ liệu chuyển từ hệ cũ còn ghi `da_gia_han`: chữ ký số vẫn tạo việc (`cks_reminders_`), dịch vụ thì không
+    // (`gh_tasks_`).
+    const cu = await taoCks('QL', w.kh.K1!, { tu_ngay: lech(-345) });
+    const dv = await taoDv('QL', w.kh.K1!, { den_ngay: lech(20) });
+    await w.tdb.db.update(chuKySo).set({ trangThaiLh: 'da_gia_han' }).where(eq(chuKySo.id, cu.id));
+    await w.tdb.db
+      .update(dichVuCoHan)
+      .set({ trangThaiLh: 'da_gia_han' })
+      .where(eq(dichVuCoHan.id, dv.id));
+    await nhacGiaHan(w.tdb.db, HOM_NAY);
+    expect([await soViec(cu.code, cu.den_ngay), await soViec(dv.code, dv.den_ngay)]).toEqual([
+      1, 0,
+    ]);
   });
 
   it('bảng có dữ liệu như mong đợi (kiểm bằng truy vấn trực tiếp)', async () => {

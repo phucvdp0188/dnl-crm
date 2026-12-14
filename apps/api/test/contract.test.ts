@@ -73,6 +73,7 @@ describe('OpenAPI khớp API', () => {
         '/v1/term-services/{id}',
         '/v1/term-services/{id}:contact',
         '/v1/renewals',
+        '/v1/settings/renewals',
         '/v1/project-templates',
         '/v1/quotes',
         '/v1/quotes:price',

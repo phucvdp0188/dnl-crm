@@ -40,6 +40,11 @@ describe('che giá trị cài đặt không được chuyển', () => {
     expect(dong('chuoi-dan-nham')).toBe('');
   });
 
+  it('chuyển mốc nhắc gia hạn (GH_MocNhac), không chuyển tự gửi khách', () => {
+    expect(dong('GH_MocNhac=45,15,0')).toBe('GH_MocNhac=45,15,0');
+    expect(dong('GH_TuDongGuiKhach=Có')).toBe('GH_TuDongGuiKhach=');
+  });
+
   it('không đụng nhóm khác', () => {
     expect(dong('WebKhoa=abc', 'TenHoSo')).toBe('WebKhoa=abc');
   });

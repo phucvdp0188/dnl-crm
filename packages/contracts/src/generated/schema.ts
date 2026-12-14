@@ -1868,6 +1868,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/settings/renewals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mốc nhắc và ngưỡng tạo việc gia hạn (CAIDAT) */
+        get: operations["getRenewalSettings"];
+        /**
+         * Lưu mốc nhắc và ngưỡng tạo việc gia hạn (CAIDAT)
+         * @description Mặc định mốc 60, 30, 15, 7, 0 và ngưỡng 30 ngày. Thay cả cấu hình nên lặp lại an toàn. Không bật hay tắt công tắc `NhacGiaHanTuDong`.
+         */
+        put: operations["putRenewalSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/payment-extensions": {
         parameters: {
             query?: never;
@@ -2988,7 +3009,25 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
-        DigitalSignatureDetail: components["schemas"]["DigitalSignature"] & Record<string, never>;
+        DigitalSignatureDetail: components["schemas"]["DigitalSignature"] & {
+            /** @description Lịch sử gia hạn (JSON như hệ cũ, tối đa 30 mục). Khóa mục tự do. */
+            lich_su: {
+                [key: string]: unknown;
+            }[];
+            chuoi_thay_the: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** @enum {string} */
+                vai: "thay_cho" | "thay_bang";
+                nha_cung_cap: string | null;
+                so_serial: string | null;
+                /** Format: date */
+                tu_ngay: string | null;
+                /** Format: date */
+                den_ngay: string | null;
+            }[];
+        };
         DigitalSignaturePage: {
             rows: components["schemas"]["DigitalSignature"][];
             next_cursor: string | null;
@@ -5450,6 +5489,12 @@ export interface components {
             han_don: number;
             kem_qr: boolean;
             toi_da_thang: number;
+        };
+        RenewalSettings: {
+            /** @description Còn đúng số ngày này thì nhắc trong app. Trả về bỏ trùng, sắp giảm dần. */
+            moc_nhac: number[];
+            /** @description Còn dưới số ngày này thì tạo việc gia hạn. */
+            nguong_tao_viec: number;
         };
         PaymentExtension: {
             /** Format: uuid */
@@ -10744,6 +10789,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DunningConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getRenewalSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenewalSettings"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    putRenewalSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenewalSettings"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenewalSettings"];
                 };
             };
             400: components["responses"]["Problem"];

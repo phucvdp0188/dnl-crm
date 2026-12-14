@@ -7,13 +7,59 @@
  */
 import { cong_ngay, so_ngay_giua } from './ky.js';
 
-/** `Assets.js:CKS_WARN_DAYS`: còn dưới số ngày này là "sắp hết hạn", và là ngưỡng tạo việc nhắc. */
+/** `Assets.js:CKS_WARN_DAYS`: còn dưới số ngày này là "sắp hết hạn", và là ngưỡng tạo việc nhắc mặc định. */
 export const CKS_NGAY_CANH_BAO = 30;
 /** `Sales.js:GH_MOC_MACDINH`. */
 export const MOC_NHAC_GIA_HAN = [60, 30, 15, 7, 0] as const;
 /** Hết hạn quá số ngày này thì thôi tạo việc nhắc (`cks_reminders_`, `gh_tasks_`). */
 export const NGAY_THOI_NHAC_QUA_HAN = 60;
 export const CKS_LICH_SU_TOI_DA = 30;
+/** Mốc và ngưỡng xa nhất được cài. */
+export const NGAY_NHAC_TOI_DA = 365;
+export const SO_MOC_NHAC_TOI_DA = 10;
+
+/** Cài đặt nhắc gia hạn (S26): `GH_MocNhac` (tên và định dạng hệ cũ), `GH_NguongTaoViec`. */
+export interface CauHinhGiaHan {
+  /** Còn đúng số ngày này thì nhắc trong app. */
+  readonly moc_nhac: readonly number[];
+  /** Còn dưới số ngày này thì tạo việc. Không đổi nhãn "sắp hết hạn" của chữ ký số. */
+  readonly nguong_tao_viec: number;
+}
+
+export const CAU_HINH_GIA_HAN_MAC_DINH: CauHinhGiaHan = {
+  moc_nhac: MOC_NHAC_GIA_HAN,
+  nguong_tao_viec: CKS_NGAY_CANH_BAO,
+};
+
+/** Chuỗi chữ số trong khoảng cho phép; chuỗi trống, số âm, số lẻ, chữ thì `null`. */
+function so_ngay_cai(chuoi: string): number | null {
+  const s = chuoi.trim();
+  if (!/^\d+$/.test(s)) return null;
+  const n = Number(s);
+  return n <= NGAY_NHAC_TOI_DA ? n : null;
+}
+
+/**
+ * Đọc hai cài đặt dạng chuỗi (`gh_daily_`: `GH_MocNhac` = "60,30,15,7,0"). Phần tử sai bị bỏ; không còn mốc nào,
+ * hoặc ngưỡng sai, thì dùng mặc định. Mốc trả về bỏ trùng, sắp giảm dần.
+ */
+export function doc_cau_hinh_gia_han(moc: string, nguong: string): CauHinhGiaHan {
+  const ds = [
+    ...new Set(
+      moc
+        .split(',')
+        .map(so_ngay_cai)
+        .filter((n): n is number => n !== null),
+    ),
+  ]
+    .sort((a, b) => b - a)
+    .slice(0, SO_MOC_NHAC_TOI_DA);
+  const n = so_ngay_cai(nguong);
+  return {
+    moc_nhac: ds.length ? ds : CAU_HINH_GIA_HAN_MAC_DINH.moc_nhac,
+    nguong_tao_viec: n || CAU_HINH_GIA_HAN_MAC_DINH.nguong_tao_viec,
+  };
+}
 
 const MA_GOI = /(\d+)/;
 
@@ -164,18 +210,21 @@ export function thong_ke_nhac(ds: readonly { con_lai: number }[]): Record<NhomHa
 }
 
 export interface NhacViec {
+  readonly loai: MucNhac['loai'];
   readonly con_lai: number;
   readonly trang_thai_lh: string | null;
   readonly khach_trang_thai: string | null;
 }
 
 /**
- * Có tạo việc nhắc không (`cks_reminders_`, `gh_tasks_`): còn dưới 30 ngày, chưa quá hạn 60 ngày, khách không
- * `ngung`/`da_thanh_ly`, chưa `da_gia_han`/`khong_gia_han`.
+ * Có tạo việc nhắc không (`cks_reminders_`, `gh_tasks_`): còn dưới `nguong` ngày (mặc định 30), chưa quá hạn 60
+ * ngày, khách không `ngung`/`da_thanh_ly`, chưa `khong_gia_han`. Dịch vụ còn bỏ qua `da_gia_han` (`gh_tasks_`);
+ * chữ ký số thì không, đúng `cks_reminders_` (dữ liệu cũ đã gia hạn vẫn ghi `da_gia_han` cho kỳ mới).
  */
-export function can_tao_viec_nhac(m: NhacViec): boolean {
-  if (m.con_lai >= CKS_NGAY_CANH_BAO || m.con_lai < -NGAY_THOI_NHAC_QUA_HAN) return false;
-  if (DA_XONG.includes(m.trang_thai_lh ?? '')) return false;
+export function can_tao_viec_nhac(m: NhacViec, nguong: number = CKS_NGAY_CANH_BAO): boolean {
+  if (m.con_lai >= nguong || m.con_lai < -NGAY_THOI_NHAC_QUA_HAN) return false;
+  if (m.trang_thai_lh === 'khong_gia_han') return false;
+  if (m.loai === 'dv' && m.trang_thai_lh === 'da_gia_han') return false;
   return !['ngung', 'da_thanh_ly'].includes(m.khach_trang_thai ?? '');
 }
 

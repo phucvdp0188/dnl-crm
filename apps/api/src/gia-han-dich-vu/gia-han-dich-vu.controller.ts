@@ -12,6 +12,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   Res,
@@ -24,6 +25,7 @@ import { parseId } from '../common/chung.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
 import { parseBody } from '../common/problem.js';
 import { requireIfMatch, setETag } from '../common/version.js';
+import { CauHinhGiaHanService, RenewalSettingsBody } from './cau-hinh.js';
 import {
   ChuKySoService,
   CksBulkBody,
@@ -335,5 +337,23 @@ export class RenewalsController {
   @RequirePermission('GH_XEM')
   list(@CurrentActor() actor: UserActor, @Query() query: unknown) {
     return this.nhac.list(actor, parseBody(RenewalsQuery, query));
+  }
+}
+
+/** Mốc nhắc và ngưỡng tạo việc (S26). PUT thay cả cấu hình, tự lặp lại an toàn nên không cần Idempotency-Key. */
+@Controller('settings/renewals')
+export class RenewalSettingsController {
+  constructor(private readonly cauHinh: CauHinhGiaHanService) {}
+
+  @Get()
+  @RequirePermission('CAIDAT')
+  get(@CurrentActor() actor: UserActor) {
+    return this.cauHinh.doc(actor);
+  }
+
+  @Put()
+  @RequirePermission('CAIDAT')
+  save(@CurrentActor() actor: UserActor, @Body() body: unknown, @Req() req: FastifyRequest) {
+    return this.cauHinh.luu(actor, parseBody(RenewalSettingsBody, body), requestContext(req));
   }
 }
