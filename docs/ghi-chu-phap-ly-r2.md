@@ -2,7 +2,16 @@
 
 > **Đây không phải tư vấn pháp lý.** Ghi chú để chủ dự án mang đi hỏi luật sư. Lập ngày 14/12/2026.
 >
-> Cho đến khi có ý kiến của luật sư: **không đưa file khách thật lên R2**. Staging chỉ dùng file giả.
+> Lúc lập ghi chú: chưa có ý kiến luật sư thì **không đưa file khách thật lên R2**. Ý kiến nhận sau đó ở ngay dưới.
+> Staging chỉ dùng file giả.
+
+## Ý kiến đã nhận (chủ dự án báo lại, 15/12/2026)
+
+"Đã tham khảo luật sư, được phép và tuân theo thoả thuận với khách hàng."
+
+Được phép đưa file khách lên R2 với điều kiện tuân theo thỏa thuận với khách. Chín câu hỏi ở mục 5 chưa có trả lời ghi
+riêng từng câu, gồm việc có phải lập và nộp hồ sơ đánh giá tác động chuyển dữ liệu ra nước ngoài hay không (mục 3).
+Dev và staging vẫn **chỉ dùng dữ liệu giả hoặc đã ẩn danh** (`CLAUDE.md`).
 
 ## 1. Văn bản đang áp dụng
 
