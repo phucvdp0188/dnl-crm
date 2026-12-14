@@ -66,7 +66,7 @@ test.describe('trang danh sách', () => {
         await page.waitForLoadState('networkidle');
         expect(await tran(page), `${d} ở ${rong}px`).toBeLessThanOrEqual(0);
       }
-      if (rong < 1280) continue;
+      if (rong < 1280) continue; // hẹp hơn thì bảng khách có thể không vừa khung
       await page.goto('/customers');
       const dau = page.locator('table.bang thead th').first();
       await expect(dau).toBeVisible();

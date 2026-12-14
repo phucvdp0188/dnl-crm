@@ -156,9 +156,20 @@ export function Bang<T extends { id: string }>({
   rows: T[];
   rong?: string;
 }) {
+  const [khung, setKhung] = useState<HTMLDivElement | null>(null);
+  // Chỉ dính tiêu đề khi bảng vừa khung: bảng rộng hơn phải giữ cuộn ngang. Đo thật vì bề rộng tùy phông và dữ liệu.
+  const [vua, setVua] = useState(false);
+  useEffect(() => {
+    const bang = khung?.querySelector('table');
+    if (!khung || !bang) return;
+    const do_ = new ResizeObserver(() => setVua(bang.offsetWidth <= khung.clientWidth));
+    do_.observe(khung);
+    do_.observe(bang);
+    return () => do_.disconnect();
+  }, [khung]);
   if (!rows.length) return <p className="mo">{rong}</p>;
   return (
-    <div className="bang-khung">
+    <div className={vua ? 'bang-khung vua' : 'bang-khung'} ref={setKhung}>
       <table className="bang">
         <caption className="an">{moTa}</caption>
         <thead>

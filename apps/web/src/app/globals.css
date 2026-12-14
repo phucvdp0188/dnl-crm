@@ -819,14 +819,14 @@ dialog::backdrop {
   }
 }
 
-/* Giữ dòng tiêu đề bảng khi cuộn trang, chỉ với bảng chiếm cả chiều rộng (ma trận và bảng trong
-   thẻ hẹp vẫn cuộn ngang). Màn hẹp hơn thì mọi bảng cuộn ngang được nên không dính. */
-@media (min-width: 1280px) {
-  .noi-dung > .the > .bang-khung:has(> .bang) {
+/* Giữ dòng tiêu đề bảng khi cuộn trang, chỉ với bảng chiếm cả chiều rộng và vừa khung (`.vua`, do
+   `Bang` đo); ma trận và bảng rộng hơn khung vẫn cuộn ngang. */
+@media (min-width: 761px) {
+  .noi-dung > .the > .bang-khung.vua {
     overflow: visible;
   }
 
-  .noi-dung > .the > .bang-khung > .bang thead th {
+  .noi-dung > .the > .bang-khung.vua > .bang thead th {
     position: sticky;
     top: var(--dinh-cao, 0px);
     z-index: 2;
