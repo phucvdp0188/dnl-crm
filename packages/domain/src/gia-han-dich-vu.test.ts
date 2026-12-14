@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   can_tao_viec_nhac,
+  CAU_HINH_GIA_HAN_MAC_DINH,
+  doc_cau_hinh_gia_han,
   chuan_cks,
   cks_den_ngay,
   han_xu_ly_viec_nhac,
@@ -175,5 +177,32 @@ describe('việc nhắc (cks_reminders_, gh_tasks_)', () => {
   it('hạn xử lý', () => {
     expect(han_xu_ly_viec_nhac('2026-12-20', '2026-12-12')).toBe('2026-12-17');
     expect(han_xu_ly_viec_nhac('2026-12-01', '2026-12-12')).toBe('2026-12-12');
+  });
+});
+
+describe('cài đặt nhắc gia hạn (S26)', () => {
+  const tu_den = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const viec = (con_lai: number) => ({ con_lai, trang_thai_lh: null, khach_trang_thai: null });
+
+  it('golden: mặc định đúng như trước khi có cài đặt (tạo việc −60..29; mốc 60, 30, 15, 7, 0)', () => {
+    for (const cauHinh of [CAU_HINH_GIA_HAN_MAC_DINH, doc_cau_hinh_gia_han('', '')]) {
+      const ngay = tu_den(-400, 400);
+      expect(ngay.filter((n) => can_tao_viec_nhac(viec(n), cauHinh.nguong_tao_viec))).toEqual(
+        tu_den(-60, 29),
+      );
+      expect(ngay.filter((n) => la_moc_nhac(n, cauHinh.moc_nhac))).toEqual([0, 7, 15, 30, 60]);
+    }
+    expect(tu_den(-400, 400).filter((n) => can_tao_viec_nhac(viec(n)))).toEqual(tu_den(-60, 29));
+  });
+
+  it('đọc chuỗi hệ cũ: bỏ phần tử sai, bỏ trùng, sắp giảm dần', () => {
+    expect(doc_cau_hinh_gia_han(' 0, 90,45 ,45,x,-5,400,2.5,', '45')).toEqual({
+      moc_nhac: [90, 45, 0],
+      nguong_tao_viec: 45,
+    });
+  });
+
+  it.each(['', '0', '-1', '366', 'abc', '12.5'])('ngưỡng sai "%s" → 30', (v) => {
+    expect(doc_cau_hinh_gia_han('x,,400', v)).toEqual(CAU_HINH_GIA_HAN_MAC_DINH);
   });
 });

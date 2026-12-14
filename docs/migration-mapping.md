@@ -229,7 +229,7 @@ Dòng `Nhom = CaiDat` sang `sys.cai_dat`: `GiaTri = "Ten=giá trị"` tách ở 
 
 | Chuyển | Khóa |
 |---|---|
-| API hệ mới đang đọc | `TenCongTy`, `TenVietTat`, `VAT_MacDinh`, `PhuThuXNK_MacDinh`, `HanThanhToanNgay`, `HanThuQuyNgay`, `KyHieuHD_KT`, `KyHieuHD_PL`, `BoChungTu`, `BG_HanLinkNgay`, `BC_HanLinkNgay`, `DC_HanXacNhanNgay`, `NhacNo_CauHinh`, `RuiRoNo_CauHinh` |
+| API hệ mới đang đọc | `TenCongTy`, `TenVietTat`, `VAT_MacDinh`, `PhuThuXNK_MacDinh`, `HanThanhToanNgay`, `HanThuQuyNgay`, `KyHieuHD_KT`, `KyHieuHD_PL`, `BoChungTu`, `BG_HanLinkNgay`, `BC_HanLinkNgay`, `DC_HanXacNhanNgay`, `NhacNo_CauHinh`, `RuiRoNo_CauHinh`, `GH_MocNhac` |
 | ETL đọc | `MauSinhChecklist`, `BangViec_CauHinh` |
 | Thông tin công ty, in văn bản | Các khóa còn lại của `Docs.js:DOC_SETTING_KEYS` (MST, địa chỉ, tài khoản ngân hàng, mẫu nội dung chuyển khoản…) |
 | Không chuyển | Mọi khóa khác, gồm `Web*`, `Zalo*`, `Email*`, `SaoLuu_*`, `LogoCongTy`, `ChiaSeFile` và bốn công tắc `LapPhiTuDong`, `SinhViecTuDong`, `NhacBaoCaoTuDong`, `NhacGiaHanTuDong` |

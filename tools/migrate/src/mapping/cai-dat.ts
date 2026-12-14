@@ -25,6 +25,7 @@ export const CAI_DAT_DUOC_CHUYEN: readonly string[] = [
   'BG_HanLinkNgay',
   'BC_HanLinkNgay',
   'DC_HanXacNhanNgay',
+  'GH_MocNhac',
   'NhacNo_CauHinh',
   'RuiRoNo_CauHinh',
   // ETL đọc khi transform.
