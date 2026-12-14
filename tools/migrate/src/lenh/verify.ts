@@ -484,7 +484,8 @@ async function kiem_cong_no(
     );
   }
 
-  // Dịch vụ khách đang dùng mà sẽ không bao giờ ra tiền. Dòng danh mục mặc định như `dv_catalog_`.
+  // Dịch vụ khách đang dùng mà lập phí định kỳ không ra tiền. Dòng danh mục mặc định như `dv_catalog_`.
+  // `2 lần`…`5 lần` là thu chia đợt cho một việc (chủ dự án, 2026-12-14): không phải thiếu sót.
   const danh_muc = new Map<string, Dong>();
   for (const d of lay_sheet(nguon, 'CH_DichVu')) {
     const ma = (d.MaDV ?? '').trim();
@@ -511,7 +512,9 @@ async function kiem_cong_no(
       (s.ID ?? '').trim(),
       'MaDV',
       'dich_vu_khong_lap_phi',
-      `Khách ${(s.MaKH ?? '').trim()} dùng ${ma} (chu kỳ "${chu_ky}") sẽ không được tính phí định kỳ`,
+      /^[2-5] lần$/.test(chu_ky)
+        ? `Khách ${(s.MaKH ?? '').trim()} dùng ${ma}: "${chu_ky}" là thu chia đợt cho một việc, không lập phí định kỳ (thu qua đơn hàng)`
+        : `Khách ${(s.MaKH ?? '').trim()} dùng ${ma} (chu kỳ "${chu_ky}") sẽ không được tính phí định kỳ`,
     );
   }
 
@@ -550,7 +553,7 @@ async function kiem_cong_no(
   }
   chi_tiet.push(
     `${khung.size} khung bậc thang: ${lo_hong} lỗ hổng/chồng lấn, ${bt_nam} dịch vụ bậc thang không tính được phí`,
-    `${khong_lap} dịch vụ khách đang dùng sẽ không được tính phí định kỳ`,
+    `${khong_lap} dịch vụ khách đang dùng không được lập phí định kỳ`,
   );
   return { ten: 'cong_no', ket_qua: 'PASS', chi_tiet: chi_tiet.slice(0, 50) };
 }
