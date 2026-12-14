@@ -32,7 +32,7 @@
    bản giả hoặc bản có hàng rào (mục 6).
 3. **Quy tắc chọn kênh là hàm thuần** trong `@dnl/domain` (`kenh-gui.ts`), có unit test theo từng quy tắc Z20–Z54; API chỉ đọc dữ liệu,
    gọi hàm, ghi kết quả.
-4. **Không lưu nội dung tin lâu dài hơn cần thiết** (dữ liệu cá nhân, Nghị định 13/2023): nội dung thư/tin trong hàng đợi bị xóa sau
+4. **Không lưu nội dung tin lâu dài hơn cần thiết** (dữ liệu cá nhân, Luật 91/2025/QH15): nội dung thư/tin trong hàng đợi bị xóa sau
    90 ngày, giữ siêu dữ liệu (ai, khi nào, kênh, kết quả).
 5. Mã nằm trong `apps/api/src/tich-hop/` (`email/`, `zalo/`, `web/`, `hang-doi/`). `cong-no/email-sender.ts` chuyển sang
    `tich-hop/email/` và giữ một dòng re-export để không phá import của S7-CN.

@@ -23,7 +23,7 @@
   - Thử khôi phục mỗi tháng, ghi biên bản.
 - **Bí mật**: biến môi trường cấp từ secret manager của nhà cung cấp (hoặc file `.env` mã hóa bằng SOPS nếu chỉ có VM). Không commit vào git.
 - **Theo dõi**: Sentry (web, api, mobile), uptime check, log tập trung ở mức đơn giản.
-- **Bảo vệ dữ liệu cá nhân**: dù chưa có quy định bắt buộc, vẫn tuân thủ tinh thần Nghị định 13/2023:
+- **Bảo vệ dữ liệu cá nhân**: khi duyệt ADR này tham chiếu Nghị định 13/2023; từ 01/01/2026 áp dụng Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP, có nghĩa vụ bắt buộc (xem `docs/ghi-chu-phap-ly-r2.md`). Tối thiểu:
   - mã hóa đường truyền (TLS) và bản sao lưu;
   - ghi nhật ký truy cập dữ liệu nhạy cảm;
   - phân quyền tối thiểu;

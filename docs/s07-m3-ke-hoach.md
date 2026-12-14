@@ -55,7 +55,7 @@ cá nhân.
 | --- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
 | Q20 | Giữ nội dung tin đã gửi / nhận 🔒                         | (a) 90 ngày rồi xóa nội dung, giữ siêu dữ liệu; (b) giữ mãi; (c) 30 ngày                                                          | **(a)**                                                                                                                                                      |      |
 | Q21 | Chuyển `ZaloLog` (667 dòng), `TraoDoi` (9), `CV_EmailKH` (5) | (a) chuyển hết siêu dữ liệu, nội dung chỉ 90 ngày gần nhất (theo Q20); dòng "Nhận (chưa liên kết)" vào hộp chưa liên kết; (b) không chuyển `ZaloLog` | **(a)**. `CV_EmailKH` đã có đường ETL (S7-M2)                                                                                                                 |      |
-| Q22 | Email đi qua nhà cung cấp nước ngoài (Nghị định 13/2023) ★🔒 | (a) chủ dự án hỏi người phụ trách pháp lý trước khi **gửi cho khách thật**; staging không ảnh hưởng                              | **(a)** – không chặn lát a–h; chặn bước bật gửi thật ở lát h                                                                                                 |      |
+| Q22 | Email đi qua nhà cung cấp nước ngoài (Luật 91/2025/QH15, NĐ 356/2025) ★🔒 | (a) chủ dự án hỏi người phụ trách pháp lý trước khi **gửi cho khách thật**; staging không ảnh hưởng                              | **(a)** – không chặn lát a–h; chặn bước bật gửi thật ở lát h                                                                                                 |      |
 
 ## 2. Lát cắt cài đặt
 
@@ -97,7 +97,7 @@ Mobile: không thay đổi (push đã có; trao đổi trên mobile là tùy ch�
 | OAuth: `state` dùng một lần, PKCE, callback không tin tham số nào ngoài `code`/`state`          | d    | Chiếm quyền OA                                                                                |
 | Chữ ký webhook, chống gửi lại sự kiện, giới hạn kích thước                                     | d    | Giả tin khách                                                                                 |
 | Liên kết bằng mã: chặn dò (Q17), gỡ uid khỏi bản ghi khác, gán tay kiểm phạm vi               | d    | Người lạ nhận thông báo nợ của doanh nghiệp (R6)                                              |
-| Log, Sentry: không địa chỉ, không SĐT, không nội dung                                          | a–e  | Nghị định 13; quy ước S6c                                                                     |
+| Log, Sentry: không địa chỉ, không SĐT, không nội dung                                          | a–e  | Luật 91/2025; quy ước S6c                                                                     |
 
 ### 2.3 Song song và chỗ phải chờ
 
@@ -157,7 +157,7 @@ Chủ dự án làm các bước trên hệ cũ (phiên Claude không chạm h�
 | Mã liên kết Zalo đổi làm khách đang dở bước liên kết bị lỗi                                                | Thấp | Q16; nhân viên gửi lại mã mới; tin "mã không đúng" hướng dẫn liên hệ                                                                          |
 | Tiến trình chết giữa gửi → trạng thái `khong_ro`                                                           | Thấp | Màn hình theo dõi + gửi lại tay; cảnh báo Sentry khi có dòng `khong_ro`                                                                     |
 | Thiếu người giữ quyền OA đúng lúc chuyển hẳn                                                               | Vừa  | Hẹn lịch trước lát h; quyền quản trị OA cấp cho ít nhất hai người                                                                             |
-| Nghị định 13: dữ liệu khách qua nhà cung cấp email nước ngoài                                              | Vừa  | Q22 trước khi gửi khách thật; chỉ gửi tối thiểu (không đính kèm bảng kê chi tiết khi chưa duyệt); nội dung xóa sau 90 ngày                  |
+| Luật 91/2025: dữ liệu khách qua nhà cung cấp email nước ngoài                                              | Vừa  | Q22 trước khi gửi khách thật; chỉ gửi tối thiểu (không đính kèm bảng kê chi tiết khi chưa duyệt); nội dung xóa sau 90 ngày                  |
 
 ## 5. Ngoài phạm vi module này
 

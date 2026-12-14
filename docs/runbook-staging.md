@@ -5,7 +5,7 @@ tên miền `crm.mocongty.net`.
 
 > **TUYỆT ĐỐI KHÔNG NẠP DỮ LIỆU KHÁCH THẬT VÀO STAGING.**
 > Staging chỉ dùng **dữ liệu ẩn danh** (ADR-005) hoặc dữ liệu giả. Đây là quyết định của
-> ADR-002 và theo tinh thần Nghị định 13/2023: không đưa dữ liệu thật vào dev hoặc staging.
+> ADR-002 và theo Luật bảo vệ dữ liệu cá nhân 91/2025/QH15: không đưa dữ liệu thật vào dev hoặc staging.
 > Công cụ ETL cũng từ chối dữ liệu chưa ẩn danh nếu không có cờ `--cho-phep-du-lieu-that`;
 > **không dùng cờ đó trên staging**, cờ đó chỉ dành cho lúc chuyển hẳn sang production.
 
@@ -1076,7 +1076,7 @@ API gửi push nền cho thông báo mới của nhân viên. **Mặc định t�
 
 ## 16. Kho file Cloudflare R2 (ADR-003)
 
-> **Chỉ file giả.** Chưa có ý kiến pháp lý (Nghị định 13/2023) thì không đưa file khách thật lên R2.
+> **Chỉ file giả.** Chưa có ý kiến pháp lý (Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP; `docs/ghi-chu-phap-ly-r2.md`) thì không đưa file khách thật lên R2.
 
 Bỏ qua mục này thì ứng dụng vẫn chạy; chỉ các route `/v1/files` trả 503.
 
