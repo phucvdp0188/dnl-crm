@@ -341,7 +341,7 @@ kiểm tra SPF, DKIM, DMARC đều `PASS`.
 ### 4.5 Lưu ý
 
 - Thư nhắc nợ mang tên khách và số tiền, đi qua máy chủ ở nước ngoài. Trước khi gửi cho khách thật, xem lại nghĩa vụ về
-  dữ liệu cá nhân (Nghị định 13/2023) với người phụ trách pháp lý.
+  dữ liệu cá nhân (Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP) với người phụ trách pháp lý.
 - Trên staging **chỉ gửi tới địa chỉ của chính mình**.
 
 Nguồn: [giá Resend](https://resend.com/pricing) · [SMTP](https://resend.com/docs/send-with-smtp) ·

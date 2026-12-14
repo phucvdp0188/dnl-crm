@@ -31,7 +31,7 @@
 ## Mở
 - ⚠ V12: dung lượng Drive, số file, chế độ `ChiaSeFile` thực tế.
 - ~~Nhà cung cấp object storage~~: **Cloudflare R2**, kho loại Standard (chủ dự án chốt 2026-12-11).
-  - Dữ liệu nằm ở nhà cung cấp nước ngoài: cần ý kiến pháp lý (Nghị định 13/2023) trước khi đưa file khách thật lên. Staging chỉ dùng file giả.
+  - Dữ liệu nằm ở nhà cung cấp nước ngoài: cần ý kiến pháp lý (Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP, thay Nghị định 13/2023 từ 01/01/2026; câu hỏi ở `docs/ghi-chu-phap-ly-r2.md`) trước khi đưa file khách thật lên. Staging chỉ dùng file giả.
   - ~~R2 có hỗ trợ versioning không~~: **không** (tài liệu R2 ghi `Get/PutBucketVersioning` chưa cài; kiểm 2026-12-11). Giữ phiên bản bằng khóa mới cho mỗi lần tải, không ghi đè.
 
 ## Bổ sung S8 (2026-12-11): file mới, phần API

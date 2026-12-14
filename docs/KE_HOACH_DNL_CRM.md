@@ -275,7 +275,7 @@ Quy tắc: mỗi phiên làm trong worktree hoặc branch riêng. Hai phiên kh�
 | # | Quyết định | Đề xuất của tôi |
 |---|---|---|
 | D1 | Tech stack | TypeScript toàn bộ: NestJS + PostgreSQL + Next.js + Expo (React Native), monorepo |
-| D2 | Hosting và nơi lưu dữ liệu (yêu cầu lưu trữ tại VN? Nghị định 13/2023 về dữ liệu cá nhân) | Cloud vùng Singapore hoặc VN; cần bạn xác nhận yêu cầu pháp lý |
+| D2 | Hosting và nơi lưu dữ liệu (yêu cầu lưu trữ tại VN? Luật 91/2025/QH15 và NĐ 356/2025 về dữ liệu cá nhân) | Cloud vùng Singapore hoặc VN; cần bạn xác nhận yêu cầu pháp lý |
 | D3 | File: giữ Google Drive hay chuyển sang object storage | Giữ Drive cho file cũ; file mới vào S3-compatible |
 | D4 | Đăng nhập: tiếp tục username/mật khẩu, thêm Google Workspace SSO cho NV, OTP cho khách? | Giữ username/mật khẩu (chuyển hash), thêm SSO ở P7 |
 | D5 | Phạm vi pilot: đúng luồng ở mục 4 (Lead → Báo giá → Đơn/HĐ → Dự án/Việc → Thu tiền)? | Đồng ý; phí định kỳ và công nợ tháng để P7 |

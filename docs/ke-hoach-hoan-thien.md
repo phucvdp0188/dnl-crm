@@ -70,8 +70,8 @@ Cần xác minh trong đợt này (chưa kiểm): phiếu thu, QR, nhập nợ c
 
 ## 6. Việc của chủ dự án / DNL
 
-- [ ] Rà căn cứ pháp lý 23 đầu việc và bổ sung ngày lễ 2026 (F02). Chưa rà thì không lấy các hạn đó làm chuẩn.
+- [ ] Rà căn cứ pháp lý 23 đầu việc và bổ sung ngày lễ 2026 (F02). Chưa rà thì không lấy các hạn đó làm chuẩn. Bản rà sơ bộ chờ ký: [`ra-phap-ly-lich-nghia-vu.md`](ra-phap-ly-lich-nghia-vu.md).
 - [x] Chọn nơi lưu file: **Cloudflare R2** (2026-12-11, ADR-003).
 - [ ] Tạo tài khoản và đăng ký gói R2, tạo bucket private cho staging, tạo khóa truy cập và tự điền vào `.env.staging` (không gửi khóa vào chat).
-- [ ] Hỏi pháp lý trước khi đưa file khách thật lên R2.
+- [ ] Hỏi pháp lý trước khi đưa file khách thật lên R2. Câu hỏi: [`ghi-chu-phap-ly-r2.md`](ghi-chu-phap-ly-r2.md).
 - [x] Chốt nhà cung cấp email và cách chặn gửi thử tới khách thật (Q1, Q4 của S7-M3).
