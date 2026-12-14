@@ -20,6 +20,7 @@ const MENU: [string, string | null][] = [
   ['Báo giá', 'HD_XEM'],
   ['Hợp đồng', 'HD_XEM'],
   ['Đơn hàng', 'DH_XEM'],
+  ['Gia hạn dịch vụ', 'GH_XEM'],
   ['Dự án', 'DA_XEM'],
   ['Công việc', 'KH_XEM'],
   ['Việc định kỳ', null],

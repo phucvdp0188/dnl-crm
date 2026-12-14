@@ -9,6 +9,7 @@ const NET = {
   but: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M4 20h6',
   gio: 'M3 4h2l2.5 12h11l2-8H6M9 21h.01M18 21h.01',
   cap: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
+  vong: 'M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4',
   tick: 'M9 11l3 3 8-8M20 12v8H4V4h11',
   lich: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
   luoi: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18',

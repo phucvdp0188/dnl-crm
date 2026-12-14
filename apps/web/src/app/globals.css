@@ -1387,3 +1387,33 @@ fieldset.dong-cau-hinh {
   font-size: 11px;
   font-weight: 700;
 }
+
+/* Gia hạn dịch vụ: số mục theo thời hạn. */
+.dem-nhom {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--s-sm);
+}
+
+.dem-nhom li {
+  display: flex;
+  flex-direction: column;
+  padding: var(--s-sm) var(--s-md);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.dem-nhom strong {
+  font-size: 1.5rem;
+}
+
+.giu-dong {
+  white-space: pre-line;
+}
+
+.bang td[data-cot='Thao tác'] button {
+  white-space: nowrap;
+}

@@ -47,7 +47,7 @@ Cần xác minh trong đợt này (chưa kiểm): phiếu thu, QR, nhập nợ c
 | # | Việc | Mục rà soát | Ghi chú |
 |---|---|---|---|
 | 2.1 | Gửi email thật (S7-M3 lát a) | 11, 25 | Hiện nhắc nợ không tới khách. Cần chốt Q1, Q4 trong `s07-m3-ke-hoach.md` |
-| 2.2 | Gia hạn dịch vụ và chữ ký số: schema, ETL, API, web | 11, 20 | Schema, ETL, API, job nhắc xong ở S18 (`handover/S18.md`); còn phần web |
+| 2.2 | Gia hạn dịch vụ và chữ ký số: schema, ETL, API, web | 11, 20 | Schema, ETL, API, job nhắc xong ở S18 (`handover/S18.md`); web xong ở S24 (`handover/S24.md`, còn mục cần phiên API) |
 | 2.3 | Danh sách hợp đồng trên web | 13 | API đã có |
 | 2.4 | Đổi nhãn tab "Gia hạn" thành "Gia hạn thanh toán" | F04 | `apps/web/src/features/cong-no/chung.tsx` |
 | 2.5 | Tổng quan điều hành theo vai trò, tìm toàn hệ thống, lọc còn thiếu ở cơ hội / liên hệ / đơn / dự án | 01, 07, 08, 10, 15, F08 | |
