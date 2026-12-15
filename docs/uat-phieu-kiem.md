@@ -31,9 +31,9 @@ Người điều phối cần tài khoản Admin và quyền đăng nhập máy 
 
 | #   | Việc                                                                                                                                               | Xong |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 1   | Staging đã nạp dữ liệu giả (`docs/runbook-staging.md` mục 7.4), có danh mục dịch vụ, mẫu việc M04, quy trình duyệt                                 |      |
-| 2   | Kho file R2 đã cấu hình (mục 16) và email ở chế độ `danh_sach` (mục 17)                                                                            |      |
-| 3   | Đăng nhập Admin, mở **Cài đặt** → tab **Quy trình duyệt**: có quy trình cho "Báo cáo tài chính" gồm trưởng nhóm, giám đốc (quản lý) và khách duyệt |      |
+| 1   | Staging đã nạp dữ liệu giả (`docs/runbook-staging.md` mục 7.4), có danh mục dịch vụ, mẫu việc M04, quy trình duyệt                                 | Xong |
+| 2   | Kho file R2 đã cấu hình (mục 16) và email ở chế độ `danh_sach` (mục 17)                                                                            | Xong |
+| 3   | Đăng nhập Admin, mở **Cài đặt** → tab **Quy trình duyệt**: có quy trình cho "Báo cáo tài chính" gồm trưởng nhóm, giám đốc (quản lý) và khách duyệt | Xong |
 
 ### A2. Đặt chu kỳ thu cho dịch vụ kế toán thử (chỉ cần cho U06)
 
