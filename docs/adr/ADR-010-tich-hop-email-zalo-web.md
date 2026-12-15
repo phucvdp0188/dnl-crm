@@ -217,7 +217,8 @@ này cần.
   push** (loại `ch`), email chỉ khi Q10 chọn giữ.
 - `track` (W40–W45) nếu Q8 giữ: giới hạn lượt bằng Redis (20 lần sai/IP/15 phút theo `p.ip` do plugin ký; 6 lần sai/mã/15 phút), thông điệp
   chung W43, che tên W45; **bỏ** SĐT nhân viên, số tiền còn nợ (R4) – thay bằng số điện thoại công ty.
-- Không làm `k:'api'`, `k:'shell'` (W50–W52), không làm `?embed=1` (W13) (Q9). Yêu cầu có `k` → `{ ok:false, error:'Thao tác không hỗ trợ' }`.
+- Plugin trên website bật cả nguồn đơn hàng WooCommerce (S33): `lead` phải nhận đúng trường `sanPham` (W24, W27) khi nguồn là đơn hàng.
+- Không làm `k:'api'`, `k:'shell'` (W50–W52), không làm `?embed=1` (W13) (Q9; S33 xác minh không trang nào nhúng iframe tới Apps Script). Yêu cầu có `k` → `{ ok:false, error:'Thao tác không hỗ trợ' }`.
 - Khóa: `WEB_KET_NOI_KHOA` (64 ký tự hex, sinh bằng `openssl rand -hex 32`) và `WEB_KET_NOI_KHOA_CU` (tùy chọn) ở env – **không có API
   đọc khóa** (R1). Màn hình cài đặt chỉ hiện "đã có khóa", lần gọi cuối (Redis `web:lan_cuoi`), số lead 30 ngày.
 
@@ -294,6 +295,7 @@ Không thêm mã quyền mới; test `routes-declared` mở rộng cho ba route 
 ## Mở
 
 - Công thức chữ ký webhook Zalo, danh sách sự kiện, cách xác thực tên miền cho webhook: đọc tài liệu chính thức ở lát d.
-- Plugin "DNL Connector" có cho đổi URL đích không (V9). Nếu plugin đang chạy với Apps Script thì nó đã theo được chuyển hướng 302 của Google; URL mới không chuyển hướng nên không vướng.
+- Plugin "DNL Connector" có cho đổi URL đích không (V9): **có** (S33, 2026-12-15: ô "Địa chỉ app" sửa được). Còn mở: plugin còn gửi lead thật không. Nếu plugin đang chạy với Apps Script thì nó đã theo được chuyển hướng 302 của Google; URL mới không chuyển hướng nên không vướng.
+- Hai UX Block "Dự toán" trên website gọi thẳng một Apps Script riêng từ trình duyệt, không qua plugin và không có chữ ký; endpoint `/v1/integrations/wordpress` không thay thế được. Quyết định ở `s07-m3-ke-hoach.md` Q23.
 - Giá ZNS và mẫu đã duyệt – V10.
 - Có cần thư gộp cuối ngày cho khách (Z45, 0 dòng) – Q15.
