@@ -1,0 +1,269 @@
+# Kế hoạch bổ sung theo đặc tả 36 menu
+
+Phiên S34 (2026-12-16). Phần còn thiếu lấy từ [bảng đối chiếu](doi-chieu-36-menu.md). **Chưa được duyệt.**
+Số S là gợi ý: phiên khác (ví dụ nhánh `s33-zalo-loi`) có thể lấy số trước; khi mở phiên thì lấy số trống kế tiếp và giữ mã `Kxx`.
+
+Quan hệ với tài liệu cũ: [`ke-hoach-hoan-thien.md`](ke-hoach-hoan-thien.md) xếp đề xuất, bàn giao, KPI, đối tác ở đợt 3; kế hoạch này giữ thứ tự đó và chia nhỏ thành phiên. Các lát tích hợp giữ nguyên như [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) mục 2.1.
+
+## 1. Nguyên tắc chia phiên
+
+- Mỗi phiên một mục tiêu, một nhánh `sNN-<tên>`, một PR, một handover. Bắt đầu bằng plan mode.
+- **API và web tách phiên.** Chỉ phiên API sửa `packages/contracts`.
+- **Tuần tự theo package:** tại một thời điểm chỉ một phiên mở PR chưa merge cho `apps/api` + `contracts` (kèm migration), và một cho `apps/web`. Một phiên API và một phiên web chạy song song được.
+- Công thức tiền hoặc điểm (hoa hồng, lãi lỗ, KPI, lương): có golden test với bảng DNL đã duyệt **trước** khi làm web.
+- Tab cũ cần chuyển dữ liệu thì ETL (`tools/migrate`) nằm trong phiên API của phần đó.
+- Máy dev 12 GB: `pnpm test:int --concurrency=1`, không chạy khi phiên khác đang chạy vitest/playwright.
+
+## 2. Danh sách phiên
+
+Model theo `KE_HOACH` 7.3. `api` = `apps/api` + `packages/contracts`; `web` = `apps/web`; `dom` = `packages/domain`; `etl` = `tools/migrate`. Số trong ngoặc là menu.
+
+### Đợt A – dùng hằng ngày (làm trước)
+
+| Mã | Số gợi ý | Phạm vi (menu) | Sửa | Phụ thuộc | Model |
+|---|---|---|---|---|---|
+| K01 | S35 | **API khách & liên hệ** (08, 10): trường chỉ DB; CRUD dịch vụ khách; quan hệ khách–liên hệ (vai trò, nhận tin, kênh); kiểm trùng SĐT; cột danh sách | api, dom | C2, C3 | Opus, high (chạm lập phí, phạm vi) |
+| K02 | S36 | **Web khách & liên hệ** (08, 09, 10): form đủ trường, lọc đủ, dịch vụ/liên hệ sửa được; form cơ hội thêm DN, dịch vụ | web | K01 | Sonnet, medium |
+| K03 | S37 | **API công việc, dự án** (16, 17): chuyển giao; việc sự vụ từ mẫu + lập phiếu BC theo kỳ; tệp công việc; hạn cam kết (ngày đủ hồ sơ); bình luận + etl `TraoDoiNB`, `DuAn_TraoDoi` | api, dom, etl | C4 | Opus, high |
+| K04 | S38 | **Web công việc, dự án** (16, 17): form đủ trường, Kanban, chuyển giao, tệp, bình luận, dòng thời gian, xuất | web | K03 | Sonnet, medium |
+| K05 | S39 | **Web Bảng việc & Lịch** (02, 03): lưới gọn, in, Excel lịch | web | — | Sonnet, medium |
+| K06 | S40 | **API PMKT & chứng từ** (04, 05): thông tin phần mềm & phân quyền; tổng hợp Tháng/Năm/Nhân viên; lần tiếp nhận nhiều tệp + báo khách | api, dom | C5 | Sonnet, high |
+| K07 | S41 | **Web PMKT & Nhận chứng từ** (04, 05): 4 tab, xuất; màn nhận nhanh, chụp camera trên trình duyệt điện thoại | web | K06 | Sonnet, medium |
+| K08 | S42 | **API hồ sơ & dữ liệu** (22): nợ thuế, nợ BHXH/KPCĐ (chuyển kỳ), gói HĐĐT + etl `HoaDonDienTu`, `KH_CoQuan`; khách chưa nhập HĐ tháng; nhắc trong `jobs:daily` | api, dom, etl | C4 | Opus, high |
+| K09 | S43 | **Web Hồ sơ & dữ liệu** (22): 6 tab (trừ Tài khoản đăng nhập), nhập/xuất | web | K08 | Sonnet, medium |
+| K10 | S44 | **API Tổng quan** (01): chỉ số theo phạm vi/mảng/trạng thái/kỳ, đề xuất hoàn thành DV, cảnh báo hồ sơ, tìm toàn hệ thống | api, dom | K01, K08; C6 | Opus, high (phạm vi, định nghĩa chỉ số) |
+| K11 | S45 | **Web Tổng quan** (01) | web | K10 | Sonnet, medium |
+
+### Đợt B – bán hàng, tài chính
+
+| Mã | Số gợi ý | Phạm vi (menu) | Sửa | Phụ thuộc | Model |
+|---|---|---|---|---|---|
+| K12 | S46 | **API cấu hình** (32, 34): CRUD dịch vụ & giá, mẫu dự án, phân mảng + etl `CH_MangNghiepVu`, sửa ma trận quyền, liên kết tài khoản khách/NCC, kỳ báo cáo, xem nhật ký | api, dom, etl | C7 | Opus, high + `/security-review` |
+| K13 | S47 | **Web Cài đặt & Người dùng** (32, 34) | web | K12 | Sonnet, medium |
+| K14 | S48 | **API bán hàng** (11, 12, 15): tổng quan bán hàng; tạo HĐ trực tiếp; phiên bản báo giá; mẫu văn bản + PDF HĐ + etl `CH_MauVanBan`; xuất | api, dom, etl | C8 | Opus, high |
+| K15 | S49 | **Web bán hàng** (09, 11, 12, 15): màn tổng quan bán hàng, form đơn/báo giá đủ trường, nhập/xuất, hợp đồng | web | K14 | Sonnet, medium |
+| K16 | S50 | **API công nợ còn thiếu** (27, 13): danh sách phiếu thu, lập nhiều tháng, QR/đề nghị thanh toán, nhập nợ cũ, hóa đơn đầu ra, đối chiếu hàng loạt; email gia hạn hàng loạt; lỗi nhắc ở S24 | api, dom | email thật cần Q22 của S7-M3 | Opus, high |
+| K17 | S51 | **Web công nợ, gia hạn** (27, 13) | web | K16 | Sonnet, medium |
+| K18 | S52 | **Đối tác & người giới thiệu – domain + API** (28, 29): danh mục, phải trả, hoa hồng, chốt kỳ; etl `DoiTac`, `NguoiGioiThieu`, `HoaHong`, `GioiThieuDT` | dom, api, etl | C10; golden | Opus, xhigh |
+| K19 | S53 | **Web đối tác, người giới thiệu** (28, 29, 10) | web | K18 | Sonnet, medium |
+| K20 | S54 | **Sổ thu chi & Lãi lỗ – domain + API** (30, 31): phiếu khác, hủy/điều chỉnh, dòng lãi lỗ | dom, api | K18; C11; golden | Opus, xhigh |
+| K21 | S55 | **Web sổ thu chi, lãi lỗ** (30, 31) | web | K20 | Sonnet, medium |
+
+### Đợt C – nội bộ, KPI, còn lại
+
+| Mã | Số gợi ý | Phạm vi (menu) | Sửa | Phụ thuộc | Model |
+|---|---|---|---|---|---|
+| K22 | S56 | **API đề xuất nội bộ** (18): 8 loại, duyệt, chi hộ → phải thu; etl `CH_LoaiDeXuat`, `DeXuat` | api, dom, etl | K20 (tạm ứng, chi); C12 | Opus, high |
+| K23 | S57 | **API bàn giao, báo cáo công việc** (25, 26) + etl `BaoCaoNV`, `CH_MauBanGiao` | api, dom, etl | K03 (chuyển giao) | Sonnet, high |
+| K24 | S58 | **Web đề xuất, bàn giao, BC công việc** (18, 25, 26) | web | K22, K23 | Sonnet, medium |
+| K25 | S59 | **Domain KPI + golden** (19, 20, 21) | dom | C13 (bảng lương đã duyệt) | Opus, xhigh |
+| K26 | S60 | **API KPI** (19, 20, 21) + etl `CH_Luong3P`, `NV_CheDo`, `L3P_CongThang`, `KPI_Chot`, `CH_ThuLaoPL` | api, etl | K25 | Opus, xhigh + `/security-review` |
+| K27 | S61 | **Web hiệu suất, KPI, lương** (19, 20, 21) | web | K26 | Sonnet, high |
+| K28 | S62 | **API khảo sát** (14): link công khai, tự gửi, cộng điểm Bảng việc | api, dom, etl | C14; email thật | Opus, high + `/security-review` |
+| K29 | S63 | **Web khảo sát** (14) | web | K28 | Sonnet, medium |
+| K30 | S64 | **API hướng dẫn, sức khỏe hệ thống** (35, 36) | api | — | Sonnet, high |
+| K31 | S65 | **Web hướng dẫn, sức khỏe** (35, 36) | web | K30 | Sonnet, medium |
+
+### Nhánh nhạy cảm (làm riêng, chỉ khi đã chốt)
+
+| Mã | Phạm vi | Sửa | Phụ thuộc | Model |
+|---|---|---|---|---|
+| K32 | **Tài khoản đăng nhập của khách** (22): mã hóa, xem có ghi nhật ký, phiếu bàn giao | api, dom, etl, web (2 PR) | C15, V11 | Opus, xhigh + `/security-review` |
+| K33 | **Đọc tờ khai XML, nhập C12 PDF, Thông báo nộp & tạo việc** (22) | api, dom, web (2 PR) | K08; C16 (mẫu file giả) | Opus, high |
+
+### Nhánh tích hợp (đã có kế hoạch S7-M3)
+
+| Mã | Phạm vi (menu) | Ghi chú |
+|---|---|---|
+| Lát c | Website → cơ hội (09) | cần Q23, Q24 |
+| Lát d, e | Zalo lõi, gửi khách, `trao_doi` (24, 10) | cần quyền quản trị OA |
+| Lát f | Email khách theo công việc (16, 34) | |
+| Lát g | Web tích hợp: cài đặt, trao đổi, hộp chưa liên kết (24, 34) | |
+| K34 | **Khách sắp mất Zalo** (06): API + web | sau lát d; cần C1 |
+| K35 | **Chiến dịch ZNS** (07): domain, API, web (2–3 PR) | sau lát e; cần C1, C17. Đụng Q14 S7-M3 (ZNS chỉ dự phòng) |
+| Lát h | Chuyển hẳn | sau cùng |
+
+Cổng khách và cổng NCC không có menu riêng trong đặc tả (khảo sát bằng Admin): theo S7-M2 lát f, h và câu hỏi C18.
+
+### Đường găng
+
+- Đợt A: `K01 → K02`, `K03 → K04`, `K06 → K07`, `K08 → K09`, rồi `K10 → K11`. K05 chạy bất cứ lúc nào không có phiên web khác.
+- Hàng đợi `apps/api` (tuần tự): K01 → K03 → K06 → K08 → K10; các lát tích hợp xen vào theo ưu tiên của chủ dự án (C19).
+- Đợt B cần K01 xong. K20 sau K18 vì lãi lỗ cần giá vốn và hoa hồng.
+
+## 3. Checklist chung (mọi phiên)
+
+Trước khi code:
+
+- [ ] Đọc `CLAUDE.md`, handover mới nhất, ADR liên quan, mục tương ứng trong bảng đối chiếu và đặc tả.
+- [ ] Câu hỏi C chặn phiên đã có trả lời (ghi vào plan).
+- [ ] Không có PR khác chưa merge cùng package.
+- [ ] Quy tắc port từ hệ cũ có nguồn `File.js:hàm` (chỉ đọc); chỗ bản 3.16.26 không có thì ghi rõ "theo đặc tả, chưa đối chiếu mã".
+- [ ] Plan được chủ dự án duyệt.
+
+Trước khi mở PR:
+
+- [ ] `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build` xanh.
+- [ ] Phiên API: `pnpm generate` và `db:generate` không còn diff; `pnpm test:int --concurrency=1` xanh; route mới có khai báo quyền (`routes-declared`).
+- [ ] Test phạm vi: người ngoài phạm vi nhận 404; cột nhạy cảm (giá nhập, hoa hồng, đối tác) bị ẩn đúng vai trò.
+- [ ] Lệnh ghi: idempotency hoặc `If-Match`; chạy lại không nhân đôi.
+- [ ] Phiên web: e2e xanh; xem được ở màn điện thoại; xuất file đúng bộ lọc và quyền, tổng khớp màn hình.
+- [ ] Phiên có ETL: `transform`/`load`/`verify` chạy trên dữ liệu giả; `docs/migration-mapping.md` cập nhật.
+- [ ] Chỉ dữ liệu giả hoặc ẩn danh; không gửi thư/Zalo thật.
+- [ ] `docs/handover/SNN.md`; cập nhật trạng thái ✅/🟡/❌ trong bảng đối chiếu.
+
+Sau merge (chủ dự án):
+
+- [ ] Triển khai staging, `pnpm smoke:staging`.
+- [ ] Bấm thử các dòng nghiệm thu của phiên bằng tài khoản Nhân viên, Trưởng nhóm, Quản lý, Admin.
+
+## 4. Checklist riêng từng phiên
+
+Đánh dấu khi đã kiểm trên app chạy thật, không chỉ test.
+
+### Đợt A
+
+**K01 – API khách & liên hệ**
+- [ ] Đủ trường đặc tả 08 đọc/ghi được, gồm đóng KPCĐ, hạn BHXH, giấy phép, đối tác gửi.
+- [ ] Thêm/sửa/kết thúc dịch vụ khách; lập phí tháng sau đó dùng đúng mức phí, kỳ thu, giảm giá; dòng đã lập không đổi.
+- [ ] Một người gắn hai DN; gỡ một quan hệ không mất quan hệ kia.
+- [ ] Trùng MST, trùng SĐT được báo đúng quy tắc đã chốt; khách cá nhân chưa có DN tạo được.
+
+**K02 – Web khách & liên hệ**
+- [ ] Mọi trường của K01 nhập và xem được; trường ẩn/hiện theo loại khách.
+- [ ] Lọc tình trạng DN, lĩnh vực, kỳ, nguồn, NV; khách ngừng hợp tác còn nợ vẫn hiện nợ.
+- [ ] Cơ hội chọn được DN có sẵn và dịch vụ quan tâm.
+
+**K03 – API công việc, dự án**
+- [ ] Chuyển giao cả hai tùy chọn; việc đã xong không đổi người.
+- [ ] Chọn lập phiếu BC mà thiếu kỳ → lỗi; có kỳ → đúng một phiếu; lỗi một bước thì không tạo nửa vời.
+- [ ] Ngày đủ hồ sơ → hạn cam kết đúng qua ngày nghỉ.
+- [ ] Số bình luận sau ETL khớp số dòng nguồn (dữ liệu giả).
+
+**K04 – Web công việc, dự án**
+- [ ] Checklist 0/2 → 1/2 → 2/2 đúng trên danh sách và Bảng việc.
+- [ ] Kanban đổi trạng thái tuân quyền; tệp tải và xem được.
+- [ ] Dòng thời gian: mẫu có bước 3 đợi bước 1, 2.
+
+**K05 – Bảng việc & Lịch**
+- [ ] Bản in và lưới gọn đúng bộ lọc đang chọn.
+- [ ] Excel lịch khớp danh sách; ngày cuối tháng, năm nhuận đúng.
+
+**K06 – API PMKT & chứng từ**
+- [ ] Cùng một phiếu khách–kỳ giống nhau ở Tháng, Năm, Nhân viên.
+- [ ] Phiếu thiếu chứng từ, trả lại, gửi lại, khóa: lịch sử đủ.
+- [ ] Gửi lại cùng lần nhận không tạo trùng và không báo khách hai lần.
+
+**K07 – Web PMKT & Nhận chứng từ**
+- [ ] Chụp và tải từ điện thoại thật; tệp sai loại, quá 20 MB, mất mạng có thông báo rõ.
+- [ ] 4 tab PMKT, xuất đúng bộ lọc.
+
+**K08 – API hồ sơ & dữ liệu**
+- [ ] Một khách nhiều nghĩa vụ/gói; còn nợ theo công thức đã đối chiếu mã cũ.
+- [ ] Chuyển kỳ sau chạy hai lần không nhân đôi.
+- [ ] Gói HĐĐT còn dưới 50 số và hết được cảnh báo một lần.
+
+**K09 – Web Hồ sơ & dữ liệu**
+- [ ] 6 tab đúng trường đặc tả; nhập trùng được báo; khách ngừng, người ngoài phạm vi đúng.
+
+**K10 – API Tổng quan**
+- [ ] Mỗi chỉ số có định nghĩa (nguồn, ngày ghi nhận, VAT, loại đơn hủy) ghi trong handover.
+- [ ] Số trên thẻ bằng số dòng của danh sách mở từ thẻ.
+- [ ] Kỳ trước bằng 0, hạn trống, hôm nay/7 ngày theo giờ Việt Nam.
+
+**K11 – Web Tổng quan**
+- [ ] 4 bộ lọc; bấm tên NV lọc, bấm lại bỏ lọc; NV chỉ thấy phạm vi của mình.
+
+### Đợt B
+
+**K12 / K13 – Cấu hình, người dùng**
+- [ ] Chỉ vai trò được phép sửa; mọi thay đổi có nhật ký trước/sau.
+- [ ] Đổi giá sau kỳ đã lập không đổi dữ liệu cũ; Admin không tự khóa mất quyền quản trị.
+- [ ] Đủ trường dịch vụ; tài khoản khách chỉ thấy đúng DN.
+
+**K14 – API bán hàng**
+- [ ] 3 đơn ở ranh giới hai kỳ (một hủy, một thu hai lần): doanh thu, đã thu đúng.
+- [ ] Báo giá sửa sau yêu cầu giữ được bản cũ; HĐ tra đúng phiên bản.
+- [ ] Văn bản cho DN, hộ KD dự kiến, cá nhân.
+
+**K15 – Web bán hàng**
+- [ ] Đơn nhiều VAT, có giá vốn; vai trò không có `GIA_NHAP` không thấy giá nhập (cả file xuất).
+
+**K16 / K17 – Công nợ, gia hạn**
+- [ ] Nhập nợ cũ hai lần không nhân đôi; thu một phần phân bổ hai kỳ.
+- [ ] Ghi số hóa đơn đầu ra không đổi số còn lại.
+- [ ] Gia hạn chữ ký số xong thì kỳ sau vẫn được nhắc.
+- [ ] QR đúng số tiền, nội dung; gửi email nhiều dòng thấy kết quả từng dòng (hộp thư giả).
+
+**K18 / K19 – Đối tác, người giới thiệu**
+- [ ] Golden: tỷ lệ %, số tiền cố định, đơn hủy sau chốt, khoản trả trước, hoàn.
+- [ ] Chạy lại kỳ đã chốt không đổi số; trùng SĐT liên kết đúng người.
+
+**K20 / K21 – Thu chi, lãi lỗ**
+- [ ] Một khoản chỉ vào sổ một lần (phiếu công nợ và phiếu khác).
+- [ ] Tiền thu không bị tính là doanh thu; so cùng kỳ đúng khi kỳ trống.
+- [ ] Một tháng khớp bảng DNL đã duyệt.
+
+### Đợt C
+
+**K22 – Đề xuất**
+- [ ] 8 loại, thiếu trường bắt buộc bị chặn; duyệt lặp không ghi chi hộ hai lần; "không thu lại khách" không tạo nợ.
+
+**K23 / K24 – Bàn giao, BC công việc**
+- [ ] Việc đổi sau khi gửi BC: số đã chụp không đổi; bàn giao hồ sơ khách không đổi chủ việc nội bộ.
+
+**K25–K27 – KPI**
+- [ ] Một kỳ đã duyệt khớp từng cột, gồm làm tròn; NV không áp dụng 3P; nhóm việc không phát sinh.
+- [ ] Đổi đầu vào sau chốt không đổi kết quả; NV chỉ xem phiếu của mình.
+
+**K28 / K29 – Khảo sát**
+- [ ] Link hết hạn, trả lời hai lần, điểm thấp báo đúng người; không lộ dữ liệu khách khác.
+
+**K30 / K31 – Hướng dẫn, sức khỏe**
+- [ ] Hai vai trò thấy đúng bài; nút ? mở đúng màn.
+- [ ] Fixture liên kết sai, dữ liệu trống, tệp lệch được báo; không ghi dữ liệu nhạy cảm vào log.
+
+### Nhánh nhạy cảm và tích hợp
+
+**K32 – Tài khoản đăng nhập**
+- [ ] Mật khẩu không xuất hiện ở log, nhật ký, Sentry, danh sách; mỗi lần xem có ghi nhận.
+
+**K33 – XML / C12**
+- [ ] File hỏng, sai khách, nhập lại không ghi trùng.
+
+**K34 – Khách sắp mất Zalo**
+- [ ] Một người thuộc hai DN chỉ một dòng; khách phản hồi thì hạn làm mới và dòng rời danh sách.
+
+**K35 – Chiến dịch ZNS**
+- [ ] Người từ chối bị loại; vượt trần bị chặn; đổi danh sách sau duyệt không được gửi; chỉ kênh giả.
+
+Lát c–h dùng điều kiện nghiệm thu ở `s07-m3-ke-hoach.md` mục 3.
+
+## 5. Câu hỏi cần chủ dự án chốt
+
+Cột "Đề xuất" là mặc định nếu chủ dự án đồng ý.
+
+| # | Câu hỏi | Đề xuất | Chặn |
+|---|---|---|---|
+| C1 | Bản mã hệ cũ trên máy là 3.16.26, đặc tả khảo sát 3.16.28/29. Xuất được bản mới (thư mục mới, chỉ đọc) không? | Có, chủ dự án tự xuất | K34, K35; chi tiết nhiều phiên |
+| C2 | Ai được sửa dịch vụ và mức phí của khách? | `KH_SUA` (Trưởng nhóm, Quản lý, Admin) | K01 |
+| C3 | Trùng SĐT người liên hệ: chặn hay cảnh báo? | Cảnh báo | K01 |
+| C4 | T1, T3, T5 của [`ra-tab-cu.md`](ra-tab-cu.md): chuyển trao đổi dự án/việc, mẫu văn bản, HĐĐT, cơ quan quản lý, BC nhân viên? | Chuyển hết | K03, K08, K14, K23 |
+| C5 | Số tệp mỗi lần nhận chứng từ; báo khách qua kênh nào khi chưa có Trao đổi? | Loại tệp theo `D/tep.ts`; email, sau lát e thêm Zalo | K06 |
+| C6 | Định nghĩa chỉ số Tổng quan: ngày ghi nhận doanh thu, kỳ so sánh, bộ lọc nào áp chỉ số nào? | Phiên K10 đề xuất từ mã cũ, chủ dự án duyệt | K10 |
+| C7 | Có cho sửa ma trận quyền trên giao diện không? | Có, chỉ Admin | K12 |
+| C8 | Mẫu báo giá/hợp đồng nào đang dùng thật? Quy tắc đánh số, sửa văn bản đã gửi/ký? | Chủ dự án gửi mẫu đã bỏ dữ liệu khách | K14 |
+| C9 | Đặc tả 33 có màn Sao lưu; kế hoạch cũ quyết không làm. Giữ? | Giữ không làm màn; thêm sao lưu tệp R2 và cảnh báo lỗi (xếp vào K30) | — |
+| C10 | Quy tắc hoa hồng NCC, người giới thiệu; ai duyệt tỷ lệ? | Theo mã cũ | K18 |
+| C11 | Nguồn và cơ sở ghi nhận từng dòng lãi lỗ? | Theo mã cũ, DNL xác nhận một tháng mẫu | K20 |
+| C12 | Đề xuất nội bộ (dữ liệu cũ 3 dòng) có dùng thật không? | Làm ở đợt C | K22 |
+| C13 | Có bảng lương/thù lao một kỳ đã duyệt (ẩn danh) để làm golden test không? | Bắt buộc trước K25 | K25 |
+| C14 | Câu hỏi, thang điểm, cách tính NPS, khi nào gửi khảo sát? | Theo cài đặt hệ cũ | K28 |
+| C15 | Có đưa mật khẩu thuế/BHXH của khách lên hệ mới không? Rủi ro lộ cao; cần `SECRET_KEY` cũ. | Làm K32 riêng; **không** xuất Excel kèm mật khẩu | K32 |
+| C16 | Có mẫu tờ khai XML, C12 PDF (dữ liệu giả) để viết bộ đọc không? | Chủ dự án cung cấp | K33 |
+| C17 | Chiến dịch ZNS quảng bá (tốn phí) có làm không, ngân sách bao nhiêu? Sửa Q14 S7-M3? | Làm sau cùng | K35 |
+| C18 | Cổng khách, cổng NCC có trong phạm vi chuyển hẳn không? | Theo Q15 S7-M2: link công khai trước | đợt B |
+| C19 | Thứ tự giữa đợt A và các lát tích hợp c–g (cùng chiếm hàng đợi `apps/api`)? | K01 → lát d → K03 → K06 → lát e → K08 | lịch |
+| C20 | Menu nào phải có trước ngày chuyển hẳn, menu nào được dùng tiếp ở hệ cũ? | Đợt A + 13, 15, 23, 27 | lịch |
+
+Còn treo từ trước: Q22–Q24 của S7-M3 (Q23, Q24 thêm ở PR S33), T1–T7 của `ra-tab-cu.md`, và các câu hỏi trong [`runbook-cutover.md`](runbook-cutover.md) (ở đó cũng đánh số C1–C12, **khác** bảng trên).
