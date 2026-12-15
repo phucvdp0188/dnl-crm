@@ -73,3 +73,8 @@ export function doc_tien(gia_tri: unknown): number | null {
   const n = Number(s);
   return Number.isNaN(n) ? null : Math.round(n);
 }
+
+/** `Templates.js:fmtMoney_`: làm tròn về đồng, ngăn hàng nghìn bằng dấu chấm (`1.234.000`). */
+export function viet_tien(n: unknown): string {
+  return String(lam_tron_dong(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
