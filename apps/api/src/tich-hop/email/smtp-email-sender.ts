@@ -1,37 +1,61 @@
 /**
  * Cổng gửi thư thật qua SMTP chuẩn (ADR-010 mục 3.2). **Hàng rào gửi thư nằm trong `gui()`** nên mọi
- * đường gửi (job, thư thử) đều qua. Lỗi trả về chỉ là mã ngắn: message của máy chủ SMTP có thể chứa
+ * đường gửi (hàng đợi, thư thử) đều qua. Lỗi trả về chỉ là mã ngắn: message của máy chủ SMTP có thể chứa
  * địa chỉ người nhận.
  */
-import { ngay_viet_nam } from '@dnl/domain';
-import type { Redis } from 'ioredis';
 import { createTransport } from 'nodemailer';
 import type { EmailEnv } from '../../config/env.js';
 import { duoc_phep, la_dia_chi, la_may_chu_noi_bo, tach_dia_chi } from './dia-chi.js';
 import {
   HopThuGia,
   type EmailSender,
-  type KetQuaGiuCho,
   type KetQuaGui,
+  type KetQuaKiemNguoiNhan,
+  type KieuLoiGui,
   type ThuDiDen,
 } from './email-sender.js';
 
-const GIU_BO_DEM_GIAY = 48 * 3600;
+interface LoiSmtp {
+  responseCode?: unknown;
+  code?: unknown;
+  command?: unknown;
+  syscall?: unknown;
+  timeoutType?: unknown;
+}
 
-const maLoi = (e: unknown): string => {
-  const { responseCode, code } = (e ?? {}) as { responseCode?: unknown; code?: unknown };
-  if (typeof responseCode === 'number') return `smtp_${responseCode}`;
-  return typeof code === 'string' && /^[A-Z_]{1,30}$/.test(code) ? code : 'smtp_loi';
-};
+/**
+ * Mã ngắn và kiểu lỗi. nodemailer gắn `command: 'CONN'` cho cả lúc đứt hay quá giờ giữa khi truyền thư, nên
+ * không dựa vào `command` để kết luận "chưa giao": chỉ kết luận khi lỗi chắc chắn nằm trước lúc gửi thư
+ * (không mở được kết nối, DNS, TLS, chào hỏi, đăng nhập). Còn lại mà không có mã trả lời thì là `khong_ro`.
+ */
+export function phan_loai_loi(e: unknown): { loi: string; kieu: KieuLoiGui } {
+  const { responseCode, code, command, syscall, timeoutType } = (e ?? {}) as LoiSmtp;
+  const ma = typeof code === 'string' && /^[A-Z_]{1,30}$/.test(code) ? code : 'smtp_loi';
+  const loi = typeof responseCode === 'number' ? `smtp_${responseCode}` : ma;
+  const lenh = typeof command === 'string' ? command : '';
+  if (lenh === 'API') return { loi, kieu: 'chan' };
+  if (
+    ['EAUTH', 'EDNS', 'ETLS', 'EREQUIRETLS'].includes(ma) ||
+    syscall === 'connect' ||
+    syscall === 'getaddrinfo' ||
+    (typeof timeoutType === 'string' && timeoutType !== 'SOCKET_TIMEOUT') ||
+    ['EHLO', 'HELO', 'LHLO', 'STARTTLS'].includes(lenh) ||
+    lenh.startsWith('AUTH')
+  ) {
+    return { loi, kieu: 'ket_noi' };
+  }
+  if (typeof responseCode === 'number') {
+    return { loi, kieu: responseCode >= 500 ? 'tu_choi' : 'tam' };
+  }
+  return { loi, kieu: 'khong_ro' };
+}
 
 export class SmtpEmailSender implements EmailSender {
   private readonly transport;
+  readonly gioiHanNgay: number;
 
-  constructor(
-    private readonly env: EmailEnv,
-    private readonly redis: Redis,
-    private readonly homNay: () => string = ngay_viet_nam,
-  ) {
+  constructor(private readonly env: EmailEnv) {
+    this.gioiHanNgay = env.EMAIL_GIOI_HAN_NGAY;
     const host = env.SMTP_HOST!;
     this.transport = createTransport({
       host,
@@ -48,82 +72,44 @@ export class SmtpEmailSender implements EmailSender {
     });
   }
 
-  /** Bộ đếm theo ngày Việt Nam. Chưa có `sys.tin_di` nên đếm ở Redis; Redis lỗi thì ném, không gửi. */
-  private khoaDem(): string {
-    return `email:dem:${this.homNay()}`;
-  }
-
-  async quotaConLai(): Promise<number> {
-    const daDung = Number((await this.redis.get(this.khoaDem())) ?? 0);
-    return Math.max(0, this.env.EMAIL_GIOI_HAN_NGAY - daDung);
-  }
-
-  /**
-   * Cộng vào bộ đếm trước khi gửi (kể cả khi gửi lỗi) để không bao giờ vượt hạn mức của nhà cung cấp.
-   * Vượt trần thì trả lại chỗ vừa cộng: hai tiến trình cùng giữ chỗ có thể cùng bị từ chối, không bao giờ
-   * cùng được quá.
-   */
-  private async dem(so: number, duTru: number): Promise<boolean> {
-    const key = this.khoaDem();
-    const kq = await this.redis.multi().incrby(key, so).expire(key, GIU_BO_DEM_GIAY).exec();
-    const [loi, tong] = kq?.[0] ?? [new Error('Redis'), 0];
-    if (loi) throw loi;
-    if (Number(tong) <= this.env.EMAIL_GIOI_HAN_NGAY - duTru) return true;
-    await this.redis.decrby(key, so);
-    return false;
-  }
-
   async sanSang(): Promise<{ ok: boolean; loi?: string }> {
     try {
       await this.transport.verify();
       return { ok: true };
     } catch (loi) {
-      return { ok: false, loi: maLoi(loi) };
+      return { ok: false, loi: phan_loai_loi(loi).loi };
     }
   }
 
-  async giuCho(chuoi: string, duTru = 0): Promise<KetQuaGiuCho> {
+  /** Người nhận thật sau hàng rào. */
+  private nguoiNhan(
+    chuoi: string,
+  ):
+    | { ok: true; den: string[]; chuyenHuong: boolean }
+    | { ok: false; loi: 'dia_chi_sai' | 'bo_qua' } {
     const e = this.env;
-    let den = tach_dia_chi(chuoi);
+    const den = tach_dia_chi(chuoi);
     if (!den) return { ok: false, loi: 'dia_chi_sai' };
-    let chuyenHuong = false;
     // Chỉ chế độ `that` được gửi tự do; mọi chế độ khác qua danh sách cho phép (đóng khi nghi ngờ).
     if (e.EMAIL_CHE_DO !== 'that' && !den.every((d) => duoc_phep(d, e.EMAIL_CHO_PHEP))) {
       if (!e.EMAIL_CHUYEN_HUONG) return { ok: false, loi: 'bo_qua' };
-      den = [e.EMAIL_CHUYEN_HUONG];
-      chuyenHuong = true;
+      return { ok: true, den: [e.EMAIL_CHUYEN_HUONG], chuyenHuong: true };
     }
-    try {
-      if (!(await this.dem(den.length, duTru))) return { ok: false, loi: 'het_han_muc' };
-    } catch {
-      return { ok: false, loi: 'redis_loi' };
-    }
-    const nguoiNhan = den;
-    let daDung = false;
-    return {
-      ok: true,
-      gui: (thu) => {
-        // Một chỗ đã giữ chỉ gửi được một thư, để không gửi vượt số đã đếm.
-        if (daDung) return Promise.resolve({ ok: false, loi: 'da_dung' });
-        daDung = true;
-        return this.giao(nguoiNhan, chuyenHuong, thu);
-      },
-    };
+    return { ok: true, den, chuyenHuong: false };
+  }
+
+  kiemNguoiNhan(chuoi: string): KetQuaKiemNguoiNhan {
+    const r = this.nguoiNhan(chuoi);
+    return r.ok ? { ok: true, so: r.den.length } : r;
   }
 
   async gui(thu: ThuDiDen): Promise<KetQuaGui> {
-    const cho = await this.giuCho(thu.den);
-    return cho.ok ? cho.gui(thu) : cho;
-  }
-
-  private async giao(
-    den: readonly string[],
-    chuyenHuong: boolean,
-    thu: Omit<ThuDiDen, 'den'>,
-  ): Promise<KetQuaGui> {
+    const nhan = this.nguoiNhan(thu.den);
+    if (!nhan.ok) return { ok: false, loi: nhan.loi, kieu: 'chan' };
+    const { den, chuyenHuong } = nhan;
     const e = this.env;
     const replyTo = thu.replyTo ?? e.EMAIL_REPLY_TO;
-    if (replyTo && !la_dia_chi(replyTo)) return { ok: false, loi: 'dia_chi_sai' };
+    if (replyTo && !la_dia_chi(replyTo)) return { ok: false, loi: 'dia_chi_sai', kieu: 'chan' };
     try {
       const r = await this.transport.sendMail({
         from: { name: e.EMAIL_FROM_NAME ?? '', address: e.EMAIL_FROM! },
@@ -131,17 +117,18 @@ export class SmtpEmailSender implements EmailSender {
         ...(replyTo ? { replyTo: { name: '', address: replyTo } } : {}),
         subject: chuyenHuong ? `[staging] ${thu.tieuDe}` : thu.tieuDe,
         text: thu.noiDung,
+        ...(thu.html ? { html: thu.html } : {}),
       });
       return { ok: true, id: r.messageId, chuyenHuong };
     } catch (loi) {
-      return { ok: false, loi: maLoi(loi), chuyenHuong };
+      return { ok: false, ...phan_loai_loi(loi), chuyenHuong };
     }
   }
 }
 
-/** `tat` → không có cổng; `gia` → hộp thư giả; `danh_sach`, `that` → SMTP (mới cần Redis). */
-export function taoCongGui(env: EmailEnv, redis: () => Redis): EmailSender | undefined {
+/** `tat` → không có cổng; `gia` → hộp thư giả; `danh_sach`, `that` → SMTP. */
+export function taoCongGui(env: EmailEnv): EmailSender | undefined {
   if (env.EMAIL_CHE_DO === 'tat') return undefined;
   if (env.EMAIL_CHE_DO === 'gia') return new HopThuGia();
-  return new SmtpEmailSender(env, redis());
+  return new SmtpEmailSender(env);
 }

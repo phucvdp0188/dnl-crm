@@ -19,7 +19,7 @@ import {
   bigint,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
-import { khachHang } from './crm.js';
+import { khachHang, lienHe } from './crm.js';
 
 /**
  * Xác thực và phân quyền (ADR-004). Bảng dùng tên tiếng Anh; cột nghiệp vụ giữ tiếng Việt không dấu
@@ -336,4 +336,69 @@ export const pushToken = sys.table(
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('push_token_user_idx').on(t.userId)],
+);
+
+export const tinKenh = sys.enum('tin_kenh', ['email', 'zalo_tu_van', 'zns']);
+export const tinUuTien = sys.enum('tin_uu_tien', ['khach', 'noi_bo']);
+export const tinTrangThai = sys.enum('tin_trang_thai', [
+  'cho',
+  'dang_gui',
+  'da_gui',
+  'loi',
+  'bo_qua',
+  'khong_ro',
+  'het_han',
+]);
+
+/**
+ * Hàng đợi tin đi (ADR-010 mục 2): nghiệp vụ xếp tin trong transaction của nó, `TinDiWorker` gửi. Một bảng cho
+ * mọi kênh; hiện chỉ `email` có bộ gửi. Nội dung bị xóa sau 90 ngày, siêu dữ liệu giữ lại.
+ */
+export const tinDi = sys.table(
+  'tin_di',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull().unique(),
+    kenh: tinKenh('kenh').notNull(),
+    /** Loại tin nghiệp vụ: `nhac_no`, `thong_bao_no`, `thu_he_thong`… */
+    loai: text('loai').notNull(),
+    /** Một thông báo gốc có thể sinh nhiều dòng (nhiều người nhận, chuỗi dự phòng). */
+    nhomId: uuid('nhom_id').notNull().defaultRandom(),
+    khoaTrung: text('khoa_trung'),
+    den: text('den').notNull(),
+    /** Số lượt hạn mức: một ô nhiều địa chỉ tính đủ. */
+    soNguoiNhan: integer('so_nguoi_nhan').notNull().default(1),
+    khachHangId: uuid('khach_hang_id').references((): AnyPgColumn => khachHang.id, {
+      onDelete: 'set null',
+    }),
+    lienHeId: uuid('lien_he_id').references((): AnyPgColumn => lienHe.id, { onDelete: 'set null' }),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    /** Email: `{tieu_de, text, html?, reply_to?}`. */
+    noiDung: jsonb('noi_dung'),
+    uuTien: tinUuTien('uu_tien').notNull().default('khach'),
+    trangThai: tinTrangThai('trang_thai').notNull().default('cho'),
+    soLan: integer('so_lan').notNull().default(0),
+    /** Lần thử gần nhất; dùng để đếm hạn mức ngày và phát hiện `dang_gui` kẹt. */
+    lanCuoi: timestamp('lan_cuoi', { withTimezone: true }),
+    guiSau: timestamp('gui_sau', { withTimezone: true }).notNull().defaultNow(),
+    hetHanLuc: timestamp('het_han_luc', { withTimezone: true }),
+    /** Mã ngắn; không lưu thông điệp lỗi nguyên văn. */
+    ketQuaMa: text('ket_qua_ma'),
+    /** Message-ID của máy chủ SMTP. */
+    ketQuaId: text('ket_qua_id'),
+    /** Bản ghi nghiệp vụ cần báo lại kết quả (`tich-hop/hang-doi/doi-tuong.ts`). */
+    doiTuong: text('doi_tuong'),
+    doiTuongId: uuid('doi_tuong_id'),
+    xoaNoiDungLuc: timestamp('xoa_noi_dung_luc', { withTimezone: true }),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('tin_di_khoa_trung_uq').on(t.khoaTrung),
+    index('tin_di_cho_idx')
+      .on(t.guiSau)
+      .where(sql`${t.trangThai} = 'cho'`),
+    index('tin_di_lan_cuoi_idx').on(t.lanCuoi),
+    index('tin_di_khach_hang_idx').on(t.khachHangId),
+  ],
 );

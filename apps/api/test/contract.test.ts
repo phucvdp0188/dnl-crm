@@ -47,6 +47,8 @@ describe('OpenAPI khớp API', () => {
         '/v1/services',
         '/v1/users',
         '/v1/user-accounts',
+        '/v1/outbox',
+        '/v1/outbox/{id}:retry',
         '/v1/files',
         '/v1/holidays',
         '/v1/holidays/{id}',

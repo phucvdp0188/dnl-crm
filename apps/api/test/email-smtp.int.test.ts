@@ -1,11 +1,10 @@
 /**
- * S7-M3 lát a: `jobs:daily` gửi thư nhắc nợ qua cổng SMTP vào máy SMTP giả, đếm hạn mức bằng Redis.
+ * S7-M3 lát a, b: `jobs:daily` xếp thư vào `sys.tin_di`, vòng gửi đưa qua cổng SMTP tới máy SMTP giả; hạn mức
+ * đếm từ bảng.
  * Dữ liệu giả, địa chỉ `example.*`.
  */
 import { cong_ngay, EMAIL_DU_TRU, ngay_viet_nam } from '@dnl/domain';
 import { eq } from 'drizzle-orm';
-import { Redis } from 'ioredis';
-import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadEmailEnv } from '../src/config/env.js';
 import {
@@ -15,26 +14,22 @@ import {
   ruiRoNo,
   ruiRoNoNhatKy,
   thongBao,
+  tinDi,
 } from '../src/db/schema/index.js';
 import { chayHangNgay } from '../src/jobs/daily.js';
-import type { EmailSender } from '../src/tich-hop/email/email-sender.js';
+import { daDungHomNay } from '../src/tich-hop/hang-doi/han-muc.js';
+import { guiTinCho } from '../src/tich-hop/hang-doi/tin-di.worker.js';
 import { chayJobHangNgay, guiThuThu } from '../src/tich-hop/email/lenh-cli.js';
 import { SmtpEmailSender } from '../src/tich-hop/email/smtp-email-sender.js';
 import { createCrmWorld, type CrmWorld } from './support/crm.js';
 import { taoSmtpGia, tieuDeCua, type SmtpGia } from './support/smtp-gia.js';
-import { TEST_REDIS_URL } from './support/test-env.js';
 
 let w: CrmWorld;
 let smtp: SmtpGia;
 const HOM_NAY = ngay_viet_nam();
-const moRedis: Redis[] = [];
 
-const cong = (them: Record<string, string> = {}) => {
-  const redis = new Redis(TEST_REDIS_URL, {
-    keyPrefix: `dnl-test:${randomBytes(6).toString('hex')}:`,
-  });
-  moRedis.push(redis);
-  return new SmtpEmailSender(
+const cong = (them: Record<string, string> = {}) =>
+  new SmtpEmailSender(
     loadEmailEnv({
       EMAIL_CHE_DO: 'danh_sach',
       SMTP_HOST: '127.0.0.1',
@@ -44,9 +39,13 @@ const cong = (them: Record<string, string> = {}) => {
       EMAIL_CHUYEN_HUONG: 'chu@example.com',
       ...them,
     }),
-    redis,
   );
+/** Một lần `jobs:daily` rồi một vòng gửi, như trên máy chủ. */
+const chayVaGui = async (email: SmtpEmailSender) => {
+  const job = await chayHangNgay(w.tdb.db, HOM_NAY, { email });
+  return { job, gui: await guiTinCho(w.tdb.db, email) };
 };
+const xoaHangDoi = () => w.tdb.db.delete(tinDi);
 const ghiTuDong = () => w.tdb.db.select().from(nhacNo).where(eq(nhacNo.loai, 'tu_dong'));
 
 beforeAll(async () => {
@@ -77,30 +76,30 @@ beforeAll(async () => {
   expect(r.status).toBe(200);
 });
 afterAll(async () => {
-  for (const r of moRedis) r.disconnect();
   await w.close();
   await smtp.dong();
 });
 
 describe('nhắc nợ qua SMTP', () => {
-  it('hạn mức chỉ đủ một thư: gửi một, khách còn lại không bị ghi nên không mất mốc', async () => {
+  it('hạn mức chỉ đủ một thư: xếp một, khách còn lại không bị ghi nên không mất mốc', async () => {
     // Cả hai địa chỉ khách nằm trong danh sách nên thư đi thẳng, không chuyển hướng.
     const email = cong({
       EMAIL_GIOI_HAN_NGAY: String(EMAIL_DU_TRU + 1),
       EMAIL_CHO_PHEP: 'chu@example.com,k1@example.net,k2@example.net',
     });
-    const r = await chayHangNgay(w.tdb.db, HOM_NAY, { email });
-    expect(r).toMatchObject({ nhac_no_bat: true, nhac_no_da_gui: 1, nhac_no_loi: false });
+    const r = await chayVaGui(email);
+    expect(r.job).toMatchObject({ nhac_no_bat: true, nhac_no_da_xep: 1, nhac_no_loi: false });
+    expect(r.gui).toMatchObject({ da_gui: 1 });
     expect(smtp.thu).toHaveLength(1);
     const ghi = await ghiTuDong();
     expect(ghi.map((g) => g.ketQua)).toEqual(['Đã gửi']);
-    expect(await email.quotaConLai()).toBe(EMAIL_DU_TRU);
+    expect(await daDungHomNay(w.tdb.db, new Date())).toBe(1);
   });
 
   it('còn hạn mức: khách còn lại nhận thư, chuyển hướng về hộp được phép, ghi nhãn chuyển hướng', async () => {
     smtp.thu.length = 0;
-    const r = await chayHangNgay(w.tdb.db, HOM_NAY, { email: cong() });
-    expect(r).toMatchObject({ nhac_no_da_gui: 1, nhac_no_loi: false });
+    const r = await chayVaGui(cong());
+    expect(r.job).toMatchObject({ nhac_no_da_xep: 1, nhac_no_loi: false });
     expect(smtp.thu.map((t) => t.rcpt)).toEqual([['chu@example.com']]);
     expect(tieuDeCua(smtp.thu[0]!.data)).toMatch(/^\[staging\] /);
     expect(smtp.thu[0]!.data).not.toContain('@example.net');
@@ -120,45 +119,32 @@ describe('không mất mốc khi chưa gửi được', () => {
   beforeEach(async () => {
     smtp.thu.length = 0;
     await xoaNhatKy();
+    await xoaHangDoi();
     await datEmail(w.kh.K1!, 'k1@example.net');
     await datEmail(w.kh.K2!, 'k2@example.net');
   });
 
-  it('T1: lần chạy thứ hai chen vào lúc lần đầu đang gửi không ghi khách mà nó không có chỗ gửi', async () => {
-    const goc = cong({ ...TAT_CA, EMAIL_GIOI_HAN_NGAY: String(EMAIL_DU_TRU + 1) });
-    let chen: Awaited<ReturnType<typeof chayHangNgay>> | undefined;
-    const email: EmailSender = {
-      quotaConLai: () => goc.quotaConLai(),
-      sanSang: () => goc.sanSang(),
-      gui: (t) => goc.gui(t),
-      giuCho: async (den, duTru) => {
-        const giu = await goc.giuCho(den, duTru);
-        if (!giu.ok) return giu;
-        return {
-          ok: true,
-          gui: async (t) => {
-            chen = await chayHangNgay(w.tdb.db, HOM_NAY, { email: goc });
-            return giu.gui(t);
-          },
-        };
-      },
-    };
-    const r = await chayHangNgay(w.tdb.db, HOM_NAY, { email });
-    expect(r).toMatchObject({ nhac_no_da_gui: 1, nhac_no_loi: false });
-    expect(chen).toMatchObject({ nhac_no_da_gui: 0, nhac_no_loi: false });
-    expect((await ghiTuDong()).map((g) => g.ketQua)).toEqual(['Đã gửi']);
+  it('T1: hai lần chạy cùng lúc sát trần không xếp quá số lượt còn lại', async () => {
+    const email = cong({ ...TAT_CA, EMAIL_GIOI_HAN_NGAY: String(EMAIL_DU_TRU + 1) });
+    const hai = await Promise.all([
+      chayHangNgay(w.tdb.db, HOM_NAY, { email }),
+      chayHangNgay(w.tdb.db, HOM_NAY, { email }),
+    ]);
+    expect(hai.map((r) => r.nhac_no_da_xep).sort()).toEqual([0, 1]);
+    expect((await ghiTuDong()).map((g) => g.ketQua)).toEqual(['Đang gửi']);
 
-    const sau = await chayHangNgay(w.tdb.db, HOM_NAY, { email: cong(TAT_CA) });
-    expect(sau.nhac_no_da_gui).toBe(1);
+    await guiTinCho(w.tdb.db, email);
+    const sau = await chayVaGui(cong(TAT_CA));
+    expect(sau.job.nhac_no_da_xep).toBe(1);
     expect(nguoiNhan()).toEqual(['k1@example.net', 'k2@example.net']);
   });
 
   it('T2: địa chỉ sai không ghi mốc, báo NV một lần, sửa xong thì gửi', async () => {
     await datEmail(w.kh.K1!, 'khong-phai-email');
     const email = cong(TAT_CA);
-    for (const daGui of [1, 0]) {
-      const r = await chayHangNgay(w.tdb.db, HOM_NAY, { email });
-      expect(r).toMatchObject({ nhac_no_da_gui: daGui, nhac_no_loi: true });
+    for (const daXep of [1, 0]) {
+      const r = await chayVaGui(email);
+      expect(r.job).toMatchObject({ nhac_no_da_xep: daXep, nhac_no_loi: true });
     }
     expect((await ghiTuDong()).map((g) => g.khachHangId)).toEqual([w.kh.K2]);
     const bao = (await w.tdb.db.select().from(thongBao)).filter((t) =>
@@ -168,28 +154,32 @@ describe('không mất mốc khi chưa gửi được', () => {
     expect(bao.length).toBeGreaterThanOrEqual(1);
 
     await datEmail(w.kh.K1!, 'k1@example.net');
-    const sau = await chayHangNgay(w.tdb.db, HOM_NAY, { email });
-    expect(sau).toMatchObject({ nhac_no_da_gui: 1, nhac_no_loi: false });
+    const sau = await chayVaGui(email);
+    expect(sau.job).toMatchObject({ nhac_no_da_xep: 1, nhac_no_loi: false });
   });
 
-  it('T2: máy chủ SMTP không kết nối được, hoặc Redis lỗi lúc giữ chỗ: không ghi mốc, lần sau gửi', async () => {
+  it('T2: máy chủ SMTP không kết nối được: tin chờ, không mất lần thử; hết hạn thì mốc còn nguyên', async () => {
     const tat = await taoSmtpGia();
     await tat.dong();
-    const hongSmtp = cong({ ...TAT_CA, SMTP_PORT: String(tat.port) });
-    const goc = cong(TAT_CA);
-    const hongRedis: EmailSender = {
-      quotaConLai: () => goc.quotaConLai(),
-      sanSang: () => goc.sanSang(),
-      gui: (t) => goc.gui(t),
-      giuCho: () => Promise.resolve({ ok: false, loi: 'redis_loi' }),
-    };
-    for (const email of [hongSmtp, hongRedis]) {
-      const r = await chayHangNgay(w.tdb.db, HOM_NAY, { email });
-      expect(r).toMatchObject({ nhac_no_da_gui: 0, nhac_no_loi: true });
-      expect(await ghiTuDong()).toHaveLength(0);
-    }
-    const sau = await chayHangNgay(w.tdb.db, HOM_NAY, { email: goc });
-    expect(sau).toMatchObject({ nhac_no_da_gui: 2, nhac_no_loi: false });
+    const hong = cong({ ...TAT_CA, SMTP_PORT: String(tat.port) });
+    const r = await chayVaGui(hong);
+    expect(r.job).toMatchObject({ nhac_no_da_xep: 2 });
+    expect(r.gui).toMatchObject({ da_gui: 0, thu_lai: 0, loi: 0 });
+    expect((await w.tdb.db.select().from(tinDi)).map((t) => [t.trangThai, t.soLan])).toEqual([
+      ['cho', 0],
+      ['cho', 0],
+    ]);
+
+    // Quá 48 giờ vẫn chưa gửi được.
+    const sau49h = new Date(Date.now() + 49 * 3600_000);
+    expect((await guiTinCho(w.tdb.db, hong, () => sau49h)).het_han).toBe(2);
+    expect((await ghiTuDong()).map((g) => g.ketQua)).toEqual([
+      'Chưa gửi (het_han)',
+      'Chưa gửi (het_han)',
+    ]);
+    // Khóa trùng theo ngày: lần chạy hôm sau xếp lại cả hai mốc.
+    const mai = await chayHangNgay(w.tdb.db, cong_ngay(HOM_NAY, 1), { email: cong(TAT_CA) });
+    expect(mai.nhac_no_da_xep).toBe(2);
   });
 });
 
@@ -201,43 +191,52 @@ describe('nối dây lệnh CLI', () => {
     EMAIL_FROM: 'ketoan@gui.example.com',
     EMAIL_CHO_PHEP: 'chu@example.com',
     EMAIL_CHUYEN_HUONG: 'chu@example.com',
-    REDIS_URL: TEST_REDIS_URL,
-    REDIS_PREFIX: `dnl-test:${randomBytes(6).toString('hex')}:`,
     ...them,
   });
 
-  it('jobs:daily: dựng cổng từ env và gửi qua hàng rào; tat thì không gửi, không ghi', async () => {
-    await xoaNhatKy();
+  beforeEach(async () => {
     smtp.thu.length = 0;
+    await xoaNhatKy();
+    await xoaHangDoi();
+  });
+
+  it('jobs:daily: dựng cổng từ env và xếp tin, không tự gửi; tat thì không xếp, không ghi', async () => {
     const tat = await chayJobHangNgay(w.tdb.db, moiTruong({ EMAIL_CHE_DO: 'tat' }));
-    expect(tat).toMatchObject({ nhac_no_bat: true, nhac_no_da_gui: 0 });
+    expect(tat).toMatchObject({ nhac_no_bat: true, nhac_no_da_xep: 0 });
     expect(await ghiTuDong()).toHaveLength(0);
 
     const r = await chayJobHangNgay(w.tdb.db, moiTruong());
-    expect(r).toMatchObject({ nhac_no_da_gui: 2, nhac_no_loi: false });
+    expect(r).toMatchObject({ nhac_no_da_xep: 2, nhac_no_loi: false });
+    expect(smtp.thu).toHaveLength(0);
+    await guiTinCho(w.tdb.db, cong());
     expect(nguoiNhan()).toEqual(['chu@example.com', 'chu@example.com']);
   });
 
-  it('jobs:daily: cấu hình sai hoặc thiếu REDIS_URL thì dừng cả job', async () => {
+  it('jobs:daily: cấu hình sai thì dừng cả job', async () => {
     await expect(chayJobHangNgay(w.tdb.db, moiTruong({ EMAIL_CHO_PHEP: '' }))).rejects.toThrow(
       /EMAIL_CHO_PHEP/,
     );
-    await expect(chayJobHangNgay(w.tdb.db, moiTruong({ REDIS_URL: '' }))).rejects.toThrow(
-      /REDIS_URL/,
-    );
   });
 
-  it('email:thu: gửi một thư qua hàng rào; chế độ không gửi ra ngoài, thiếu địa chỉ, lỗi gửi đều báo lỗi', async () => {
-    smtp.thu.length = 0;
-    expect(await guiThuThu('khach@example.net', moiTruong())).toMatch(/chuyển hướng.*Message-ID/s);
+  it('email:thu: gửi một thư qua hàng rào, ghi vào hàng đợi và tính hạn mức', async () => {
+    const thu = (den: string | undefined, them: Record<string, string> = {}) =>
+      guiThuThu(w.tdb.db, den, moiTruong(them));
+    expect(await thu('khach@example.net')).toMatch(/chuyển hướng.*Message-ID/s);
     expect(nguoiNhan()).toEqual(['chu@example.com']);
-    await expect(guiThuThu(undefined, moiTruong())).rejects.toThrow(/Cú pháp/);
+    const [tin] = await w.tdb.db.select().from(tinDi);
+    expect(tin).toMatchObject({
+      loai: 'thu_he_thong',
+      trangThai: 'da_gui',
+      ketQuaMa: 'chuyen_huong',
+    });
+    await expect(thu('a@example.net', { EMAIL_GIOI_HAN_NGAY: '1' })).rejects.toThrow(/het_han_muc/);
+    await expect(thu(undefined)).rejects.toThrow(/Cú pháp/);
     for (const EMAIL_CHE_DO of ['tat', 'gia']) {
-      await expect(guiThuThu('a@example.net', moiTruong({ EMAIL_CHE_DO }))).rejects.toThrow(
+      await expect(thu('a@example.net', { EMAIL_CHE_DO })).rejects.toThrow(
         /không gửi thư ra ngoài/,
       );
     }
-    await expect(guiThuThu('rac', moiTruong())).rejects.toThrow(/dia_chi_sai/);
+    await expect(thu('rac')).rejects.toThrow(/dia_chi_sai/);
     expect(smtp.thu).toHaveLength(1);
   });
 });
@@ -291,10 +290,14 @@ describe('rủi ro nợ qua hàng rào', () => {
     expect(r.status).toBe(200);
   });
 
-  it('thư thông báo nợ đi qua hàng rào: chuyển hướng và ghi nhãn chuyển hướng', async () => {
+  beforeEach(async () => {
     smtp.thu.length = 0;
+    await xoaHangDoi();
+  });
+
+  it('thư thông báo nợ đi qua hàng rào: chuyển hướng và ghi nhãn chuyển hướng', async () => {
     const khach = await khachRuiRo();
-    const r = await chayHangNgay(w.tdb.db, HOM_NAY, { email: cong() });
+    const r = (await chayVaGui(cong())).job;
     expect(r).toMatchObject({ rui_ro_bat: true, rui_ro_loi: false });
     expect(nguoiNhan()).toEqual(['chu@example.com']);
     expect((await thongBaoNo(khach)).map((n) => n.ketQua)).toEqual([
@@ -303,11 +306,10 @@ describe('rủi ro nợ qua hàng rào', () => {
   });
 
   it('hết hạn mức: hồ sơ vẫn mở, không ghi thông báo đã gửi, ghi nhật ký hồ sơ và báo gửi tay', async () => {
-    smtp.thu.length = 0;
     const email = cong({ EMAIL_GIOI_HAN_NGAY: '1' });
     const a = await khachRuiRo();
     const b = await khachRuiRo();
-    const r = await chayHangNgay(w.tdb.db, HOM_NAY, { email });
+    const r = (await chayVaGui(email)).job;
     expect(r).toMatchObject({ rui_ro_bat: true, rui_ro_loi: true });
     expect(smtp.thu).toHaveLength(1);
     const ghi = [await thongBaoNo(a), await thongBaoNo(b)];
@@ -321,15 +323,18 @@ describe('rủi ro nợ qua hàng rào', () => {
     ).toBeGreaterThanOrEqual(1);
   });
 
-  it('máy chủ SMTP không kết nối được: hồ sơ vẫn mở, không ghi thông báo đã gửi', async () => {
-    const tat = await taoSmtpGia();
-    await tat.dong();
+  it('thư không gửi được: ghi nhật ký hồ sơ và báo người phụ trách gửi tay', async () => {
     const khach = await khachRuiRo();
-    const r = await chayHangNgay(w.tdb.db, HOM_NAY, {
-      email: cong({ SMTP_PORT: String(tat.port) }),
-    });
-    expect(r).toMatchObject({ rui_ro_bat: true, rui_ro_loi: true });
-    expect(await thongBaoNo(khach)).toHaveLength(0);
-    expect(await nhatKy(khach)).toContain('máy chủ email lỗi');
+    const email = cong();
+    const r = await chayHangNgay(w.tdb.db, HOM_NAY, { email });
+    expect(r).toMatchObject({ rui_ro_bat: true, rui_ro_loi: false });
+    smtp.tuChoi = true;
+    try {
+      expect((await guiTinCho(w.tdb.db, email)).loi).toBe(1);
+    } finally {
+      smtp.tuChoi = false;
+    }
+    expect((await thongBaoNo(khach)).map((n) => n.ketQua)).toEqual(['Lỗi gửi (smtp_550)']);
+    expect(await nhatKy(khach)).toContain('chưa gửi thông báo nợ lần 2 (mã smtp_550)');
   });
 });

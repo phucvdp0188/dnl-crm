@@ -1,6 +1,6 @@
 # ADR-010: Kiến trúc tích hợp – email (SMTP), Zalo OA, website WordPress
 
-- Trạng thái: **Đề xuất** 2026-12-10 (S7-M3 thiết kế; chờ chủ dự án chốt các quyết định Q1–Q22 ở `../s07-m3-ke-hoach.md` mục 1)
+- Trạng thái: **Đã duyệt** 2026-12-15 (đề xuất 2026-12-10, S7-M3 thiết kế), trừ Q22 (email qua nhà cung cấp nước ngoài) chưa chốt; V9, V10 chưa xác minh. Quyết định Q1–Q22 ở `../s07-m3-ke-hoach.md` mục 1
 - Phiên: S7-M3-thiet-ke
 - Liên quan: ADR-002 (staging, một hostname, bí mật ngoài git), ADR-004 (quyền, actor hệ thống, link công khai), ADR-005 (chuyển dữ liệu,
   chạy song song), ADR-007 (nhắc nợ Q14, `fin.nhac_no`), ADR-008 (`ops.cong_viec_email_kh`, cột `email_kh_*` của mẫu việc),
@@ -45,7 +45,7 @@ Một bảng cho mọi kênh, vì cùng vòng đời (chờ → gửi → kết 
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `id`, `code`                          | uuid, mã `TD…`                                                                                                      |
 | `kenh`                                | enum `email`, `zalo_tu_van`, `zns`                                                                                 |
-| `loai`                                | text: loại tin nghiệp vụ (`nhac_no`, `duyet_bao_cao`, `chung_tu`, `thanh_toan`, `gia_han`, `email_cong_viec`, `lead_web`, `giu_ket_noi`, `chat`, `thu_he_thong`…) |
+| `loai`                                | text: loại tin nghiệp vụ (`nhac_no`, `duyetBC`, `chungTu`, `thanhToan`, `giaHan`, `email_cong_viec`, `lead_web`, `giu_ket_noi`, `chat`, `thu_he_thong`…) |
 | `nhom_id`                             | uuid: một thông báo gốc có thể sinh nhiều dòng (nhiều người nhận, chuỗi dự phòng Zalo → ZNS → email)               |
 | `khoa_trung`                          | text **unique** (khi khác null): cùng khóa chỉ xếp một lần (ví dụ `nhac-no:<khach>:<moc>:<ngay>`)                    |
 | `den`                                 | text: địa chỉ email, Zalo uid hoặc SĐT `84…`                                                                         |
@@ -76,6 +76,22 @@ Một bảng cho mọi kênh, vì cùng vòng đời (chờ → gửi → kết 
   `con_lai > EmailDuTru` (cài đặt, mặc định 30); tin `khach` gửi đến hết. Hết hạn mức → dòng giữ `cho`, `gui_sau` = 00:05 ngày mai.
   `EmailSender.quotaConLai()` trả đúng con số này (job nhắc nợ đang đọc nó).
 - Log và Sentry: chỉ số đếm theo kênh/trạng thái và mã lỗi ngắn; không địa chỉ, không nội dung (theo `an_du_lieu_su_kien`).
+
+**Đã làm (S32 lát b, 2026-12-15).** Khác hoặc cụ thể hơn mô tả trên:
+
+- `loai`: tin gửi khách theo bảng kênh dùng khóa của hệ cũ (`duyetBC`, `daNop`, `chungTu`, `thanhToan`, `giaHan`…), vì ETL
+  chuyển `loai_tin` nguyên giá trị và `@dnl/domain` `kenh-gui.ts` (lát x) giữ khóa đó. Lát b mới xếp ba loại, đều ngoài bảng
+  kênh: `nhac_no`, `thong_bao_no` (cả hai ứng với dòng `thanhToan` nếu sau này gửi qua Zalo, Q19) và `thu_he_thong`.
+- Thêm cột `so_nguoi_nhan`: một ô nhiều địa chỉ tính đủ lượt. Hạn mức = tổng số người nhận của các dòng email `dang_gui`,
+  `da_gui`, `khong_ro`, `loi` đã thử trong ngày (giờ VN), không chỉ `da_gui`.
+- Chỉ thử lại khi **chắc thư chưa đi** (SMTP 4xx, lỗi trước lệnh DATA). Đứt hoặc quá giờ không rõ giai đoạn → `khong_ro`.
+- `EmailSender` bỏ `quotaConLai`, `giuCho`; còn `gioiHanNgay`, `kiemNguoiNhan`, `sanSang`, `gui`. Email không còn dùng Redis.
+  `noi_dung` chưa có `cc`.
+- Mốc nhắc: tin kết thúc mà chắc chắn chưa giao (hàng rào, quá `het_han_luc` 48 giờ, lỗi kết nối quá số lần) ghi
+  `Chưa gửi (<mã>)`, không tính mốc.
+- Thư rủi ro nợ cũng qua hàng đợi; không gửi được thì ghi nhật ký hồ sơ và báo NV gửi tay.
+- `email:thu` vẫn gửi ngay (để in message-id) và ghi một dòng `tin_di`.
+- `zalo_tu_van`, `zns`, bước dự phòng theo `nhom_id` và giờ yên tĩnh: chưa làm (lát sau).
 
 ### 3. Email
 

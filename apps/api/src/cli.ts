@@ -20,9 +20,9 @@ import { chayJobHangNgay, guiThuThu } from './tich-hop/email/lenh-cli.js';
  *   node dist/cli.js create-admin <username> [--ho-ten "Họ tên"] [--code AD001]
  *   node dist/cli.js reset-password <username>   (cứu hộ khi không còn ai đặt lại được trong app)
  *   node dist/cli.js jobs:daily      (chạy mỗi sáng; lập lịch do hạ tầng)
- *   node dist/cli.js email:thu <địa chỉ>   (một thư thử qua đúng cổng và hàng rào; cần EMAIL_*, REDIS_URL)
+ *   node dist/cli.js email:thu <địa chỉ>   (một thư thử qua đúng cổng và hàng rào; cần thêm EMAIL_*)
  *   node dist/cli.js check-storage   (thử kho file S3 bằng file giả; chỉ cần FILE_S3_*)
- * Còn lại chỉ cần DATABASE_URL (`jobs:daily` thêm REDIS_URL khi EMAIL_CHE_DO gửi qua SMTP).
+ * Còn lại chỉ cần DATABASE_URL (`jobs:daily` đọc thêm EMAIL_* để biết có xếp thư hay không).
  */
 const CLI_ACTOR = defineSystemActor('cli-create-admin', ['ND_QL']);
 const ARGON2 = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
@@ -156,9 +156,15 @@ async function main(argv: string[]): Promise<void> {
       }
       return;
     }
-    case 'email:thu':
-      process.stdout.write(`${await guiThuThu(args[0])}\n`);
+    case 'email:thu': {
+      const pool = createPool(databaseUrl());
+      try {
+        process.stdout.write(`${await guiThuThu(createDb(pool), args[0])}\n`);
+      } finally {
+        await pool.end();
+      }
       return;
+    }
     default:
       throw new Error(
         'Lệnh: migrate | seed | seed-he-thong-tk | create-admin <username> | reset-password <username> | jobs:daily | email:thu <địa chỉ>',

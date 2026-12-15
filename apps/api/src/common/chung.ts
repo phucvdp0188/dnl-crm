@@ -79,6 +79,7 @@ export type TenKhoa =
   | 'khach_hang.mst'
   | 'hop_dong.so'
   | 'jobs.daily'
+  | 'tin_di.han_muc'
   | 'nguoi_dung'
   /** Lập phí tháng (thủ công và job): một lệnh lập một lúc. */
   | 'cong_no.lap'

@@ -5999,6 +5999,74 @@ paths:
           $ref: '#/components/responses/Problem'
         '429':
           $ref: '#/components/responses/Problem'
+  /v1/outbox:
+    get:
+      operationId: listOutbox
+      summary: Theo dõi tin đi (CAIDAT)
+      description: >-
+        Hàng đợi `sys.tin_di` (ADR-010), mới nhất trước. Chỉ siêu dữ liệu và tiêu đề, không trả nội dung thư; nội
+        dung bị xóa sau 90 ngày.
+      tags: [outbox]
+      parameters:
+        - name: trang_thai
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/OutboxStatus' }
+        - name: kenh
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/OutboxChannel' }
+        - name: loai
+          in: query
+          required: false
+          schema: { type: string, maxLength: 50 }
+        - name: khach_hang_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OutboxPage' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/outbox/{id}:retry:
+    post:
+      operationId: retryOutboxMessage
+      summary: Gửi lại một tin lỗi hoặc không rõ đã gửi (CAIDAT)
+      description: >-
+        Đưa tin về hàng chờ, hạn gửi 48 giờ. Tin `khong_ro` có thể đã tới khách: người bấm chịu trách nhiệm việc
+        khách nhận hai thư. 409: `tin_khong_gui_lai_duoc`, `noi_dung_da_xoa`, `email_chua_bat`, `da_co_thu_khac`.
+      tags: [outbox]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OutboxMessage' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
   /v1/files:
     get:
       operationId: listFiles
@@ -13645,6 +13713,66 @@ components:
               ky: { type: string }
               ten_dv: { type: [string, 'null'] }
               da_gia_han: { type: boolean }
+    OutboxChannel:
+      type: string
+      enum: [email, zalo_tu_van, zns]
+    OutboxStatus:
+      type: string
+      enum: [cho, dang_gui, da_gui, loi, bo_qua, khong_ro, het_han]
+    OutboxMessage:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          kenh,
+          loai,
+          den,
+          khach_hang_id,
+          ma_khach_hang,
+          ten_khach_hang,
+          uu_tien,
+          trang_thai,
+          so_lan,
+          lan_cuoi,
+          gui_sau,
+          het_han_luc,
+          ket_qua_ma,
+          ket_qua_id,
+          tieu_de,
+          co_noi_dung,
+          created_at,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        kenh: { $ref: '#/components/schemas/OutboxChannel' }
+        loai: { type: string }
+        den: { type: string }
+        khach_hang_id: { type: [string, 'null'], format: uuid }
+        ma_khach_hang: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        uu_tien: { type: string, enum: [khach, noi_bo] }
+        trang_thai: { $ref: '#/components/schemas/OutboxStatus' }
+        so_lan: { type: integer, minimum: 0 }
+        lan_cuoi: { type: [string, 'null'], format: date-time }
+        gui_sau: { type: string, format: date-time }
+        het_han_luc: { type: [string, 'null'], format: date-time }
+        ket_qua_ma: { type: [string, 'null'] }
+        ket_qua_id: { type: [string, 'null'] }
+        tieu_de: { type: [string, 'null'] }
+        co_noi_dung: { type: boolean }
+        created_at: { type: string, format: date-time }
+    OutboxPage:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor]
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/OutboxMessage' }
+        next_cursor: { type: [string, 'null'] }
     DunningConfig:
       type: object
       additionalProperties: false

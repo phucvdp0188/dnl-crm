@@ -2759,6 +2759,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Theo dõi tin đi (CAIDAT)
+         * @description Hàng đợi `sys.tin_di` (ADR-010), mới nhất trước. Chỉ siêu dữ liệu và tiêu đề, không trả nội dung thư; nội dung bị xóa sau 90 ngày.
+         */
+        get: operations["listOutbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/outbox/{id}:retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi lại một tin lỗi hoặc không rõ đã gửi (CAIDAT)
+         * @description Đưa tin về hàng chờ, hạn gửi 48 giờ. Tin `khong_ro` có thể đã tới khách: người bấm chịu trách nhiệm việc khách nhận hai thư. 409: `tin_khong_gui_lai_duoc`, `noi_dung_da_xoa`, `email_chua_bat`, `da_co_thu_khac`.
+         */
+        post: operations["retryOutboxMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/files": {
         parameters: {
             query?: never;
@@ -5482,6 +5522,42 @@ export interface components {
                 ten_dv?: string | null;
                 da_gia_han: boolean;
             }[];
+        };
+        /** @enum {string} */
+        OutboxChannel: "email" | "zalo_tu_van" | "zns";
+        /** @enum {string} */
+        OutboxStatus: "cho" | "dang_gui" | "da_gui" | "loi" | "bo_qua" | "khong_ro" | "het_han";
+        OutboxMessage: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            kenh: components["schemas"]["OutboxChannel"];
+            loai: string;
+            den: string;
+            /** Format: uuid */
+            khach_hang_id: string | null;
+            ma_khach_hang: string | null;
+            ten_khach_hang: string | null;
+            /** @enum {string} */
+            uu_tien: "khach" | "noi_bo";
+            trang_thai: components["schemas"]["OutboxStatus"];
+            so_lan: number;
+            /** Format: date-time */
+            lan_cuoi: string | null;
+            /** Format: date-time */
+            gui_sau: string;
+            /** Format: date-time */
+            het_han_luc: string | null;
+            ket_qua_ma: string | null;
+            ket_qua_id: string | null;
+            tieu_de: string | null;
+            co_noi_dung: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        OutboxPage: {
+            rows: components["schemas"]["OutboxMessage"][];
+            next_cursor: string | null;
         };
         DunningConfig: {
             bat: boolean;
@@ -12615,6 +12691,68 @@ export interface operations {
             409: components["responses"]["Problem"];
             410: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
+        };
+    };
+    listOutbox: {
+        parameters: {
+            query?: {
+                trang_thai?: components["schemas"]["OutboxStatus"];
+                kenh?: components["schemas"]["OutboxChannel"];
+                loai?: string;
+                khach_hang_id?: string;
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    retryOutboxMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxMessage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     listFiles: {

@@ -26,6 +26,7 @@ const BANG = {
   'ops.du_an': { tienTo: 'DA', doDem: 4 },
   'ops.cong_viec': { tienTo: 'CV', doDem: 6 },
   'sys.thong_bao': { tienTo: 'TB', doDem: 7 },
+  'sys.tin_di': { tienTo: 'TD', doDem: 7 },
   'ops.mau_cong_viec': { tienTo: 'M', doDem: 2 },
   'ops.lich_nghia_vu': { tienTo: 'LN', doDem: 4 },
   'ops.ho_so_chung_tu': { tienTo: 'CT', doDem: 6 },
