@@ -157,7 +157,7 @@ test('dịch vụ có thời hạn: thêm, sửa, không gia hạn, xóa', async
   const khach = await khachDau(admin);
   await admin.dong();
   await dangNhap(page);
-  await page.goto(`/customers/${khach.id}`);
+  await page.goto(`/customers/${khach.id}?tab=dich-vu`);
   const theDv = the(page, 'Dịch vụ có thời hạn');
   await nut(theDv, 'Thêm dịch vụ').click();
   const them = hop(page, 'Thêm dịch vụ có thời hạn');
@@ -230,7 +230,7 @@ test('sắp đến hạn: lọc, liên hệ tại dòng, xuất Excel; thẻ tro
   expect(bang.rowCount).toBe(2);
   expect(bang.getRow(2).values).toEqual(expect.arrayContaining([c.code, c.so_serial, 'Khách hẹn']));
 
-  await page.goto(`/customers/${khach.id}`);
+  await page.goto(`/customers/${khach.id}?tab=dich-vu`);
   await expect(the(page, 'Chữ ký số')).toContainText(c.code);
   await admin.dong();
 });

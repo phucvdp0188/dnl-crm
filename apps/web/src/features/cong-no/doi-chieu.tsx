@@ -22,6 +22,7 @@ import {
   TieuDe,
   Truong,
   LocNhanh,
+  SoChinh,
 } from '../../components/ui';
 import { api, API_URL, khop, lay, phien, type LoiApi } from '../../lib/api';
 import { homNay, luaChon, ngay, nhan, thoiDiem, tien } from '../../lib/dinh-dang';
@@ -108,7 +109,11 @@ export function ChiTietDoiChieu({ id }: { id: string }) {
     <Tai q={q}>
       {(d) => (
         <>
-          <TieuDe ten={`Đối chiếu ${d.code}`} phu={d.ten_khach_hang ?? undefined}>
+          <TieuDe
+            ten={`Đối chiếu ${d.code}`}
+            phu={d.ten_khach_hang ?? undefined}
+            ve={{ href: '/reconciliations', nhan: 'Danh sách đối chiếu' }}
+          >
             <button
               type="button"
               onClick={() => {
@@ -141,6 +146,12 @@ export function ChiTietDoiChieu({ id }: { id: string }) {
           </TieuDe>
           <TabCongNo />
           <LoiHop loi={loiPdf} />
+          <SoChinh
+            ds={[
+              { ten: 'Số dư cuối kỳ', gia_tri: tien({ ...d, ...d.chi_tiet }.cuoi_ky) },
+              { ten: 'Đến ngày', gia_tri: ngay(d.den_ngay) },
+            ]}
+          />
           <The ten="Thông tin">
             <p>
               <NhanDoiChieu tt={d.trang_thai} />

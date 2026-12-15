@@ -13,6 +13,24 @@ body {
   line-height: 1.5;
 }
 
+/* Chữ phụ 12px của bảng màu chung khó đọc trên web; mobile giữ nguyên nên chỉ đổi ở đây. */
+html:root {
+  --co-sm: 13px;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+}
+
+.bang .so,
+.so-ct dd,
+.so-lieu b,
+.truong dd {
+  font-variant-numeric: tabular-nums;
+}
+
 h1 {
   font-size: var(--co-xxl);
   letter-spacing: -0.02em;
@@ -69,6 +87,7 @@ a {
 button,
 .nut {
   font: inherit;
+  font-weight: 500;
   min-height: 36px;
   padding: var(--s-xs) var(--s-md);
   border: 1px solid var(--line);
@@ -454,6 +473,8 @@ kbd {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--ink) 72%, var(--card));
 }
 
 .bang tbody tr:hover {
@@ -474,12 +495,133 @@ kbd {
 
 .truong dt {
   font-size: var(--co-sm);
-  opacity: 0.7;
+  color: color-mix(in srgb, var(--ink) 68%, var(--card));
 }
 
 .truong dd {
   margin: 0;
+  font-weight: 500;
   overflow-wrap: anywhere;
+}
+
+/* Trang chi tiết. */
+.ve {
+  display: inline-block;
+  font-size: var(--co-sm);
+  text-decoration: none;
+}
+
+.so-ct {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 45%), 1fr));
+  gap: var(--s-md);
+  margin: 0;
+}
+
+.so-ct > div {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: var(--s-sm) var(--s-lg);
+}
+
+.so-ct dt {
+  font-size: var(--co-sm);
+  opacity: 0.75;
+}
+
+.so-ct dd {
+  margin: 0;
+  font-size: var(--co-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.so-ct .xau dd {
+  color: var(--bad);
+}
+
+.buoc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-sm);
+}
+
+.buoc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-xs);
+}
+
+.buoc li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-xs);
+  padding: var(--s-xs) var(--s-md) var(--s-xs) var(--s-xs);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: var(--co-sm);
+}
+
+.buoc li span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--hover);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.buoc li.xong span {
+  background: var(--ok);
+  color: var(--card);
+}
+
+.buoc li.dang {
+  border-color: var(--pri);
+  font-weight: 700;
+}
+
+.buoc li.dang span {
+  background: var(--pri);
+  color: #fff;
+}
+
+.ct,
+.ct-chinh,
+.ct-phu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-lg);
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .ct {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    align-items: start;
+  }
+
+  .ct > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.chua-co {
+  margin: 0;
+  font-size: var(--co-sm);
+}
+
+.xem-them {
+  margin-top: var(--s-sm);
 }
 
 dialog {

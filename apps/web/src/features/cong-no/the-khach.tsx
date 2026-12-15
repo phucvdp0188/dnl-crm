@@ -14,7 +14,6 @@ import { NutMoHoSo } from './rui-ro';
 import { FormLapPhi, FormTinhLai } from './form-lap-phi';
 import { FormThu } from './form-thu';
 import { conNo } from './quy-tac';
-import { TheHoaDonThang } from './hoa-don-thang';
 
 /** Phần "Công nợ" của khách 360: dòng còn nợ, thu, lập, đối chiếu, gia hạn, rủi ro, nhắc nợ, hóa đơn tháng. */
 export function CongNoKhach({ khachId }: { khachId: string }) {
@@ -24,7 +23,6 @@ export function CongNoKhach({ khachId }: { khachId: string }) {
     <>
       {xem ? <TheCongNo khachId={khachId} /> : null}
       {xem ? <TheNhacNo khachId={khachId} /> : null}
-      <TheHoaDonThang khachId={khachId} />
     </>
   );
 }
@@ -85,6 +83,7 @@ function TheCongNo({ khachId }: { khachId: string }) {
         <Link href={`/reconciliations?khach_hang_id=${khachId}`}>Biên bản đã lập</Link>
       </div>
       <Bang
+        toiDa={5}
         moTa="Công nợ còn lại của khách"
         rows={rows}
         rong="Khách không còn nợ."

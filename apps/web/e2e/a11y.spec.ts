@@ -204,7 +204,7 @@ test('a11y: đối chiếu, gia hạn, nhắc nợ, trang công khai', async ({ 
   await trang('rủi ro: cấu hình', '/debt-risk', /rủi ro/, 'Cấu hình', 'Cấu hình rủi ro nợ phí');
   await trang(
     'khách 360: lập biên bản',
-    `/customers/${dong.khach_hang_id}`,
+    `/customers/${dong.khach_hang_id}?tab=cong-no`,
     /./,
     'Lập biên bản đối chiếu',
     'Lập biên bản đối chiếu',

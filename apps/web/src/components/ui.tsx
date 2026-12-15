@@ -1,7 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import {
+  Children,
   createContext,
+  isValidElement,
   useCallback,
   useContext,
   useEffect,
@@ -18,10 +21,13 @@ import {
 export function TieuDe({
   ten,
   phu,
+  ve,
   children,
 }: {
   ten: string;
   phu?: string;
+  /** Nút quay lại danh sách ở trang chi tiết. */
+  ve?: { href: string; nhan: string };
   children?: ReactNode;
 }) {
   useEffect(() => {
@@ -30,6 +36,11 @@ export function TieuDe({
   return (
     <header className="tieu-de">
       <div>
+        {ve ? (
+          <Link className="ve" href={ve.href}>
+            ← {ve.nhan}
+          </Link>
+        ) : null}
         <h1>{ten}</h1>
         {phu ? <p className="mo">{phu}</p> : null}
       </div>
@@ -150,12 +161,16 @@ export function Bang<T extends { id: string }>({
   cot,
   rows,
   rong = 'Chưa có dữ liệu.',
+  toiDa,
 }: {
   moTa: string;
   cot: Cot<T>[];
   rows: T[];
   rong?: string;
+  /** Chỉ hiện chừng này dòng, còn lại sau nút "Xem thêm". */
+  toiDa?: number;
 }) {
+  const [het, setHet] = useState(false);
   const [khung, setKhung] = useState<HTMLDivElement | null>(null);
   // Chỉ dính tiêu đề khi bảng vừa khung: bảng rộng hơn phải giữ cuộn ngang. Đo thật vì bề rộng tùy phông và dữ liệu.
   const [vua, setVua] = useState(false);
@@ -182,7 +197,7 @@ export function Bang<T extends { id: string }>({
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {(toiDa && !het ? rows.slice(0, toiDa) : rows).map((r) => (
             <tr key={r.id}>
               {cot.map((c) => (
                 <td key={c.ten} data-cot={c.ten} className={c.so ? 'so' : undefined}>
@@ -193,6 +208,11 @@ export function Bang<T extends { id: string }>({
           ))}
         </tbody>
       </table>
+      {toiDa && rows.length > toiDa ? (
+        <button type="button" className="xem-them" onClick={() => setHet((x) => !x)}>
+          {het ? 'Thu gọn' : `Xem thêm (${rows.length - toiDa})`}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -270,15 +290,70 @@ export function TaiThem({
   );
 }
 
+const trongTruong = (v: ReactNode) =>
+  v === null || v === undefined || v === false || v === '' || v === '—';
+
+/** Lưới trường; trường trống gộp lại một dòng "Chưa có" để khỏi loãng mà vẫn biết còn thiếu gì. */
 export function CacTruong({ children }: { children: ReactNode }) {
-  return <dl className="truong">{children}</dl>;
+  const thieu: string[] = [];
+  const co = Children.toArray(children).filter((c) => {
+    if (!isValidElement<{ ten: string; children?: ReactNode }>(c) || c.type !== Truong) return true;
+    if (!trongTruong(c.props.children)) return true;
+    thieu.push(c.props.ten);
+    return false;
+  });
+  return (
+    <>
+      <dl className="truong">{co}</dl>
+      {thieu.length ? <p className="mo chua-co">Chưa có: {thieu.join(', ')}.</p> : null}
+    </>
+  );
 }
 
 export function Truong({ ten, children }: { ten: string; children: ReactNode }) {
   return (
     <div>
       <dt>{ten}</dt>
-      <dd>{children === null || children === undefined || children === '' ? '—' : children}</dd>
+      <dd>{trongTruong(children) ? '—' : children}</dd>
+    </div>
+  );
+}
+
+/** Vài con số quan trọng nhất của một bản ghi, ngay dưới đầu trang. */
+export function SoChinh({
+  ds,
+}: {
+  ds: { ten: string; gia_tri: ReactNode; mau?: 'xau' | 'tot' }[];
+}) {
+  return (
+    <dl className="so-ct" aria-label="Số chính">
+      {ds.map((s) => (
+        <div key={s.ten} className={s.mau}>
+          <dt>{s.ten}</dt>
+          <dd>{s.gia_tri}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Thanh quy trình, chỉ để xem. `hien` bằng số bước là đã xong hết. */
+export function Buoc({ cac, hien, ngoai }: { cac: string[]; hien: number; ngoai?: string | null }) {
+  return (
+    <div className="buoc">
+      <ol aria-label="Các bước">
+        {cac.map((b, i) => (
+          <li
+            key={b}
+            className={i < hien ? 'xong' : i === hien ? 'dang' : undefined}
+            aria-current={i === hien ? 'step' : undefined}
+          >
+            <span aria-hidden="true">{i < hien ? '✓' : i + 1}</span>
+            {b}
+          </li>
+        ))}
+      </ol>
+      {ngoai ? <Nhan mau="canh">{ngoai}</Nhan> : null}
     </div>
   );
 }

@@ -24,6 +24,7 @@ import {
   type MauNhan,
   LocNhanh,
   ThanhLoc,
+  SoChinh,
 } from '../../components/ui';
 import { api, khop, lay } from '../../lib/api';
 import { ngay, nhan, tien } from '../../lib/dinh-dang';
@@ -231,7 +232,11 @@ export function ChiTietCongNo({ id }: { id: string }) {
     <Tai q={q}>
       {(d) => (
         <>
-          <TieuDe ten={`Công nợ ${d.code}`} phu={d.ten_khach_hang ?? undefined}>
+          <TieuDe
+            ten={`Công nợ ${d.code}`}
+            phu={d.ten_khach_hang ?? undefined}
+            ve={{ href: '/receivables', nhan: 'Danh sách công nợ' }}
+          >
             {coQuyen('CN_THU') && conNo(d) ? (
               <NutHop nut="Thu tiền" ten="Thu tiền công nợ" chinh>
                 {(dong) => <FormThu khachId={d.khach_hang_id} dong={[d]} xong={dong} />}
@@ -243,6 +248,14 @@ export function ChiTietCongNo({ id }: { id: string }) {
               </NutHop>
             ) : null}
           </TieuDe>
+          <SoChinh
+            ds={[
+              { ten: 'Tổng tiền', gia_tri: tien(d.tong_tien) },
+              { ten: 'Đã thu', gia_tri: tien(d.da_thu) },
+              { ten: 'Còn lại', gia_tri: tien(d.con_lai), mau: d.con_lai > 0 ? 'xau' : undefined },
+              { ten: 'Số ngày quá hạn', gia_tri: d.con_lai > 0 ? d.so_ngay_qua_han : '—' },
+            ]}
+          />
           <The ten="Thông tin">
             <p>
               <NhanCongNo r={d} /> {d.luu_tru ? <Nhan>Đã lưu trữ</Nhan> : null}
@@ -261,16 +274,12 @@ export function ChiTietCongNo({ id }: { id: string }) {
               <Truong ten="Giảm giá">{tien(d.giam_gia)}</Truong>
               <Truong ten="Thành tiền">{tien(d.so_tien)}</Truong>
               <Truong ten="VAT">{tien(d.tien_vat)}</Truong>
-              <Truong ten="Tổng tiền">{tien(d.tong_tien)}</Truong>
-              <Truong ten="Đã thu">{tien(d.da_thu)}</Truong>
               <Truong ten="Giảm trừ">
                 {d.giam_tru
                   ? `${tien(d.giam_tru)}${d.loai_giam_tru ? ` · ${LOAI_GIAM_TRU[d.loai_giam_tru]}` : ''}${d.ly_do_giam_tru ? ` · ${d.ly_do_giam_tru}` : ''}`
                   : '—'}
               </Truong>
-              <Truong ten="Còn lại">{tien(d.con_lai)}</Truong>
               <Truong ten="Hạn thanh toán">{ngay(d.han_hieu_luc)}</Truong>
-              <Truong ten="Số ngày quá hạn">{d.con_lai > 0 ? d.so_ngay_qua_han : '—'}</Truong>
               <Truong ten="Diễn giải">{d.dien_giai}</Truong>
             </CacTruong>
           </The>
