@@ -28,6 +28,13 @@ export default defineConfig({
           branches: 90,
           statements: 90,
         },
+        // S31 (S7-M3 lát x): quy tắc tích hợp.
+        'src/{kenh-gui,web-lead,mau-email-cong-viec}.ts': {
+          lines: 90,
+          functions: 90,
+          branches: 90,
+          statements: 90,
+        },
       },
     },
   },
