@@ -49,7 +49,10 @@ import {
   ghiCaiDat,
   nguoiCoQuyen,
 } from './cau-hinh-cn.js';
-import { nhanDaGui, type ChoGui, type EmailSender } from './email-sender.js';
+import type { EmailSender } from './email-sender.js';
+import { dung_thu } from '../tich-hop/email/mau-thu.js';
+import { conLaiDeXep, khoaHanMuc } from '../tich-hop/hang-doi/han-muc.js';
+import { daXep, xepTin } from '../tich-hop/hang-doi/xep-tin.js';
 import { noiDungNhacNo } from './nhac-no.service.js';
 import {
   ghiNhatKyRR,
@@ -367,21 +370,11 @@ export async function dongBoSauGhiTien(
   await dongBoRuiRo(tx, audit, actor, khachId, cauHinh, ngay_viet_nam(), ctx);
 }
 
-interface ThuRuiRoCho {
-  nhacNoId: string;
-  cho: ChoGui;
-  tieuDe: string;
-  noiDung: string;
-}
-
 interface GuiThongBaoNo {
-  /** null = không có cổng hoặc máy chủ email không dùng được. */
-  email: EmailSender | null;
-  /** Lý do ghi vào nhật ký hồ sơ khi `email` null. */
-  lyDo: string;
-  /** Thư đã giữ chỗ, gửi sau commit. */
-  thu: ThuRuiRoCho[];
-  /** Thông báo nợ đến hạn gửi nhưng không gửi được. */
+  email: EmailSender;
+  /** Thư đã xếp vào hàng đợi. */
+  daXep: number;
+  /** Thông báo nợ đến hạn gửi nhưng không xếp được. */
   chuaGui: number;
 }
 
@@ -389,11 +382,10 @@ const LY_DO_KHONG_GUI: Record<string, string> = {
   het_han_muc: 'hết hạn mức email trong ngày',
   dia_chi_sai: 'địa chỉ email không hợp lệ',
   bo_qua: 'địa chỉ ngoài danh sách được gửi',
-  redis_loi: 'lỗi đếm hạn mức email',
 };
 
 /**
- * `rr_act_`: việc của mức. Trả phần cập nhật hồ sơ, ghi chú log, thư chờ gửi (gửi sau khi commit).
+ * `rr_act_`: việc của mức. Trả phần cập nhật hồ sơ, ghi chú log; thư thông báo nợ xếp vào `sys.tin_di`.
  */
 async function lamViecCuaMuc(
   tx: DbOrTx,
@@ -404,7 +396,7 @@ async function lamViecCuaMuc(
     muc: 1 | 2 | 3;
     cauHinh: CauHinhRuiRo;
     homNay: string;
-    /** null = thao tác tay: không gửi thư, không ghi nhật ký thông báo. */
+    /** null = thao tác tay hoặc không có cổng: không gửi thư, không ghi nhật ký thông báo. */
     gui: GuiThongBaoNo | null;
   },
 ) {
@@ -442,17 +434,17 @@ async function lamViecCuaMuc(
       cong_no: no.cong_no,
       hom_nay: p.homNay,
     });
-    if (p.k.email && khoan.length) {
+    const khoaTrung = `rr:${p.k.id}:${lan}:${p.homNay}`;
+    if (p.k.email && khoan.length && !(await daXep(tx, khoaTrung))) {
       // Không chừa dự trữ: rủi ro nợ chạy sau nhắc nợ và hệ cũ (`rr_act_`) cũng không chừa.
-      const giu = p.gui.email ? await p.gui.email.giuCho(p.k.email) : null;
-      if (!giu?.ok) {
-        await chuaGui(lan, giu ? (LY_DO_KHONG_GUI[giu.loi] ?? giu.loi) : p.gui.lyDo);
-      } else {
-        const nd = noiDungNhacNo({
-          cong_ty: await caiDatChu(tx, 'TenCongTy'),
-          ten_khach: p.k.ten,
-          khoan,
-        });
+      const kiem = p.gui.email.kiemNguoiNhan(p.k.email);
+      const conLai = await conLaiDeXep(tx, p.gui.email.gioiHanNgay);
+      const loi = !kiem.ok ? kiem.loi : conLai !== null && conLai < kiem.so ? 'het_han_muc' : null;
+      if (loi) {
+        await chuaGui(lan, LY_DO_KHONG_GUI[loi]!);
+      } else if (kiem.ok) {
+        const congTy = await caiDatChu(tx, 'TenCongTy');
+        const nd = noiDungNhacNo({ cong_ty: congTy, ten_khach: p.k.ten, khoan });
         const [row] = await tx
           .insert(nhacNo)
           .values({
@@ -467,16 +459,25 @@ async function lamViecCuaMuc(
             ketQua: 'Đang gửi',
           })
           .returning();
-        p.gui.thu.push({
-          nhacNoId: row!.id,
-          cho: giu,
-          tieuDe:
-            lan === 1
-              ? nd.tieu_de
-              : `${nd.tieu_de} (lần 2, hạn ${dmy(cong_ngay(p.homNay, p.cauHinh.han_tb2))})`,
-          noiDung: nd.noi_dung,
+        await xepTin(tx, {
+          loai: 'thong_bao_no',
+          den: p.k.email,
+          soNguoiNhan: kiem.so,
+          noiDung: {
+            tieu_de:
+              lan === 1
+                ? nd.tieu_de
+                : `${nd.tieu_de} (lần 2, hạn ${dmy(cong_ngay(p.homNay, p.cauHinh.han_tb2))})`,
+            ...dung_thu({ ten_cong_ty: congTy, noi_dung: nd.noi_dung }),
+          },
+          khoaTrung,
+          khachHangId: p.k.id,
+          doiTuong: 'fin.nhac_no',
+          doiTuongId: row!.id,
+          hetHanLuc: new Date(Date.now() + 48 * 3600_000),
         });
-        ghi.push(`gửi thông báo nợ lần ${lan}`);
+        p.gui.daXep++;
+        ghi.push(`xếp gửi thông báo nợ lần ${lan}`);
       }
     }
   }
@@ -1101,13 +1102,14 @@ export interface KetQuaRuiRoTuDong {
   len_muc: number;
   /** Hồ sơ đóng hoặc hạ mức do khách đã trả. */
   dong_bo: number;
-  da_gui: number;
+  /** Thư thông báo nợ đã xếp vào hàng đợi. */
+  da_xep: number;
   loi: number;
 }
 
 /**
  * Quét hằng ngày: đồng bộ hồ sơ đang mở, mở hồ sơ cho khách mức > 0 chưa có, lên mức hồ sơ
- * `dang_xu_ly`. Thư thông báo ghi nhật ký trước, gửi sau khi commit (như nhắc nợ): không gửi trùng.
+ * `dang_xu_ly`. Thư thông báo ghi nhật ký và xếp vào hàng đợi cùng transaction (như nhắc nợ): không gửi trùng.
  */
 export async function ruiRoTuDong(
   db: Db,
@@ -1116,18 +1118,12 @@ export async function ruiRoTuDong(
   email: EmailSender | null,
   homNay: string,
 ): Promise<KetQuaRuiRoTuDong> {
-  const kq: KetQuaRuiRoTuDong = { bat: false, moi: 0, len_muc: 0, dong_bo: 0, da_gui: 0, loi: 0 };
-  let gui: GuiThongBaoNo | null = null;
-  if (email && (await docCauHinhRuiRo(db)).bat) {
-    // Kiểm trước transaction: máy chủ email hỏng thì hồ sơ, việc vẫn chạy, chỉ không ghi là đã thông báo.
-    const san = await email.sanSang();
-    if (!san.ok) {
-      process.stderr.write(`Rủi ro nợ: máy chủ email không dùng được (${san.loi}), không gửi\n`);
-    }
-    gui = { email: san.ok ? email : null, lyDo: 'máy chủ email lỗi', thu: [], chuaGui: 0 };
-  }
+  const kq: KetQuaRuiRoTuDong = { bat: false, moi: 0, len_muc: 0, dong_bo: 0, da_xep: 0, loi: 0 };
+  const gui: GuiThongBaoNo | null = email ? { email, daXep: 0, chuaGui: 0 } : null;
   await db.transaction(async (tx) => {
     await khoaGhi(tx, 'jobs.daily.rui_ro_no');
+    // Lấy khóa hạn mức trước mọi khóa hồ sơ, cùng thứ tự với bước nhắc nợ.
+    if (gui) await khoaHanMuc(tx);
     const cauHinh = await docCauHinhRuiRo(tx);
     if (!cauHinh.bat) return;
     kq.bat = true;
@@ -1230,20 +1226,7 @@ export async function ruiRoTuDong(
     }
   });
   if (!kq.bat) return kq;
-
-  kq.loi += gui?.chuaGui ?? 0;
-  for (const t of gui?.thu ?? []) {
-    let ket: string;
-    try {
-      const r = await t.cho.gui({ tieuDe: t.tieuDe, noiDung: t.noiDung });
-      ket = r.ok ? nhanDaGui(r) : `Lỗi gửi (${r.loi ?? 'khong_ro'})`;
-      if (r.ok) kq.da_gui++;
-      else kq.loi++;
-    } catch (e) {
-      ket = `Lỗi gửi (${e instanceof Error ? e.name : 'Error'})`;
-      kq.loi++;
-    }
-    await db.update(nhacNo).set({ ketQua: ket }).where(eq(nhacNo.id, t.nhacNoId));
-  }
+  kq.da_xep = gui?.daXep ?? 0;
+  kq.loi = gui?.chuaGui ?? 0;
   return kq;
 }

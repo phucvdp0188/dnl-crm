@@ -1,47 +1,32 @@
 /**
- * Phần gửi thư của các lệnh `jobs:daily` và `email:thu` (`cli.ts`), tách riêng để test được nối dây mà
+ * Phần email của các lệnh `jobs:daily` và `email:thu` (`cli.ts`), tách riêng để test được nối dây mà
  * không phải chạy `dist/`.
  */
-import { Redis } from 'ioredis';
-import { z } from 'zod';
-import { loadEmailEnv, type EmailEnv } from '../../config/env.js';
+import { eq } from 'drizzle-orm';
+import { loadEmailEnv } from '../../config/env.js';
 import type { Db } from '../../db/client.js';
+import { tinDi } from '../../db/schema/index.js';
 import { chayHangNgay, type KetQuaHangNgay } from '../../jobs/daily.js';
+import { daDungHomNay, khoaHanMuc } from '../hang-doi/han-muc.js';
+import { xepTin } from '../hang-doi/xep-tin.js';
 import { taoCongGui } from './smtp-email-sender.js';
 
-/** Cổng gửi theo `EMAIL_*`; Redis (đếm hạn mức ngày) chỉ mở khi gửi qua SMTP. */
-function congGui(env: EmailEnv, source: NodeJS.ProcessEnv) {
-  let redis: Redis | undefined;
-  const email = taoCongGui(env, () => {
-    const url = z.url({ protocol: /^rediss?$/ }).safeParse(source.REDIS_URL);
-    if (!url.success) throw new Error('Gửi email cần REDIS_URL (đếm hạn mức ngày)');
-    redis = new Redis(url.data, {
-      keyPrefix: source.REDIS_PREFIX ?? 'dnl:',
-      maxRetriesPerRequest: 2,
-      lazyConnect: true,
-    });
-    // Lỗi được báo qua lệnh gọi; không in chuỗi kết nối.
-    redis.on('error', () => {});
-    return redis;
-  });
-  return { email, dong: () => redis?.disconnect() };
-}
-
+/** Job chỉ xếp tin, không kết nối SMTP: tiến trình API gửi. */
 export async function chayJobHangNgay(
   db: Db,
   source: NodeJS.ProcessEnv = process.env,
 ): Promise<KetQuaHangNgay> {
   // Cấu hình email sai thì dừng cả job: systemd báo lỗi, không lặng lẽ bỏ nhắc nợ.
-  const { email, dong } = congGui(loadEmailEnv(source), source);
-  try {
-    return await chayHangNgay(db, undefined, email ? { email } : {});
-  } finally {
-    dong();
-  }
+  const email = taoCongGui(loadEmailEnv(source));
+  return chayHangNgay(db, undefined, email ? { email } : {});
 }
 
-/** Một thư thử qua đúng cổng và hàng rào; trả câu báo cho người vận hành. */
+/**
+ * Một thư thử qua đúng cổng và hàng rào, gửi ngay để người vận hành thấy message-id; vẫn ghi vào `sys.tin_di`
+ * để tính vào hạn mức ngày. Trả câu báo.
+ */
 export async function guiThuThu(
+  db: Db,
   diaChi: string | undefined,
   source: NodeJS.ProcessEnv = process.env,
 ): Promise<string> {
@@ -51,17 +36,46 @@ export async function guiThuThu(
   if (env.EMAIL_CHE_DO === 'tat' || env.EMAIL_CHE_DO === 'gia') {
     throw new Error(`EMAIL_CHE_DO=${env.EMAIL_CHE_DO}: không gửi thư ra ngoài`);
   }
-  const { email, dong } = congGui(env, source);
-  try {
-    const r = await email!.gui({
+  const email = taoCongGui(env)!;
+  const kiem = email.kiemNguoiNhan(den);
+  if (!kiem.ok) throw new Error(`Không gửi được (${kiem.loi})`);
+  const thu = {
+    tieu_de: 'Thư thử DNL CRM',
+    text: 'Thư thử từ hệ thống DNL CRM. Nội dung không chứa dữ liệu khách.',
+  };
+  const tin = await db.transaction(async (tx) => {
+    await khoaHanMuc(tx);
+    const luc = new Date();
+    if (env.EMAIL_GIOI_HAN_NGAY - (await daDungHomNay(tx, luc)) < kiem.so) return null;
+    const row = await xepTin(tx, {
+      loai: 'thu_he_thong',
       den,
-      tieuDe: 'Thư thử DNL CRM',
-      noiDung: 'Thư thử từ hệ thống DNL CRM. Nội dung không chứa dữ liệu khách.',
+      soNguoiNhan: kiem.so,
+      noiDung: thu,
+      uuTien: 'noi_bo',
     });
-    if (!r.ok) throw new Error(`Không gửi được (${r.loi})`);
-    const huong = r.chuyenHuong ? ' (đã chuyển hướng về EMAIL_CHUYEN_HUONG)' : '';
-    return `Đã giao cho máy chủ SMTP${huong}. Message-ID: ${r.id}`;
-  } finally {
-    dong();
-  }
+    // Đánh dấu đang gửi ngay trong transaction này để vòng gửi không lấy.
+    await tx
+      .update(tinDi)
+      .set({ trangThai: 'dang_gui', soLan: 1, lanCuoi: luc })
+      .where(eq(tinDi.id, row!.id));
+    return row!;
+  });
+  if (!tin) throw new Error('Không gửi được (het_han_muc)');
+  const r = await email.gui({ den, tieuDe: thu.tieu_de, noiDung: thu.text });
+  await db
+    .update(tinDi)
+    .set(
+      r.ok
+        ? {
+            trangThai: 'da_gui',
+            ketQuaId: r.id ?? null,
+            ketQuaMa: r.chuyenHuong ? 'chuyen_huong' : null,
+          }
+        : { trangThai: r.kieu === 'khong_ro' ? 'khong_ro' : 'loi', ketQuaMa: r.loi ?? 'khong_ro' },
+    )
+    .where(eq(tinDi.id, tin.id));
+  if (!r.ok) throw new Error(`Không gửi được (${r.loi})`);
+  const huong = r.chuyenHuong ? ' (đã chuyển hướng về EMAIL_CHUYEN_HUONG)' : '';
+  return `Đã giao cho máy chủ SMTP${huong}. Message-ID: ${r.id}`;
 }

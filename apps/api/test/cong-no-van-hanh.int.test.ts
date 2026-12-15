@@ -18,6 +18,7 @@ import {
   ruiRoNo,
 } from '../src/db/schema/index.js';
 import { HopThuGia } from '../src/cong-no/email-sender.js';
+import { guiTinCho } from '../src/tich-hop/hang-doi/tin-di.worker.js';
 import { chayHangNgay } from '../src/jobs/daily.js';
 import { createCrmWorld, type CrmWorld, type Res } from './support/crm.js';
 import { expectSchema } from './support/openapi.js';
@@ -382,7 +383,7 @@ describe('job nhắc nợ tự động', () => {
     const truoc = await dem();
     ok(await batNhacNo(true));
     const r = await chayHangNgay(w.tdb.db, HOM_NAY);
-    expect(r).toMatchObject({ nhac_no_bat: true, nhac_no_da_gui: 0, nhac_no_loi: false });
+    expect(r).toMatchObject({ nhac_no_bat: true, nhac_no_da_xep: 0, nhac_no_loi: false });
     expect(await dem()).toBe(truoc);
     ok(await batNhacNo(false));
   });
@@ -390,19 +391,23 @@ describe('job nhắc nợ tự động', () => {
   it('tắt mặc định: không gửi, không ghi; bật: gửi đúng một thư cho khách có email, chạy lại không gửi trùng', async () => {
     const truoc = (await w.tdb.db.select().from(nhacNo).where(eq(nhacNo.loai, 'tu_dong'))).length;
     const tat = await chayHangNgay(w.tdb.db, HOM_NAY, { email: hop });
-    expect(tat).toMatchObject({ nhac_no_bat: false, nhac_no_da_gui: 0, nhac_no_loi: false });
+    expect(tat).toMatchObject({ nhac_no_bat: false, nhac_no_da_xep: 0, nhac_no_loi: false });
     expect(hop.daGui).toHaveLength(0);
 
     ok(await batNhacNo(true));
     const r1 = await chayHangNgay(w.tdb.db, HOM_NAY, { email: hop });
-    expect(r1).toMatchObject({ nhac_no_bat: true, nhac_no_da_gui: 1, nhac_no_loi: false });
+    expect(r1).toMatchObject({ nhac_no_bat: true, nhac_no_da_xep: 1, nhac_no_loi: false });
+    expect(hop.daGui).toHaveLength(0);
+    await guiTinCho(w.tdb.db, hop);
     expect(hop.daGui.map((t) => t.den)).toEqual(['k1@example.test']);
     const ghi = await w.tdb.db.select().from(nhacNo).where(eq(nhacNo.loai, 'tu_dong'));
     expect(ghi.length - truoc).toBe(1);
     expect(ghi.at(-1)).toMatchObject({ ketQua: 'Đã gửi', khachHangId: w.kh.K1 });
+    expect(hop.daGui[0]!.html).toContain('<p>Kính gửi');
 
     const r2 = await chayHangNgay(w.tdb.db, HOM_NAY, { email: hop });
-    expect(r2.nhac_no_da_gui).toBe(0);
+    expect(r2.nhac_no_da_xep).toBe(0);
+    await guiTinCho(w.tdb.db, hop);
     expect(hop.daGui).toHaveLength(1);
 
     // Thông báo trong app cho người phụ trách.
@@ -419,24 +424,25 @@ describe('job nhắc nợ tự động', () => {
     hop.xoa();
     hop.gayLoi = true;
     const r = await chayHangNgay(w.tdb.db, HOM_NAY, { email: hop });
-    expect(r.nhac_no_loi).toBe(true);
+    expect(r.nhac_no_da_xep).toBe(1);
+    expect((await guiTinCho(w.tdb.db, hop)).loi).toBe(1);
     const ghi = await w.tdb.db.select().from(nhacNo).where(and(eq(nhacNo.khachHangId, w.kh.K2!), eq(nhacNo.loai, 'tu_dong'))); // prettier-ignore
     // K2 trễ 20 ngày: mốc 7 và 15 đã qua nên gửi mốc cao nhất ≤ 20 (một thư).
     expect(ghi.length).toBeGreaterThanOrEqual(1);
     expect(ghi.every((g) => g.ketQua?.startsWith('Lỗi gửi'))).toBe(true);
     hop.xoa();
     const lai = await chayHangNgay(w.tdb.db, HOM_NAY, { email: hop });
-    expect(lai.nhac_no_da_gui).toBe(0);
+    expect(lai.nhac_no_da_xep).toBe(0);
   });
 
   it('cổng email ném lỗi giữa chừng: bước nhắc nợ lỗi nhưng bước rủi ro vẫn chạy', async () => {
     ok(await batNhacNo(true));
-    const hong = {
-      quotaConLai: () => Promise.reject(new Error('quota hỏng')),
-      sanSang: () => Promise.resolve({ ok: true }),
-      giuCho: () => Promise.reject(new Error('không được tới đây')),
-      gui: () => Promise.resolve({ ok: true }),
-    };
+    const hong = new HopThuGia();
+    Object.defineProperty(hong, 'gioiHanNgay', {
+      get: () => {
+        throw new Error('cổng hỏng');
+      },
+    });
     ok(
       await w.call('AD', 'PUT', '/v1/settings/debt-risk', {
         body: { ...(await w.call('AD', 'GET', '/v1/settings/debt-risk')).body, bat: false },

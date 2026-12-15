@@ -1,8 +1,8 @@
 /**
  * Nhắc nợ (`Finance.js` A2: `fin_overdue_`, `fin_nnDaily_`, `fin_nnSend_`, `fin_nnLog_`, `fin_nnList_`).
  * Q14(b): kênh email + thông báo trong app cho NV phụ trách, mặc định tắt, gồm đơn hàng quá hạn,
- * gửi tay cần `CN_THU`. Gửi tay trả link/nội dung mẫu cho nhân viên tự gửi; chỉ job tự động đi qua
- * `EmailSender` (hộp thư giả). Nhật ký `nhac_no` chỉ thêm, không sửa.
+ * gửi tay cần `CN_THU`. Gửi tay trả link/nội dung mẫu cho nhân viên tự gửi; chỉ job tự động xếp thư vào
+ * `sys.tin_di`. Nhật ký `nhac_no` chỉ thêm; riêng `ket_qua` được hàng đợi cập nhật.
  */
 import {
   chon_moc_nhac,
@@ -36,7 +36,11 @@ import { ScopeService } from '../scope/scope.service.js';
 import { sanitize } from '../serialize/sanitize.js';
 import { khoaGhi } from '../common/chung.js';
 import { canMangTatCa, CAI_DAT_NHAC_NO, docCauHinhNhacNo, ghiCaiDat } from './cau-hinh-cn.js';
-import { nhanDaGui, type ChoGui, type EmailSender } from './email-sender.js';
+import type { EmailSender } from './email-sender.js';
+import { dung_thu } from '../tich-hop/email/mau-thu.js';
+import { CHUA_GUI } from '../tich-hop/hang-doi/doi-tuong.js';
+import { conLaiDeXep, khoaHanMuc } from '../tich-hop/hang-doi/han-muc.js';
+import { daXep, xepTin } from '../tich-hop/hang-doi/xep-tin.js';
 import { docKhoanNo } from './so-cai.js';
 
 const ngay = z.iso.date();
@@ -375,27 +379,22 @@ export class NhacNoService {
 
 export interface KetQuaNhacNoTuDong {
   bat: boolean;
-  /** Số thư đã giao cho cổng gửi. */
-  da_gui: number;
-  /** Thư gửi lỗi, cộng khách không gửi được (địa chỉ sai, hàng rào, Redis, máy chủ SMTP). */
+  /** Số thư đã xếp vào hàng đợi (`sys.tin_di`). */
+  da_xep: number;
+  /** Khách không xếp được (địa chỉ sai, hàng rào). */
   loi: number;
 }
 
-interface ThuCho {
-  nhacNoId: string;
-  cho: ChoGui;
-  tieuDe: string;
-  noiDung: string;
-}
+/** Thư nhắc nợ chưa gửi được sau 48 giờ thì bỏ: số nợ trong thư đã cũ, lần chạy sau xét lại. */
+const HAN_GUI_MS = 48 * 3600_000;
 
 /**
- * Chọn khách cần nhắc hôm nay, **giữ chỗ hạn mức rồi ghi nhật ký** (trong transaction, dưới khóa của
- * bước), commit, rồi mới gửi: nhờ vậy chạy lại, hai tiến trình cùng lúc, hoặc tiến trình chết giữa chừng
- * không bao giờ gửi trùng (tối đa một lần cho mỗi mốc).
+ * Chọn khách cần nhắc hôm nay, ghi nhật ký và **xếp tin trong cùng transaction** (ADR-010 mục 1.1): chạy lại
+ * hay hai tiến trình cùng lúc không xếp trùng, tiến trình chết giữa chừng không mất tin.
  *
- * Không gửi được **trước khi giao thư** (hạn mức, hàng rào, địa chỉ sai, Redis, máy chủ SMTP) thì không ghi
- * gì, mốc còn nguyên cho lần chạy sau (như `fin_nnDaily_`). Lỗi sau khi đã bắt đầu giao thư thì ghi
- * `Lỗi gửi` và vẫn tính mốc, vì không chắc thư chưa đi.
+ * Không xếp được (hết hạn mức sau khi chừa dự trữ, hàng rào, địa chỉ sai) thì không ghi gì, mốc còn nguyên cho
+ * lần chạy sau (như `fin_nnDaily_`). Thư đã xếp mà rốt cuộc chắc chắn chưa đi thì `TinDiWorker` ghi
+ * `Chưa gửi (…)` và dòng đó không tính là đã nhắc.
  */
 export async function nhacNoTuDong(
   db: Db,
@@ -405,22 +404,15 @@ export async function nhacNoTuDong(
   homNay: string,
 ): Promise<KetQuaNhacNoTuDong> {
   // Không có cổng gửi: không ghi gì, để mốc còn nguyên cho khi gửi được.
-  if (!email) return { bat: (await docCauHinhNhacNo(db)).bat, da_gui: 0, loi: 0 };
-  if (!(await docCauHinhNhacNo(db)).bat) return { bat: false, da_gui: 0, loi: 0 };
-  const san = await email.sanSang();
-  if (!san.ok) {
-    process.stderr.write(`Nhắc nợ: máy chủ email không dùng được (${san.loi}), không gửi\n`);
-    return { bat: true, da_gui: 0, loi: 1 };
-  }
-  let boQua = 0;
-  const cho = await db.transaction(async (tx) => {
+  if (!email) return { bat: (await docCauHinhNhacNo(db)).bat, da_xep: 0, loi: 0 };
+  return db.transaction(async (tx) => {
     await khoaGhi(tx, 'jobs.daily.nhac_no');
     const cauHinh = await docCauHinhNhacNo(tx);
-    if (!cauHinh.bat) return null;
+    if (!cauHinh.bat) return { bat: false, da_xep: 0, loi: 0 };
     const no = await docKhoanNo(tx, null);
     const khoan = khoan_qua_han({ ...no, hom_nay: homNay, cau_hinh: cauHinh });
     const ids = [...new Set(khoan.map((k) => k.khach_hang_id))];
-    if (!ids.length) return [] as ThuCho[];
+    if (!ids.length) return { bat: true, da_xep: 0, loi: 0 };
     const khs = await tx
       .select({
         id: khachHang.id,
@@ -436,9 +428,16 @@ export async function nhacNoTuDong(
       .select({ khach: nhacNo.khachHangId, moc: nhacNo.moc, luc: nhacNo.luc })
       .from(nhacNo)
       .where(
-        and(inArray(nhacNo.khachHangId, ids), eq(nhacNo.loai, 'tu_dong'), isNull(nhacNo.deletedAt)),
+        and(
+          inArray(nhacNo.khachHangId, ids),
+          eq(nhacNo.loai, 'tu_dong'),
+          isNull(nhacNo.deletedAt),
+          // Thư chắc chắn chưa đi không tính mốc và không tính vào số lần trong tháng.
+          sql`coalesce(${nhacNo.ketQua}, '') not like ${`${CHUA_GUI}%`}`,
+        ),
       );
-    const quota = await email.quotaConLai();
+    await khoaHanMuc(tx);
+    let conLai = await conLaiDeXep(tx, email.gioiHanNgay);
     const quyetDinh = chon_moc_nhac({
       khach: khs.map((k) => ({ id: k.id, email: k.email, trang_thai: k.trang_thai })),
       khoan,
@@ -450,20 +449,19 @@ export async function nhacNoTuDong(
       })),
       hom_nay: homNay,
       cau_hinh: cauHinh,
-      quota_email: quota,
+      quota_email: conLai,
     });
     const congTy = await caiDatChu(tx, 'TenCongTy');
-    const ra: ThuCho[] = [];
-    // `chon_moc_nhac` chỉ so hạn mức một lần: giữ chỗ từng khách (theo số địa chỉ, chừa dự trữ) trước khi
-    // ghi nhật ký. Khách không giữ được chỗ thì không ghi gì, lần chạy sau xét lại.
+    let daXepSo = 0;
+    let boQua = 0;
+    // `chon_moc_nhac` chỉ so hạn mức một lần: trừ dần theo số địa chỉ của từng khách, chừa dự trữ. Khách không
+    // còn chỗ thì không ghi gì, lần chạy sau xét lại.
     for (const qd of quyetDinh.gui) {
       const k = khs.find((x) => x.id === qd.khach_hang_id)!;
-      const giu = await email.giuCho(k.email!, EMAIL_DU_TRU);
-      if (!giu.ok) {
-        if (giu.loi === 'het_han_muc') continue;
+      const kiem = email.kiemNguoiNhan(k.email!);
+      if (!kiem.ok) {
         boQua++;
-        if (giu.loi === 'redis_loi') break;
-        if (giu.loi === 'dia_chi_sai') {
+        if (kiem.loi === 'dia_chi_sai') {
           await guiThongBao(tx, {
             den: [k.nv, k.tn],
             nguoiGui: null,
@@ -476,6 +474,9 @@ export async function nhacNoTuDong(
         }
         continue;
       }
+      if (conLai !== null && conLai - kiem.so < EMAIL_DU_TRU) continue;
+      const khoaTrung = `nhac-no:${k.id}:${qd.moc}:${homNay}`;
+      if (await daXep(tx, khoaTrung)) continue;
       const nd = noiDungNhacNo({
         cong_ty: congTy,
         ten_khach: k.ten,
@@ -495,6 +496,22 @@ export async function nhacNoTuDong(
           ketQua: 'Đang gửi',
         })
         .returning();
+      await xepTin(tx, {
+        loai: 'nhac_no',
+        den: k.email!,
+        soNguoiNhan: kiem.so,
+        noiDung: {
+          tieu_de: nd.tieu_de,
+          ...dung_thu({ ten_cong_ty: congTy, noi_dung: nd.noi_dung }),
+        },
+        khoaTrung,
+        khachHangId: k.id,
+        doiTuong: 'fin.nhac_no',
+        doiTuongId: row!.id,
+        hetHanLuc: new Date(Date.now() + HAN_GUI_MS),
+      });
+      if (conLai !== null) conLai -= kiem.so;
+      daXepSo++;
       await audit.record(
         {
           actor,
@@ -513,26 +530,9 @@ export async function nhacNoTuDong(
         tieuDe: `Đã nhắc nợ tự động: ${k.ten ?? ''}`,
         noiDung: `${dong(qd.tong_no)} · trễ ${qd.so_ngay_tre} ngày (mốc ${qd.moc})`,
         link: `customers/${k.id}`,
-        khoaTrung: `nhac-no:${k.id}:${qd.moc}:${homNay}`,
+        khoaTrung,
       });
-      ra.push({ nhacNoId: row!.id, cho: giu, tieuDe: nd.tieu_de, noiDung: nd.noi_dung });
     }
-    return ra;
+    return { bat: true, da_xep: daXepSo, loi: boQua };
   });
-  if (cho === null) return { bat: false, da_gui: 0, loi: 0 };
-
-  let loi = 0;
-  for (const t of cho) {
-    let ket: string;
-    try {
-      const r = await t.cho.gui({ tieuDe: t.tieuDe, noiDung: t.noiDung });
-      ket = r.ok ? nhanDaGui(r) : `Lỗi gửi (${r.loi ?? 'khong_ro'})`;
-      if (!r.ok) loi++;
-    } catch (e) {
-      ket = `Lỗi gửi (${e instanceof Error ? e.name : 'Error'})`;
-      loi++;
-    }
-    await db.update(nhacNo).set({ ketQua: ket, ghiChu: null }).where(eq(nhacNo.id, t.nhacNoId));
-  }
-  return { bat: true, da_gui: cho.length - loi, loi: loi + boQua };
 }

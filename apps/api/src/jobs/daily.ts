@@ -5,7 +5,9 @@
  * Bước `lap_cong_no` (ADR-007 mục 5, Q11): lập phí tháng trước, transaction và khóa riêng, chỉ chạy khi
  * cài đặt `LapPhiTuDong` bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng lập phí.
  * Bước `nhac_no` (Q14) và `rui_ro_no` (Q16), lát S7e: mỗi bước một transaction, một khóa, tự bắt lỗi; mặc định tắt
- * (`NhacNo_CauHinh.bat`, `RuiRoNo_CauHinh.bat`). Thư đi qua cổng `EmailSender`; không có cổng (`EMAIL_CHE_DO=tat`) thì không gửi và không ghi là đã gửi.
+ * (`NhacNo_CauHinh.bat`, `RuiRoNo_CauHinh.bat`). Thư được xếp vào `sys.tin_di`, `TinDiWorker` trong tiến trình API gửi;
+ * không có cổng (`EMAIL_CHE_DO=tat`) thì không xếp và không ghi là đã gửi.
+ * Bước `tin_di` (S7-M3 lát b): đóng tin kẹt hoặc quá hạn, xóa nội dung tin quá 90 ngày. Luôn chạy.
  * Bước `sinh_viec_dinh_ky` (S7-M2, Q1): thay `task_generate_`, transaction riêng, chỉ chạy khi cài đặt `SinhViecTuDong`
  * bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng sinh việc.
  * Bước `nhac_bao_cao` (S7-M2 lát e, Q10): thay `bc_reminders_`, chỉ thông báo trong app, transaction riêng, chỉ chạy
@@ -29,6 +31,7 @@ import { dongPushQuaHan, xoaPushTokenCu } from '../notifications/push-sender.ser
 import type { Db } from '../db/client.js';
 import { baoGia, coHoi, hopDong, khachHang } from '../db/schema/index.js';
 import { sinhViecDinhKy } from '../viec-dinh-ky/sinh-viec.js';
+import { dongTinQuaHan, xoaNoiDungCu } from '../tich-hop/hang-doi/tin-di.worker.js';
 import { nhacBaoCao } from '../bao-cao/nhac-bao-cao.js';
 import { nhacGiaHan } from '../gia-han-dich-vu/viec-nhac.js';
 
@@ -47,8 +50,14 @@ export interface KetQuaHangNgay {
   /** Bước lập phí lỗi (đã rollback riêng bước này). */
   lap_cong_no_loi: boolean;
   nhac_no_bat: boolean;
-  nhac_no_da_gui: number;
+  /** Thư nhắc nợ đã xếp vào hàng đợi. */
+  nhac_no_da_xep: number;
   nhac_no_loi: boolean;
+  /** Tin kẹt hoặc quá hạn vừa đóng. */
+  tin_di_da_dong: number;
+  /** Tin vừa xóa nội dung (quá 90 ngày). */
+  tin_di_da_xoa_noi_dung: number;
+  tin_di_loi: boolean;
   rui_ro_bat: boolean;
   /** Hồ sơ mở, lên mức hoặc đồng bộ (đóng, hạ mức) trong lần chạy này. */
   rui_ro_da_xu_ly: number;
@@ -94,8 +103,11 @@ export async function chayHangNgay(
       cong_no_da_lap: 0,
       lap_cong_no_loi: false,
       nhac_no_bat: false,
-      nhac_no_da_gui: 0,
+      nhac_no_da_xep: 0,
       nhac_no_loi: false,
+      tin_di_da_dong: 0,
+      tin_di_da_xoa_noi_dung: 0,
+      tin_di_loi: false,
       rui_ro_bat: false,
       rui_ro_da_xu_ly: 0,
       rui_ro_loi: false,
@@ -266,11 +278,21 @@ export async function chayHangNgay(
     process.stderr.write(`Lập phí tháng lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
 `);
   }
-  // Nhắc nợ tự động (Q14): ghi nhật ký trước, gửi sau commit; lỗi chỉ làm hỏng bước này.
+  // Trước nhắc nợ: tin đã hết hạn trả lại mốc cho lần chạy này.
+  try {
+    const dong = await dongTinQuaHan(db);
+    ket_qua.tin_di_da_dong = dong.khong_ro + dong.het_han;
+    ket_qua.tin_di_da_xoa_noi_dung = await xoaNoiDungCu(db);
+  } catch (e) {
+    ket_qua.tin_di_loi = true;
+    process.stderr.write(`Dọn hàng đợi tin lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
+`);
+  }
+  // Nhắc nợ tự động (Q14): ghi nhật ký và xếp tin cùng transaction; lỗi chỉ làm hỏng bước này.
   try {
     const kq = await nhacNoTuDong(db, audit, ACTOR, email, homNay);
     ket_qua.nhac_no_bat = kq.bat;
-    ket_qua.nhac_no_da_gui = kq.da_gui;
+    ket_qua.nhac_no_da_xep = kq.da_xep;
     ket_qua.nhac_no_loi = kq.loi > 0;
     if (kq.bat && !email) {
       process.stderr.write('Nhắc nợ đang bật nhưng chưa có cổng gửi email, không gửi\n');

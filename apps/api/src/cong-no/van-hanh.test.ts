@@ -7,13 +7,17 @@ import { PublicDoiChieuService } from './public-doi-chieu.js';
 describe('hộp thư giả (cổng EmailSender)', () => {
   it('ghi lại thư, không gửi ra ngoài; có thể giả lập lỗi và xóa', async () => {
     const h = new HopThuGia();
-    expect(await h.quotaConLai()).toBeNull();
-    expect(await h.gui({ den: 'a@example.com', tieuDe: 'T', noiDung: 'N' })).toEqual({ ok: true });
+    expect(h.gioiHanNgay).toBeNull();
+    expect(await h.gui({ den: 'a@example.com', tieuDe: 'T', noiDung: 'N' })).toEqual({
+      ok: true,
+      gia: true,
+    });
     expect(h.daGui).toHaveLength(1);
     h.gayLoi = true;
     expect(await h.gui({ den: 'b@example.com', tieuDe: 'T', noiDung: 'N' })).toEqual({
       ok: false,
       loi: 'gia_loi',
+      kieu: 'tu_choi',
     });
     expect(h.daGui).toHaveLength(1);
     h.xoa();

@@ -636,7 +636,9 @@ Hai bước S7e cũng **tắt mặc định**: `nhac_no` (nhắc nợ tự độ
 `RuiRoNo_CauHinh`). Bật qua `PUT /v1/settings/dunning` và `/v1/settings/debt-risk` (CAIDAT). Mỗi bước một transaction
 và khóa riêng, lỗi một bước không chặn bước khác. Khi `EMAIL_CHE_DO=tat` (mặc định, mục 17) job không có cổng gửi, nên
 `nhac_no` không gửi, không ghi nhật ký và không tính mốc (stderr báo một dòng); `rui_ro_no` vẫn mở hồ sơ, tạo việc, nhật ký
-hồ sơ ghi "chưa gửi thông báo nợ". Chỉ bật sau khi đã cấu hình và thử email theo mục 17. Kết quả log: `nhac_no_bat`, `nhac_no_da_gui`, `nhac_no_loi`, `rui_ro_bat`, `rui_ro_da_xu_ly`, `rui_ro_loi`.
+hồ sơ ghi "chưa gửi thông báo nợ". Chỉ bật sau khi đã cấu hình và thử email theo mục 17. Job chỉ **xếp thư vào hàng đợi**;
+tiến trình API gửi (mục 17.5). Kết quả log: `nhac_no_bat`, `nhac_no_da_xep`, `nhac_no_loi`, `rui_ro_bat`, `rui_ro_da_xu_ly`,
+`rui_ro_loi`, `tin_di_da_dong`, `tin_di_da_xoa_noi_dung`, `tin_di_loi`.
 
 ```bash
 sudo cp /opt/dnl-crm/ops/staging/dnl-jobs-daily.service /opt/dnl-crm/ops/staging/dnl-jobs-daily.timer /etc/systemd/system/
@@ -1179,14 +1181,30 @@ và thư tới hộp của bạn.
   đặt từ 30 trở xuống thì không thư nhắc nợ nào đi.
 - Thư bị chuyển hướng ghi `Đã gửi (chuyển hướng staging)` ở `nhac_no.ket_qua` và vẫn tính mốc: khách không nhận gì trên staging.
 - `RuiRoNo_CauHinh` dùng chung cổng này; bật thì thông báo nợ của hồ sơ rủi ro cũng đi.
-- Không gửi được **trước khi giao thư** (hết hạn mức, `dia_chi_sai`, `bo_qua`, `redis_loi`, không nối hoặc đăng nhập được SMTP)
-  thì không ghi `nhac_no`, mốc còn nguyên, lần chạy sau xét lại. Job báo `nhac_no_loi: true` (trừ hết hạn mức); máy chủ SMTP
-  hỏng thì dòng log ghi mã (`EAUTH` sai khóa, `ETIMEDOUT`/`ECONNECTION` không nối được). Địa chỉ sai dạng: NV phụ trách nhận
-  thông báo trong app, sửa email của khách.
+- **Không xếp được** (hết hạn mức, `dia_chi_sai`, `bo_qua`) thì không ghi `nhac_no`, mốc còn nguyên, lần chạy sau xét lại trên
+  số nợ mới. Job báo `nhac_no_loi: true` (trừ hết hạn mức). Địa chỉ sai dạng: NV phụ trách nhận thông báo trong app, sửa
+  email của khách.
+- `nhac_no.ket_qua`: `Đang gửi` (đang chờ trong hàng đợi) → `Đã gửi` / `Lỗi gửi (<mã>)` / `Không rõ đã gửi` /
+  `Chưa gửi (<mã>)`. Chỉ `Chưa gửi` (chắc chắn chưa giao cho máy chủ SMTP) không tính mốc.
 - Hồ sơ rủi ro nợ không gửi được thông báo lần 1/2: hồ sơ và việc vẫn chạy, nhật ký hồ sơ ghi `chưa gửi thông báo nợ lần N`,
-  NV phụ trách nhận thông báo để **gửi tay**. Hệ không tự gửi lại.
-- `Lỗi gửi (<mã>)` trong nhật ký là lỗi sau khi đã bắt đầu giao thư (`smtp_5xx` máy chủ từ chối, đứt giữa chừng): vẫn tính mốc,
-  **không tự gửi lại**.
+  NV phụ trách nhận thông báo để **gửi tay**.
 - `EMAIL_CHE_DO=gia` (chỉ cho dev, test) bị từ chối trên staging và production: API và CLI không khởi động.
 
-**Tắt khẩn:** đặt `EMAIL_CHE_DO=tat`, rồi `docker compose -f compose.staging.yaml up -d api`.
+**Tắt khẩn:** đặt `EMAIL_CHE_DO=tat`, rồi `docker compose -f compose.staging.yaml up -d api`. Thư đang chờ nằm lại trong
+hàng đợi; bật lại trong 48 giờ thì thư nhắc nợ vẫn đi, quá hạn thì thành `het_han`.
+
+### 17.5 Hàng đợi tin đi
+
+Thư nằm ở bảng `sys.tin_di`; tiến trình `api` lấy gửi mỗi 15 giây. Xem bằng tài khoản có quyền `CAIDAT`:
+`GET /v1/outbox?trang_thai=loi` (lọc thêm `kenh`, `loai`, `khach_hang_id`); log: `docker compose -f compose.staging.yaml logs api | grep "tin đi"`.
+
+| `trang_thai`        | Nghĩa và việc cần làm                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `cho`               | Đang chờ: hết hạn mức thì dời sang 00:05 hôm sau; lỗi tạm thì thử lại sau 1, 5, 30 phút, 2, 6 giờ.                      |
+| `da_gui`            | Đã giao cho máy chủ SMTP (`ket_qua_ma` = `chuyen_huong` nếu bị hàng rào chuyển hướng).                                  |
+| `loi`               | Máy chủ từ chối hoặc hỏng quá 6 lần. Sửa nguyên nhân rồi `POST /v1/outbox/{id}:retry`.                                  |
+| `khong_ro`          | Không biết thư đã đi chưa. Hệ **không tự gửi lại**: hỏi khách hoặc xem log của nhà cung cấp trước khi `:retry`.        |
+| `bo_qua`, `het_han` | Bị hàng rào bỏ, hoặc quá 48 giờ chưa gửi được. Không gửi lại bằng `:retry`; lần chạy job sau xét lại.                   |
+
+Máy chủ SMTP hỏng hoặc sai khóa: thư nằm yên ở `cho`, không mất lần thử, log ghi mã (`EAUTH`, `ETIMEDOUT`/`ECONNECTION`).
+Sau 90 ngày nội dung thư bị xóa (giữ người nhận, thời điểm, kết quả), khi đó không gửi lại được.
