@@ -4,6 +4,7 @@ import {
   bodyCauHinh,
   bodyQuyTrinh,
   doiCo,
+  docMocGiaHan,
   docPhanTram,
   maMoi,
   tabCaiDat,
@@ -22,12 +23,20 @@ const MAC_DINH = {
 };
 
 describe('cài đặt', () => {
-  it('tab cấu hình Bảng việc và ma trận quyền chỉ hiện khi có CAIDAT', () => {
+  it('tab cấu hình Bảng việc, ma trận quyền và nhắc gia hạn chỉ hiện khi có CAIDAT', () => {
     expect(tabCaiDat({ permissions: [] }).map((t) => t.ten)).toEqual([
       'Ngày nghỉ',
       'Quy trình duyệt',
     ]);
-    expect(tabCaiDat({ permissions: ['CAIDAT'] })).toHaveLength(4);
+    expect(tabCaiDat({ permissions: ['CAIDAT'] })).toHaveLength(5);
+  });
+
+  it('mốc nhắc gia hạn: nhận 0 và 365, bỏ trùng, giảm dần; sai thì null', () => {
+    expect(docMocGiaHan(' 0, 30;30 365,7 ')).toEqual([365, 30, 7, 0]);
+    expect(docMocGiaHan('1 2 3 4 5 6 7 8 9 10')).toHaveLength(10);
+    for (const sai of ['', ' , ', '366', '-1', '1.5', 'a', '1 2 3 4 5 6 7 8 9 10 11']) {
+      expect(docMocGiaHan(sai), sai).toBeNull();
+    }
   });
 
   it('bỏ nộp cơ quan thì bỏ chờ chấp nhận; ô trống gửi null', () => {

@@ -1,5 +1,6 @@
 /**
  * Màn Cài đặt (S15, việc 1.3): ngày nghỉ, quy trình duyệt, cột Bảng việc, ma trận quyền; nhân viên chỉ xem.
+ * Nhắc gia hạn (S29).
  * Dữ liệu đặt ở năm sau hoặc xa hơn và được xóa lại, để không làm đổi hạn của các bài khác.
  */
 import { expect, test } from '@playwright/test';
@@ -127,6 +128,39 @@ test.describe.serial('cài đặt', () => {
     ).toBeVisible();
   });
 
+  test('nhắc gia hạn: kiểm giá trị, lưu được, tải lại ra bản đã chuẩn hóa', async ({ page }) => {
+    await dangNhap(page);
+    await page.goto('/settings/renewals');
+    const moc = o(page, 'Mốc nhắc (ngày trước hạn)');
+    const nguong = o(page, 'Ngưỡng tạo việc (ngày)');
+    const luu = nut(page, 'Lưu cấu hình');
+    const daLuu = page.getByRole('status').filter({ hasText: 'Đã lưu cấu hình.' });
+    await expect(moc).toHaveValue('60, 30, 15, 7, 0');
+    await expect(nguong).toHaveValue('30');
+    await expect(page.getByText('Ngưỡng chỉ quyết khi nào tạo việc gia hạn')).toBeVisible();
+
+    await moc.fill('366');
+    await expect(luu).toBeDisabled();
+    await moc.fill('0, 30, 30, 90');
+    await nguong.fill('0');
+    await expect(luu).toBeDisabled();
+    await nguong.fill('45');
+    await luu.click();
+    await expect(daLuu).toBeVisible();
+    await expect(moc).toHaveValue('90, 30, 0');
+
+    await page.reload();
+    await expect(moc).toHaveValue('90, 30, 0');
+    await expect(nguong).toHaveValue('45');
+
+    // Trả về mặc định để không đổi cách tạo việc của các bài khác.
+    await moc.fill('60, 30, 15, 7, 0');
+    await expect(daLuu).toHaveCount(0);
+    await nguong.fill('30');
+    await luu.click();
+    await expect(daLuu).toBeVisible();
+  });
+
   test('ma trận quyền chỉ xem; nhân viên không thấy tab và nút của CAIDAT', async ({ page }) => {
     await dangNhap(page);
     await page.goto('/settings/permissions');
@@ -146,7 +180,7 @@ test.describe.serial('cài đặt', () => {
     await tab.getByRole('link', { name: 'Quy trình duyệt' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Quy trình duyệt' })).toBeVisible();
     await expect(nut(page, 'Thêm quy trình')).toHaveCount(0);
-    for (const duong of ['/settings/work-board', '/settings/permissions']) {
+    for (const duong of ['/settings/work-board', '/settings/permissions', '/settings/renewals']) {
       await page.goto(duong);
       await expect(page.getByRole('main').getByRole('alert')).toContainText('không có quyền');
     }
