@@ -32,6 +32,7 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['quy trình duyệt', '/settings/approval-workflows', 'Quy trình duyệt'],
   ['cột bảng việc', '/settings/work-board', 'Cột Bảng việc'],
   ['ma trận quyền', '/settings/permissions', 'Ma trận quyền'],
+  ['nhắc gia hạn', '/settings/renewals', 'Nhắc gia hạn'],
 ];
 
 async function quet(page: Page, ten: string) {

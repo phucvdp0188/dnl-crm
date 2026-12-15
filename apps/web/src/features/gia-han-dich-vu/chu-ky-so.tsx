@@ -43,23 +43,7 @@ import {
 } from './quy-tac';
 
 type Cks = S['DigitalSignature'];
-/**
- * `openapi.yaml` thụt lề sai ở `DigitalSignatureDetail` nên kiểu sinh ra thiếu `lich_su`, `chuoi_thay_the`
- * (API vẫn trả). Khai ở đây đến khi phiên API sửa hợp đồng (handover S24).
- */
-type ChiTiet = Cks & {
-  lich_su: Record<string, unknown>[];
-  chuoi_thay_the: {
-    id: string;
-    code: string;
-    vai: 'thay_cho' | 'thay_bang';
-    nha_cung_cap: string | null;
-    so_serial: string | null;
-    tu_ngay: string | null;
-    den_ngay: string | null;
-  }[];
-};
-const chiTiet = (p: Promise<unknown>) => p as Promise<ChiTiet>;
+type ChiTiet = S['DigitalSignatureDetail'];
 type TinhTrang = 'het_han' | 'sap_het_han' | 'con_han';
 
 const TRANG_THAI_SD = [...luaChon('TT_SD_CKS'), { ma: 'tat_ca', nhan: 'Tất cả' }];
@@ -241,21 +225,19 @@ function FormCks({
     setV((x) => ({ ...x, [ten]: e.target.value }));
   const m = useGhi(
     (body: Record<string, unknown>, khoa) =>
-      chiTiet(
-        k
-          ? lay(
-              api.PATCH('/v1/digital-signatures/{id}', {
-                params: { path: { id: k.id }, header: { 'If-Match': khop(version) } },
-                body: body as S['DigitalSignatureUpdate'],
-              }),
-            )
-          : lay(
-              api.POST('/v1/digital-signatures', {
-                params: { header: { 'Idempotency-Key': khoa } },
-                body: body as S['DigitalSignatureCreate'],
-              }),
-            ),
-      ),
+      k
+        ? lay(
+            api.PATCH('/v1/digital-signatures/{id}', {
+              params: { path: { id: k.id }, header: { 'If-Match': khop(version) } },
+              body: body as S['DigitalSignatureUpdate'],
+            }),
+          )
+        : lay(
+            api.POST('/v1/digital-signatures', {
+              params: { header: { 'Idempotency-Key': khoa } },
+              body: body as S['DigitalSignatureCreate'],
+            }),
+          ),
     xong,
   );
   function gui() {
@@ -359,16 +341,14 @@ function FormGiaHanCks({ k, xong }: { k: ChiTiet; xong: () => void }) {
     setV((x) => ({ ...x, [ten]: e.target.value }));
   const m = useGhi(
     (body: S['DigitalSignatureRenew'], khoa) =>
-      chiTiet(
-        lay(
-          api.POST('/v1/digital-signatures/{id}:renew', {
-            params: {
-              path: { id: k.id },
-              header: { 'If-Match': khop(version), 'Idempotency-Key': khoa },
-            },
-            body,
-          }),
-        ),
+      lay(
+        api.POST('/v1/digital-signatures/{id}:renew', {
+          params: {
+            path: { id: k.id },
+            header: { 'If-Match': khop(version), 'Idempotency-Key': khoa },
+          },
+          body,
+        }),
       ),
     (kq) => {
       xong();
@@ -501,8 +481,7 @@ export function ChiTietCks({ id }: { id: string }) {
   const quyen = useQuyenGiaHan();
   const q = useQuery({
     queryKey: ['digital-signatures', id],
-    queryFn: () =>
-      chiTiet(lay(api.GET('/v1/digital-signatures/{id}', { params: { path: { id } } }))),
+    queryFn: () => lay(api.GET('/v1/digital-signatures/{id}', { params: { path: { id } } })),
   });
   return (
     <Tai q={q}>

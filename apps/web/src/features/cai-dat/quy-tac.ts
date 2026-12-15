@@ -12,6 +12,7 @@ export const TRANG_CAI_DAT = [
   { href: '/settings/approval-workflows', ten: 'Quy trình duyệt', canQuyen: false },
   { href: '/settings/work-board', ten: 'Cột Bảng việc', canQuyen: true },
   { href: '/settings/permissions', ten: 'Ma trận quyền', canQuyen: true },
+  { href: '/settings/renewals', ten: 'Nhắc gia hạn', canQuyen: true },
 ] as const;
 
 export const tabCaiDat = (me: Pick<Me, 'permissions'>) =>
@@ -68,6 +69,19 @@ export function bodyQuyTrinh(v: FormQuyTrinh): S['ApprovalWorkflowCreate'] {
 
 export const tenCacBuoc = (co: S['ApprovalSteps']) =>
   BUOC_DUYET.filter(([k]) => co[k]).map(([, ten]) => ten);
+
+// ── Nhắc gia hạn ────────────────────────────────────────────────────────────────────────
+
+/**
+ * Mốc nhắc gõ tay: 1–10 số nguyên 0–365 (0 là đúng ngày hết hạn). Trả về bỏ trùng, giảm dần như API;
+ * sai thì `null`. Khác mốc nhắc nợ: nhận số 0 và xếp ngược.
+ */
+export function docMocGiaHan(s: string): number[] | null {
+  const phan = s.split(/[,;\s]+/).filter(Boolean);
+  if (!phan.length || phan.length > 10) return null;
+  if (!phan.every((x) => /^\d{1,3}$/.test(x) && Number(x) <= 365)) return null;
+  return [...new Set(phan.map(Number))].sort((a, b) => b - a);
+}
 
 // ── Cột Bảng việc ───────────────────────────────────────────────────────────────────────
 
