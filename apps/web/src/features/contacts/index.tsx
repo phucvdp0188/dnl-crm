@@ -148,7 +148,11 @@ export function ChiTietLienHe({ id }: { id: string }) {
     <Tai q={q}>
       {({ lien_he: c, doanh_nghiep, co_hoi }) => (
         <>
-          <TieuDe ten={c.ho_ten ?? c.code} phu={c.code}>
+          <TieuDe
+            ten={c.ho_ten ?? c.code}
+            phu={c.code}
+            ve={{ href: '/contacts', nhan: 'Danh sách người liên hệ' }}
+          >
             <NutHop nut="Sửa" ten="Sửa người liên hệ">
               {(dong) => <FormLienHe c={c} xong={dong} />}
             </NutHop>

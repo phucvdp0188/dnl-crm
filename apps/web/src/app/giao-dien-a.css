@@ -1,5 +1,13 @@
 /* Mẫu A "Điều hành" (`docs/demo-giao-dien/a.html`): phần khác với nền chung ở globals.css. */
 :root:not([data-giao-dien='gh']) {
+  body {
+    font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  h1 {
+    font-weight: 800;
+  }
+
   .ben {
     background: var(--side);
     border-right: 0;

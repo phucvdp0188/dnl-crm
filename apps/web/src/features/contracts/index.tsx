@@ -19,7 +19,9 @@ import {
   Truong,
   LocNhanh,
   ThanhLoc,
+  SoChinh,
 } from '../../components/ui';
+import { BuocTrangThai } from '../../components/buoc-trang-thai';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useQuyen, useTre } from '../../lib/hooks';
@@ -111,7 +113,11 @@ export function ChiTietHopDong({ id }: { id: string }) {
     <Tai q={q}>
       {(h) => (
         <>
-          <TieuDe ten={`Hợp đồng ${h.so_hd ?? h.code}`} phu={h.code}>
+          <TieuDe
+            ten={`Hợp đồng ${h.so_hd ?? h.code}`}
+            phu={h.code}
+            ve={{ href: '/contracts', nhan: 'Danh sách hợp đồng' }}
+          >
             {coQuyen('HD_SUA') && coTheSua(h.trang_thai) ? (
               <NutHop nut="Sửa" ten="Sửa hợp đồng">
                 {(dong) => <FormSuaHopDong h={h} xong={dong} />}
@@ -128,6 +134,14 @@ export function ChiTietHopDong({ id }: { id: string }) {
               </NutHop>
             ) : null}
           </TieuDe>
+          <BuocTrangThai loai="hop_dong" ma={h.trang_thai} />
+          <SoChinh
+            ds={[
+              { ten: 'Giá trị', gia_tri: tien(h.gia_tri) },
+              { ten: 'Từ ngày', gia_tri: ngay(h.tu_ngay) },
+              { ten: 'Đến ngày', gia_tri: ngay(h.den_ngay) },
+            ]}
+          />
           <The ten="Thông tin">
             <p>
               <TrangThai ma={h.trang_thai} nhan={nhan('TT_HD', h.trang_thai)} />
@@ -140,9 +154,6 @@ export function ChiTietHopDong({ id }: { id: string }) {
               </Truong>
               <Truong ten="Loại">{nhan('LOAI_HD', h.loai_hd)}</Truong>
               <Truong ten="Ngày ký">{ngay(h.ngay_ky)}</Truong>
-              <Truong ten="Từ ngày">{ngay(h.tu_ngay)}</Truong>
-              <Truong ten="Đến ngày">{ngay(h.den_ngay)}</Truong>
-              <Truong ten="Giá trị">{tien(h.gia_tri)}</Truong>
               {h.bao_gia_id ? (
                 <Truong ten="Báo giá">
                   <Link href={`/quotes/${h.bao_gia_id}`}>Xem báo giá</Link>

@@ -22,7 +22,9 @@ import {
   Truong,
   LocNhanh,
   ThanhLoc,
+  SoChinh,
 } from '../../components/ui';
+import { BuocTrangThai } from '../../components/buoc-trang-thai';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, thoiDiem } from '../../lib/dinh-dang';
 import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
@@ -172,7 +174,11 @@ export function ChiTietViec({ id }: { id: string }) {
     <Tai q={q}>
       {(v) => (
         <>
-          <TieuDe ten={v.tieu_de ?? v.code} phu={v.code}>
+          <TieuDe
+            ten={v.tieu_de ?? v.code}
+            phu={v.code}
+            ve={{ href: '/tasks', nhan: 'Danh sách công việc' }}
+          >
             {coQuyen('CV_SUA') ? (
               <NutHop nut="Sửa" ten="Sửa công việc">
                 {(dong) => <FormSuaViec t={v} xong={dong} />}
@@ -189,97 +195,112 @@ export function ChiTietViec({ id }: { id: string }) {
               Chưa làm được: bước trước chưa hoàn thành.
             </p>
           ) : null}
-          <div className="hai-cot">
-            <The ten="Thông tin">
-              <p>
-                <TrangThai ma={v.trang_thai} nhan={nhan('TT_CV', v.trang_thai)} />{' '}
-                {v.qua_han ? <Nhan mau="xau">Quá hạn</Nhan> : null}
-              </p>
-              <CacTruong>
-                <Truong ten="Khách hàng">
-                  {v.khach_hang_id ? (
-                    <Link href={`/customers/${v.khach_hang_id}`}>{v.ten_khach_hang}</Link>
-                  ) : null}
-                </Truong>
-                <Truong ten="Người thực hiện">{v.ten_nguoi_thuc_hien}</Truong>
-                <Truong ten="Người giao">{v.ten_nguoi_giao}</Truong>
-                <Truong ten="Giám sát">{v.ten_nguoi_giam_sat}</Truong>
-                <Truong ten="Phối hợp">{v.ten_nguoi_phoi_hop.join(', ')}</Truong>
-                <Truong ten="Danh mục">{v.danh_muc}</Truong>
-                <Truong ten="Ưu tiên">{nhan('UU_TIEN', v.uu_tien)}</Truong>
-                <Truong ten="Hạn">{ngay(v.han_xu_ly)}</Truong>
-                <Truong ten="Hoàn thành">{ngay(v.ngay_hoan_thanh)}</Truong>
-                <Truong ten="File đính kèm">{v.file_dinh_kem}</Truong>
-                <Truong ten="Ghi chú">{v.ghi_chu}</Truong>
-              </CacTruong>
-            </The>
-            {coQuyen('CV_SUA') ? <DoiTrangThai v={v} /> : null}
+          <BuocTrangThai loai="cong_viec" ma={v.trang_thai} />
+          <SoChinh
+            ds={[
+              { ten: 'Hạn', gia_tri: ngay(v.han_xu_ly), mau: v.qua_han ? 'xau' : undefined },
+              { ten: 'Ưu tiên', gia_tri: nhan('UU_TIEN', v.uu_tien) },
+              {
+                ten: 'Đầu mục xong',
+                gia_tri: `${v.checklist.filter((c) => c.xong).length}/${v.checklist.length}`,
+              },
+            ]}
+          />
+          <div className="ct">
+            <div className="ct-chinh">
+              <The ten="Thông tin">
+                <p>
+                  <TrangThai ma={v.trang_thai} nhan={nhan('TT_CV', v.trang_thai)} />{' '}
+                  {v.qua_han ? <Nhan mau="xau">Quá hạn</Nhan> : null}
+                </p>
+                <CacTruong>
+                  <Truong ten="Khách hàng">
+                    {v.khach_hang_id ? (
+                      <Link href={`/customers/${v.khach_hang_id}`}>{v.ten_khach_hang}</Link>
+                    ) : null}
+                  </Truong>
+                  <Truong ten="Người thực hiện">{v.ten_nguoi_thuc_hien}</Truong>
+                  <Truong ten="Người giao">{v.ten_nguoi_giao}</Truong>
+                  <Truong ten="Giám sát">{v.ten_nguoi_giam_sat}</Truong>
+                  <Truong ten="Phối hợp">{v.ten_nguoi_phoi_hop.join(', ')}</Truong>
+                  <Truong ten="Danh mục">{v.danh_muc}</Truong>
+                  <Truong ten="Hoàn thành">{ngay(v.ngay_hoan_thanh)}</Truong>
+                  <Truong ten="File đính kèm">{v.file_dinh_kem}</Truong>
+                  <Truong ten="Ghi chú">{v.ghi_chu}</Truong>
+                </CacTruong>
+              </The>
+              <VungLamThay v={v}>
+                {(lamThay) => (
+                  <>
+                    <CanhBaoLamThay lamThay={lamThay} />
+                    {v.checklist.length ? (
+                      <The ten="Đầu mục kiểm tra">
+                        <LoiHop loi={tick.error} />
+                        <ul className="ds">
+                          {v.checklist.map((c) => (
+                            <li key={c.id}>
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={c.xong}
+                                  disabled={
+                                    tick.isPending ||
+                                    !coQuyen('CV_SUA') ||
+                                    lamThay.khoaTick ||
+                                    lamThay.khoaChoDuyet
+                                  }
+                                  onChange={(e) =>
+                                    tick.mutate({ itemId: c.id, xong: e.target.checked })
+                                  }
+                                />
+                                {c.noi_dung}
+                              </label>
+                              {c.xong ? (
+                                <small className="mo">
+                                  {' '}
+                                  {c.ten_nguoi_tick} · {thoiDiem(c.luc)}
+                                </small>
+                              ) : null}
+                            </li>
+                          ))}
+                        </ul>
+                      </The>
+                    ) : null}
+                    <TheDuyet v={v} lamThay={lamThay} />
+                  </>
+                )}
+              </VungLamThay>
+              {v.buoc_truoc.length || v.buoc_sau.length ? (
+                <The ten="Các bước liên quan">
+                  {(
+                    [
+                      ['Bước trước', v.buoc_truoc],
+                      ['Bước sau', v.buoc_sau],
+                    ] as const
+                  ).map(([ten, ds]) =>
+                    ds.length ? (
+                      <div key={ten}>
+                        <h3>{ten}</h3>
+                        <ul>
+                          {ds.map((b) => (
+                            <li key={b.id}>
+                              <Link href={`/tasks/${b.id}`}>{b.tieu_de ?? b.code}</Link> ·{' '}
+                              {nhan('TT_CV', b.trang_thai)}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null,
+                  )}
+                </The>
+              ) : null}
+            </div>
+            {coQuyen('CV_SUA') ? (
+              <aside className="ct-phu">
+                <DoiTrangThai v={v} />
+              </aside>
+            ) : null}
           </div>
-          <VungLamThay v={v}>
-            {(lamThay) => (
-              <>
-                <CanhBaoLamThay lamThay={lamThay} />
-                {v.checklist.length ? (
-                  <The ten="Đầu mục kiểm tra">
-                    <LoiHop loi={tick.error} />
-                    <ul className="ds">
-                      {v.checklist.map((c) => (
-                        <li key={c.id}>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={c.xong}
-                              disabled={
-                                tick.isPending ||
-                                !coQuyen('CV_SUA') ||
-                                lamThay.khoaTick ||
-                                lamThay.khoaChoDuyet
-                              }
-                              onChange={(e) =>
-                                tick.mutate({ itemId: c.id, xong: e.target.checked })
-                              }
-                            />
-                            {c.noi_dung}
-                          </label>
-                          {c.xong ? (
-                            <small className="mo">
-                              {' '}
-                              {c.ten_nguoi_tick} · {thoiDiem(c.luc)}
-                            </small>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </The>
-                ) : null}
-                <TheDuyet v={v} lamThay={lamThay} />
-              </>
-            )}
-          </VungLamThay>
-          {v.buoc_truoc.length || v.buoc_sau.length ? (
-            <The ten="Các bước liên quan">
-              {(
-                [
-                  ['Bước trước', v.buoc_truoc],
-                  ['Bước sau', v.buoc_sau],
-                ] as const
-              ).map(([ten, ds]) =>
-                ds.length ? (
-                  <div key={ten}>
-                    <h3>{ten}</h3>
-                    <ul>
-                      {ds.map((b) => (
-                        <li key={b.id}>
-                          <Link href={`/tasks/${b.id}`}>{b.tieu_de ?? b.code}</Link> ·{' '}
-                          {nhan('TT_CV', b.trang_thai)}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null,
-              )}
-            </The>
-          ) : null}
         </>
       )}
     </Tai>

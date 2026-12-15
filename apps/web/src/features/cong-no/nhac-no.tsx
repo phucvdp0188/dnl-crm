@@ -209,6 +209,7 @@ export function TheNhacNo({ khachId }: { khachId: string }) {
       {coQuyen('CN_THU') && !q.error ? <NutNhacNo khachId={khachId} /> : null}
       {q.data ? (
         <Bang
+          toiDa={12}
           moTa="Nhật ký nhắc nợ của khách"
           rows={q.data.rows}
           rong="Chưa nhắc nợ lần nào."

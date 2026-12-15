@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ChonNhanVien } from '../../components/chon';
 import {
@@ -23,7 +23,9 @@ import {
   Truong,
   LocNhanh,
   ThanhLoc,
+  SoChinh,
 } from '../../components/ui';
+import { TheHoaDonThang } from '../cong-no/hoa-don-thang';
 import { CongNoKhach } from '../cong-no/the-khach';
 import { TheCksKhach } from '../gia-han-dich-vu/chu-ky-so';
 import { TheDvKhach } from '../gia-han-dich-vu/dich-vu';
@@ -231,8 +233,20 @@ function FormKhach({ k, xong }: { k?: S['Customer']; xong: (k: S['Customer']) =>
   );
 }
 
+const TAB_KHACH = [
+  { ma: 'ho-so', ten: 'Hồ sơ' },
+  { ma: 'dich-vu', ten: 'Dịch vụ' },
+  { ma: 'ban-hang', ten: 'Bán hàng' },
+  { ma: 'du-an', ten: 'Dự án' },
+  { ma: 'cong-no', ten: 'Công nợ' },
+] as const;
+
 export function ChiTietKhach({ id }: { id: string }) {
   const coQuyen = useQuyen();
+  // Tab nằm trên địa chỉ để tải lại hay quay lại vẫn đúng chỗ.
+  const dsTab = TAB_KHACH.filter((t) => t.ma !== 'cong-no' || coQuyen('CN_XEM'));
+  const chon = useSearchParams().get('tab');
+  const tab = dsTab.find((t) => t.ma === chon)?.ma ?? 'ho-so';
   const coChungTu = tabViecDinhKy(useMe()).some((t) => t.href === '/document-checklists');
   const q = useQuery({
     queryKey: ['customers', id],
@@ -244,7 +258,11 @@ export function ChiTietKhach({ id }: { id: string }) {
         const k = d.khach_hang;
         return (
           <>
-            <TieuDe ten={k.ten_dn ?? k.code} phu={k.code}>
+            <TieuDe
+              ten={k.ten_dn ?? k.code}
+              phu={k.code}
+              ve={{ href: '/customers', nhan: 'Danh sách khách hàng' }}
+            >
               {coQuyen('KH_SUA') ? (
                 <NutHop nut="Sửa" ten="Sửa khách hàng">
                   {(dong) => <FormKhach k={k} xong={dong} />}
@@ -261,115 +279,156 @@ export function ChiTietKhach({ id }: { id: string }) {
                 </Link>
               ) : null}
             </TieuDe>
-            <The ten="Hồ sơ">
-              <p>
-                <TrangThai ma={k.trang_thai} nhan={nhan('TT_KH', k.trang_thai)} />{' '}
-                <Nhan>{d.tong_quan.hop_dong_hieu_luc} hợp đồng hiệu lực</Nhan>{' '}
-                <Nhan>{d.tong_quan.viec_mo} việc mở</Nhan>{' '}
-                {d.tong_quan.viec_qua_han ? (
-                  <Nhan mau="xau">{d.tong_quan.viec_qua_han} việc quá hạn</Nhan>
-                ) : null}
-              </p>
-              <CacTruong>
-                <Truong ten="Mã số thuế">{k.mst}</Truong>
-                <Truong ten="Địa chỉ">{k.dia_chi}</Truong>
-                <Truong ten="Người đại diện">
-                  {[k.nguoi_dai_dien, k.chuc_vu_ndd].filter(Boolean).join(' · ')}
-                </Truong>
-                <Truong ten="Số điện thoại">{k.sdt}</Truong>
-                <Truong ten="Email">{k.email}</Truong>
-                <Truong ten="Loại hình">{nhan('LOAI_HINH', k.loai_hinh)}</Truong>
-                <Truong ten="Lĩnh vực">{nhan('LINH_VUC', k.linh_vuc)}</Truong>
-                <Truong ten="Kỳ kê khai">{nhan('KY_KE_KHAI', k.ky_ke_khai_thue)}</Truong>
-                <Truong ten="NV phụ trách">{d.nv_phu_trach}</Truong>
-                <Truong ten="Trưởng nhóm">{d.truong_nhom}</Truong>
-                <Truong ten="NV pháp lý">{d.nv_phap_ly}</Truong>
-                <Truong ten="Ghi chú">{k.ghi_chu}</Truong>
-              </CacTruong>
-            </The>
-            <div className="hai-cot">
-              <The ten="Người liên hệ">
-                <Bang
-                  moTa="Người liên hệ của khách"
-                  rows={d.lien_he.map((l) => ({ ...l, id: l.lien_he_id }))}
-                  cot={[
-                    {
-                      ten: 'Họ tên',
-                      o: (l) =>
-                        coQuyen('CO_HOI') ? (
-                          <Link href={`/contacts/${l.id}`}>{l.ho_ten}</Link>
-                        ) : (
-                          l.ho_ten
-                        ),
-                    },
-                    { ten: 'SĐT', o: (l) => l.sdt ?? '—' },
-                    { ten: 'Vai trò', o: (l) => l.vai_tro ?? '—' },
-                  ]}
-                />
-              </The>
-              <The ten="Dịch vụ đang dùng">
-                <Bang
-                  moTa="Dịch vụ của khách"
-                  rows={d.dich_vu}
-                  cot={[
-                    { ten: 'Dịch vụ', o: (r) => r.ten_dv },
-                    { ten: 'Từ ngày', o: (r) => ngay(r.tu_ngay) },
-                    { ten: 'Trạng thái', o: (r) => nhan('TT_DV', r.trang_thai) },
-                    { ten: 'Phí riêng', so: true, o: (r) => tien(r.muc_phi_rieng) },
-                  ]}
-                />
-              </The>
-              <The ten="Cơ hội">
-                <Bang
-                  moTa="Cơ hội của khách"
-                  rows={d.co_hoi}
-                  cot={[
-                    {
-                      ten: 'Tên',
-                      o: (r) => <Link href={`/leads/${r.id}`}>{r.ten_ch ?? r.code}</Link>,
-                    },
-                    { ten: 'Giai đoạn', o: (r) => nhan('GD_CH', r.giai_doan) },
-                  ]}
-                />
-              </The>
-              <The ten="Báo giá">
-                <Bang
-                  moTa="Báo giá của khách"
-                  rows={d.bao_gia}
-                  cot={[
-                    { ten: 'Mã', o: (r) => <Link href={`/quotes/${r.id}`}>{r.code}</Link> },
-                    { ten: 'Trạng thái', o: (r) => nhan('TT_BG', r.trang_thai) },
-                    { ten: 'Tổng tiền', so: true, o: (r) => tien(r.tong_tien) },
-                  ]}
-                />
-              </The>
-              <The ten="Hợp đồng">
-                <Bang
-                  moTa="Hợp đồng của khách"
-                  rows={d.hop_dong}
-                  cot={[
-                    {
-                      ten: 'Số hợp đồng',
-                      o: (r) => <Link href={`/contracts/${r.id}`}>{r.so_hd ?? r.code}</Link>,
-                    },
-                    { ten: 'Trạng thái', o: (r) => nhan('TT_HD', r.trang_thai) },
-                    { ten: 'Giá trị', so: true, o: (r) => tien(r.gia_tri) },
-                  ]}
-                />
-              </The>
-              <The ten="Đơn hàng">
-                <Bang
-                  moTa="Đơn hàng của khách"
-                  rows={d.don_hang}
-                  cot={[
-                    { ten: 'Mã', o: (r) => <Link href={`/orders/${r.id}`}>{r.code}</Link> },
-                    { ten: 'Trạng thái', o: (r) => nhan('TT_DON', r.trang_thai) },
-                    { ten: 'Còn lại', so: true, o: (r) => tien(r.con_lai) },
-                  ]}
-                />
-              </The>
+            <SoChinh
+              ds={[
+                { ten: 'Hợp đồng hiệu lực', gia_tri: d.tong_quan.hop_dong_hieu_luc },
+                { ten: 'Việc đang mở', gia_tri: d.tong_quan.viec_mo },
+                {
+                  ten: 'Việc quá hạn',
+                  gia_tri: d.tong_quan.viec_qua_han,
+                  mau: d.tong_quan.viec_qua_han ? 'xau' : undefined,
+                },
+              ]}
+            />
+            <nav className="tab" aria-label="Các mục hồ sơ khách">
+              {dsTab.map((t) => (
+                <Link
+                  key={t.ma}
+                  href={`/customers/${k.id}?tab=${t.ma}`}
+                  replace
+                  scroll={false}
+                  aria-current={t.ma === tab ? 'page' : undefined}
+                >
+                  {t.ten}
+                </Link>
+              ))}
+            </nav>
+            {tab === 'ho-so' ? (
+              <>
+                <The ten="Hồ sơ">
+                  <p>
+                    <TrangThai ma={k.trang_thai} nhan={nhan('TT_KH', k.trang_thai)} />
+                  </p>
+                  <CacTruong>
+                    <Truong ten="Mã số thuế">{k.mst}</Truong>
+                    <Truong ten="Địa chỉ">{k.dia_chi}</Truong>
+                    <Truong ten="Người đại diện">
+                      {[k.nguoi_dai_dien, k.chuc_vu_ndd].filter(Boolean).join(' · ')}
+                    </Truong>
+                    <Truong ten="Số điện thoại">{k.sdt}</Truong>
+                    <Truong ten="Email">{k.email}</Truong>
+                    <Truong ten="Loại hình">{nhan('LOAI_HINH', k.loai_hinh)}</Truong>
+                    <Truong ten="Lĩnh vực">{nhan('LINH_VUC', k.linh_vuc)}</Truong>
+                    <Truong ten="Kỳ kê khai">{nhan('KY_KE_KHAI', k.ky_ke_khai_thue)}</Truong>
+                    <Truong ten="NV phụ trách">{d.nv_phu_trach}</Truong>
+                    <Truong ten="Trưởng nhóm">{d.truong_nhom}</Truong>
+                    <Truong ten="NV pháp lý">{d.nv_phap_ly}</Truong>
+                    <Truong ten="Ghi chú">{k.ghi_chu}</Truong>
+                  </CacTruong>
+                </The>
+                <The ten="Người liên hệ">
+                  <Bang
+                    toiDa={5}
+                    moTa="Người liên hệ của khách"
+                    rows={d.lien_he.map((l) => ({ ...l, id: l.lien_he_id }))}
+                    cot={[
+                      {
+                        ten: 'Họ tên',
+                        o: (l) =>
+                          coQuyen('CO_HOI') ? (
+                            <Link href={`/contacts/${l.id}`}>{l.ho_ten}</Link>
+                          ) : (
+                            l.ho_ten
+                          ),
+                      },
+                      { ten: 'SĐT', o: (l) => l.sdt ?? '—' },
+                      { ten: 'Vai trò', o: (l) => l.vai_tro ?? '—' },
+                    ]}
+                  />
+                </The>
+              </>
+            ) : null}
+            {tab === 'dich-vu' ? (
+              <>
+                <The ten="Dịch vụ đang dùng">
+                  <Bang
+                    toiDa={5}
+                    moTa="Dịch vụ của khách"
+                    rows={d.dich_vu}
+                    cot={[
+                      { ten: 'Dịch vụ', o: (r) => r.ten_dv },
+                      { ten: 'Từ ngày', o: (r) => ngay(r.tu_ngay) },
+                      { ten: 'Trạng thái', o: (r) => nhan('TT_DV', r.trang_thai) },
+                      { ten: 'Phí riêng', so: true, o: (r) => tien(r.muc_phi_rieng) },
+                    ]}
+                  />
+                </The>
+                <TheCksKhach khachId={k.id} />
+                <TheDvKhach khachId={k.id} />
+                <TheHoaDonThang khachId={k.id} />
+              </>
+            ) : null}
+            {tab === 'ban-hang' ? (
+              <div className="hai-cot">
+                <The ten="Cơ hội">
+                  <Bang
+                    toiDa={5}
+                    moTa="Cơ hội của khách"
+                    rows={d.co_hoi}
+                    cot={[
+                      {
+                        ten: 'Tên',
+                        o: (r) => <Link href={`/leads/${r.id}`}>{r.ten_ch ?? r.code}</Link>,
+                      },
+                      { ten: 'Giai đoạn', o: (r) => nhan('GD_CH', r.giai_doan) },
+                    ]}
+                  />
+                </The>
+                <The ten="Báo giá">
+                  <Bang
+                    toiDa={5}
+                    moTa="Báo giá của khách"
+                    rows={d.bao_gia}
+                    cot={[
+                      { ten: 'Mã', o: (r) => <Link href={`/quotes/${r.id}`}>{r.code}</Link> },
+                      { ten: 'Trạng thái', o: (r) => nhan('TT_BG', r.trang_thai) },
+                      { ten: 'Tổng tiền', so: true, o: (r) => tien(r.tong_tien) },
+                    ]}
+                  />
+                </The>
+                <The ten="Hợp đồng">
+                  <Bang
+                    toiDa={5}
+                    moTa="Hợp đồng của khách"
+                    rows={d.hop_dong}
+                    cot={[
+                      {
+                        ten: 'Số hợp đồng',
+                        o: (r) => <Link href={`/contracts/${r.id}`}>{r.so_hd ?? r.code}</Link>,
+                      },
+                      { ten: 'Trạng thái', o: (r) => nhan('TT_HD', r.trang_thai) },
+                      { ten: 'Giá trị', so: true, o: (r) => tien(r.gia_tri) },
+                    ]}
+                  />
+                </The>
+                <The ten="Đơn hàng">
+                  <Bang
+                    toiDa={5}
+                    moTa="Đơn hàng của khách"
+                    rows={d.don_hang}
+                    cot={[
+                      { ten: 'Mã', o: (r) => <Link href={`/orders/${r.id}`}>{r.code}</Link> },
+                      { ten: 'Trạng thái', o: (r) => nhan('TT_DON', r.trang_thai) },
+                      { ten: 'Còn lại', so: true, o: (r) => tien(r.con_lai) },
+                    ]}
+                  />
+                </The>
+              </div>
+            ) : null}
+            {tab === 'du-an' ? (
               <The ten="Dự án">
                 <Bang
+                  toiDa={5}
                   moTa="Dự án của khách"
                   rows={d.du_an}
                   cot={[
@@ -382,10 +441,8 @@ export function ChiTietKhach({ id }: { id: string }) {
                   ]}
                 />
               </The>
-            </div>
-            <TheCksKhach khachId={k.id} />
-            <TheDvKhach khachId={k.id} />
-            <CongNoKhach khachId={k.id} />
+            ) : null}
+            {tab === 'cong-no' ? <CongNoKhach khachId={k.id} /> : null}
           </>
         );
       }}

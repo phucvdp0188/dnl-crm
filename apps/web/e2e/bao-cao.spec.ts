@@ -255,7 +255,7 @@ test.describe.serial('báo cáo thuế', () => {
     await nut(sua, 'Dùng bản mới nhất, giữ phần đã nhập').click();
     await nut(sua, 'Lưu phiếu').click();
     await expect(sua).toBeHidden();
-    await expect(the(nv, 'Thông tin')).toContainText('31/03/2033');
+    await expect(nv.getByLabel('Số chính')).toContainText('31/03/2033');
     await expect(the(nv, 'Thông tin')).toContainText('Ghi chú sửa (giả)');
     await a.dong();
     await nv.context().close();
