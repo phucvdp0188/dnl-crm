@@ -95,6 +95,21 @@ export class TinDiService {
 
   /** Đã có thư khác cho cùng việc (job xếp lại sau khi tin này bị coi là chưa gửi) thì không gửi lại. */
   private async coThuKhac(tx: DbOrTx, t: TinRow): Promise<boolean> {
+    // Báo nhận chứng từ: đã báo lại (cùng `nhom_id`) thì không gửi lại thư cũ.
+    if (t.loai === 'nhan_chung_tu') {
+      const rows = await tx
+        .select({ id: tinDi.id })
+        .from(tinDi)
+        .where(
+          and(
+            ne(tinDi.id, t.id),
+            eq(tinDi.nhomId, t.nhomId),
+            sql`${tinDi.trangThai} in ('cho', 'dang_gui', 'da_gui')`,
+          ),
+        )
+        .limit(1);
+      return rows.length > 0;
+    }
     if (t.doiTuong !== 'fin.nhac_no' || !t.doiTuongId) return false;
     const [goc] = await tx.select().from(nhacNo).where(eq(nhacNo.id, t.doiTuongId));
     if (!goc) return true;

@@ -171,10 +171,10 @@ Sau merge (chủ dự án):
 - [x] Bản in và lưới gọn đúng bộ lọc đang chọn.
 - [x] Excel lịch khớp danh sách; ngày cuối tháng, năm nhuận đúng.
 
-**K06 – API PMKT & chứng từ**
-- [ ] Cùng một phiếu khách–kỳ giống nhau ở Tháng, Năm, Nhân viên.
-- [ ] Phiếu thiếu chứng từ, trả lại, gửi lại, khóa: lịch sử đủ.
-- [ ] Gửi lại cùng lần nhận không tạo trùng và không báo khách hai lần.
+**K06 – API PMKT & chứng từ** (xong ở S40, xem `handover/S40.md`)
+- [x] Cùng một phiếu khách–kỳ giống nhau ở Tháng, Năm, Nhân viên.
+- [x] Phiếu thiếu chứng từ, trả lại, gửi lại, khóa: lịch sử đủ.
+- [x] Gửi lại cùng lần nhận không tạo trùng và không báo khách hai lần.
 
 **K07 – Web PMKT & Nhận chứng từ**
 - [ ] Chụp và tải từ điện thoại thật; tệp sai loại, quá 20 MB, mất mạng có thông báo rõ.
@@ -267,6 +267,7 @@ Lát c–h dùng điều kiện nghiệm thu ở `s07-m3-ke-hoach.md` mục 3.
 | C1 | Xuất bản mã 3.16.28/29 để sau. Chỉ K34, K35 (menu 06, 07) chờ; phiên khác port theo 3.16.26 và ghi "chưa đối chiếu". Xuất bản mới trước ngày chuyển hẳn. |
 | C2 | Mã quyền mới `KH_PHI` (mức phí, giảm giá, kỳ thu), mặc định Quản lý + Admin. Thêm bảng quyền riêng theo user (cấp thêm hoặc thu hồi); hiệu lực = quyền vai trò + cấp − thu hồi; chỉ Admin cấp/thu hồi, có nhật ký; chỉ cho nhân viên nội bộ; phạm vi dữ liệu giữ nguyên. Thêm/sửa dịch vụ (ngày, người phụ trách) vẫn `KH_SUA`. Giá mới chỉ áp cho kỳ chưa lập. API vào K01, màn cấp quyền vào K02; đổi ADR-004, cần review bảo mật riêng. |
 | C3 | Chặn trùng SĐT (app đã chặn: `apps/api/src/crm/contacts.service.ts` `kiemTrungSdt`). Một người nhiều doanh nghiệp thì gắn một liên hệ vào nhiều khách (K01). |
+| C5 | Mỗi lần nhận chứng từ tối đa **10 tệp**, **20 MB/tệp** (loại tệp theo `D/tep.ts`). Báo khách bằng **email** qua hàng đợi `sys.tin_di`, người gửi tự chọn ("Báo khách"), lưu kết quả, lỗi thì gửi lại; lỗi gửi không chặn lưu chứng từ; thêm Zalo sau lát e. Người nhận theo loại tin "Chứng từ": người được chọn nhận loại này hoặc vai trò Kế toán, không có thì người liên hệ chính, cuối cùng email hồ sơ doanh nghiệp. |
 | C15 | Bỏ K32. Mật khẩu thuế, BHXH lưu trong trình quản lý mật khẩu, không đưa vào app. |
 | C20 | Theo bảng "Phạm vi chuyển hẳn" ở mục 2. |
 
@@ -277,7 +278,6 @@ Cột "Đề xuất" là mặc định nếu chủ dự án đồng ý.
 | # | Câu hỏi | Đề xuất | Chặn |
 |---|---|---|---|
 | C4 | T1, T3, T5 của [`ra-tab-cu.md`](ra-tab-cu.md): chuyển trao đổi dự án/việc, mẫu văn bản, HĐĐT, cơ quan quản lý, BC nhân viên? | **Đã chốt 2026-12-16: chuyển hết** | K03, K08, K14, K23 |
-| C5 | Số tệp mỗi lần nhận chứng từ; báo khách qua kênh nào khi chưa có Trao đổi? | Loại tệp theo `D/tep.ts`; email, sau lát e thêm Zalo | K06 |
 | C6 | Định nghĩa chỉ số Tổng quan: ngày ghi nhận doanh thu, kỳ so sánh, bộ lọc nào áp chỉ số nào? | Phiên K10 đề xuất từ mã cũ, chủ dự án duyệt | K10 |
 | C7 | Có cho sửa ma trận quyền trên giao diện không? | Có, chỉ Admin | K12 |
 | C8 | Mẫu báo giá/hợp đồng nào đang dùng thật? Quy tắc đánh số, sửa văn bản đã gửi/ký? | Chủ dự án gửi mẫu đã bỏ dữ liệu khách | K14 |

@@ -22,15 +22,15 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **6 phần lớn đã có, 16 một phần, 14 chưa có**. Đếm theo dòng trong các bảng dưới: 85 ✅, 36 🟡, 95 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **6 phần lớn đã có, 16 một phần, 14 chưa có**. Đếm theo dòng trong các bảng dưới: 85 ✅, 42 🟡, 89 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
 | 01 | Tổng quan | 4 | 2 | 9 | Một phần |
 | 02 | Bảng việc tháng | 8 | 1 | 0 | Phần lớn đã có |
 | 03 | Lịch công việc năm | 6 | 1 | 0 | Phần lớn đã có |
-| 04 | Theo dõi nhập liệu PMKT | 3 | 0 | 4 | Một phần |
-| 05 | Nhận chứng từ | 2 | 0 | 4 | Một phần |
+| 04 | Theo dõi nhập liệu PMKT | 3 | 3 | 1 | Một phần |
+| 05 | Nhận chứng từ | 2 | 3 | 1 | Một phần |
 | 06 | Khách sắp mất Zalo | 0 | 0 | 3 | Chưa có |
 | 07 | Chiến dịch ZNS | 0 | 0 | 5 | Chưa có |
 | 08 | Khách hàng | 5 | 6 | 4 | Một phần |
@@ -116,11 +116,11 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
 | Tab Tháng: chọn tháng, tìm khách, lọc NV, trạng thái | ✅ | `W/bang-viec/khoa-so.tsx` |
-| Cột Chứng từ, HĐ vào/ra, Tiến độ, Đối chiếu TK, Hạn | ❌ | bảng chỉ có Khách, Phụ trách, Trạng thái, Khóa/mở |
+| Cột Chứng từ, HĐ vào/ra, Tiến độ, Đối chiếu TK, Hạn | 🟡 | API S40: `/v1/accounting-entry/monthly`; web ở K07 |
 | Gửi duyệt, xác nhận, trả lại, đối chiếu TK | ✅ | `/v1/tasks/{id}`: `:submit`, `:confirm`, `:return`, `:reconcile` |
 | Khóa / mở khóa sổ, lý do, nhật ký | ✅ | `/v1/period-locks`, `ops.khoa_so_nhat_ky` |
-| Tab Năm, tab Nhân viên | ❌ | không có |
-| Tab Phần mềm & phân quyền (phần mềm, hình thức, CSDL, hạn bản quyền, 5 quyền, ngày sao lưu, chế độ KT, tài khoản) | ❌ | chỉ DB: `ops.pmkt_thong_tin` |
+| Tab Năm, tab Nhân viên | 🟡 | API S40: `/v1/accounting-entry/yearly`, `/staff`, `/history`; web ở K07 |
+| Tab Phần mềm & phân quyền (phần mềm, hình thức, CSDL, hạn bản quyền, 5 quyền, ngày sao lưu, chế độ KT, tài khoản) | 🟡 | API S40: `/v1/accounting-software`; web ở K07 |
 | Excel/PDF | ❌ | không có |
 
 ### 05. Nhận chứng từ
@@ -130,9 +130,9 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Chọn khách, kỳ, loại chứng từ, trạng thái, ngày nhận, ghi chú | ✅ | `W/viec-dinh-ky/chung-tu.tsx`, `/v1/document-checklists` |
 | Tải ảnh/PDF/Excel/Word (≤ 20 MB, kiểm quyền) | ✅ | `components/tep.tsx`, `D/tep.ts`, `A/tep/` |
 | Chụp bằng camera điện thoại | ❌ | `components/tep.tsx` không có `capture`; mobile không có màn chứng từ |
-| Màn "nhận" nhanh một bước (nhiều tệp một lần) | ❌ | hiện cập nhật từng dòng checklist |
-| Lưu & báo khách đã nhận, gửi lại khi lỗi | ❌ | chưa có trao đổi khách |
-| Lịch sử từng lần nhận (tệp, nguồn, người nhận, lúc, kết quả báo) | ❌ | chỉ có một dòng `ops.ho_so_chung_tu` cho khách–kỳ–loại |
+| Màn "nhận" nhanh một bước (nhiều tệp một lần) | 🟡 | API S40: `/v1/document-receipts` (tối đa 10 tệp); màn ở K07 |
+| Lưu & báo khách đã nhận, gửi lại khi lỗi | 🟡 | API S40: email qua `sys.tin_di`, `:notify`; màn ở K07, Zalo sau lát e |
+| Lịch sử từng lần nhận (tệp, nguồn, người nhận, lúc, kết quả báo) | 🟡 | API S40: `ops.lan_nhan_chung_tu`; web ở K07 |
 
 ### 06. Khách sắp mất Zalo
 

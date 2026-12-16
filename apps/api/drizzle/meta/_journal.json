@@ -134,6 +134,13 @@
       "when": 1797387361746,
       "tag": "0018_dizzy_tinkerer",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797428431684,
+      "tag": "0019_eager_wild_pack",
+      "breakpoints": true
     }
   ]
 }

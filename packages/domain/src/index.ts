@@ -10,6 +10,7 @@ export * from './lich-nghia-vu.js';
 export * from './bang-viec.js';
 export * from './bao-cao-thue.js';
 export * from './khoa-so.js';
+export * from './pmkt.js';
 export * from './loi.js';
 export * from './tep.js';
 export * from './co-hoi.js';

@@ -3,10 +3,12 @@ import { AuthModule } from '../auth/auth.module.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
 import { ComplianceCalendarService } from './compliance-calendar.service.js';
 import { DocumentChecklistsService } from './document-checklists.service.js';
+import { DocumentReceiptsService } from './document-receipts.service.js';
 import { TaskTemplatesService } from './task-templates.service.js';
 import {
   ComplianceCalendarController,
   DocumentChecklistsController,
+  DocumentReceiptsController,
   RecurringTasksController,
   TaskTemplatesController,
 } from './viec-dinh-ky.controller.js';
@@ -20,11 +22,13 @@ import {
     ComplianceCalendarController,
     RecurringTasksController,
     DocumentChecklistsController,
+    DocumentReceiptsController,
   ],
   providers: [
     TaskTemplatesService,
     ComplianceCalendarService,
     DocumentChecklistsService,
+    DocumentReceiptsService,
     IdempotencyService,
   ],
 })

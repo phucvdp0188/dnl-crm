@@ -102,6 +102,8 @@ export type TenKhoa =
   | `bac_thang.${string}`
   /** Khóa sổ một (khách, tháng) và sửa việc nhập liệu của tháng đó (`<khách>|<YYYY-MM>`). */
   | `khoa_so.${string}`
+  /** Tiếp nhận chứng từ và báo khách của một khách. */
+  | `nhan_ct.${string}`
   /** Chốt điểm Bảng việc của một tháng. */
   | `diem_bang_viec.${string}`;
 

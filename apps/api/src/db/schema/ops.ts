@@ -1,3 +1,4 @@
+import { NGUON_NHAN_CHUNG_TU } from '@dnl/domain';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -362,6 +363,57 @@ export const hoSoChungTu = ops.table(
     uniqueIndex('ho_so_chung_tu_uq')
       .on(t.khachHangId, t.ky, t.loaiChungTu)
       .where(sql`${t.deletedAt} is null`),
+  ],
+);
+
+/**
+ * Một lần tiếp nhận chứng từ của khách (menu 05, `ctNhan`). Hệ cũ không lưu lịch sử này nên không có dữ liệu
+ * chuyển. Kết quả của thư đã xếp đọc ở `sys.tin_di` (`nhom_id` = id lần nhận).
+ */
+export const lanNhanChungTu = ops.table(
+  'lan_nhan_chung_tu',
+  {
+    ...cotChuan(),
+    khachHangId: uuid('khach_hang_id')
+      .notNull()
+      .references((): AnyPgColumn => khachHang.id),
+    ky: text('ky').notNull(),
+    /** Mã do client sinh: gửi lại cùng lần nhận không tạo bản thứ hai. */
+    maLan: uuid('ma_lan').notNull().unique(),
+    nguon: text('nguon', { enum: NGUON_NHAN_CHUNG_TU }).notNull(),
+    nguoiNhan: nguoiDung('nguoi_nhan'),
+    nhanLuc: thoiDiem('nhan_luc').notNull(),
+    ghiChu: text('ghi_chu'),
+    baoKhach: boolean('bao_khach').notNull().default(false),
+    /** Vì sao lần báo gần nhất không xếp được thư; null khi đã xếp hoặc không yêu cầu báo. */
+    baoLyDo: text('bao_ly_do'),
+  },
+  (t) => [
+    check('lan_nhan_chung_tu_ky_chk', sql`${t.ky} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('lan_nhan_chung_tu_nguon_chk', sql`${t.nguon} in ('truc_tiep', 'zalo', 'email', 'khac')`),
+    index('lan_nhan_chung_tu_khach_idx').on(t.khachHangId, t.ky),
+  ],
+);
+
+/** Loại chứng từ có trong một lần nhận; `tep_ids` là file (`sys.file`) nhận lần này, rỗng với bản giấy. */
+export const lanNhanChungTuMuc = ops.table(
+  'lan_nhan_chung_tu_muc',
+  {
+    ...cotBangCon(),
+    lanNhanId: uuid('lan_nhan_id')
+      .notNull()
+      .references((): AnyPgColumn => lanNhanChungTu.id, { onDelete: 'cascade' }),
+    hoSoId: uuid('ho_so_id')
+      .notNull()
+      .references((): AnyPgColumn => hoSoChungTu.id),
+    loaiChungTu: text('loai_chung_tu').notNull(),
+    trangThai: enumText('trang_thai').notNull(),
+    tepIds: uuid('tep_ids').array().notNull(),
+  },
+  (t) => [
+    kiemEnum('lan_nhan_chung_tu_muc', t.trangThai, 'TT_CT'),
+    unique('lan_nhan_chung_tu_muc_stt_uq').on(t.lanNhanId, t.stt),
+    index('lan_nhan_chung_tu_muc_ho_so_idx').on(t.hoSoId),
   ],
 );
 

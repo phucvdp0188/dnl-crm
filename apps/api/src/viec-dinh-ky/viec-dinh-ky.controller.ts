@@ -40,6 +40,11 @@ import {
   DocumentPatchBody,
   DocumentQuery,
 } from './document-checklists.service.js';
+import {
+  DocumentReceiptsService,
+  ReceiptCreateBody,
+  ReceiptQuery,
+} from './document-receipts.service.js';
 import { sinhViecDinhKy } from './sinh-viec.js';
 import {
   TaskTemplatesService,
@@ -328,5 +333,62 @@ export class DocumentChecklistsController {
     );
     setETag(reply, out.version);
     return out;
+  }
+}
+
+/** Lần tiếp nhận chứng từ: đọc `KH_XEM`, ghi `HS_SUA`; báo khách cần thêm `TD_GUI`. */
+@Controller()
+export class DocumentReceiptsController {
+  constructor(
+    private readonly receipts: DocumentReceiptsService,
+    private readonly idempotency: IdempotencyService,
+  ) {}
+
+  @Get('document-receipts')
+  @RequirePermission('KH_XEM')
+  list(@CurrentActor() actor: UserActor, @Query() query: unknown) {
+    return this.receipts.list(actor, parseBody(ReceiptQuery, query));
+  }
+
+  @Get('document-receipts/:id')
+  @RequirePermission('KH_XEM')
+  get(@CurrentActor() actor: UserActor, @Param('id') id: string) {
+    return this.receipts.get(actor, parseId(id));
+  }
+
+  @Post('document-receipts')
+  @RequirePermission('HS_SUA')
+  create(
+    @CurrentActor() actor: UserActor,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const input = parseBody(ReceiptCreateBody, body);
+    return this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 201,
+      run: (tx) => this.receipts.create(tx, actor, input, requestContext(req)),
+    });
+  }
+
+  @Post('document-receipts/:id([^:/]+)::notify')
+  @RequirePermission('HS_SUA')
+  notify(
+    @CurrentActor() actor: UserActor,
+    @Param('id') id: string,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const lanId = parseId(id);
+    return this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 200,
+      run: (tx) => this.receipts.notify(tx, actor, lanId, requestContext(req)),
+    });
   }
 }
