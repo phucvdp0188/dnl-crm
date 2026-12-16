@@ -4,6 +4,7 @@
  * Dự án hoàn thành → đơn hoàn thành (`da_onDoneDon_`) thuộc phần đơn hàng (S4b phần B).
  */
 import {
+  canh_bao_cam_ket,
   co_hoi_khi_gan,
   ENUM_NGHIEP_VU,
   kiem_hoan_thanh_du_an,
@@ -52,6 +53,7 @@ import {
   congViecChecklist,
   donHang,
   duAn,
+  duAnBinhLuan,
   duAnDongDon,
   khachHang,
   mauDuAn,
@@ -64,11 +66,10 @@ import { ScopeService } from '../scope/scope.service.js';
 const E = ENUM_NGHIEP_VU;
 const SO = ['gia_tri'];
 
-/** Cột KPI, lương 3P và hồ sơ của hệ cũ: chưa có chức năng nào dùng, không trả ra. */
+/** Cột KPI, lương 3P của hệ cũ: chưa có chức năng nào dùng, không trả ra. */
 const COT_NOI_BO = [
   'khong_tinh_kpi',
   'ck_nhac',
-  'phu_trach_hs',
   'nhom_p3',
   'thanh_vien_ph',
   'so_loi_hs',
@@ -92,13 +93,17 @@ const chung = {
   gia_tri: tienVnd,
   dt_ly_do: text(500),
   mo_ta: text(4000),
+  /** Cam kết với khách: đếm từ ngày nhận đủ hồ sơ (`da_ckStart_`). */
+  ck_so: z.number().int().min(1).max(3650).nullable().optional(),
+  ck_don_vi: maEnum(E.TG_DONVI.ma),
+  ck_nguon: text(200),
+  ngay_nhan_hs: ngay,
+  phu_trach_hs: uuidRef,
 };
 export const ProjectCreateBody = z.strictObject({
   ...chung,
   khach_hang_id: z.uuid(),
   loai_da: z.string().trim().min(1).max(100),
-  ck_so: z.number().int().min(1).max(3650).optional(),
-  ck_don_vi: maEnum(E.TG_DONVI.ma),
   co_hoi_id: z.uuid().optional(),
   bao_gia_id: z.uuid().optional(),
   don_hang_id: z.uuid().optional(),
@@ -218,7 +223,9 @@ export class ProjectsService {
       tx,
       ds.map((d) => d.id),
     );
-    const ten = await tenNguoiDung(tx, ds.flatMap(nguoiDuAn));
+    const ten = await tenNguoiDung(tx, [...ds.flatMap(nguoiDuAn), ...ds.map((d) => d.phuTrachHs)]);
+    const le = await ngayLe(tx);
+    const homNay = ngay_viet_nam();
     const khIds = [...new Set(ds.map((d) => d.khachHangId).filter((x): x is string => !!x))];
     const kh = khIds.length
       ? await tx
@@ -236,6 +243,13 @@ export class ProjectsService {
         thanh_vien: d.thanhVien ?? [],
         ten_thanh_vien: (d.thanhVien ?? []).map((u) => ten(u) ?? ''),
         ten_quan_ly: ten(d.quanLyDa),
+        ten_phu_trach_hs: ten(d.phuTrachHs),
+        ...canh_bao_cam_ket({
+          han_cam_ket: d.hanCamKet,
+          trang_thai: d.trangThai,
+          hom_nay: homNay,
+          ngay_le: le,
+        }),
         ma_khach_hang: k?.code ?? null,
         ten_khach_hang: k?.ten ?? null,
         ...tienDo(d),
@@ -312,6 +326,37 @@ export class ProjectsService {
     }
   }
 
+  /** `da_ckHan_`: có số cam kết thì tính từ `tu` (ngày nhận hồ sơ, không có thì ngày bắt đầu). */
+  private async hanCamKet(
+    tx: DbOrTx,
+    tu: string,
+    so: number | null | undefined,
+    donVi: string | null | undefined,
+  ): Promise<string | null> {
+    if (!so) return null;
+    const dv = DON_VI[donVi ?? ''] ?? 'ngay_lam_viec';
+    return ngay_hoan_thanh_du_kien(tu, so, dv, await ngayLe(tx));
+  }
+
+  /** Cho file dự án (`tep`): khách của dự án, đã kiểm phạm vi. */
+  async choTep(tx: DbOrTx, actor: UserActor, id: string) {
+    const d = await this.find(actor, id, tx);
+    return { khach_hang_id: d.khachHangId, khong_tai: null };
+  }
+
+  /** `da_post0_`: dòng hệ thống ghi vào trao đổi của dự án. */
+  async ghiTraoDoi(tx: DbOrTx, actor: UserActor, duAnId: string, noiDung: string) {
+    await tx.insert(duAnBinhLuan).values({
+      code: await nextCode(tx, 'ops.du_an_binh_luan'),
+      duAnId,
+      luc: new Date(),
+      nguoi: actor.id,
+      noiDung,
+      createdBy: actor.id,
+      updatedBy: actor.id,
+    });
+  }
+
   /** Dòng đơn chưa thuộc dự án nào thì gắn vào dự án này (`da_linkCore_` mặc định). */
   private async ganDongDon(tx: DbOrTx, duAnId: string, donHangId: string) {
     const dong = await tx
@@ -372,9 +417,13 @@ export class ProjectsService {
     }
 
     const batDau = input.ngay_bat_dau ?? ngay_viet_nam();
-    const le = await ngayLe(tx);
-    const donVi = input.ck_so ? DON_VI[input.ck_don_vi ?? 'ngay_lam_viec'] : undefined;
-    const hanCamKet = donVi ? ngay_hoan_thanh_du_kien(batDau, input.ck_so!, donVi, le) : null;
+    if (input.phu_trach_hs) await this.kiemNhanVien(tx, [input.phu_trach_hs]);
+    const hanCamKet = await this.hanCamKet(
+      tx,
+      input.ngay_nhan_hs ?? batDau,
+      input.ck_so,
+      input.ck_don_vi,
+    );
 
     // Ba trường này ghi riêng bên dưới (`coHoiId`, `quanLyDa`, `thanhVien`).
     const RIENG = ['sinh_viec', 'co_hoi_id', 'quan_ly_da', 'thanh_vien'];
@@ -388,7 +437,8 @@ export class ProjectsService {
         quanLyDa: quanLy,
         thanhVien,
         ngayBatDau: batDau,
-        ckDonVi: input.ck_so ? (input.ck_don_vi ?? 'ngay_lam_viec') : null,
+        ckDonVi: input.ck_so ? input.ck_don_vi || 'ngay_lam_viec' : null,
+        ckNguon: input.ck_so ? (input.ck_nguon ?? null) : null,
         hanCamKet,
         hanHoanThanh: input.han_hoan_thanh ?? hanCamKet,
         trangThai: 'moi',
@@ -609,7 +659,31 @@ export class ProjectsService {
       ) {
         throw invalid('Sửa doanh thu tay phải ghi lý do.');
       }
+      if (input.phu_trach_hs && input.phu_trach_hs !== cur.phuTrachHs) {
+        await this.kiemNhanVien(tx, [input.phu_trach_hs]);
+      }
       const patch = vaoCot<typeof duAn.$inferInsert>(input, SO);
+      // Dự án chưa từng có số cam kết thì giữ nguyên hạn đã chuyển từ hệ cũ.
+      const doiCamKet =
+        (cur.ckSo !== null || input.ck_so !== undefined) &&
+        [input.ck_so, input.ck_don_vi, input.ngay_nhan_hs, input.ngay_bat_dau].some(
+          (v) => v !== undefined,
+        );
+      if (doiCamKet) {
+        const ckSo = input.ck_so === undefined ? cur.ckSo : input.ck_so;
+        const donVi = (input.ck_don_vi === undefined ? cur.ckDonVi : input.ck_don_vi) || null;
+        const nhan = input.ngay_nhan_hs === undefined ? cur.ngayNhanHs : input.ngay_nhan_hs;
+        const batDau = input.ngay_bat_dau === undefined ? cur.ngayBatDau : input.ngay_bat_dau;
+        patch.ckDonVi = ckSo ? (donVi ?? 'ngay_lam_viec') : null;
+        if (!ckSo) patch.ckNguon = null;
+        const han = await this.hanCamKet(
+          tx,
+          nhan ?? batDau ?? ngay_viet_nam(cur.createdAt),
+          ckSo,
+          donVi,
+        );
+        if (han !== cur.hanCamKet) Object.assign(patch, { hanCamKet: han, ckNhac: null });
+      }
       if (input.thanh_vien) patch.thanhVien = [...new Set(input.thanh_vien)];
       const moi = [
         ...(input.quan_ly_da ? [input.quan_ly_da] : []),
@@ -662,6 +736,13 @@ export class ProjectsService {
       },
       'du_an.doi_trang_thai',
       ctx,
+    );
+    const nhan = (tt: string | null) => (tt ? (nhan_enum('TT_DA', tt) ?? tt) : '');
+    await this.ghiTraoDoi(
+      tx,
+      actor,
+      id,
+      `Đổi trạng thái: ${nhan(cur.trangThai)} → ${nhan(row.trangThai)}`,
     );
     if (row.trangThai === 'hoan_thanh') {
       await hoanThanhDonTheoDuAn(tx, this.audit, actor, row, ctx);

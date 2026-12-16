@@ -33,7 +33,7 @@ describe('spec ánh xạ', () => {
     },
   );
 
-  it('có đủ 38 sheet (CH_PhanQuyen xử lý riêng) và 8 bảng con', () => {
+  it('có đủ 40 sheet (CH_PhanQuyen xử lý riêng) và 8 bảng con', () => {
     expect(BANG.map((b) => b.sheet).sort()).toEqual(
       Object.keys(TIEU_DE_SHEET)
         .filter((s) => s !== 'CH_PhanQuyen')

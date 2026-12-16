@@ -156,11 +156,11 @@ Sau merge (chủ dự án):
 - [ ] Lọc tình trạng DN, lĩnh vực, kỳ, nguồn, NV; khách ngừng hợp tác còn nợ vẫn hiện nợ.
 - [ ] Cơ hội chọn được DN có sẵn và dịch vụ quan tâm.
 
-**K03 – API công việc, dự án**
-- [ ] Chuyển giao cả hai tùy chọn; việc đã xong không đổi người.
-- [ ] Chọn lập phiếu BC mà thiếu kỳ → lỗi; có kỳ → đúng một phiếu; lỗi một bước thì không tạo nửa vời.
-- [ ] Ngày đủ hồ sơ → hạn cam kết đúng qua ngày nghỉ.
-- [ ] Số bình luận sau ETL khớp số dòng nguồn (dữ liệu giả).
+**K03 – API công việc, dự án** (xong ở S37, xem `handover/S37.md`)
+- [x] Chuyển giao cả hai tùy chọn; việc đã xong không đổi người.
+- [x] Chọn lập phiếu BC mà thiếu kỳ → lỗi; có kỳ → đúng một phiếu; lỗi một bước thì không tạo nửa vời.
+- [x] Ngày đủ hồ sơ → hạn cam kết đúng qua ngày nghỉ.
+- [x] Số bình luận sau ETL khớp số dòng nguồn (dữ liệu giả).
 
 **K04 – Web công việc, dự án**
 - [ ] Checklist 0/2 → 1/2 → 2/2 đúng trên danh sách và Bảng việc.
@@ -276,7 +276,7 @@ Cột "Đề xuất" là mặc định nếu chủ dự án đồng ý.
 
 | # | Câu hỏi | Đề xuất | Chặn |
 |---|---|---|---|
-| C4 | T1, T3, T5 của [`ra-tab-cu.md`](ra-tab-cu.md): chuyển trao đổi dự án/việc, mẫu văn bản, HĐĐT, cơ quan quản lý, BC nhân viên? | Chuyển hết | K03, K08, K14, K23 |
+| C4 | T1, T3, T5 của [`ra-tab-cu.md`](ra-tab-cu.md): chuyển trao đổi dự án/việc, mẫu văn bản, HĐĐT, cơ quan quản lý, BC nhân viên? | **Đã chốt 2026-12-16: chuyển hết** | K03, K08, K14, K23 |
 | C5 | Số tệp mỗi lần nhận chứng từ; báo khách qua kênh nào khi chưa có Trao đổi? | Loại tệp theo `D/tep.ts`; email, sau lát e thêm Zalo | K06 |
 | C6 | Định nghĩa chỉ số Tổng quan: ngày ghi nhận doanh thu, kỳ so sánh, bộ lọc nào áp chỉ số nào? | Phiên K10 đề xuất từ mã cũ, chủ dự án duyệt | K10 |
 | C7 | Có cho sửa ma trận quyền trên giao diện không? | Có, chỉ Admin | K12 |
@@ -290,6 +290,6 @@ Cột "Đề xuất" là mặc định nếu chủ dự án đồng ý.
 | C16 | Có mẫu tờ khai XML, C12 PDF (dữ liệu giả) để viết bộ đọc không? | Chủ dự án cung cấp | K33 |
 | C17 | Chiến dịch ZNS quảng bá (tốn phí) có làm không, ngân sách bao nhiêu? Sửa Q14 S7-M3? | Làm sau cùng | K35 |
 | C18 | Cổng khách, cổng NCC có trong phạm vi chuyển hẳn không? | Theo Q15 S7-M2: link công khai trước | đợt B |
-| C19 | Thứ tự giữa đợt A và các lát tích hợp c–g (cùng chiếm hàng đợi `apps/api`)? | K01 → lát d → K03 → K06 → lát e → K08 | lịch |
+| C19 | Thứ tự giữa đợt A và các lát tích hợp c–g (cùng chiếm hàng đợi `apps/api`)? | **K03 làm trước lát d** (chốt 2026-12-16); còn lại: K06 → lát e → K08 | lịch |
 
 Còn treo từ trước: Q22–Q24 của S7-M3 (Q23, Q24 thêm ở PR S33), T1–T7 của `ra-tab-cu.md`, và các câu hỏi trong [`runbook-cutover.md`](runbook-cutover.md) (ở đó cũng đánh số C1–C12, **khác** bảng trên).

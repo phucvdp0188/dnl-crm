@@ -1339,6 +1339,38 @@ Mốc "đã báo khách" của ô Thông báo nợ. `CongViec.MaNo` tách riêng
 | `KetQua` | `ket_qua` | text | `giu` |
 <!-- /sinh -->
 
+### 4.40 TraoDoiNB → ops.cong_viec_binh_luan
+
+Chỉ chuyển dòng `Loai=CV`. Dòng `Loai=DX` (trao đổi của đề xuất nội bộ) bỏ qua, ghi `thong_tin` `bo_dong`; chuyển cùng phiếu đề xuất sau. Dòng trỏ công việc không còn là `loi`. `verify` (mục `binh_luan`) so số trao đổi của từng việc với số dòng nguồn. File Drive giữ nguyên link.
+
+<!-- sinh:bang:TraoDoiNB -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `Loai` | — | — | `bo` |
+| `MaDT` | `cong_viec_id` | uuid | `fk:ops.cong_viec!` |
+| `ThoiGian` | `luc` | timestamptz | `thoi_diem` |
+| `MaND` | `nguoi` | uuid | `fk:sys.users` |
+| `NoiDung` | `noi_dung` | text | `giu` |
+| `FileDinhKem` | `file_dinh_kem` | text | `giu` |
+| `NhacTen` | `nhac_ten` | uuid[] | `ds_ma:sys.users` |
+<!-- /sinh -->
+
+### 4.41 DuAn_TraoDoi → ops.du_an_binh_luan
+
+Trao đổi và file trên dự án. Dòng trỏ dự án không còn là `loi`; `verify` so theo từng dự án như trên.
+
+<!-- sinh:bang:DuAn_TraoDoi -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaDA` | `du_an_id` | uuid | `fk:ops.du_an!` |
+| `ThoiGian` | `luc` | timestamptz | `thoi_diem` |
+| `MaND` | `nguoi` | uuid | `fk:sys.users` |
+| `NoiDung` | `noi_dung` | text | `giu` |
+| `FileDinhKem` | `file_dinh_kem` | text | `giu` |
+<!-- /sinh -->
+
 ## 5. Bảng con tách từ JSON
 
 Cột khóa ngoại về cha và `stt` không ghi trong bảng. Phần tử bị bỏ (tham chiếu bắt buộc mồ côi) ghi `loi` `bo_phan_tu`.

@@ -1,11 +1,15 @@
 /**
  * Công việc, viết lại `Tasks.js:task_save_`, `task_check_`, `Workflow.js:cv_assertUnlocked_`,
  * `wf_onTaskDone_`, `Projects.js:da_onTaskAdd_`.
+ * Việc sự vụ từ mẫu kèm phiếu báo cáo (`task_save_`), chuyển giao (`task_transfer_`).
  * Việc cần quản lý xác nhận và khóa sổ nhập liệu đi qua `DuyetViecService` (S7-M2-d, `BangViec.js`).
  * Ngoài phạm vi v1: việc nối tiếp tự động.
  */
 import {
+  chi_thuoc_mang,
+  cong_ngay,
   cong_viec_da_dong,
+  doan_danh_muc_cv,
   duoc_duyet_viec,
   type DongBoViec,
   kiem_bot_buoc_checklist,
@@ -15,9 +19,13 @@ import {
   kiem_buoc_truoc,
   kiem_hoan_thanh,
   khoang_han,
+  la_ky_viec,
   LOC_HAN,
   lich_buoc_vua_mo,
+  ngay_dau_ky_viec,
+  ngay_lam_viec_ke_tiep,
   ngay_viet_nam,
+  tach_checklist,
   tien_do_checklist,
   trang_thai_sau_tick,
 } from '@dnl/domain';
@@ -44,6 +52,7 @@ import {
   ReconcileBody,
   ReturnBody,
 } from '../bang-viec/duyet-viec.service.js';
+import { taoPhieu } from '../bao-cao/tao-phieu.js';
 import { can, type UserActor } from '../auth/actor.js';
 import {
   invalid,
@@ -66,9 +75,18 @@ import { pageQuery, paginate } from '../common/cursor.js';
 import { chiNhanVien, ngayLe } from '../common/du-lieu.js';
 import { ProblemError } from '../common/problem.js';
 import { guiThongBao } from '../common/thong-bao.js';
+import { kiemThamChieuTep } from '../tep/tham-chieu.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { congViec, congViecChecklist, duAn, khachHang, users } from '../db/schema/index.js';
+import {
+  baoCao,
+  congViec,
+  congViecChecklist,
+  duAn,
+  khachHang,
+  mauCongViec,
+  users,
+} from '../db/schema/index.js';
 import { mangCongViec } from '../scope/mang-sql.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { nguoiDuAn, ProjectsService } from './projects.service.js';
@@ -89,9 +107,25 @@ const chung = {
 };
 export const TaskCreateBody = z.strictObject({
   ...chung,
-  tieu_de: z.string().trim().min(1).max(300),
+  /** Bỏ trống được khi chọn mẫu. */
+  tieu_de: z.string().trim().min(1).max(300).optional(),
   khach_hang_id: uuidRef,
   du_an_id: uuidRef,
+  /** Mẫu việc sự vụ điền sẵn tiêu đề, danh mục, ưu tiên, checklist, hạn, loại phiếu. */
+  mau_id: z.uuid().optional(),
+  /** Bỏ trống thì theo mẫu; `null` là không lập phiếu báo cáo. */
+  loai_bc: z.string().trim().min(1).max(200).nullable().optional(),
+  ky: z
+    .string()
+    .trim()
+    .refine(la_ky_viec, 'Kỳ phải dạng YYYY-MM, YYYY-Qn, YYYY hoặc yyyy-MM-dd.')
+    .optional(),
+});
+export const TaskTransferBody = z.strictObject({
+  tu_nguoi_id: z.uuid(),
+  den_nguoi_id: z.uuid(),
+  /** Chuyển cả khách đang phụ trách và phiếu báo cáo còn nháp hoặc trả về. */
+  kem_khach: z.boolean().default(false),
 });
 export const TaskPatchBody = z.strictObject({
   ...chung,
@@ -142,7 +176,8 @@ export class TasksService {
     )!;
   }
 
-  private async find(actor: UserActor, id: string, tx: DbOrTx, lock = false): Promise<CongViec> {
+  /** Việc trong phạm vi của người gọi; ngoài phạm vi: 404. */
+  async find(actor: UserActor, id: string, tx: DbOrTx = this.db, lock = false): Promise<CongViec> {
     // Thứ tự khóa: advisory khóa sổ (khách, tháng) trước dòng việc, như lệnh khóa sổ (tránh deadlock).
     if (lock) await this.duyet.khoaSoTruoc(tx, id);
     const query = tx
@@ -172,8 +207,20 @@ export class TasksService {
           .from(khachHang)
           .where(inArray(khachHang.id, khIds))
       : [];
+    const dauMuc = ds.length
+      ? await tx
+          .select({ id: congViecChecklist.congViecId, xong: congViecChecklist.xong })
+          .from(congViecChecklist)
+          .where(
+            inArray(
+              congViecChecklist.congViecId,
+              ds.map((v) => v.id),
+            ),
+          )
+      : [];
     const homNay = ngay_viet_nam();
     return ds.map((v) => {
+      const muc = dauMuc.filter((d) => d.id === v.id);
       const k = kh.find((x) => x.id === v.khachHangId);
       return {
         id: v.id,
@@ -193,6 +240,10 @@ export class TasksService {
         ma_khach_hang: k?.code ?? null,
         ten_khach_hang: k?.ten ?? null,
         du_an_id: v.duAnId,
+        bat_dau: v.batDau,
+        cho_viec: v.choViec ?? [],
+        checklist_xong: muc.filter((d) => d.xong).length,
+        checklist_tong: muc.length,
       };
     });
   }
@@ -264,10 +315,24 @@ export class TasksService {
     ]);
     const truoc = await this.buoc(tx, row.choViec ?? []);
     const api = raApi(row, SO);
+    const [bc] = row.baoCaoId
+      ? await tx.select().from(baoCao).where(eq(baoCao.id, row.baoCaoId))
+      : [];
     return {
       ...tom!,
       ky: api.ky,
-      bat_dau: api.bat_dau,
+      ngay_tao: ngay_viet_nam(row.createdAt),
+      mau_cong_viec_id: row.mauCongViecId,
+      mau_cong_viec_code: row.mauCongViecCode,
+      phieu_bao_cao: bc
+        ? {
+            id: bc.id,
+            code: bc.code,
+            loai_bc: bc.loaiBc,
+            ky: bc.ky,
+            trang_thai: bc.trangThai,
+          }
+        : null,
       ngay_hoan_thanh: api.ngay_hoan_thanh,
       ghi_chu: api.ghi_chu,
       file_dinh_kem: api.file_dinh_kem,
@@ -365,6 +430,7 @@ export class TasksService {
       },
       tx,
     );
+    await this.projects.ghiTraoDoi(tx, actor, d.id, 'Mở lại dự án do thêm việc bổ sung.');
     return row!;
   }
 
@@ -384,6 +450,7 @@ export class TasksService {
     });
   }
 
+  /** Phần tạo của `task_save_`. */
   async create(
     tx: DbOrTx,
     actor: UserActor,
@@ -391,7 +458,16 @@ export class TasksService {
     ctx: RequestContext,
   ) {
     chiNhanVien(actor);
-    const { checklist = [], du_an_id, khach_hang_id, ...rest } = input;
+    const { checklist, du_an_id, khach_hang_id, mau_id, loai_bc, ky, ...rest } = input;
+    const mau = mau_id ? await this.mauSuVu(tx, mau_id) : undefined;
+    const tieuDe = rest.tieu_de ?? mau?.tenViec;
+    if (!tieuDe) throw invalid('Nhập tiêu đề công việc.');
+    const loaiBc = loai_bc === undefined ? (mau?.loaiBc ?? null) : loai_bc;
+    if (loaiBc && !ky) throw invalid(`Chọn kỳ báo cáo để tạo phiếu "${loaiBc}".`);
+    if (loaiBc && !can(actor, 'BC_LAP')) {
+      throw new ProblemError(403, 'forbidden', 'Bạn không có quyền lập phiếu báo cáo.');
+    }
+
     const d = du_an_id ? await this.duAnNhanViec(tx, actor, du_an_id, ctx) : undefined;
     let khachId = d?.khachHangId ?? null;
     if (d) {
@@ -407,31 +483,73 @@ export class TasksService {
       if (!kh) throw outOfScope('Bạn không có quyền với khách hàng này.');
       khachId = kh.id;
     }
-    const nguoi = rest.nguoi_thuc_hien ?? actor.id;
+    const danhMuc =
+      rest.danh_muc || mau?.danhMuc || doan_danh_muc_cv(tieuDe, mau?.code ?? null) || 'Khác';
+    const nguoi =
+      rest.nguoi_thuc_hien ??
+      (await this.nvPhapLyCuaKhach(tx, actor, khachId, danhMuc)) ??
+      actor.id;
     await this.nhanVienHoatDong(tx, [nguoi, rest.nguoi_giam_sat, ...(rest.nguoi_phoi_hop ?? [])]);
     if (nguoi !== actor.id) await this.kiemGiao(tx, actor, nguoi, d);
 
-    const [row] = await tx
+    const han =
+      rest.han_xu_ly ??
+      (mau?.hanNgay
+        ? ngay_lam_viec_ke_tiep(cong_ngay(ngay_viet_nam(), mau.hanNgay), await ngayLe(tx))
+        : null);
+    const dauMuc = checklist ?? tach_checklist(mau?.checklist ?? []);
+    let [row] = await tx
       .insert(congViec)
       .values({
         ...vaoCot<typeof congViec.$inferInsert>(rest),
+        tieuDe,
+        danhMuc,
+        hanXuLy: han,
+        mauCongViecId: mau?.id ?? null,
+        mauCongViecCode: mau?.code ?? null,
+        ky: ky ?? null,
+        ngayDauKy: (ky && ngay_dau_ky_viec(ky)) || null,
         code: await nextCode(tx, 'ops.cong_viec'),
         khachHangId: khachId,
         duAnId: d?.id ?? null,
         loai: 'su_vu',
         nguoiThucHien: nguoi,
         nguoiGiao: actor.id,
-        uuTien: rest.uu_tien ?? 'trung_binh',
+        uuTien: rest.uu_tien ?? mau?.uuTien ?? 'trung_binh',
         trangThai: 'chua_bat_dau',
         tienDo: '0',
         createdBy: actor.id,
         updatedBy: actor.id,
       })
       .returning();
-    if (checklist.length) {
+    if (dauMuc.length) {
       await tx
         .insert(congViecChecklist)
-        .values(checklist.map((noiDung, i) => ({ congViecId: row!.id, stt: i + 1, noiDung })));
+        .values(dauMuc.map((noiDung, i) => ({ congViecId: row!.id, stt: i + 1, noiDung })));
+    }
+    if (loaiBc) {
+      if (!khachId) throw invalid('Công việc chưa gắn khách hàng, không lập được phiếu báo cáo.');
+      const bc = await taoPhieu(
+        tx,
+        this.audit,
+        actor,
+        {
+          khachHangId: khachId,
+          loaiBc,
+          ky: ky!,
+          tinhTrangPs: 'co_phat_sinh',
+          nguoiLap: nguoi,
+          hanNop: han,
+          congViecId: row!.id,
+          ghiChuLichSu: `Tạo phiếu từ việc sự vụ ${row!.code}`,
+        },
+        ctx,
+      );
+      [row] = await tx
+        .update(congViec)
+        .set({ baoCaoId: bc.id, baoCaoCode: bc.code })
+        .where(eq(congViec.id, row!.id))
+        .returning();
     }
     await this.audit.record(
       {
@@ -450,6 +568,174 @@ export class TasksService {
       ...(row!.nguoiPhoiHop ?? []),
     ]);
     return this.view(tx, row!);
+  }
+
+  private async mauSuVu(tx: DbOrTx, id: string) {
+    const [mau] = await tx
+      .select()
+      .from(mauCongViec)
+      .where(
+        and(
+          eq(mauCongViec.id, id),
+          isNull(mauCongViec.deletedAt),
+          eq(mauCongViec.kichHoat, true),
+          eq(mauCongViec.chuKy, 'su_vu'),
+        ),
+      );
+    if (!mau) throw invalid('Mẫu việc sự vụ không tồn tại hoặc đã tắt.');
+    return mau;
+  }
+
+  /**
+   * `task_save_`: việc thuộc riêng mảng Pháp lý mà không chọn người thì giao NV pháp lý của khách, khi
+   * người tạo không làm pháp lý và NV đó trong phạm vi của họ.
+   */
+  private async nvPhapLyCuaKhach(
+    tx: DbOrTx,
+    actor: UserActor,
+    khachId: string | null,
+    danhMuc: string,
+  ): Promise<string | null> {
+    if (!khachId || chi_thuoc_mang('DanhMucCV', danhMuc) !== 'phap_ly') return null;
+    if (mangCuaActor(actor) === 'phap_ly') return null;
+    const [kh] = await tx
+      .select({ id: khachHang.nvPhapLy, status: users.status })
+      .from(khachHang)
+      .innerJoin(users, eq(users.id, khachHang.nvPhapLy))
+      .where(eq(khachHang.id, khachId));
+    if (kh?.status !== 'hoat_dong' || !(await timNhanVien(tx, kh.id!))) return null;
+    return (await this.scope.userIdsInScope(actor, tx)).includes(kh.id!) ? kh.id : null;
+  }
+
+  /**
+   * `task_transfer_`: chuyển mọi việc chưa đóng (và tùy chọn khách phụ trách, phiếu nháp) từ người này
+   * sang người khác. Như hệ cũ: không đổi phối hợp, giám sát; không chặn vì khóa sổ.
+   */
+  async transfer(
+    tx: DbOrTx,
+    actor: UserActor,
+    input: z.infer<typeof TaskTransferBody>,
+    ctx: RequestContext,
+  ) {
+    chiNhanVien(actor);
+    const { tu_nguoi_id: tu, den_nguoi_id: den, kem_khach } = input;
+    if (tu === den) throw invalid('Người nhận phải khác người giao.');
+    if (!(await timNhanVien(tx, tu))) throw invalid('Người giao không hợp lệ.');
+    await this.nhanVienHoatDong(tx, [den]);
+    if (actor.roleCode !== 'AD') {
+      const nhom = await this.scope.userIdsInScope(actor, tx);
+      if (!nhom.includes(tu) || !nhom.includes(den)) {
+        throw outOfScope('Chỉ chuyển giao trong nhóm của bạn.');
+      }
+    }
+
+    const viec = await tx
+      .select()
+      .from(congViec)
+      .where(
+        and(
+          eq(congViec.nguoiThucHien, tu),
+          isNull(congViec.deletedAt),
+          eq(congViec.luuTru, false),
+          CON_MO,
+        ),
+      )
+      .orderBy(asc(congViec.code))
+      .for('update');
+    for (const v of viec) {
+      await this.ghi(tx, actor, v, { nguoiThucHien: den }, 'cong_viec.chuyen_giao', ctx);
+    }
+
+    let soKhach = 0;
+    let soPhieu = 0;
+    if (kem_khach) {
+      const nguoiNhan = (await timNhanVien(tx, den))!;
+      const laNv = nguoiNhan.vai_tro === 'NV';
+      const ds = await tx
+        .select()
+        .from(khachHang)
+        .where(and(eq(khachHang.nvPhuTrach, tu), isNull(khachHang.deletedAt)))
+        .orderBy(asc(khachHang.code))
+        .for('update');
+      for (const kh of ds) {
+        const [row] = await tx
+          .update(khachHang)
+          .set({
+            nvPhuTrach: den,
+            truongNhom: laNv ? nguoiNhan.quan_ly : kh.truongNhom,
+            version: kh.version + 1,
+            updatedAt: new Date(),
+            updatedBy: actor.id,
+          })
+          .where(eq(khachHang.id, kh.id))
+          .returning();
+        await this.audit.record(
+          {
+            actor,
+            action: 'khach_hang.chuyen_giao',
+            entity: 'crm.khach_hang',
+            entityId: kh.id,
+            before: kh,
+            after: row,
+            ctx,
+          },
+          tx,
+        );
+      }
+      soKhach = ds.length;
+
+      const phieu = await tx
+        .select()
+        .from(baoCao)
+        .where(
+          and(
+            eq(baoCao.nguoiLap, tu),
+            isNull(baoCao.deletedAt),
+            eq(baoCao.luuTru, false),
+            inArray(baoCao.trangThai, ['nhap', 'tra_ve']),
+          ),
+        )
+        .orderBy(asc(baoCao.code))
+        .for('update');
+      for (const bc of phieu) {
+        const [row] = await tx
+          .update(baoCao)
+          .set({
+            nguoiLap: den,
+            version: bc.version + 1,
+            updatedAt: new Date(),
+            updatedBy: actor.id,
+          })
+          .where(eq(baoCao.id, bc.id))
+          .returning();
+        await this.audit.record(
+          {
+            actor,
+            action: 'bao_cao.chuyen_giao',
+            entity: 'ops.bao_cao',
+            entityId: bc.id,
+            before: bc,
+            after: row,
+            ctx,
+          },
+          tx,
+        );
+      }
+      soPhieu = phieu.length;
+    }
+
+    const ketQua = { cong_viec: viec.length, khach_hang: soKhach, bao_cao: soPhieu };
+    if (viec.length || soKhach || soPhieu) {
+      await guiThongBao(tx, {
+        den: [den],
+        nguoiGui: actor.id,
+        loai: 'cv',
+        tieuDe: 'Bạn được chuyển giao công việc',
+        noiDung: `${viec.length} việc, ${soKhach} khách hàng, ${soPhieu} phiếu báo cáo`,
+        link: 'tasks',
+      });
+    }
+    return ketQua;
   }
 
   private async ghi(
@@ -574,6 +860,7 @@ export class TasksService {
         const [d] = cur.duAnId ? await tx.select().from(duAn).where(eq(duAn.id, cur.duAnId)) : [];
         await this.kiemGiao(tx, actor, doiNguoi ? rest.nguoi_thuc_hien! : null, d);
       }
+      await kiemThamChieuTep(tx, 'cong_viec', id, [rest.file_dinh_kem]);
       const patch = vaoCot<typeof congViec.$inferInsert>(rest);
       if (checklist) {
         await this.thayChecklist(tx, id, checklist);
@@ -753,6 +1040,15 @@ export class TasksService {
   ) {
     const cur = await this.find(actor, id, tx, true);
     return this.view(tx, await this.duyet.doiChieuTaiKhoan(tx, actor, cur, input, ctx));
+  }
+
+  /** Cho file công việc (`tep`): khách của việc, đã kiểm phạm vi. */
+  async choTep(tx: DbOrTx, actor: UserActor, id: string) {
+    const v = await this.find(actor, id, tx);
+    return {
+      khach_hang_id: v.khachHangId,
+      khong_tai: v.luuTru ? 'Công việc đã lưu trữ, không tải thêm file.' : null,
+    };
   }
 
   /** Mục kiểm tra, đối chiếu tài khoản, lịch sử duyệt của một việc. */

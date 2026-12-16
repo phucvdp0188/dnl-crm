@@ -55,3 +55,9 @@ Mã: `apps/api/src/tep`; quy tắc thuần trong `packages/domain/src/tep.ts`; b
   còn trong danh sách phiên bản. File khai báo mà không tải xong ở lại trạng thái `cho_tai`.
 - **Dev, CI**: S3 giả `versity/versitygw` trong `compose.yaml` (MinIO không còn image công khai). R2 thật kiểm
   bằng `node dist/cli.js check-storage` (runbook mục 16).
+
+## Bổ sung S37 (2026-12-16): tệp công việc, dự án
+
+- Loại đối tượng thêm `cong_viec`, `du_an`. Quyền: công việc xem `KH_XEM`, tải lên `CV_SUA`; dự án `DA_XEM` cho cả hai
+  (ai mở được dự án thì gửi file trong trao đổi, như hệ cũ). Phạm vi theo đúng quy tắc đọc bản ghi.
+- `tep:<id>` nhận ở `file_dinh_kem` của công việc và của bình luận công việc, dự án.

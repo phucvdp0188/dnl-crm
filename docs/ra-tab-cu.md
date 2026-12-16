@@ -74,10 +74,10 @@ Cột "Kế hoạch": mục trong `ke-hoach-hoan-thien.md`; **Chưa có** = chư
 
 | Tab | Số dòng | Nội dung | Thiếu thì sao | Kế hoạch |
 |---|---:|---|---|---|
-| `DuAn_TraoDoi` | 219 | Trao đổi và file trên dự án | Dự án đã chuyển mất lịch sử trao đổi | **Chưa có** (T1) |
+| `DuAn_TraoDoi` | 219 | Trao đổi và file trên dự án | Dự án đã chuyển mất lịch sử trao đổi | Đã có ETL (S37) |
 | `ZaloLog` | 667 | Tin Zalo nhận và gửi | Mất lịch sử Zalo; chưa liên kết được tin cũ | 2.7 (ADR-010 còn Đề xuất, Q21) |
 | `TraoDoi` | 9 | Trao đổi với khách | Như trên | 2.7 (Q12 của S7-M3) |
-| `TraoDoiNB` | 13 | Bình luận trên công việc, đề xuất | Mất bình luận của việc đã chuyển | **Chưa có** (T1) |
+| `TraoDoiNB` | 13 | Bình luận trên công việc, đề xuất | Mất bình luận của việc đã chuyển | ETL dòng việc (S37); dòng đề xuất làm cùng K22 |
 | `NguoiGioiThieu` | 44 | Người giới thiệu, tỷ lệ hoa hồng, tài khoản ngân hàng | Bản ghi đã chuyển chỉ giữ mã `ngt_code` | Đợt 3 |
 | `DoiTac` | 5 | Đối tác, nhà cung cấp, công nợ đầu kỳ | Chỉ giữ mã `doi_tac_code`; tài khoản NCC mất liên kết | Đợt 3 |
 | `CH_MangNghiepVu` | 12 | Gán mảng Kế toán / Pháp lý | Hệ mới dùng bảng mặc định viết trong mã (`packages/domain/src/mang.ts`). Nếu sheet thật đã sửa khác mặc định thì **người dùng thấy sai phạm vi** | **Chưa có** (T2) |
@@ -140,6 +140,7 @@ Chủ dự án chốt (T7). Sheet cũ giữ chỉ đọc nên dữ liệu không
 
 - **T1.** Trao đổi trên dự án (`DuAn_TraoDoi`, 219 dòng) và trên công việc (`TraoDoiNB`): có phải chuyển trước khi
   chuyển hẳn module công việc, dự án không, hay tra ở Sheet cũ là đủ?
+  **Đã chốt 2026-12-16 (C4): chuyển hết.** ETL làm ở S37.
 - **T2.** `CH_MangNghiepVu` thật có khác bảng mặc định không? Nhờ chủ dự án xuất tab cấu hình này (được phép theo D11) để so.
 - **T3.** Mẫu văn bản và mẫu email: nhân viên đang in, gửi mẫu nào hằng ngày? Mẫu đó có chặn chuyển hẳn không?
 - **T4.** Ba liên kết quy trình ở `CH_LienKetQT` có đang dùng không?

@@ -14,8 +14,6 @@
  */
 import { randomUUID } from 'node:crypto';
 import {
-  chon_quy_trinh,
-  chot_co_quy_trinh,
   dong_bo_viec_tu_phieu,
   duyet_bao_cao,
   ENUM_VIEC_DINH_KY,
@@ -27,7 +25,6 @@ import {
   la_ky_thu,
   LoiNghiepVu,
   muc_xac_nhan,
-  ngay_dau_ky,
   ngay_viet_nam,
   nguoi_duyet_cap_1,
   nop_co_quan,
@@ -37,7 +34,6 @@ import {
   xac_nhan_bao_cao,
   type ChuyenBaoCao,
   type CoQuyTrinh,
-  type QuyTrinhDuyet,
   type TrangThaiBaoCao,
   type YeuCauBoSung,
 } from '@dnl/domain';
@@ -49,7 +45,6 @@ import { can, type Actor, type UserActor } from '../auth/actor.js';
 import { DuyetViecService } from '../bang-viec/duyet-viec.service.js';
 import { nguoiCoQuyen } from '../cong-no/cau-hinh-cn.js';
 import { invalid, KH_COLS, like, ngay, notFound, tenNguoiDung, text } from '../common/chung.js';
-import { nextCode } from '../common/code-sequence.js';
 import { raApi } from '../common/cot.js';
 import { moiNhatTruoc, truocCursor } from '../common/cursor-ma.js';
 import { pageQuery, paginate } from '../common/cursor.js';
@@ -66,11 +61,11 @@ import {
   congViec,
   khachHang,
   publicLink,
-  quyTrinhDuyet,
   users,
 } from '../db/schema/index.js';
 import { TasksService } from '../ops/tasks.service.js';
 import { thamGiaPhieu } from './nguoi-tham-gia.js';
+import { ghiLichSuPhieu, quyTrinhCua, taoPhieu } from './tao-phieu.js';
 import { taoLink, tokenCuaLink } from '../sales/public-link.js';
 import { sanitize } from '../serialize/sanitize.js';
 import { ScopeService } from '../scope/scope.service.js';
@@ -414,22 +409,7 @@ export class BaoCaoService {
     noiDung: string | null,
     file: string | null = null,
   ): Promise<void> {
-    if (!hanhDong.length) return;
-    const luc = new Date();
-    await tx.insert(baoCaoLichSu).values(
-      hanhDong.map((hd, i) => ({
-        code: randomUUID(),
-        baoCaoId: bcId,
-        // Cùng thao tác ghi nhiều dòng (vd. duyệt rồi hoàn tất): giữ đúng thứ tự khi sắp theo `luc`.
-        luc: new Date(luc.getTime() + i),
-        nguoiThaoTac: nguoi,
-        hanhDong: hd,
-        noiDung: i === 0 ? noiDung : null,
-        file: i === 0 ? file : null,
-        createdBy: nguoi,
-        updatedBy: nguoi,
-      })),
-    );
+    await ghiLichSuPhieu(tx, bcId, nguoi, hanhDong, noiDung, file);
   }
 
   private async themYeuCau(
@@ -551,29 +531,6 @@ export class BaoCaoService {
     return nguoi_duyet_cap_1(u?.ql ?? null, kh?.tn ?? null);
   }
 
-  /** Quy trình hiện hành của loại báo cáo (`bc_rule_`, Q7: thiếu dòng thì mặc định chỉ TN duyệt). */
-  private async quyTrinh(tx: DbOrTx, loaiBc: string, ps: string | null): Promise<QuyTrinhDuyet> {
-    const dong = await tx
-      .select()
-      .from(quyTrinhDuyet)
-      .where(and(eq(quyTrinhDuyet.loaiBc, loaiBc), isNull(quyTrinhDuyet.deletedAt)));
-    return chon_quy_trinh(
-      dong.map((r) => ({
-        loai_bc: r.loaiBc,
-        tinh_trang_ps: r.tinhTrangPs,
-        duyet_tn: r.duyetTn,
-        duyet_gd: r.duyetGd,
-        duyet_kh: r.duyetKh,
-        xac_nhan_sau_nop: r.xacNhanSauNop,
-        nop_cq: r.nopCq,
-        cho_chap_nhan: r.choChapNhan,
-        bat_buoc_file: r.batBuocFile,
-      })),
-      loaiBc,
-      ps,
-    );
-  }
-
   /* ───────────────────────────── Lập, sửa ───────────────────────────── */
 
   /** Lập phiếu tay (hệ cũ cho nhiều phiếu cùng loại, kỳ). Cờ quy trình chốt lại khi gửi duyệt. */
@@ -596,36 +553,22 @@ export class BaoCaoService {
       );
     if (!kh) throw invalid('Khách hàng không tồn tại hoặc ngoài phạm vi của bạn.');
     await kiemThamChieuTep(tx, 'bao_cao', null, input.file_dinh_kem ?? []);
-    const co = chot_co_quy_trinh(await this.quyTrinh(tx, input.loai_bc, input.tinh_trang_ps));
-    const [row] = await tx
-      .insert(baoCao)
-      .values({
-        code: await nextCode(tx, 'ops.bao_cao'),
+    const row = await taoPhieu(
+      tx,
+      this.audit,
+      actor,
+      {
         khachHangId: input.khach_hang_id,
         loaiBc: input.loai_bc,
         ky: input.ky,
-        ngayDauKy: ngay_dau_ky(input.ky),
         tinhTrangPs: input.tinh_trang_ps,
         nguoiLap: actor.id,
-        ngayLap: ngay_viet_nam(),
         hanNop: input.han_nop ?? null,
         fileDinhKem: input.file_dinh_kem ?? [],
         ghiChu: input.ghi_chu ?? null,
-        trangThai: 'nhap',
-        canDuyetGd: co.can_duyet_gd,
-        canDuyetKh: co.can_duyet_kh,
-        canXacNhan: co.can_xac_nhan,
-        canNopCq: co.can_nop_cq,
-        canChapNhan: co.can_chap_nhan,
-        createdBy: actor.id,
-        updatedBy: actor.id,
-      })
-      .returning();
-    await this.audit.record(
-      { actor, action: 'bao_cao.tao', entity: 'ops.bao_cao', entityId: row!.id, after: row, ctx },
-      tx,
+      },
+      ctx,
     );
-    await this.lichSu(tx, row!.id, actor.id, ['tao'], null);
     return this.view(actor, tx, row!);
   }
 
@@ -692,7 +635,7 @@ export class BaoCaoService {
     const kq = gui_duyet_bao_cao({
       co_quyen: can(actor, 'BC_LAP'),
       trang_thai: tt(bc),
-      quy_trinh: await this.quyTrinh(tx, bc.loaiBc ?? '', bc.tinhTrangPs),
+      quy_trinh: await quyTrinhCua(tx, bc.loaiBc ?? '', bc.tinhTrangPs),
       so_yeu_cau_mo: mo.length,
       co_file: file.length > 0,
     });
@@ -969,7 +912,7 @@ export class BaoCaoService {
       co_quyen: can(actor, 'BC_LAP'),
       trang_thai: tt(bc),
       co: coCua(bc),
-      bat_buoc_file: (await this.quyTrinh(tx, bc.loaiBc ?? '', bc.tinhTrangPs)).bat_buoc_file,
+      bat_buoc_file: (await quyTrinhCua(tx, bc.loaiBc ?? '', bc.tinhTrangPs)).bat_buoc_file,
       co_file_da_ky: fileDaKy.length > 0,
       ma_giao_dich: input.ma_giao_dich,
       so_tiep_nhan: input.so_tiep_nhan,

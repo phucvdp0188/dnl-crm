@@ -68,6 +68,8 @@ export const BANG_CHA = [
   'fin.no_thue',
   'fin.no_bao_hiem',
   'ops.cong_viec_email_kh',
+  'ops.cong_viec_binh_luan',
+  'ops.du_an_binh_luan',
 ] as const;
 
 /** Bảng con: tên → [bảng cha, cột khóa ngoại về cha]. */

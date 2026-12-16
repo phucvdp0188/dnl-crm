@@ -1257,6 +1257,9 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   }
   dat('CH_MauDuAn', mda);
 
+  // Trao đổi trên công việc và dự án (S37): Faker riêng nên các dãy ngẫu nhiên khác không đổi.
+  sinh_trao_doi(tc.seed, sheet, [...NV, ...TN], dong_rong);
+
   // Việc định kỳ, báo cáo thuế (S7-M2): Faker riêng nên dãy ngẫu nhiên ở trên không đổi.
   sinh_viec_dinh_ky({
     seed: tc.seed,
@@ -1289,6 +1292,55 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   }
   for (const [chinh, lt] of Object.entries(SHEET_LUU_TRU)) cot_so.set(lt, cot_so.get(chinh)!);
   return { sheet, seq, cot_so, o_so_hoa };
+}
+
+function sinh_trao_doi(
+  seed: number,
+  sheet: Map<string, Dong[]>,
+  nguoi: readonly string[],
+  dong_rong: (ten: string) => Dong,
+): void {
+  const f = new Faker({ locale: [vi, en, base] });
+  f.seed(seed + 37);
+  const chon = <T>(ds: readonly T[]): T => f.helpers.arrayElement(ds as T[]);
+  const luc = () =>
+    `2026-0${f.number.int({ min: 1, max: 9 })}-1${f.number.int({ min: 0, max: 9 })} 09:30:00`;
+  const chung = () => ({
+    ThoiGian: luc(),
+    MaND: chon(nguoi),
+    NoiDung: f.lorem.sentence({ min: 3, max: 12 }),
+    FileDinhKem:
+      f.number.int({ min: 0, max: 9 }) === 0 ? `https://example.com/tep/${f.string.uuid()}` : '',
+  });
+  const ma_so = (tien_to: string, i: number, dem: number) =>
+    `${tien_to}${String(i + 1).padStart(dem, '0')}`;
+
+  const viec = sheet.get('CongViec')!;
+  sheet.set(
+    'TraoDoiNB',
+    Array.from({ length: 30 }, (_, i) => {
+      // Cứ 10 dòng có một dòng của đề xuất nội bộ: ETL bỏ qua.
+      const la_dx = i % 10 === 9;
+      return {
+        ...dong_rong('TraoDoiNB'),
+        ID: ma_so('TD', i, 7),
+        Loai: la_dx ? 'DX' : 'CV',
+        MaDT: la_dx ? ma_so('DX', i, 5) : chon(viec).MaCV!,
+        ...chung(),
+        NhacTen: i % 4 === 0 ? chon(nguoi) : '',
+      };
+    }),
+  );
+  const du_an = sheet.get('DuAn')!;
+  sheet.set(
+    'DuAn_TraoDoi',
+    Array.from({ length: 60 }, (_, i) => ({
+      ...dong_rong('DuAn_TraoDoi'),
+      ID: ma_so('DAT', i, 6),
+      MaDA: chon(du_an).MaDA!,
+      ...chung(),
+    })),
+  );
 }
 
 /** Lỗi có chủ đích, mỗi loại một dòng, để test kiểm tra migration_issue và verify FAIL. */

@@ -22,7 +22,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **4 phần lớn đã có, 18 một phần, 14 chưa có**. Đếm theo dòng trong các bảng dưới: 73 ✅, 39 🟡, 104 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **4 phần lớn đã có, 18 một phần, 14 chưa có**. Đếm theo dòng trong các bảng dưới: 73 ✅, 44 🟡, 99 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
@@ -41,8 +41,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 13 | Gia hạn dịch vụ | 3 | 1 | 1 | Phần lớn đã có |
 | 14 | Khảo sát hài lòng | 0 | 0 | 4 | Chưa có |
 | 15 | Hợp đồng & báo giá | 3 | 2 | 5 | Một phần |
-| 16 | Công việc | 4 | 4 | 6 | Một phần |
-| 17 | Dự án | 3 | 2 | 3 | Một phần |
+| 16 | Công việc | 4 | 7 | 3 | Một phần |
+| 17 | Dự án | 3 | 4 | 1 | Một phần |
 | 18 | Đề xuất nội bộ | 0 | 0 | 3 | Chưa có |
 | 19 | Hiệu suất | 0 | 1 | 1 | Một phần |
 | 20 | KPI & thù lao | 0 | 0 | 2 | Chưa có |
@@ -267,15 +267,15 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Thẻ Chờ duyệt kết quả, Đã xong | 🟡 | lọc qua ô trạng thái, duyệt ở `/work-board/review` |
 | Kanban | ❌ | |
 | Email khách từ việc | ❌ | S7-M3 lát f |
-| Chuyển giao (từ NV → sang NV, kèm khách, BC nháp) | ❌ | không có trong OAS |
+| Chuyển giao (từ NV → sang NV, kèm khách, BC nháp) | 🟡 | `POST /v1/tasks:transfer` (S37); web ở K04 |
 | Thêm việc: tiêu đề, người làm, hạn, ưu tiên, checklist, ghi chú | ✅ | `W/tasks/form.tsx` |
-| Thêm việc: mẫu sự vụ, loại phiếu báo cáo, kỳ (tháng/quý/năm/lần) | ❌ | `POST /v1/tasks` không nhận |
+| Thêm việc: mẫu sự vụ, loại phiếu báo cáo, kỳ (tháng/quý/năm/lần) | 🟡 | `mau_id`, `loai_bc`, `ky` (S37); web ở K04 |
 | Thêm việc: khách, dự án, danh mục, phối hợp, giám sát | 🟡 | API có, form thêm web thiếu |
-| Link/tải tệp đính kèm | 🟡 | chỉ link chữ (`file_dinh_kem`); `LOAI_TEP` chưa có công việc |
+| Link/tải tệp đính kèm | 🟡 | API nhận link hoặc `tep:` cho công việc, dự án (S37); web còn chỉ link chữ |
 | Chi tiết: người giao, giám sát, phối hợp, ngày hoàn thành, mở dự án (có); loại, kỳ, ngày tạo (chưa hiện) | 🟡 | `W/tasks/index.tsx` |
 | 6 trạng thái, tick checklist, % tiến độ, việc chờ bước trước | ✅ | `:move-status`, `checklist/{itemId}:check` |
 | Trình duyệt kết quả, trả lại | ✅ | `W/bang-viec/duyet.tsx` |
-| Bình luận nội bộ trên việc | ❌ | `TraoDoiNB` chưa chuyển |
+| Bình luận nội bộ trên việc | 🟡 | `/v1/tasks/{id}/comments`, ETL `TraoDoiNB` (S37); web ở K04 |
 | Tự tạo việc khi quy trình xong (`CH_LienKetQT`) | ❌ | chưa chuyển |
 
 ### 17. Dự án
@@ -286,10 +286,10 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Dòng thời gian (Gantt), rà dự án chưa gắn, xuất | ❌ | |
 | Form: loại, tên, quản lý, hạn, mô tả | ✅ | `W/projects/form.tsx` |
 | Form: khách, phối hợp, ngày bắt đầu, doanh thu + lý do, cam kết (số, đơn vị), báo giá/đơn | 🟡 | API có, form tạo web thiếu |
-| Ngày nhận đủ hồ sơ → hạn cam kết; phụ trách hồ sơ | ❌ | cột `ngay_nhan_hs`, `han_cam_ket` chỉ DB, API không nhận |
+| Ngày nhận đủ hồ sơ → hạn cam kết; phụ trách hồ sơ | 🟡 | API tính `han_cam_ket`, cảnh báo trễ/sắp trễ (S37); web ở K04; chưa nhắc hằng ngày |
 | Cột hạn cam kết, việc quá hạn, doanh thu, thu tiền | 🟡 | chỉ hạn, tiến độ |
 | Sinh việc theo mẫu, phụ thuộc bước | ✅ | `:generate-tasks`, `ops.mau_du_an` |
-| Trao đổi và file trên dự án (`DuAn_TraoDoi`, 219 dòng) | ❌ | chưa chuyển |
+| Trao đổi và file trên dự án (`DuAn_TraoDoi`, 219 dòng) | 🟡 | `/v1/projects/{id}/comments`, ETL (S37); web ở K04 |
 
 ### 18. Đề xuất nội bộ
 

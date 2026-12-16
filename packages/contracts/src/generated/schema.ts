@@ -1097,6 +1097,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tasks:transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chuyển giao việc chưa xong từ người này sang người khác (CV_GIAO)
+         * @description Ngoài Admin, cả hai người phải trong nhóm. Việc đã xong, đã hủy giữ nguyên người. Phối hợp, giám sát không đổi.
+         */
+        post: operations["transferTasks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trao đổi trên công việc (KH_XEM) */
+        get: operations["listTaskComments"];
+        put?: never;
+        /** Viết trao đổi trên công việc (KH_XEM) */
+        post: operations["createTaskComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trao đổi trên dự án (DA_XEM) */
+        get: operations["listProjectComments"];
+        put?: never;
+        /** Viết trao đổi trên dự án (DA_XEM) */
+        post: operations["createProjectComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tasks/{id}": {
         parameters: {
             query?: never;
@@ -3548,8 +3604,13 @@ export interface components {
         };
         /** @enum {string} */
         FileKind: "chung_tu" | "bao_cao" | "hop_dong";
+        /**
+         * @description Loại bản ghi có tệp; gồm `FileKind` và công việc, dự án (S37).
+         * @enum {string}
+         */
+        FileTarget: "chung_tu" | "bao_cao" | "hop_dong" | "cong_viec" | "du_an";
         FileCreate: {
-            loai: components["schemas"]["FileKind"];
+            loai: components["schemas"]["FileTarget"];
             /** Format: uuid */
             doi_tuong_id: string;
             /** @description Tên gốc, đuôi nằm trong danh sách `DUOI_TEP` của `@dnl/domain`; không nhận svg, html. */
@@ -3562,7 +3623,7 @@ export interface components {
             id: string;
             /** @description `tep:<id>`, giá trị đặt vào trường link của bản ghi. */
             tham_chieu: string;
-            loai: components["schemas"]["FileKind"];
+            loai: components["schemas"]["FileTarget"];
             /** Format: uuid */
             doi_tuong_id: string;
             ten_file: string;
@@ -4601,6 +4662,13 @@ export interface components {
         };
         ProjectListItem: {
             /** Format: uuid */
+            phu_trach_hs: string | null;
+            ten_phu_trach_hs: string | null;
+            tre_cam_ket: boolean;
+            sap_cam_ket: boolean;
+            /** @description Số ngày làm việc từ hôm nay đến hạn cam kết (âm = đã qua). */
+            ck_con_lai: number | null;
+            /** Format: uuid */
             id: string;
             code: string;
             version: number;
@@ -4655,6 +4723,13 @@ export interface components {
             tien_do: number;
         };
         Project: {
+            /** Format: uuid */
+            phu_trach_hs: string | null;
+            ten_phu_trach_hs: string | null;
+            tre_cam_ket: boolean;
+            sap_cam_ket: boolean;
+            /** @description Số ngày làm việc từ hôm nay đến hạn cam kết (âm = đã qua). */
+            ck_con_lai: number | null;
             /** Format: uuid */
             id: string;
             code: string;
@@ -4729,7 +4804,12 @@ export interface components {
             /** Format: uuid */
             khach_hang_id: string;
             loai_da: string;
-            ck_so?: number;
+            ck_so?: number | null;
+            ck_nguon?: string | null;
+            /** Format: date */
+            ngay_nhan_hs?: string | null;
+            /** Format: uuid */
+            phu_trach_hs?: string | null;
             /** @enum {string|null} */
             ck_don_vi?: "ngay_lam_viec" | "ngay" | "thang" | null;
             /** Format: uuid */
@@ -4742,6 +4822,14 @@ export interface components {
             sinh_viec: boolean;
         };
         ProjectUpdate: {
+            ck_so?: number | null;
+            /** @enum {string|null} */
+            ck_don_vi?: "ngay_lam_viec" | "ngay" | "thang" | null;
+            ck_nguon?: string | null;
+            /** Format: date */
+            ngay_nhan_hs?: string | null;
+            /** Format: uuid */
+            phu_trach_hs?: string | null;
             ten_da?: string | null;
             /** Format: uuid */
             quan_ly_da?: string | null;
@@ -4762,6 +4850,11 @@ export interface components {
             bo_qua_viec_mo: boolean;
         };
         TaskListItem: {
+            /** Format: date */
+            bat_dau: string | null;
+            cho_viec: string[];
+            checklist_xong: number;
+            checklist_tong: number;
             /** Format: uuid */
             id: string;
             code: string;
@@ -4788,6 +4881,57 @@ export interface components {
             /** Format: uuid */
             du_an_id: string | null;
         };
+        TaskTransfer: {
+            /** Format: uuid */
+            tu_nguoi_id: string;
+            /** Format: uuid */
+            den_nguoi_id: string;
+            /**
+             * @description Chuyển cả khách đang phụ trách và phiếu báo cáo còn nháp hoặc trả về.
+             * @default false
+             */
+            kem_khach: boolean;
+        };
+        TaskTransferResult: {
+            cong_viec: number;
+            khach_hang: number;
+            bao_cao: number;
+        };
+        Comment: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: date-time */
+            luc: string | null;
+            /** Format: uuid */
+            nguoi: string | null;
+            ten_nguoi: string | null;
+            noi_dung: string | null;
+            /** @description Link http(s) hoặc `tep:<id>`. */
+            file_dinh_kem: string | null;
+            nhac_ten: string[];
+            ten_nhac_ten: string[];
+        };
+        CommentList: {
+            /** @description 300 dòng gần nhất, cũ trước. */
+            rows: components["schemas"]["Comment"][];
+            /** @description Người có thể nhắc tên. */
+            nhac_duoc: {
+                /** Format: uuid */
+                id: string;
+                ho_ten: string | null;
+                vai_tro: string;
+            }[];
+        };
+        /** @description Cần nội dung hoặc file. */
+        CommentCreate: {
+            /** @default  */
+            noi_dung: string;
+            /** @description Link http(s) hoặc `tep:<id>` của file đã tải lên cho chính bản ghi. */
+            file_dinh_kem?: string;
+            /** @default [] */
+            nhac_ten: string[];
+        };
         TaskPage: {
             rows: components["schemas"]["TaskListItem"][];
             next_cursor: string | null;
@@ -4813,6 +4957,22 @@ export interface components {
             luc: string | null;
         };
         Task: {
+            cho_viec: string[];
+            checklist_xong: number;
+            checklist_tong: number;
+            /** Format: date */
+            ngay_tao: string;
+            /** Format: uuid */
+            mau_cong_viec_id: string | null;
+            mau_cong_viec_code: string | null;
+            phieu_bao_cao: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                loai_bc: string | null;
+                ky: string | null;
+                trang_thai: string | null;
+            } | null;
             /** Format: uuid */
             id: string;
             code: string;
@@ -4858,7 +5018,17 @@ export interface components {
             buoc_sau: components["schemas"]["TaskStep"][];
             bi_khoa: boolean;
         };
+        /** @description Cần `tieu_de` hoặc `mau_id`. Có loại phiếu báo cáo (nhập hoặc theo mẫu) thì bắt buộc `ky`. */
         TaskCreate: {
+            /**
+             * Format: uuid
+             * @description Mẫu việc sự vụ đang bật.
+             */
+            mau_id?: string;
+            /** @description Bỏ trống thì theo mẫu; null là không lập phiếu. */
+            loai_bc?: string | null;
+            /** @description YYYY-MM, YYYY-Qn, YYYY hoặc yyyy-MM-dd. */
+            ky?: string;
             danh_muc?: string | null;
             /** @enum {string|null} */
             uu_tien?: "thap" | "trung_binh" | "cao" | null;
@@ -4871,7 +5041,7 @@ export interface components {
             nguoi_giam_sat?: string | null;
             ghi_chu?: string | null;
             checklist?: string[];
-            tieu_de: string;
+            tieu_de?: string;
             /** Format: uuid */
             khach_hang_id?: string | null;
             /** Format: uuid */
@@ -9627,6 +9797,152 @@ export interface operations {
             422: components["responses"]["Problem"];
         };
     };
+    transferTasks: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskTransfer"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskTransferResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listTaskComments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createTaskComment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listProjectComments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createProjectComment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     getTask: {
         parameters: {
             query?: never;
@@ -13254,7 +13570,7 @@ export interface operations {
     listFiles: {
         parameters: {
             query: {
-                loai: components["schemas"]["FileKind"];
+                loai: components["schemas"]["FileTarget"];
                 doi_tuong_id: string;
             };
             header?: never;

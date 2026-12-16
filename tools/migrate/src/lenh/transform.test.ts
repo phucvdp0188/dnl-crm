@@ -42,11 +42,12 @@ describe('transform trên dữ liệu giả sạch', () => {
   const ban_ghi = (b: string) => kq.bang.get(b) ?? [];
   const theo_code = (b: string, code: string) => ban_ghi(b).find((d) => d.code === code) as BanGhi;
 
-  it('không có lỗi, chỉ bỏ cài đặt không được chuyển', () => {
+  it('không có lỗi, chỉ bỏ cài đặt không được chuyển và trao đổi đề xuất', () => {
     expect(kq.issues.ds.filter((i) => i.muc_do === 'loi')).toEqual([]);
     for (const [sheet, tk] of Object.entries(kq.thong_ke)) {
       // 6 cài đặt của bộ giả ngoài danh sách (`mapping/cai-dat.ts`), gồm hai bí mật.
-      expect(tk.so_bo, sheet).toBe(sheet === 'CH_DanhMuc' ? 6 : 0);
+      // Bộ giả có 3 dòng `TraoDoiNB` của đề xuất (`Loai=DX`), chưa chuyển.
+      expect(tk.so_bo, sheet).toBe({ CH_DanhMuc: 6, TraoDoiNB: 3 }[sheet] ?? 0);
     }
   });
 
@@ -181,6 +182,31 @@ describe('transform trên dữ liệu giả sạch', () => {
   });
 });
 
+describe('trao đổi trên công việc, dự án', () => {
+  const bo = sinh_du_lieu_gia({ khach: 20, seed: 5 });
+  const [mot, hai] = bo.sheet.get('TraoDoiNB')!;
+  mot!.NhacTen = 'ND001, ND002';
+  mot!.MaND = 'HỆ THỐNG';
+  hai!.MaDT = 'CV999999';
+  bo.sheet.get('DuAn_TraoDoi')![0]!.MaDA = 'DA9999';
+  const kq = transform(thanh_sheet(bo), new Map());
+
+  it('nối đúng việc, người được nhắc; bỏ dòng đề xuất', () => {
+    const b = kq.bang.get('ops.cong_viec_binh_luan')!.find((d) => d.code === mot!.ID)!;
+    expect(b.cong_viec_id).toBe(id_cua_ma('ops.cong_viec', mot!.MaDT!));
+    expect(b.nhac_ten).toEqual([id_cua_ma('sys.users', 'ND001'), id_cua_ma('sys.users', 'ND002')]);
+    expect(b.nguoi).toBeNull();
+    expect(kq.thong_ke.TraoDoiNB!.so_bo).toBe(4);
+    expect(kq.bang.get('ops.cong_viec_binh_luan')).toHaveLength(26);
+  });
+
+  it('dòng trỏ việc, dự án không còn là lỗi', () => {
+    const loi = kq.issues.ds.filter((i) => i.muc_do === 'loi').map((i) => `${i.bang} ${i.code}`);
+    expect(loi).toContain(`TraoDoiNB ${hai!.ID}`);
+    expect(loi).toContain(`DuAn_TraoDoi ${bo.sheet.get('DuAn_TraoDoi')![0]!.ID}`);
+  });
+});
+
 describe('transform trên dữ liệu lỗi có chủ đích', () => {
   const kq = transform(thanh_sheet(sinh_du_lieu_gia({ khach: 40, seed: 3, loi: true })), new Map());
   const co = (ma_loi: string, bang: string) =>
@@ -216,7 +242,7 @@ describe('transform trên dữ liệu lỗi có chủ đích', () => {
     const bo = kq.issues.ds.filter((i) => i.ma_loi === 'bo_dong').length;
     const tk = Object.values(kq.thong_ke).reduce((s, t) => s + t.so_bo, 0);
     expect(bo).toBe(tk);
-    expect(tk).toBe(7 + 6); // 6 cài đặt không được chuyển
+    expect(tk).toBe(7 + 6 + 3); // 6 cài đặt không được chuyển, 3 trao đổi của đề xuất
   });
 
   it('người dùng có salt hỏng vẫn được chuyển nhưng không có mật khẩu', () => {

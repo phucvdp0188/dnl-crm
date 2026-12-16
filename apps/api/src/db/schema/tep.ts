@@ -24,7 +24,7 @@ export const tepTin = sys.table(
       .notNull()
       .references((): AnyPgColumn => khachHang.id),
     loai: text('loai', { enum: LOAI_TEP }).notNull(),
-    /** `ops.ho_so_chung_tu`, `ops.bao_cao` hoặc `sales.hop_dong` theo `loai`. */
+    /** Bản ghi đích theo `loai`: hồ sơ chứng từ, báo cáo, hợp đồng, công việc hoặc dự án. */
     doiTuongId: uuid('doi_tuong_id').notNull(),
     khoa: text('khoa').notNull().unique(),
     tenGoc: text('ten_goc').notNull(),
@@ -39,7 +39,10 @@ export const tepTin = sys.table(
   },
   (t) => [
     index('file_doi_tuong_idx').on(t.loai, t.doiTuongId),
-    check('file_loai_chk', sql`${t.loai} in ('chung_tu', 'bao_cao', 'hop_dong')`),
+    check(
+      'file_loai_chk',
+      sql`${t.loai} in ('chung_tu', 'bao_cao', 'hop_dong', 'cong_viec', 'du_an')`,
+    ),
     check('file_trang_thai_chk', sql`${t.trangThai} in ('cho_tai', 'san_sang')`),
   ],
 );

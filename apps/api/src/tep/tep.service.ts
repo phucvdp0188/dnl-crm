@@ -14,6 +14,8 @@ import { notFound, tenNguoiDung } from '../common/chung.js';
 import { ProblemError } from '../common/problem.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
 import { tepTin } from '../db/schema/index.js';
+import { ProjectsService } from '../ops/projects.service.js';
+import { TasksService } from '../ops/tasks.service.js';
 import { ContractsService } from '../sales/contracts.service.js';
 import { DocumentChecklistsService } from '../viec-dinh-ky/document-checklists.service.js';
 import { HAN_URL_TAI_LEN, HAN_URL_TAI_VE, KhoFile } from './kho-file.js';
@@ -30,6 +32,9 @@ const QUYEN: Record<LoaiTep, { doc: MaQuyen; ghi: MaQuyen }> = {
   chung_tu: { doc: 'KH_XEM', ghi: 'HS_SUA' },
   bao_cao: { doc: 'KH_XEM', ghi: 'BC_LAP' },
   hop_dong: { doc: 'HD_XEM', ghi: 'HD_SUA' },
+  cong_viec: { doc: 'KH_XEM', ghi: 'CV_SUA' },
+  // Mọi người mở được dự án đều đính file vào trao đổi (`da_post_`).
+  du_an: { doc: 'DA_XEM', ghi: 'DA_XEM' },
 };
 
 type Tep = typeof tepTin.$inferSelect;
@@ -46,6 +51,8 @@ export class TepService {
     private readonly chungTu: DocumentChecklistsService,
     private readonly baoCao: BaoCaoService,
     private readonly hopDong: ContractsService,
+    private readonly congViec: TasksService,
+    private readonly duAn: ProjectsService,
   ) {}
 
   /** Kiểm mã quyền rồi phạm vi (ngoài phạm vi: 404) qua service sở hữu bản ghi. */
@@ -61,6 +68,8 @@ export class TepService {
     }
     if (loai === 'chung_tu') return this.chungTu.choTep(tx, actor, id);
     if (loai === 'bao_cao') return this.baoCao.choTep(tx, actor, id);
+    if (loai === 'cong_viec') return this.congViec.choTep(tx, actor, id);
+    if (loai === 'du_an') return this.duAn.choTep(tx, actor, id);
     return this.hopDong.choTep(tx, actor, id);
   }
 
