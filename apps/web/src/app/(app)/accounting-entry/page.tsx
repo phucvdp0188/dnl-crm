@@ -1,10 +1,10 @@
 import { Suspense } from 'react';
-import { TrangKhoaSo } from '../../../features/bang-viec/khoa-so';
+import { TrangPmkt } from '../../../features/pmkt';
 
 export default function Trang() {
   return (
     <Suspense>
-      <TrangKhoaSo />
+      <TrangPmkt />
     </Suspense>
   );
 }

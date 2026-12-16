@@ -16,6 +16,7 @@ export const TRANG_VIEC_DINH_KY = [
   '/task-templates',
   '/recurring-tasks',
   '/document-checklists',
+  '/document-receipts',
 ] as const;
 
 export function TabViecDinhKy() {

@@ -21,7 +21,11 @@ import {
 import { LoiHop, Nhan, NutHop, O, OVan, Tai, useGiuForm } from './ui';
 
 // Kèm loại MIME của ảnh để điện thoại cho chọn chụp bằng camera.
-const NHAN_FILE = [...Object.keys(DUOI_TEP).map((d) => `.${d}`), 'image/jpeg', 'image/png'].join();
+export const NHAN_FILE = [
+  ...Object.keys(DUOI_TEP).map((d) => `.${d}`),
+  'image/jpeg',
+  'image/png',
+].join();
 
 const khoaDs = (loai: LoaiTep, id: string) => ['files', loai, id];
 
@@ -34,7 +38,7 @@ function useDsTep(loai: LoaiTep, id: string | undefined, bat: boolean) {
 }
 
 /** Tên file bấm được; mỗi lần bấm xin một URL mới (kiểm quyền lại ở máy chủ). */
-function NutTep({ id, ten }: { id: string; ten: string }) {
+export function NutTep({ id, ten }: { id: string; ten: string }) {
   const [loi, setLoi] = useState<Error | null>(null);
   return (
     <>

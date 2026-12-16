@@ -176,9 +176,9 @@ Sau merge (chủ dự án):
 - [x] Phiếu thiếu chứng từ, trả lại, gửi lại, khóa: lịch sử đủ.
 - [x] Gửi lại cùng lần nhận không tạo trùng và không báo khách hai lần.
 
-**K07 – Web PMKT & Nhận chứng từ**
+**K07 – Web PMKT & Nhận chứng từ** (xong ở S41, xem `handover/S41.md`)
 - [ ] Chụp và tải từ điện thoại thật; tệp sai loại, quá 20 MB, mất mạng có thông báo rõ.
-- [ ] 4 tab PMKT, xuất đúng bộ lọc.
+- [x] 4 tab PMKT, xuất đúng bộ lọc.
 
 **K08 – API hồ sơ & dữ liệu**
 - [ ] Một khách nhiều nghĩa vụ/gói; còn nợ theo công thức đã đối chiếu mã cũ.

@@ -3,34 +3,8 @@
  * "Gia hạn thanh toán" (2.4) và nhãn nút chọn ở khóa sổ không chứa tên khách.
  * File được đọc lại bằng exceljs rồi đối chiếu với chính API, dùng token của đúng người đang xuất.
  */
-import { expect, test, type Download, type Page } from '@playwright/test';
-import ExcelJS from 'exceljs';
-import { Api, chon, dangNhap, dangNhapBang, khop, nut, UNG_VIEN, locNhanh } from './ho-tro';
-
-type Hang = (string | number | null)[];
-
-/** Bấm "Xuất Excel", chờ file, đọc từng sheet thành mảng dòng (bỏ ô trống ở đầu). */
-async function xuat(page: Page): Promise<{ ten: string; sheets: Map<string, Hang[]> }> {
-  const cho = page.waitForEvent('download');
-  await nut(page, 'Xuất Excel').click();
-  const tep: Download = await cho;
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.readFile(await tep.path());
-  const sheets = new Map<string, Hang[]>();
-  for (const s of wb.worksheets) {
-    const dong: Hang[] = [];
-    s.eachRow({ includeEmpty: true }, (r) => {
-      dong.push(
-        Array.from({ length: s.columnCount }, (_, i) => {
-          const v = r.getCell(i + 1).value;
-          return v === undefined ? null : (v as string | number | null);
-        }),
-      );
-    });
-    sheets.set(s.name, dong);
-  }
-  return { ten: tep.suggestedFilename(), sheets };
-}
+import { expect, test } from '@playwright/test';
+import { Api, chon, dangNhap, dangNhapBang, khop, UNG_VIEN, locNhanh, xuat } from './ho-tro';
 
 const dem = (v: string | number | null | undefined) => Number(v);
 
@@ -322,7 +296,7 @@ test.describe('danh sách hợp đồng, nhãn tab, nhãn nút khóa sổ', () =
     page,
   }) => {
     await dangNhapBang(page, UNG_VIEN.TN[0]!);
-    await page.goto('/period-locks');
+    await page.goto('/accounting-entry');
     const dong = page.locator('table.bang tbody tr').filter({ has: page.getByRole('checkbox') });
     await expect(dong.first()).toBeVisible();
     const o = dong.first().getByRole('checkbox');
