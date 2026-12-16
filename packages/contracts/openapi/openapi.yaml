@@ -8576,6 +8576,12 @@ components:
         - ly_do_tt
         - created_at
         - updated_at
+        - dong_kpcd
+        - han_nop_bh
+        - giay_phep_kd
+        - la_doi_tac_gui
+        - kh_gui_id
+        - dau_moi_dt
       properties:
         id:
           type: string
@@ -8640,6 +8646,25 @@ components:
             - 'null'
           format: date-time
         updated_at: *a37
+        dong_kpcd:
+          type: [boolean, 'null']
+          description: 'null: theo mặc định (có khi có lao động).'
+        han_nop_bh:
+          type: [string, 'null']
+          enum: [ngay_20, ngay_30, null]
+        giay_phep_kd:
+          type: [string, 'null']
+          description: Link http(s).
+          maxLength: 500
+        la_doi_tac_gui:
+          type: boolean
+        kh_gui_id:
+          type: [string, 'null']
+          format: uuid
+          description: Khách do đối tác (cũng là một khách) gửi.
+        dau_moi_dt:
+          type: [string, 'null']
+          maxLength: 500
     CustomerRow:
       allOf:
         - $ref: '#/components/schemas/Customer'
@@ -8650,7 +8675,17 @@ components:
             - ten_nv_phap_ly
             - viec_mo
             - viec_qua_han
+            - dich_vu
+            - cong_no_con_lai
           properties:
+            dich_vu:
+              type: array
+              description: Mã dịch vụ đang dùng (lọc theo mảng của người xem).
+              items:
+                type: string
+            cong_no_con_lai:
+              type: [integer, 'null']
+              description: 'Tổng còn phải thu; null khi không có CN_XEM.'
             ten_nv_phu_trach: &a38
               type:
                 - string
@@ -8882,6 +8917,28 @@ components:
       description: 'Tạo: bắt buộc `ten_dn`. Sửa: chỉ gửi trường muốn đổi.'
       additionalProperties: false
       properties:
+        thu_muc_drive:
+          type: [string, 'null']
+          maxLength: 500
+        dong_kpcd:
+          type: [boolean, 'null']
+          description: 'null: theo mặc định (có khi có lao động).'
+        han_nop_bh:
+          type: [string, 'null']
+          enum: [ngay_20, ngay_30, null]
+        giay_phep_kd:
+          type: [string, 'null']
+          description: Link http(s).
+          maxLength: 500
+        la_doi_tac_gui:
+          type: boolean
+        kh_gui_id:
+          type: [string, 'null']
+          format: uuid
+          description: Khách do đối tác (cũng là một khách) gửi.
+        dau_moi_dt:
+          type: [string, 'null']
+          maxLength: 500
         ten_dn:
           type:
             - string

@@ -122,3 +122,42 @@ describe('dịch vụ của khách', () => {
     expect(ds).toHaveLength(1);
   });
 });
+
+describe('trường bổ sung và cột danh sách', () => {
+  const hoSo = async (who: string, kh: string) =>
+    (await w.call(who, 'GET', `/v1/customers/${w.kh[kh]}`)).body.khach_hang;
+  const suaKhach = async (who: string, kh: string, body: object) =>
+    w.call(who, 'PATCH', `/v1/customers/${w.kh[kh]}`, {
+      body,
+      version: (await hoSo('AD', kh)).version,
+    });
+
+  it('ghi và đọc các trường trước đây chỉ có trong DB', async () => {
+    const moi = {
+      dong_kpcd: false,
+      han_nop_bh: 'ngay_30',
+      giay_phep_kd: 'https://example.test/gpkd',
+      thu_muc_drive: 'https://example.test/thu-muc',
+      la_doi_tac_gui: true,
+      dau_moi_dt: 'Đầu mối giả',
+    };
+    const r = await suaKhach('TN1', 'K1', moi);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(await hoSo('TN1', 'K1')).toMatchObject(moi);
+  });
+
+  it('chặn link không phải http và khách gửi ngoài phạm vi', async () => {
+    expect((await suaKhach('TN1', 'K1', { giay_phep_kd: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await suaKhach('TN1', 'K1', { kh_gui_id: w.kh.K3 })).status).toBe(404);
+    expect((await suaKhach('TN1', 'K1', { kh_gui_id: w.kh.K1 })).status).toBe(400);
+    expect((await suaKhach('TN1', 'K1', { kh_gui_id: w.kh.K2 })).status).toBe(200);
+  });
+
+  it('danh sách có dịch vụ đang dùng và công nợ còn lại', async () => {
+    const r = await w.call('TN1', 'GET', '/v1/customers');
+    expectSchema('CustomerPage', r, 200);
+    const k1 = (r.body.rows as { id: string }[]).find((x) => x.id === w.kh.K1);
+    expect(k1).toMatchObject({ dich_vu: ['KT01'], cong_no_con_lai: expect.any(Number) });
+    expect((k1 as unknown as { cong_no_con_lai: number }).cong_no_con_lai).toBeGreaterThan(0);
+  });
+});

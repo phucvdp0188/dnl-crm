@@ -13,7 +13,7 @@ import { and, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
-import type { UserActor } from '../auth/actor.js';
+import { can, type UserActor } from '../auth/actor.js';
 import { nextCode } from '../common/code-sequence.js';
 import { decodeCursor, pageQuery, paginate } from '../common/cursor.js';
 import { ProblemError } from '../common/problem.js';
@@ -40,10 +40,16 @@ import {
   uuidRef,
 } from '../common/chung.js';
 import { chuanLienLac } from './contacts.service.js';
+import { congNoConLai, dichVuDangDung } from './list-columns.js';
 import { demViec } from './tasks-count.js';
 
 const E = ENUM_NGHIEP_VU;
 const bool = z.boolean().nullable().optional();
+/** Link ngoài. Chỉ http(s): web sẽ mở thẳng link này. */
+const link = z
+  .union([z.url({ protocol: /^https?$/ }).max(500), z.literal(''), z.null()])
+  .transform((v) => v || null)
+  .optional();
 
 export const CustomerBody = z.strictObject({
   ten_dn: text(300),
@@ -75,6 +81,13 @@ export const CustomerBody = z.strictObject({
   ngay_cap_cccd: ngay,
   noi_cap_cccd: text(200),
   ten_dn_du_kien: text(300),
+  dong_kpcd: bool,
+  han_nop_bh: maEnum(E.HAN_NOP_BH.ma),
+  giay_phep_kd: link,
+  thu_muc_drive: link,
+  la_doi_tac_gui: z.boolean().optional(),
+  kh_gui_id: uuidRef,
+  dau_moi_dt: text(500),
 });
 export type CustomerInput = z.infer<typeof CustomerBody>;
 
@@ -130,6 +143,13 @@ const COT = {
   ngay_cap_cccd: 'ngayCapCccd',
   noi_cap_cccd: 'noiCapCccd',
   ten_dn_du_kien: 'tenDnDuKien',
+  dong_kpcd: 'dongKpcd',
+  han_nop_bh: 'hanNopBh',
+  giay_phep_kd: 'giayPhepKd',
+  thu_muc_drive: 'thuMucDrive',
+  la_doi_tac_gui: 'laDoiTacGui',
+  kh_gui_id: 'khGuiId',
+  dau_moi_dt: 'dauMoiDt',
 } as const satisfies Record<keyof CustomerInput, keyof Insert>;
 
 function toColumns(input: Partial<CustomerInput>): Partial<Insert> {
@@ -177,6 +197,12 @@ export function toCustomer(r: KhachHang) {
     ngay_cap_cccd: r.ngayCapCccd,
     noi_cap_cccd: r.noiCapCccd,
     ten_dn_du_kien: r.tenDnDuKien,
+    dong_kpcd: r.dongKpcd,
+    han_nop_bh: r.hanNopBh,
+    giay_phep_kd: r.giayPhepKd,
+    la_doi_tac_gui: r.laDoiTacGui,
+    kh_gui_id: r.khGuiId,
+    dau_moi_dt: r.dauMoiDt,
     ngay_doi_tt: r.ngayDoiTt,
     ly_do_tt: r.lyDoTt,
     created_at: iso(r.createdAt),
@@ -255,8 +281,15 @@ export class CustomersService {
       actor,
       page.rows.map((r) => r.id),
     );
+    const ids = page.rows.map((r) => r.id);
+    const [dichVu, conNo] = await Promise.all([
+      dichVuDangDung(this.db, actor, ids),
+      can(actor, 'CN_XEM') ? congNoConLai(this.db, actor, ids) : null,
+    ]);
     const out = page.rows.map((r) => ({
       ...toCustomer(r),
+      dich_vu: dichVu.get(r.id) ?? [],
+      cong_no_con_lai: conNo ? (conNo.get(r.id) ?? 0) : null,
       ten_nv_phu_trach: ten(r.nvPhuTrach),
       ten_truong_nhom: ten(r.truongNhom),
       ten_nv_phap_ly: ten(r.nvPhapLy),
@@ -323,6 +356,8 @@ export class CustomersService {
     const mst = chuan_mst(input.mst ?? '') || null;
     if (mst) await this.kiemTrungMst(tx, mst, null);
     if (input.lien_he_id) await this.kiemLienHe(tx, actor, input.lien_he_id);
+    // Ngoài phạm vi là 404.
+    if (input.kh_gui_id) await this.find(actor, input.kh_gui_id, tx);
 
     const nguoiTao = await layNhanVien(tx, actor.id, 'Người tạo');
     const phuTrach = phu_trach_khi_tao(nguoiTao, input);
@@ -394,6 +429,10 @@ export class CustomersService {
       }
       if (patch.lien_he_id && patch.lien_he_id !== cur.lienHeId) {
         await this.kiemLienHe(tx, actor, patch.lien_he_id);
+      }
+      if (patch.kh_gui_id && patch.kh_gui_id !== cur.khGuiId) {
+        if (patch.kh_gui_id === id) throw invalid('Khách không thể do chính mình gửi.');
+        await this.find(actor, patch.kh_gui_id, tx);
       }
       await this.kiemDoiPhuTrach(tx, actor, cur, patch);
 

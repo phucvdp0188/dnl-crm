@@ -3975,8 +3975,25 @@ export interface components {
             created_at: string | null;
             /** Format: date-time */
             updated_at: string | null;
+            /** @description null: theo mặc định (có khi có lao động). */
+            dong_kpcd: boolean | null;
+            /** @enum {string|null} */
+            han_nop_bh: "ngay_20" | "ngay_30" | null;
+            /** @description Link http(s). */
+            giay_phep_kd: string | null;
+            la_doi_tac_gui: boolean;
+            /**
+             * Format: uuid
+             * @description Khách do đối tác (cũng là một khách) gửi.
+             */
+            kh_gui_id: string | null;
+            dau_moi_dt: string | null;
         };
         CustomerRow: components["schemas"]["Customer"] & {
+            /** @description Mã dịch vụ đang dùng (lọc theo mảng của người xem). */
+            dich_vu: string[];
+            /** @description Tổng còn phải thu; null khi không có CN_XEM. */
+            cong_no_con_lai: number | null;
             ten_nv_phu_trach: string | null;
             ten_truong_nhom: string | null;
             ten_nv_phap_ly: string | null;
@@ -4077,6 +4094,20 @@ export interface components {
         };
         /** @description Tạo: bắt buộc `ten_dn`. Sửa: chỉ gửi trường muốn đổi. */
         CustomerInput: {
+            thu_muc_drive?: string | null;
+            /** @description null: theo mặc định (có khi có lao động). */
+            dong_kpcd?: boolean | null;
+            /** @enum {string|null} */
+            han_nop_bh?: "ngay_20" | "ngay_30" | null;
+            /** @description Link http(s). */
+            giay_phep_kd?: string | null;
+            la_doi_tac_gui?: boolean;
+            /**
+             * Format: uuid
+             * @description Khách do đối tác (cũng là một khách) gửi.
+             */
+            kh_gui_id?: string | null;
+            dau_moi_dt?: string | null;
             ten_dn?: string | null;
             mst?: string | null;
             ma_dinh_danh?: string | null;
