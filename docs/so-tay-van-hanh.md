@@ -1,7 +1,7 @@
 # Sổ tay vận hành DNL CRM
 
 Một file để tra nhanh: thuật ngữ, chạy thử trên máy, deploy lên `crm.mocongty.net`, chuẩn bị Cloudflare và các checklist.
-Soạn ngày 2026-12-12; cập nhật ngày 2026-12-16 theo `main` tại commit `e084f55` (đến PR #87). Phần Cloudflare (mục 5) vẫn là nội dung ngày 12/12. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
+Soạn ngày 2026-12-12; cập nhật ngày 2026-12-16 theo `main` đến PR #89. Phần Cloudflare (mục 5) vẫn là nội dung ngày 12/12. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
 [`runbook-staging.md`](runbook-staging.md), [`runbook-cutover.md`](runbook-cutover.md), [`uat-pilot.md`](uat-pilot.md),
 [`huong-dan-tai-khoan-ha-tang.md`](huong-dan-tai-khoan-ha-tang.md) và [ADR-002](adr/ADR-002-hosting.md).
 
@@ -333,11 +333,11 @@ docker compose -f compose.staging.yaml exec api node dist/cli.js seed-he-thong-t
 
 Trong image production gọi `node dist/cli.js <lệnh>`, **không** dùng pnpm script (image không có TypeScript).
 
-**Việc riêng của đợt PR #85–#87** (cập nhật từ bản trước đó):
+**Việc riêng của đợt PR #85–#89** (cập nhật từ bản trước đó):
 
 - Bắt buộc chạy bước 6 (`migrate`, thêm migration `0017` và `0018`) **rồi** bước 7 (`seed`, gán quyền `KH_PHI` cho Quản lý, Admin).
 - Sau đó, người cần sửa mức phí mà không phải Quản lý hay Admin: Admin cấp `KH_PHI` riêng ở trang tài khoản người dùng. Người được cấp tải lại trang.
-- Thử nhanh: sửa mức phí dịch vụ của một khách giả. API công việc, dự án (PR #87) chưa có màn hình web, chờ phiên K04; tải tệp cần R2 (runbook mục 16).
+- Thử nhanh: sửa mức phí dịch vụ của một khách giả. Thử thêm màn công việc, dự án (PR #88) và Bảng việc, lịch năm (PR #89); tải tệp cần R2 (runbook mục 16).
 
 **Email gửi qua Resend (mặc định tắt).** Muốn bật trên staging thì làm theo runbook mục 17: điền khối biến email vào `.env.staging`
 (`EMAIL_CHE_DO=danh_sach`, không bao giờ `that`), gửi thư thử bằng `node dist/cli.js email:thu <địa chỉ>`, rồi mới bật nhắc nợ.
@@ -675,7 +675,7 @@ cũ hơn app được rà soát (3.16.28/29). Chỉ menu 06 và 07 (Zalo, ZNS) p
 **Nguyên tắc:** bạn tự chạy, bằng tài khoản Google có quyền trên script. Chỉ tải về (`pull`), **không bao giờ `push` hay `deploy`**.
 Tải vào thư mục mới, không ghi đè thư mục cũ. Mã có thể chứa khóa ghi cứng nên giữ ngoài repo và không gửi cho ai.
 
-Các lệnh chạy ở máy dev (PowerShell), từng lệnh một.
+Các lệnh chạy ở máy dev (PowerShell), từng lệnh một. `.clasp.json` để `rootDir` trống nên mã tải về nằm ngay trong thư mục mới.
 
 1. Mở https://script.google.com/home/usersettings và bật "Google Apps Script API".
 
@@ -718,4 +718,10 @@ Select-String -Path .\Config.js -Pattern "APP_VERSION"
 **Nếu vẫn ra 3.16.26:** `.clasp.json` đang trỏ tới project khác với app đang chạy. Mở đúng project trên script.google.com, vào
 **Cài đặt dự án**, chép **Script ID**, thay vào `scriptId` trong `.clasp.json` của thư mục mới, rồi `pull` lại.
 
-Xong thì báo phiên làm việc đường dẫn thư mục mới để đối chiếu (chỉ đọc).
+8. Đăng xuất để máy không giữ quyền vào tài khoản Google:
+
+```powershell
+npx -y @google/clasp@2 logout
+```
+
+Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số phiên bản ở bước 7, để đối chiếu (chỉ đọc).
