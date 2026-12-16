@@ -101,6 +101,15 @@ describe('dịch vụ của khách', () => {
     expect((await them('QL', 'K1', { ma_dv: 'KT01', muc_phi_rieng: 2_600_000 })).status).toBe(201);
   });
 
+  it('không bật lại dòng cũ giá danh mục để đè dòng đang có giá riêng', async () => {
+    // Sau test trên: dòng đầu đã kết thúc, dòng thứ hai có giá riêng 2,6 triệu.
+    loi(await sua('TN1', 'K1', dv, { trang_thai: 'tam_dung' }), 403, 'can_kh_phi');
+    const ds = await w.tdb.db.select().from(khDichVu).where(eq(khDichVu.khachHangId, w.kh.K1!));
+    const moi = ds.find((x) => x.id !== dv.id)!;
+    loi(await sua('TN1', 'K1', moi, { trang_thai: 'ket_thuc' }), 403, 'can_kh_phi');
+    expect((await sua('TN1', 'K1', moi, { ghi_chu: 'vẫn sửa được' })).status).toBe(200);
+  });
+
   it('nhân viên mảng Pháp lý không đụng dịch vụ kế toán', async () => {
     await w.tdb.db.update(khachHang).set({ nvPhapLy: w.id.PL }).where(eq(khachHang.id, w.kh.K3!));
     const r = await them('QL', 'K3', { ma_dv: 'KT01' });

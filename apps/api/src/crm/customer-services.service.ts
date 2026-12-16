@@ -3,9 +3,9 @@
  * Sửa dịch vụ cần `KH_SUA`; mức phí riêng, giảm giá, kỳ thu cần thêm `KH_PHI` (S35).
  * Đổi giá không tính lại công nợ đã lập: kỳ lập sau mới dùng giá mới (`cong-no/lap-phi.ts`).
  */
-import { doc_giam_gia_quy, ENUM_NGHIEP_VU, thuoc_mang } from '@dnl/domain';
+import { doc_giam_gia_quy, ENUM_NGHIEP_VU, ngay_viet_nam, thuoc_mang } from '@dnl/domain';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, ne } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import { can, type UserActor } from '../auth/actor.js';
@@ -205,12 +205,35 @@ export class CustomerServicesService {
         if (TRUONG_GIA.some((k) => input[k] !== undefined)) {
           throw canKhPhi('Bạn không có quyền sửa mức phí, giảm giá hoặc kỳ thu.');
         }
-        // Mở lại dòng đã kết thúc là dùng lại giá cũ của dòng đó.
-        const moLai =
-          (input.trang_thai !== undefined && input.trang_thai !== 'ket_thuc') ||
-          input.den_ngay !== undefined;
-        if (cur.trangThai === 'ket_thuc' && moLai && coGiaRieng(cur)) {
-          throw canKhPhi('Dịch vụ đã kết thúc có giá riêng; nhờ người có quyền sửa phí mở lại.');
+        const doiHieuLuc =
+          (input.trang_thai !== undefined && input.trang_thai !== cur.trangThai) ||
+          (input.tu_ngay !== undefined && input.tu_ngay !== cur.tuNgay) ||
+          (input.den_ngay !== undefined && input.den_ngay !== cur.denNgay);
+        if (doiHieuLuc) {
+          // Lập phí lấy dòng còn hiệu lực có mã nhỏ nhất của cùng dịch vụ, nên bật, tắt hay dời
+          // ngày một dòng có thể đổi dòng giá đang được tính.
+          const khac = await tx
+            .select()
+            .from(khDichVu)
+            .where(
+              and(
+                eq(khDichVu.khachHangId, kh.id),
+                eq(khDichVu.maDv, cur.maDv),
+                ne(khDichVu.id, cur.id),
+                isNull(khDichVu.deletedAt),
+              ),
+            );
+          if (khac.length && [cur, ...khac].some(coGiaRieng)) {
+            throw canKhPhi(
+              'Khách có nhiều dòng cho dịch vụ này và có giá riêng; nhờ người có quyền sửa phí đổi.',
+            );
+          }
+          // Mở lại dòng đã hết là dùng lại giá cũ của dòng đó.
+          const daHet =
+            cur.trangThai === 'ket_thuc' || (!!cur.denNgay && cur.denNgay < ngay_viet_nam());
+          if (daHet && input.trang_thai !== 'ket_thuc' && coGiaRieng(cur)) {
+            throw canKhPhi('Dịch vụ đã kết thúc có giá riêng; nhờ người có quyền sửa phí mở lại.');
+          }
         }
       }
       kiemGiaTri(
