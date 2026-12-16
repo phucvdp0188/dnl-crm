@@ -22,7 +22,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **4 phần lớn đã có, 18 một phần, 14 chưa có**. Đếm theo dòng trong các bảng dưới: 72 ✅, 33 🟡, 110 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **4 phần lớn đã có, 18 một phần, 14 chưa có**. Đếm theo dòng trong các bảng dưới: 73 ✅, 33 🟡, 110 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
@@ -35,7 +35,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 07 | Chiến dịch ZNS | 0 | 0 | 5 | Chưa có |
 | 08 | Khách hàng | 5 | 2 | 8 | Một phần |
 | 09 | Cơ hội | 3 | 2 | 2 | Một phần |
-| 10 | Người liên hệ | 3 | 0 | 5 | Một phần |
+| 10 | Người liên hệ | 4 | 0 | 5 | Một phần |
 | 11 | Tổng quan bán hàng | 0 | 0 | 2 | Chưa có |
 | 12 | Đơn hàng | 5 | 4 | 2 | Một phần |
 | 13 | Gia hạn dịch vụ | 3 | 1 | 1 | Phần lớn đã có |
@@ -196,7 +196,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Nhiều DN mỗi người (xem) | ✅ | mục Doanh nghiệp ở trang chi tiết |
 | Sửa quan hệ theo DN (vai trò, nhận tin, loại tin, kênh) | ❌ | `kh_lien_he` không có API ghi |
 | Liên kết Zalo theo người, gửi mã từ hồ sơ | ❌ | cột `zalo_*` chỉ DB; S7-M3 lát d, g |
-| Kiểm trùng điện thoại; xóa/gỡ | ❌ | chỉ thấy kiểm trùng MST ở khách |
+| Kiểm trùng điện thoại (chặn, báo người đang giữ số nếu xem được) | ✅ | `A/crm/contacts.service.ts` `kiemTrungSdt` |
+| Xóa/gỡ người liên hệ | ❌ | không có trong OAS |
 | Nhập/xuất | ❌ | |
 
 ### 11. Tổng quan bán hàng
@@ -334,7 +335,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Gói hóa đơn điện tử (NCC, mẫu số, số HĐ/gói, ngày, đã dùng, trạng thái, tệp) + cảnh báo | ❌ | `HoaDonDienTu` chưa chuyển |
 | Chữ ký số: khách, NCC, tên, serial, gói, hiệu lực, người giữ token, ghi chú | ✅ | `W/gia-han-dich-vu/chu-ky-so.tsx` |
 | Chữ ký số: tải file chứng thư/hợp đồng | 🟡 | ô chữ, chưa tải file |
-| Tài khoản đăng nhập (loại, NCC, tên, mật khẩu mã hóa, link), Phiếu bàn giao, xuất | ❌ | `TaiKhoanKH` chưa chuyển; chỉ mã quyền `TK_XEM` |
+| Tài khoản đăng nhập (loại, NCC, tên, mật khẩu mã hóa, link), Phiếu bàn giao, xuất | ❌ | `TaiKhoanKH` chưa chuyển; chỉ mã quyền `TK_XEM`. **Đã chốt 2026-12-16: không đưa vào app** (C15) |
 
 ### 23. Báo cáo & phê duyệt
 
