@@ -1,7 +1,7 @@
 # Sổ tay vận hành DNL CRM
 
 Một file để tra nhanh: thuật ngữ, chạy thử trên máy, deploy lên `crm.mocongty.net`, chuẩn bị Cloudflare và các checklist.
-Soạn ngày 2026-12-12; cập nhật ngày 2026-12-16 theo `main` đến PR #89; mục 8 cập nhật ngày 2026-12-17, đến PR #94. Phần Cloudflare (mục 5) vẫn là nội dung ngày 12/12. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
+Soạn ngày 2026-12-12; cập nhật ngày 2026-12-16 theo `main` đến PR #89; mục 8 (lộ trình) cập nhật ngày 2026-12-17, đến PR #94. Phần Cloudflare (mục 5) vẫn là nội dung ngày 12/12. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
 [`runbook-staging.md`](runbook-staging.md), [`runbook-cutover.md`](runbook-cutover.md), [`uat-pilot.md`](uat-pilot.md),
 [`huong-dan-tai-khoan-ha-tang.md`](huong-dan-tai-khoan-ha-tang.md) và [ADR-002](adr/ADR-002-hosting.md).
 
@@ -23,7 +23,7 @@ Không có bí mật, mật khẩu, địa chỉ IP hay dữ liệu khách trong
 5. [Chuẩn bị hạ tầng: Cloudflare](#5-chuẩn-bị-hạ-tầng-cloudflare)
 6. [Gợi ý thêm: lệnh hằng ngày, GitHub, checklist](#6-gợi-ý-thêm-lệnh-hằng-ngày-github-checklist)
 7. [Xuất bản mã mới của hệ cũ (Apps Script)](#7-xuất-bản-mã-mới-của-hệ-cũ-apps-script)
-8. [Các giai đoạn xây dựng ứng dụng](#8-các-giai-đoạn-xây-dựng-ứng-dụng)
+8. [Lộ trình hoàn thiện và tiến độ](#8-lộ-trình-hoàn-thiện-và-tiến-độ)
 
 ---
 
@@ -729,31 +729,45 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ---
 
-## 8. Các giai đoạn xây dựng ứng dụng
+## 8. Lộ trình hoàn thiện và tiến độ
 
-Tóm tắt từ `docs/handover/` (ngày theo handover). Chi tiết từng phiên đọc ở file handover cùng số.
+Cập nhật ngày 2026-12-17, đến PR #94. Cập nhật lại mục này mỗi khi một phiên được merge.
+Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
+[`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
-| # | Giai đoạn | Phiên, thời gian | Kết quả chính |
-| --- | --- | --- | --- |
-| 1 | Khảo sát và nền tảng | S0–S2, 27/11 | Đọc mã hệ cũ, chốt phạm vi và ADR; monorepo, CI; đăng nhập, phân quyền, phạm vi dữ liệu |
-| 2 | Dữ liệu và bản thử CRM | S3–S5, 28–30/11 | Schema, công cụ chuyển và ẩn danh dữ liệu; API liên hệ, cơ hội, khách, báo giá, đơn, thanh toán, dự án, việc; web bản đầu |
-| 3 | Staging, người dùng, mobile, vận hành | S5b–S6i, 30/11–09/12 | Máy chủ thử, quản lý người dùng, app mobile (ghi dữ liệu khi mất mạng, thông báo đẩy), theo dõi lỗi, e2e |
-| 4 | Công nợ và việc định kỳ | S7-CN, S7a–S7e, S7-M2; 09–11/12 | Phí định kỳ, công nợ, đối chiếu, nhắc nợ, rủi ro; việc định kỳ, Bảng việc, báo cáo thuế, link khách duyệt |
-| 5 | Hoàn thiện sau rà soát | S8–S30, 10–15/12 | Tải và xem tệp, giao diện mới, màn cài đặt, xuất Excel, email SMTP, gia hạn dịch vụ và chữ ký số, sổ tay |
-| 6 | Tích hợp, đợt đầu | S31–S33, 15/12 | Quy tắc tích hợp, hàng đợi tin đi, xác minh website |
-| 7 | Bổ sung theo đặc tả 36 menu | S34–S41 (K01–K07), 16/12 | Đối chiếu và lập kế hoạch; khách và liên hệ, công việc và dự án, Bảng việc và lịch, PMKT và chứng từ |
-| 8 | Zalo | S42 (lát d), S44 (lát g phần đầu); 16–17/12 | Kết nối OA, webhook, trao đổi, hộp chờ gán, theo dõi tin đi. **Chưa thử với Zalo thật** |
+Phần nền (phiên S0–S33: đăng nhập và phân quyền, chuyển dữ liệu, CRM cơ bản, mobile, công nợ, việc định kỳ, staging) đã xong
+và không tính vào bảng dưới.
 
-**Tình trạng ngày 2026-12-17:** staging đã cập nhật, chủ dự án báo chưa phát sinh lỗi; đang dùng thử.
+### 8.1 Tiến độ tổng
 
-### 8.1 Còn lại
+| Thước đo | Đã xong | Tổng | Tỷ lệ |
+| --- | ---: | ---: | ---: |
+| Hạng mục kế hoạch **trước chuyển hẳn** | 11 | 26 | **42%** |
+| Toàn bộ hạng mục kế hoạch | 11 | 43 | 26% |
+| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 113 | 216 dòng | khoảng 53% |
 
-| Thứ tự | Việc | Ghi chú |
-| --- | --- | --- |
-| Đang làm | Lát e: gửi Zalo cho khách | S43 |
-| Trước chuyển hẳn | K08–K11 (hồ sơ và dữ liệu, Tổng quan); K12–K17 (cài đặt, bán hàng, công nợ) | Riêng menu 11 làm sau |
-| Trước chuyển hẳn | Lát c (website), f (email theo công việc), phần còn lại của g | |
-| Chuyển hẳn | Lát h: production, diễn tập chuyển và quay lui, UAT, bật gửi thật, đối chiếu bản mã cũ mới (mục 7) | Chưa làm |
-| Sau chuyển hẳn | K18–K31, K33–K35 (đối tác, thu chi, lãi lỗ, đề xuất, KPI, khảo sát, ZNS) | Tạm làm tay; K32 đã bỏ |
+"Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
+ước tính thời gian. Đang làm hoặc làm một phần (lát e, lát g) chưa tính là xong.
 
-Kế hoạch chi tiết: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) và [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md).
+### 8.2 Lộ trình
+
+| Chặng | Nội dung | Đã xong | Còn lại | Trước chuyển hẳn? |
+| --- | --- | --- | --- | --- |
+| 1. Đợt A: dùng hằng ngày | Khách, công việc, bảng việc, chứng từ, hồ sơ, Tổng quan | 7/11: K01–K07 | **4:** K08, K09 (hồ sơ và dữ liệu), K10, K11 (Tổng quan) | Có |
+| 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 0/6 | **6:** K12, K13 (cài đặt, người dùng), K14, K15 (bán hàng), K16, K17 (công nợ, gia hạn) | Có (menu 11 làm sau) |
+| 3. Tích hợp | Email, website, Zalo | 4/9: lát x, a, b, d | **5:** e (đang làm), g (mới xong phần đầu), c (website), f (email theo công việc), h (chuyển hẳn) | Có |
+| 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 0/4 | **4:** K18–K21 | Không, tạm làm tay |
+| 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 0/13 | **13:** K22–K31, K33–K35 | Không (K32 đã bỏ) |
+
+Thứ tự phiên API đã chốt: lát e, rồi K08. Phiên web đi sau API tương ứng.
+
+### 8.3 Việc ngoài các phiên (chưa xong, đều cần trước chuyển hẳn)
+
+| Việc | Ai làm |
+| --- | --- |
+| Dùng thử trên staging và nghiệm thu (UAT) | Chủ dự án và nhóm pilot |
+| Dựng production, sao lưu và thử khôi phục | Chủ dự án cùng phiên triển khai |
+| Diễn tập chuyển dữ liệu và quay lui (`runbook-cutover.md`) | Chủ dự án cùng phiên triển khai |
+| Thử gửi email thật và Zalo thật | Chủ dự án cấp tài khoản |
+| Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
+| Trả lời câu hỏi còn mở: mẫu báo giá và hợp đồng (C8), Q22–Q24 của tích hợp, C1–C12 của runbook cutover | Chủ dự án |
