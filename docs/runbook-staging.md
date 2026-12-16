@@ -1208,3 +1208,32 @@ Thư nằm ở bảng `sys.tin_di`; tiến trình `api` lấy gửi mỗi 15 gi�
 
 Máy chủ SMTP hỏng hoặc sai khóa: thư nằm yên ở `cho`, không mất lần thử, log ghi mã (`EAUTH`, `ETIMEDOUT`/`ECONNECTION`).
 Sau 90 ngày nội dung thư bị xóa (giữ người nhận, thời điểm, kết quả), khi đó không gửi lại được.
+
+## 18. Zalo OA (S7-M3 lát d)
+
+**Staging không bao giờ nối OA thật khi hệ cũ còn chạy (R10).** `ZALO_CHE_DO=that` bị API và CLI từ chối khi `MOI_TRUONG=staging`;
+staging chỉ dùng `tat` (mặc định) hoặc `gia` (Zalo giả trong bộ nhớ, không gọi mạng). Phần dưới là cho lúc chuyển hẳn (production).
+
+### 18.1 Cấu hình
+
+1. Tạo khóa: `openssl rand -base64 32` → `TICH_HOP_KHOA` trong `.env.staging`/`.env` của VPS (quyền 600). Mất khóa = mất token đã lưu (kết nối lại bằng OAuth, không mất dữ liệu khác).
+2. Người giữ quyền quản trị OA và App tự đăng nhập <https://developers.zalo.me>, mở ứng dụng của công ty: trang thông tin ứng dụng có `ZALO_APP_ID` và `ZALO_APP_SECRET` (khóa bí mật của ứng dụng); mục Official Account → Webhook có `ZALO_OA_SECRET` (OA Secret Key, dùng ký webhook). Vị trí menu lấy theo tài liệu, chưa kiểm trên tài khoản thật. Dán thẳng vào file env trên máy chủ, không gửi qua chat hay đưa vào repo.
+3. Cấu hình ứng dụng: **Callback URL** `https://<hostname>/v1/integrations/zalo/oauth/callback`; **Webhook URL** `https://<hostname>/v1/integrations/zalo/webhook`; bật sự kiện `user_send_*`.
+4. Đặt `ZALO_CHE_DO`, khởi động lại `api`.
+
+### 18.2 Kết nối OA
+
+Admin (`CAIDAT`): `POST /v1/integrations/zalo/oauth:start` → mở `url` trả về trong trình duyệt, đăng nhập Zalo bằng tài khoản quản trị OA, cho phép. Trình duyệt quay về `/cai-dat/zalo?ket-qua=thanh-cong|loi`.
+`state` dùng một lần, hết hạn sau 20 phút. Kiểm: `GET /v1/integrations/zalo` (không trả token), `POST /v1/integrations/zalo:test` hoặc `pnpm --filter @dnl/api zalo:test` (in tên OA và hạn token).
+Token tự làm mới mỗi ngày ở bước `zalo_token` của `jobs:daily` (refresh token chỉ dùng một lần; hai tiến trình không bao giờ cùng làm mới nhờ khóa Postgres). Nếu bước này báo lỗi `zalo_oauth`: refresh token hết hạn hoặc bị thu hồi, kết nối lại bằng OAuth.
+
+### 18.3 Đổi khóa mã hóa
+
+Đặt khóa mới ở `TICH_HOP_KHOA`, khóa cũ ở `TICH_HOP_KHOA_CU`, rồi chạy `node dist/cli.js tich-hop:doi-khoa` trong container `api`. Chạy lại an toàn; dừng và không ghi gì nếu có dòng không giải mã được bằng khóa nào. Xong thì bỏ `TICH_HOP_KHOA_CU`.
+
+### 18.4 Việc hằng ngày và khi có sự cố
+
+- Tin khách nhắn vào OA đến bằng webhook (phản hồi dưới 2 giây, xử lý nền 5 giây một lần); đối soát 30 phút một lần bù tin lỡ.
+- Webhook bị 401 hàng loạt: sai `ZALO_OA_SECRET`/`ZALO_APP_ID`, hoặc đồng hồ máy chủ lệch quá 10 phút. Zalo sẽ ngừng gọi webhook nếu lỗi kéo dài.
+- Tin chưa liên kết: nhân viên (`TD_GUI`) xem `GET /v1/zalo/unlinked` và gán tay; khách nhắn mã liên kết (`GET /v1/contacts/{id}/zalo`) thì tự liên kết. Mã sai quá 5 lần trong 24 giờ bị chặn.
+- Nội dung tin Zalo bị xóa sau 90 ngày (giữ uid, thời điểm, trạng thái).

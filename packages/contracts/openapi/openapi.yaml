@@ -6444,6 +6444,264 @@ paths:
           $ref: '#/components/responses/Problem'
         '422':
           $ref: '#/components/responses/Problem'
+  /v1/integrations/zalo:
+    get:
+      operationId: getZaloIntegration
+      summary: Trạng thái kết nối Zalo OA (CAIDAT)
+      description: >-
+        Chỉ "đã kết nối" và hạn token, không bao giờ trả token hay secret. `webhook_url` là địa chỉ cần đăng ký ở Zalo
+        for Developers.
+      tags: [integrations]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloStatus' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/integrations/zalo/oauth:start:
+    post:
+      operationId: startZaloOAuth
+      summary: Bắt đầu kết nối Zalo OA bằng OAuth PKCE (CAIDAT)
+      description: >-
+        Trả URL cấp quyền của Zalo. `state` dùng một lần, hết hạn sau 20 phút. 503 `zalo_tat` khi `ZALO_CHE_DO=tat`.
+      tags: [integrations]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloOAuthStart' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/integrations/zalo/oauth/callback:
+    get:
+      operationId: zaloOAuthCallback
+      summary: Callback OAuth của Zalo (không đăng nhập)
+      description: >-
+        Chỉ đọc `code`, `state`, `oa_id`. `state` sai, hết hạn hoặc đã dùng thì không gọi Zalo. Luôn chuyển hướng 302 về
+        `/cai-dat/zalo?ket-qua=thanh-cong|loi` của web.
+      tags: [public]
+      security: []
+      parameters:
+        - { name: code, in: query, required: false, schema: { type: string, maxLength: 2000 } }
+        - { name: state, in: query, required: false, schema: { type: string, maxLength: 100 } }
+        - { name: oa_id, in: query, required: false, schema: { type: string, maxLength: 30 } }
+      responses:
+        '302':
+          description: Chuyển hướng về trang cài đặt Zalo của web
+        '429':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/integrations/zalo:test:
+    post:
+      operationId: testZalo
+      summary: Thử kết nối Zalo OA (CAIDAT)
+      description: Gọi thông tin OA. Không trả token. Lỗi Zalo trả `ok=false` kèm mã ngắn.
+      tags: [integrations]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloTestResult' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/integrations/zalo/webhook:
+    post:
+      operationId: zaloWebhook
+      summary: Webhook Zalo OA (không đăng nhập, xác thực bằng chữ ký)
+      description: >-
+        Zalo gọi vào đây. Chữ ký ở header `X-ZEvent-Signature` = sha256(appId + thân + timestamp + OA secret key),
+        so bằng thời gian hằng số; `timestamp` quá 10 phút bị từ chối. Mọi lý do từ chối đều là 401 cùng một thông
+        điệp. Chỉ ghi sự kiện (khóa duy nhất theo `msg_id`), xử lý nền; trả 200 `{}` ngay. Thân tối đa 64 KB.
+      tags: [public]
+      security: []
+      parameters:
+        - { name: X-ZEvent-Signature, in: header, required: false, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Đã nhận
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '413':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/contacts/{id}/zalo:
+    get:
+      operationId: getContactZalo
+      summary: Mã liên kết Zalo và trạng thái của người liên hệ (TD_GUI, trong phạm vi)
+      description: 404 khi người liên hệ ngoài phạm vi.
+      tags: [zalo]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContactZalo' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/contacts/{id}/zalo:reset-code:
+    post:
+      operationId: resetContactZaloCode
+      summary: Cấp mã liên kết Zalo mới, mã cũ hết dùng (TD_GUI, trong phạm vi)
+      tags: [zalo]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContactZalo' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/contacts/{id}/zalo:unlink:
+    post:
+      operationId: unlinkContactZalo
+      summary: Gỡ liên kết Zalo của người liên hệ (TD_GUI, trong phạm vi)
+      tags: [zalo]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContactZalo' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/zalo/unlinked:
+    get:
+      operationId: listZaloUnlinked
+      summary: Hộp Zalo chưa liên kết, gom theo người nhắn (TD_GUI, nhân viên)
+      tags: [zalo]
+      parameters:
+        - {
+            name: limit,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 100 },
+          }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloUnlinkedList' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/zalo/unlinked/{uid}:assign:
+    post:
+      operationId: assignZaloUnlinked
+      summary: Gán một Zalo trong hộp cho người liên hệ (TD_GUI, trong phạm vi)
+      description: >-
+        404 khi người liên hệ ngoài phạm vi hoặc uid chưa từng nhắn vào OA. 409 `uid_da_lien_ket` khi Zalo đã gắn
+        người liên hệ khác và chưa `xac_nhan`. Chuyển các tin chưa liên kết của uid vào trao đổi của khách.
+      tags: [zalo]
+      parameters:
+        - {
+            name: uid,
+            in: path,
+            required: true,
+            schema: { type: string, pattern: '^[0-9]{6,25}$' },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ZaloAssignRequest' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloAssignResult' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /v1/customers/{id}/conversations:
+    get:
+      operationId: listCustomerConversations
+      summary: Trao đổi với khách (TD_GUI, trong phạm vi khách)
+      description: Mới nhất trước. Nội dung kênh Zalo bị xóa sau 90 ngày (`noi_dung` null).
+      tags: [zalo]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConversationPage' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /v1/files:
     get:
       operationId: listFiles
@@ -14987,6 +15245,116 @@ components:
               ky: { type: string }
               ten_dv: { type: [string, 'null'] }
               da_gia_han: { type: boolean }
+    ZaloStatus:
+      type: object
+      additionalProperties: false
+      required: [che_do, da_ket_noi, access_het_han, refresh_het_han, oa_id, webhook_url]
+      properties:
+        che_do: { type: string, enum: [tat, gia, that] }
+        da_ket_noi: { type: boolean }
+        access_het_han: { type: [string, 'null'], format: date-time }
+        refresh_het_han: { type: [string, 'null'], format: date-time }
+        oa_id: { type: [string, 'null'] }
+        webhook_url: { type: string }
+    ZaloOAuthStart:
+      type: object
+      additionalProperties: false
+      required: [url, het_han_giay, redirect_uri]
+      properties:
+        url: { type: string, description: Mở trong trình duyệt để Admin của OA cấp quyền. }
+        het_han_giay: { type: integer }
+        redirect_uri:
+          { type: string, description: Địa chỉ callback cần đăng ký ở Zalo for Developers. }
+    ZaloTestResult:
+      type: object
+      additionalProperties: false
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        loi: { type: string, description: Mã ngắn khi ok=false. }
+        ten_oa: { type: [string, 'null'] }
+        da_ket_noi: { type: boolean }
+        access_het_han: { type: [string, 'null'], format: date-time }
+        refresh_het_han: { type: [string, 'null'], format: date-time }
+        oa_id: { type: [string, 'null'] }
+    ZaloWindow:
+      type: object
+      additionalProperties: false
+      required: [da_lien_ket, mo, con_gio, het_luc]
+      properties:
+        da_lien_ket: { type: boolean }
+        mo: { type: boolean }
+        con_gio: { type: [integer, 'null'] }
+        het_luc: { type: [string, 'null'], format: date-time }
+    ContactZalo:
+      type: object
+      additionalProperties: false
+      required: [lien_he_id, ma, da_lien_ket, ten_zalo, tuong_tac_cuoi, cua_so]
+      properties:
+        lien_he_id: { type: string, format: uuid }
+        ma:
+          { type: string, description: 'Dạng `DNL-LH-123456`: khách nhắn nguyên chuỗi này vào OA.' }
+        da_lien_ket: { type: boolean }
+        ten_zalo: { type: [string, 'null'] }
+        tuong_tac_cuoi: { type: [string, 'null'], format: date-time }
+        cua_so: { $ref: '#/components/schemas/ZaloWindow' }
+    ZaloUnlinked:
+      type: object
+      additionalProperties: false
+      required: [uid, ten_zalo, so_tin, tin_cuoi_luc, tin_cuoi]
+      properties:
+        uid: { type: string }
+        ten_zalo: { type: [string, 'null'] }
+        so_tin: { type: integer }
+        tin_cuoi_luc: { type: string, format: date-time }
+        tin_cuoi:
+          {
+            type: [string, 'null'],
+            description: Cắt 200 ký tự; null khi nội dung đã bị xóa sau 90 ngày.,
+          }
+    ZaloUnlinkedList:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/ZaloUnlinked' }
+    ZaloAssignRequest:
+      type: object
+      additionalProperties: false
+      required: [lien_he_id]
+      properties:
+        lien_he_id: { type: string, format: uuid }
+        xac_nhan: { type: boolean }
+    ZaloAssignResult:
+      type: object
+      additionalProperties: false
+      required: [lien_he_id, so_tin_chuyen, so_khach]
+      properties:
+        lien_he_id: { type: string, format: uuid }
+        so_tin_chuyen: { type: integer }
+        so_khach: { type: integer }
+    Conversation:
+      type: object
+      additionalProperties: false
+      required: [id, code, ben_gui, kenh, noi_dung, luc]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        ben_gui: { type: string, enum: [khach, nhan_vien] }
+        kenh: { type: string, enum: [zalo, cong_khach, email] }
+        noi_dung: { type: [string, 'null'] }
+        luc: { type: string, format: date-time }
+    ConversationPage:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor]
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/Conversation' }
+        next_cursor: { type: [string, 'null'] }
     OutboxChannel:
       type: string
       enum: [email, zalo_tu_van, zns]

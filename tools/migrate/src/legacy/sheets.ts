@@ -1,5 +1,5 @@
 /**
- * Tiêu đề cột thật (đúng thứ tự trên Sheet) của 39 sheet đã chuyển, chép từ `docs/input/headers.csv`
+ * Tiêu đề cột thật (đúng thứ tự trên Sheet) của 41 sheet đã chuyển, chép từ `docs/input/headers.csv`
  * (đọc 2026-11-27, không có dữ liệu khách). Test `spec.test.ts` giữ hai nơi khớp nhau.
  * Sheet lưu trữ `*_LT` không có trên thanh tab nên không khai ở đây: xem `SHEET_LUU_TRU`.
  */
@@ -808,6 +808,33 @@ export const TIEU_DE_SHEET: Readonly<Record<string, readonly string[]>> = {
     'GuiToi',
     'TieuDe',
     'KetQua',
+  ],
+  TraoDoi: [
+    'ID',
+    'MaKH',
+    'ThoiGian',
+    'NguoiGui',
+    'BenGui',
+    'NoiDung',
+    'FileDinhKem',
+    'LienQuan',
+    'KH_DaXem',
+    'NV_DaXem',
+    'Kenh',
+    'MaZalo',
+    'GuiQua',
+  ],
+  ZaloLog: [
+    'ID',
+    'ThoiGian',
+    'MaKH',
+    'Kenh',
+    'ZaloUID',
+    'TenZalo',
+    'NoiDung',
+    'KetQua',
+    'MaLoi',
+    'NguoiGui',
   ],
 };
 

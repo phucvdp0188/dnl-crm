@@ -224,7 +224,7 @@ describe('việc định kỳ, báo cáo thuế (S7-M2)', () => {
     },
   );
 
-  it('mọi sheet S7-M2 không phải CH_* đều có trong danh sách trên', () => {
+  it('mọi sheet S7-M2 và Zalo không phải CH_* đều có trong danh sách trên', () => {
     const s7m2 = [
       'HoSoChungTu',
       'BaoCao',
@@ -235,6 +235,9 @@ describe('việc định kỳ, báo cáo thuế (S7-M2)', () => {
       'NoThue',
       'NoBaoHiem',
       'CV_EmailKH',
+      // S7-M3 lát d
+      'ZaloLog',
+      'TraoDoi',
     ];
     expect(Object.keys(COT_GIU_NGUYEN).sort()).toEqual(s7m2.sort());
   });

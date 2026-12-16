@@ -49,6 +49,7 @@ import {
   chuyen_yeu_cau,
   hau_viec_dinh_ky,
 } from './viec-dinh-ky.js';
+import { chuyen_trao_doi, chuyen_zalo_log } from './zalo-du-lieu.js';
 import { writeFileSync } from 'node:fs';
 
 export type BanGhi = Record<string, unknown>;
@@ -534,6 +535,8 @@ export function transform(
       if (!bo && spec.sheet === 'NguoiDung' && !ban_ghi.ho_ten) {
         ban_ghi.ho_ten = ban_ghi.username ?? code;
       }
+      if (!bo && spec.sheet === 'ZaloLog') bo = chuyen_zalo_log(ban_ghi, dong, ctx);
+      if (!bo && spec.sheet === 'TraoDoi') bo = chuyen_trao_doi(ban_ghi, dong, ctx);
       if (bo) {
         tk.so_bo++;
         issues.them({ muc_do: 'loi', bang: spec.sheet, code, ma_loi: BO_DONG, thong_diep: bo });

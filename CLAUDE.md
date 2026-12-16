@@ -61,6 +61,8 @@ API cần env (xem `.env.example`; `JWT_ACCESS_SECRET` tự sinh, không commit)
 | `reset-password <username>` | Cứu hộ: đặt lại mật khẩu, in mật khẩu tạm một lần, đăng xuất mọi thiết bị                                                                                                                                                                                                                            |
 | `jobs:daily`                | Báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội, sinh việc định kỳ, nhắc báo cáo, nhắc gia hạn chữ ký số và dịch vụ (`NhacGiaHanTuDong`), lập phí, nhắc nợ, rủi ro (sáu bước cuối tắt mặc định); dọn hàng đợi tin đi. Thư chỉ được xếp vào `sys.tin_di`, tiến trình API gửi. Chạy lại an toàn. |
 | `email:thu <địa chỉ>`       | Một thư thử qua đúng cổng SMTP và hàng rào `EMAIL_CHE_DO` (mặc định `tat`; cần `EMAIL_*`, `DATABASE_URL`; ghi một dòng `sys.tin_di`; runbook mục 17)                                                                                                                                                 |
+| `zalo:test`                 | Gọi thông tin OA, in tên OA và hạn token (cần `ZALO_CHE_DO` khác `tat`; runbook mục 18)                                                                                                                                                                                                              |
+| `tich-hop:doi-khoa`         | Mã hóa lại bí mật Zalo bằng `TICH_HOP_KHOA` mới (khóa cũ ở `TICH_HOP_KHOA_CU`)                                                                                                                                                                                                                       |
 
 Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-mapping.md`): `pnpm --filter @dnl/migrate build`, rồi `pnpm --filter @dnl/migrate start <lệnh>`. Thư mục dữ liệu phải ngoài repo (`E:\Home_PC\dnl-data\…`); công cụ từ chối thư mục trong repo và từ chối dữ liệu chưa ẩn danh nếu không có `--cho-phep-du-lieu-that` (chỉ dùng khi chuyển hẳn).
 
@@ -73,6 +75,8 @@ Chuyển dữ liệu (`@dnl/migrate`, ADR-005, ánh xạ ở `docs/migration-map
 | `load`      | Nạp trong một transaction, upsert theo `code`, chạy lại không đổi gì (cần `db:migrate`, `db:seed`); dừng nếu trùng mã với dòng tạo trên hệ mới |
 | `verify`    | Số dòng, tổng tiền, FK, mẫu 1%, phạm vi khách, phân quyền; exit ≠ 0 khi FAIL                                                                   |
 | `gen:docs`  | Script riêng (`pnpm --filter @dnl/migrate gen:docs`): sinh lại bảng cột trong `migration-mapping.md`                                           |
+
+Zalo OA (S42): module `apps/api/src/tich-hop/zalo`, `ZALO_CHE_DO` mặc định `tat`; dev và test chỉ dùng `gia` (không gọi Zalo thật), `that` bị cấm trên staging (ADR-010 mục 4). Token mã hóa trong `sys.bi_mat_tich_hop`, không API nào trả ra.
 
 Gia hạn dịch vụ có thời hạn và chữ ký số (S18): `/v1/term-services`, `/v1/digital-signatures`, `/v1/renewals` (không phải `/v1/extensions`, đó là gia hạn thanh toán); module `apps/api/src/gia-han-dich-vu`, quy tắc thuần ở `@dnl/domain` `gia-han-dich-vu.ts`. Job nhắc chỉ tạo việc và thông báo trong app, không gửi email. Mốc nhắc và ngưỡng tạo việc là cài đặt `GH_MocNhac`, `GH_NguongTaoViec` (`/v1/settings/renewals`, mặc định 60/30/15/7/0 và 30 ngày).
 
