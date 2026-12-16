@@ -1635,6 +1635,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/customers/{id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Thêm dịch vụ cho khách (KH_SUA; giá cần KH_PHI)
+         * @description `muc_phi_rieng`, `giam_gia`, `ky_thu_phi` cần thêm `KH_PHI`. Không có `KH_PHI` cũng không thêm
+         *     được dòng mới cho dịch vụ mà khách đang có giá riêng. Khách "hoàn thành dịch vụ" tự chuyển
+         *     "đang hợp tác". Công nợ đã lập không đổi; kỳ lập sau mới dùng giá mới.
+         */
+        post: operations["addCustomerService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{id}/services/{sid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa hoặc kết thúc dịch vụ của khách (KH_SUA; giá cần KH_PHI) */
+        patch: operations["updateCustomerService"];
+        trace?: never;
+    };
+    "/v1/customers/{id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gắn người liên hệ cho khách (KH_SUA hoặc CO_HOI)
+         * @description Gửi `lien_he_id` (người trong phạm vi của bạn) hoặc `moi`. Số điện thoại đã có trong danh bạ
+         *     thì dùng lại người đó nếu bạn thấy được, ngược lại 409 `trung_sdt`. Khách chưa có đầu mối
+         *     chính thì người này thành đầu mối chính.
+         */
+        post: operations["addCustomerContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{id}/contacts/{lienHeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Gỡ người liên hệ khỏi khách (người vẫn còn trong danh bạ) */
+        delete: operations["removeCustomerContact"];
+        options?: never;
+        head?: never;
+        /** Sửa vai trò, nhận tin, kênh; đặt làm đầu mối chính (KH_SUA hoặc CO_HOI) */
+        patch: operations["updateCustomerContact"];
+        trace?: never;
+    };
     "/v1/customers/{id}/ledger": {
         parameters: {
             query?: never;
@@ -3040,6 +3119,105 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CustomerContacts: {
+            rows: {
+                /** Format: uuid */
+                lien_he_id: string;
+                code: string;
+                ho_ten: string | null;
+                sdt: string | null;
+                email: string | null;
+                chuc_danh: string | null;
+                vai_tro: string | null;
+                nhan_tb: boolean;
+                la_chinh: boolean;
+                version: number | null;
+                ghi_chu: string | null;
+                loai_tin: string[] | null;
+                kenh_tin: string | null;
+            }[];
+        };
+        CustomerContactCreate: {
+            /** Format: uuid */
+            lien_he_id?: string;
+            moi?: {
+                ho_ten: string;
+                sdt?: string | null;
+                email?: string | null;
+                chuc_danh?: string | null;
+            };
+            la_chinh?: boolean;
+            vai_tro?: string | null;
+            nhan_tb?: boolean;
+            ghi_chu?: string | null;
+            /** @description Rỗng hoặc null là theo vai trò. */
+            loai_tin?: string[] | null;
+            /** @enum {string|null} */
+            kenh_tin?: "Chỉ Email" | "Chỉ Zalo" | null;
+        };
+        CustomerContactUpdate: {
+            /** @enum {boolean} */
+            la_chinh?: true;
+            vai_tro?: string | null;
+            nhan_tb?: boolean;
+            ghi_chu?: string | null;
+            /** @description Rỗng hoặc null là theo vai trò. */
+            loai_tin?: string[] | null;
+            /** @enum {string|null} */
+            kenh_tin?: "Chỉ Email" | "Chỉ Zalo" | null;
+        };
+        CustomerService: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            ma_dv: string;
+            ten_dv: string;
+            muc_phi_rieng: number | null;
+            /** @description "5%" mỗi quý hoặc số tiền mỗi quý */
+            giam_gia: string | null;
+            /** @enum {string|null} */
+            ky_thu_phi: "thang" | "quy" | null;
+            /** Format: date */
+            tu_ngay: string | null;
+            /** Format: date */
+            den_ngay: string | null;
+            /** @enum {string|null} */
+            trang_thai: "dang_dung" | "tam_dung" | "ket_thuc" | null;
+            han_thu_ngay: number | null;
+            ghi_chu: string | null;
+        };
+        CustomerServiceUpdate: {
+            muc_phi_rieng?: number | null;
+            /** @description "5%" mỗi quý hoặc số tiền mỗi quý */
+            giam_gia?: string | null;
+            /** @enum {string|null} */
+            ky_thu_phi?: "thang" | "quy" | null;
+            /** Format: date */
+            tu_ngay?: string | null;
+            /** Format: date */
+            den_ngay?: string | null;
+            /** @enum {string|null} */
+            trang_thai?: "dang_dung" | "tam_dung" | "ket_thuc" | null;
+            han_thu_ngay?: number | null;
+            ghi_chu?: string | null;
+        };
+        CustomerServiceCreate: {
+            ma_dv: string;
+            muc_phi_rieng?: number | null;
+            /** @description "5%" mỗi quý hoặc số tiền mỗi quý */
+            giam_gia?: string | null;
+            /** @enum {string|null} */
+            ky_thu_phi?: "thang" | "quy" | null;
+            /** Format: date */
+            tu_ngay?: string | null;
+            /** Format: date */
+            den_ngay?: string | null;
+            /** @enum {string|null} */
+            trang_thai?: "dang_dung" | "tam_dung" | "ket_thuc" | null;
+            han_thu_ngay?: number | null;
+            ghi_chu?: string | null;
+        };
         UserPermissions: {
             rows: {
                 ma: components["schemas"]["MaQuyen"];
@@ -3830,8 +4008,16 @@ export interface components {
                 vai_tro: string | null;
                 nhan_tb: boolean;
                 la_chinh: boolean;
+                /** @description Phiên bản dòng liên kết; null: chỉ là đầu mối chính, chưa có dòng. */
+                version: number | null;
+                ghi_chu: string | null;
+                loai_tin: string[] | null;
+                kenh_tin: string | null;
             }[];
             dich_vu: {
+                version: number;
+                han_thu_ngay: number | null;
+                ghi_chu: string | null;
                 /** Format: uuid */
                 id: string;
                 code: string;
@@ -10491,6 +10677,176 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    addCustomerService: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerServiceCreate"];
+            };
+        };
+        responses: {
+            /** @description Đã thêm */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerService"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    updateCustomerService: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerServiceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Đã sửa */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerService"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    addCustomerContact: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerContactCreate"];
+            };
+        };
+        responses: {
+            /** @description Danh sách người liên hệ sau khi gắn */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerContacts"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    removeCustomerContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                lienHeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách người liên hệ còn lại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerContacts"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateCustomerContact: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+                lienHeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerContactUpdate"];
+            };
+        };
+        responses: {
+            /** @description Danh sách người liên hệ sau khi sửa */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerContacts"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
         };
     };
     getCustomerLedger: {

@@ -4,6 +4,8 @@ import { IdempotencyService } from '../common/idempotency.service.js';
 import { ContactsController } from './contacts.controller.js';
 import { ContactsService } from './contacts.service.js';
 import { Customer360Service } from './customer-360.service.js';
+import { CustomerContactsService } from './customer-contacts.service.js';
+import { CustomerServicesService } from './customer-services.service.js';
 import { CustomersController } from './customers.controller.js';
 import { CustomersService } from './customers.service.js';
 import { LeadsController } from './leads.controller.js';
@@ -18,6 +20,8 @@ import { LeadsService } from './leads.service.js';
     LeadsService,
     CustomersService,
     Customer360Service,
+    CustomerServicesService,
+    CustomerContactsService,
     IdempotencyService,
   ],
   exports: [CustomersService],
