@@ -70,7 +70,7 @@ Không phiên nào chặn chuyển hẳn: K22–K27 tạm làm tay, K28–K31 l�
 | K22 | S56 | **API đề xuất nội bộ** (18): 8 loại, duyệt, chi hộ → phải thu; etl `CH_LoaiDeXuat`, `DeXuat` | api, dom, etl | K20 (tạm ứng, chi); C12 | Opus, high |
 | K23 | S57 | **API bàn giao, báo cáo công việc** (25, 26) + etl `BaoCaoNV`, `CH_MauBanGiao` | api, dom, etl | K03 (chuyển giao) | Sonnet, high |
 | K24 | S58 | **Web đề xuất, bàn giao, BC công việc** (18, 25, 26) | web | K22, K23 | Sonnet, medium |
-| K25 | S59 | **Domain KPI + golden** (19, 20, 21) | dom | C13 (bảng lương đã duyệt) | Opus, xhigh |
+| K25 | S59 | **Domain KPI + golden** (19, 20, 21) | dom | C13 (đã chốt, mục 5.1) | Opus, xhigh |
 | K26 | S60 | **API KPI** (19, 20, 21) + etl `CH_Luong3P`, `NV_CheDo`, `L3P_CongThang`, `KPI_Chot`, `CH_ThuLaoPL` | api, etl | K25 | Opus, xhigh + `/security-review` |
 | K27 | S61 | **Web hiệu suất, KPI, lương** (19, 20, 21) | web | K26 | Sonnet, high |
 | K28 | S62 | **API khảo sát** (14): link công khai, tự gửi, cộng điểm Bảng việc | api, dom, etl | C14; email thật | Opus, high + `/security-review` |
@@ -235,7 +235,7 @@ Sau merge (chủ dự án):
 - [ ] Việc đổi sau khi gửi BC: số đã chụp không đổi; bàn giao hồ sơ khách không đổi chủ việc nội bộ.
 
 **K25–K27 – KPI**
-- [ ] Một kỳ đã duyệt khớp từng cột, gồm làm tròn; NV không áp dụng 3P; nhóm việc không phát sinh.
+- [ ] Kết quả chuẩn theo C13 khớp từng cột, gồm làm tròn; NV không áp dụng 3P; nhóm việc không phát sinh.
 - [ ] Đổi đầu vào sau chốt không đổi kết quả; NV chỉ xem phiếu của mình.
 
 **K28 / K29 – Khảo sát**
@@ -267,6 +267,9 @@ Lát c–h dùng điều kiện nghiệm thu ở `s07-m3-ke-hoach.md` mục 3.
 | C1 | Xuất bản mã 3.16.28/29 để sau. Chỉ K34, K35 (menu 06, 07) chờ; phiên khác port theo 3.16.26 và ghi "chưa đối chiếu". Xuất bản mới trước ngày chuyển hẳn. |
 | C2 | Mã quyền mới `KH_PHI` (mức phí, giảm giá, kỳ thu), mặc định Quản lý + Admin. Thêm bảng quyền riêng theo user (cấp thêm hoặc thu hồi); hiệu lực = quyền vai trò + cấp − thu hồi; chỉ Admin cấp/thu hồi, có nhật ký; chỉ cho nhân viên nội bộ; phạm vi dữ liệu giữ nguyên. Thêm/sửa dịch vụ (ngày, người phụ trách) vẫn `KH_SUA`. Giá mới chỉ áp cho kỳ chưa lập. API vào K01, màn cấp quyền vào K02; đổi ADR-004, cần review bảo mật riêng. |
 | C3 | Chặn trùng SĐT (app đã chặn: `apps/api/src/crm/contacts.service.ts` `kiemTrungSdt`). Một người nhiều doanh nghiệp thì gắn một liên hệ vào nhiều khách (K01). |
+| C7 | Cho sửa ma trận quyền trên giao diện, chỉ Admin (K12). |
+| C8 | Giữ cách đánh số của hệ cũ. Văn bản đã gửi muốn sửa thì tạo phiên bản mới; bản đã ký thì khóa, thay đổi bằng phụ lục. Chủ dự án gom mẫu đang dùng thật, xóa hết thông tin khách, để ngoài repo (K14). |
+| C13 | Golden test KPI dùng cấu hình lương mặc định của mã cũ (`Kpi.js:l3p_mau_`) và nhân viên giả, chạy công thức cũ lấy kết quả chuẩn. Chỉ chứng minh tính giống mã cũ; trước khi dùng thật DNL đối chiếu một kỳ (K25). |
 | C15 | Bỏ K32. Mật khẩu thuế, BHXH lưu trong trình quản lý mật khẩu, không đưa vào app. |
 | C20 | Theo bảng "Phạm vi chuyển hẳn" ở mục 2. |
 
@@ -278,14 +281,11 @@ Cột "Đề xuất" là mặc định nếu chủ dự án đồng ý.
 |---|---|---|---|
 | C4 | T1, T3, T5 của [`ra-tab-cu.md`](ra-tab-cu.md): chuyển trao đổi dự án/việc, mẫu văn bản, HĐĐT, cơ quan quản lý, BC nhân viên? | **Đã chốt 2026-12-16: chuyển hết** | K03, K08, K14, K23 |
 | C5 | Số tệp mỗi lần nhận chứng từ; báo khách qua kênh nào khi chưa có Trao đổi? | Loại tệp theo `D/tep.ts`; email, sau lát e thêm Zalo | K06 |
-| C6 | Định nghĩa chỉ số Tổng quan: ngày ghi nhận doanh thu, kỳ so sánh, bộ lọc nào áp chỉ số nào? | Phiên K10 đề xuất từ mã cũ, chủ dự án duyệt | K10 |
-| C7 | Có cho sửa ma trận quyền trên giao diện không? | Có, chỉ Admin | K12 |
-| C8 | Mẫu báo giá/hợp đồng nào đang dùng thật? Quy tắc đánh số, sửa văn bản đã gửi/ký? | Chủ dự án gửi mẫu đã bỏ dữ liệu khách | K14 |
+| C6 | Định nghĩa chỉ số Tổng quan: ngày ghi nhận doanh thu, kỳ so sánh, bộ lọc nào áp chỉ số nào? | **Chốt cách làm 2026-12-16:** chưa định nghĩa trước; K10 đọc mã cũ, đề xuất, chủ dự án duyệt | K10 |
 | C9 | Đặc tả 33 có màn Sao lưu; kế hoạch cũ quyết không làm. Giữ? | Giữ không làm màn; thêm sao lưu tệp R2 và cảnh báo lỗi (xếp vào K30) | — |
 | C10 | Quy tắc hoa hồng NCC, người giới thiệu; ai duyệt tỷ lệ? | Theo mã cũ | K18 |
 | C11 | Nguồn và cơ sở ghi nhận từng dòng lãi lỗ? | Theo mã cũ, DNL xác nhận một tháng mẫu | K20 |
 | C12 | Đề xuất nội bộ (dữ liệu cũ 3 dòng) có dùng thật không? | Làm ở đợt C | K22 |
-| C13 | Có bảng lương/thù lao một kỳ đã duyệt (ẩn danh) để làm golden test không? | Bắt buộc trước K25 | K25 |
 | C14 | Câu hỏi, thang điểm, cách tính NPS, khi nào gửi khảo sát? | Theo cài đặt hệ cũ | K28 |
 | C16 | Có mẫu tờ khai XML, C12 PDF (dữ liệu giả) để viết bộ đọc không? | Chủ dự án cung cấp | K33 |
 | C17 | Chiến dịch ZNS quảng bá (tốn phí) có làm không, ngân sách bao nhiêu? Sửa Q14 S7-M3? | Làm sau cùng | K35 |
