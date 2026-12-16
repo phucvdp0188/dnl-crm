@@ -110,7 +110,8 @@ test.describe('xuất Excel', () => {
     await page.getByRole('checkbox', { name: 'Việc của tôi' }).uncheck();
     await locNhanh(page, 'Hiển thị', 'Tất cả').click();
     await expect(page.locator('table.bang tbody tr')).toHaveCount(50);
-    const tatCa = await admin.tatCa('/v1/tasks?limit=200');
+    // "Tất cả" gồm cả việc đã đóng.
+    const tatCa = await admin.tatCa('/v1/tasks?mo=false&limit=200');
 
     const { ten, sheets } = await xuat(page);
     expect(ten).toMatch(/^cong-viec-\d{4}-\d{2}-\d{2}\.xlsx$/);
@@ -121,7 +122,7 @@ test.describe('xuất Excel', () => {
         .map((d) => d[0])
         .sort(),
     ).toEqual(tatCa.map((t) => t.code).sort());
-    expect(b.at(-1)).toEqual(['Số việc', tatCa.length, null, null, null, null, null]);
+    expect(b.at(-1)).toEqual(['Số việc', tatCa.length, null, null, null, null, null, null]);
 
     // Đổi bộ lọc thì file đổi theo: chỉ các việc quá hạn.
     await locNhanh(page, 'Hiển thị', 'Quá hạn').click();

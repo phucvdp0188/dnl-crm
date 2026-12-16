@@ -128,14 +128,16 @@ test('từ cơ hội đến dự án hoàn thành', async ({ page, browser }) =>
     await chon(h, 'Loại dự án').selectOption(LOAI_DU_AN);
     await nut(h, 'Tạo dự án').click();
     await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
-    for (const ten of BUOC) await expect(page.getByRole('link', { name: ten })).toBeVisible();
+    // Mỗi việc có hai link: trong bảng và trong dòng thời gian.
+    const bang = page.getByRole('table');
+    for (const ten of BUOC) await expect(bang.getByRole('link', { name: ten })).toBeVisible();
   });
   const duAnUrl = page.url();
 
   await test.step('làm xong từng việc theo thứ tự bước', async () => {
     for (const ten of BUOC) {
       await page.goto(duAnUrl);
-      await page.getByRole('link', { name: ten }).click();
+      await page.getByRole('table').getByRole('link', { name: ten }).click();
       await expect(page.getByRole('heading', { level: 1, name: ten })).toBeVisible();
       const dauMuc = the(page, 'Đầu mục kiểm tra').getByRole('checkbox');
       await expect(dauMuc.first()).toBeVisible();

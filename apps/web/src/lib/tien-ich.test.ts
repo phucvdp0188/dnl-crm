@@ -47,6 +47,9 @@ describe('PATCH và liên kết', () => {
     expect(duongTuThongBao(`reconciliations/${id}`)).toBe(`/reconciliations/${id}`);
     expect(duongTuThongBao(`payment-extensions/${id}`)).toBe(`/payment-extensions/${id}`);
     expect(duongTuThongBao('debt-risk')).toBe('/debt-risk');
+    // Thông báo nhắc tên và trao đổi (S37) trỏ về công việc, dự án.
+    expect(duongTuThongBao(`tasks/${id}`)).toBe(`/tasks/${id}`);
+    expect(duongTuThongBao(`projects/${id}`)).toBe(`/projects/${id}`);
     expect(duongTuThongBao(`reports/${id}`)).toBe(`/reports/${id}`);
     expect(bieuTuongThongBao('bc')).not.toBe(bieuTuongThongBao('cv'));
     expect(bieuTuongThongBao('cn')).not.toBe(bieuTuongThongBao('cv'));

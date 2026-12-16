@@ -23,8 +23,10 @@ export function DongThoiGianDuAn({ rows }: { rows: S['TaskListItem'][] }) {
                 {d.buoc}. <Link href={`/tasks/${d.id}`}>{d.ten}</Link>
               </div>
               <small className="mo">
-                {d.tu ? `${ngay(d.tu)} – ${ngay(d.den)}` : 'Chưa có ngày'} ·{' '}
-                {nhan('TT_CV', d.trang_thai)}
+                {d.bat_dau || d.han
+                  ? `Bắt đầu ${ngay(d.bat_dau)} · Hạn ${ngay(d.han)}`
+                  : 'Chưa có ngày'}{' '}
+                · {nhan('TT_CV', d.trang_thai)}
                 {d.qua_han ? ' · Quá hạn' : ''}
                 {d.cho.length ? ` · Chờ bước ${d.cho.join(', ')}` : ''}
               </small>

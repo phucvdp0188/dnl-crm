@@ -162,8 +162,8 @@ export interface DongThoiGian {
   ten: string;
   trang_thai: string | null;
   qua_han: boolean;
-  tu: string | null;
-  den: string | null;
+  bat_dau: string | null;
+  han: string | null;
   /** Vị trí thanh theo phần trăm của cả khoảng; không có ngày thì null. */
   trai: number | null;
   rong: number | null;
@@ -193,8 +193,8 @@ export function dongThoiGian(rows: S['TaskListItem'][]): DongThoiGian[] {
       ten: r.tieu_de ?? r.code,
       trang_thai: r.trang_thai,
       qua_han: r.qua_han,
-      tu: k?.tu ?? null,
-      den: k?.den ?? null,
+      bat_dau: r.bat_dau,
+      han: r.han_xu_ly,
       trai: k ? ((soNgay(k.tu) - dau) * 100) / tong : null,
       rong: k ? ((soNgay(k.den) - soNgay(k.tu) + 1) * 100) / tong : null,
       cho: r.cho_viec.flatMap((id) => so.get(id) ?? []).sort((a, b) => a - b),
