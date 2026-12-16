@@ -37,7 +37,8 @@ const ky = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const linkFile = z
   .string()
   .trim()
-  .max(4000)
+  // Một lần nhận nối tối đa 10 tệp, nhiều lần nhận dồn vào một dòng.
+  .max(20_000)
   .refine(
     (v) =>
       !v ||

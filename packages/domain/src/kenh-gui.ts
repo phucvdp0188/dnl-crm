@@ -382,6 +382,26 @@ export function chon_nguoi_nhan(
   return chon.length ? chon : ds.filter((ct) => ct.chinh);
 }
 
+/**
+ * Địa chỉ email cho một loại tin: người được chọn theo loại tin (`chon_nguoi_nhan`), không ai có email thì
+ * email hồ sơ doanh nghiệp. Người đặt "Chỉ Zalo" không nhận email; mọi người được chọn đều "Chỉ Zalo" thì
+ * không gửi (`chi_zalo`).
+ */
+export function email_theo_loai_tin(
+  ds: readonly NguoiNhanTin[],
+  loai: LoaiTinKhach,
+  bang: BangKenh,
+  email_khach: string | null,
+): { den: string[]; chi_zalo: boolean } {
+  const chon = chon_nguoi_nhan(ds, loai, bang);
+  const nhan = chon.filter((ct) => ct.kenh_tin !== 'Chỉ Zalo');
+  if (chon.length && !nhan.length) return { den: [], chi_zalo: true };
+  const den = nhan.map((ct) => (ct.email ?? '').trim().toLowerCase()).filter(la_email);
+  if (den.length) return { den: [...new Set(den)], chi_zalo: false };
+  const ho_so = (email_khach ?? '').trim();
+  return { den: ho_so.split(/\s*[,;]\s*/).filter(la_email), chi_zalo: false };
+}
+
 /* ============ Kế hoạch gửi (Z40–Z46) ============ */
 
 /** `zlkh_emailOk_`. */
