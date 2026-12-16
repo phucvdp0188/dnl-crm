@@ -6,7 +6,7 @@ import { bangPhang } from '../../lib/xuat';
 export function bangXuatViec(rows: S['TaskListItem'][]) {
   return bangPhang(
     'Công việc',
-    ['Mã', 'Việc', 'Khách', 'Người làm', 'Hạn', 'Quá hạn', 'Trạng thái'],
+    ['Mã', 'Việc', 'Khách', 'Người làm', 'Hạn', 'Quá hạn', 'Đầu mục', 'Trạng thái'],
     rows.map((r) => [
       r.code,
       r.tieu_de ?? r.code,
@@ -14,6 +14,7 @@ export function bangXuatViec(rows: S['TaskListItem'][]) {
       r.ten_nguoi_thuc_hien ?? '—',
       ngay(r.han_xu_ly),
       r.qua_han ? 'Quá hạn' : '',
+      r.checklist_tong ? `${r.checklist_xong}/${r.checklist_tong}` : '',
       nhan('TT_CV', r.trang_thai),
     ]),
     [

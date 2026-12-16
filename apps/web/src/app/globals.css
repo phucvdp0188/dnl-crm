@@ -1559,3 +1559,29 @@ fieldset.dong-cau-hinh {
 .bang td[data-cot='Thao tác'] button {
   white-space: nowrap;
 }
+
+/* Dòng thời gian của dự án. */
+.dtg-nen {
+  background: var(--side);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.dtg-thanh {
+  height: 8px;
+  min-width: 4px;
+  border-radius: 4px;
+  background: var(--pri);
+}
+
+.dtg-thanh.xong {
+  opacity: 0.45;
+}
+
+.dtg-thanh.tre {
+  background: repeating-linear-gradient(45deg, var(--pri) 0 4px, transparent 4px 7px);
+}
+
+.dtg-thanh.bo {
+  background: var(--line);
+}

@@ -3,13 +3,16 @@ import { kiem_tep, THAM_CHIEU_TEP } from '@dnl/domain';
 import { api, lay, LoiApi } from './api';
 import type { MaQuyen, S } from './kieu';
 
-export type LoaiTep = S['FileKind'];
+export type LoaiTep = S['FileTarget'];
 
 /** Quyền ghi theo loại bản ghi; API kiểm lại và còn kiểm phạm vi. */
 export const QUYEN_TAI: Record<LoaiTep, MaQuyen> = {
   chung_tu: 'HS_SUA',
   bao_cao: 'BC_LAP',
   hop_dong: 'HD_SUA',
+  cong_viec: 'CV_SUA',
+  // Ai mở được dự án đều đính file vào trao đổi.
+  du_an: 'DA_XEM',
 };
 
 export const laTep = (dong: string): boolean => THAM_CHIEU_TEP.test(dong.trim());

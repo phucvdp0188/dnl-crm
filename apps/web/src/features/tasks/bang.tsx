@@ -18,6 +18,10 @@ export function BangViec({ rows }: { rows: S['TaskListItem'][] }) {
           o: (r) => (r.qua_han ? <Nhan mau="xau">{ngay(r.han_xu_ly)}</Nhan> : ngay(r.han_xu_ly)),
         },
         {
+          ten: 'Đầu mục',
+          o: (r) => (r.checklist_tong ? `${r.checklist_xong}/${r.checklist_tong}` : '—'),
+        },
+        {
           ten: 'Trạng thái',
           o: (r) => <TrangThai ma={r.trang_thai} nhan={nhan('TT_CV', r.trang_thai)} />,
         },

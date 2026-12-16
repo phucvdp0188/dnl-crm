@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import { ChonNhanVien } from '../../components/chon';
+import { OTep } from '../../components/tep';
 import { Form, O, OChon, OVan, XungDotPhienBan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { luaChon } from '../../lib/dinh-dang';
 import { useGhi } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
+import { ChonNhieuNhanVien } from './chon-nhieu';
 import { bodySua, kiemSua, tuViec } from './quy-tac';
 
 export function FormSuaViec({ t, xong }: { t: S['Task']; xong: () => void }) {
@@ -64,6 +66,11 @@ export function FormSuaViec({ t, xong }: { t: S['Task']; xong: () => void }) {
         trong="— Không —"
         doi={(id) => setV((x) => ({ ...x, nguoi_giam_sat: id }))}
       />
+      <ChonNhieuNhanVien
+        ten="Phối hợp"
+        giaTri={v.nguoi_phoi_hop}
+        doi={(ids) => setV((x) => ({ ...x, nguoi_phoi_hop: ids }))}
+      />
       <O
         ten="Hạn xử lý"
         type="date"
@@ -79,7 +86,14 @@ export function FormSuaViec({ t, xong }: { t: S['Task']; xong: () => void }) {
         onChange={dat('uu_tien')}
       />
       <O ten="Danh mục" value={v.danh_muc} onChange={dat('danh_muc')} />
-      <O ten="Link file đính kèm" value={v.file_dinh_kem} onChange={dat('file_dinh_kem')} />
+      <OTep
+        ten="Link file đính kèm"
+        loai="cong_viec"
+        doiTuongId={t.id}
+        mot
+        giaTri={v.file_dinh_kem}
+        doi={(sua) => setV((x) => ({ ...x, file_dinh_kem: sua(x.file_dinh_kem) }))}
+      />
       <OVan
         ten="Đầu mục kiểm tra (mỗi dòng một mục)"
         value={v.checklist}
