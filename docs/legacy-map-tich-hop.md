@@ -25,7 +25,7 @@ Tác vụ 06:00 chayHangNgay ─► bước 'zalo' (làm mới token + giữ k�
 Số dòng (2026-11-27, `schema-legacy.md`): `ZaloLog` 667, `TraoDoi` 9, `CV_EmailKH` 5, `NV_Zalo` **0**, `ZaloHangDoi` **0**,
 `KH_ThuGop` **0**, `LienHe` 131, `KH_LienHe` 20, `KhachHang` 151, `NguoiDung` 18, `ThongBao` 655.
 Suy ra: **Zalo gửi khách đang được dùng**; Zalo cho nhân viên và email gộp cho khách **chưa ai dùng**; email theo công việc dùng rất ít.
-Plugin WordPress có đang chạy hay không **chưa xác minh** (V9): mã không lưu số lead theo nguồn ngoài `CoHoi.NguonKhach='Website'`.
+Plugin WordPress: S33 (2026-12-15) xác minh **một phần** V9 từ website: plugin đang bật và trỏ vào Apps Script, nhưng còn gửi lead thật hay không **chưa biết** (mã không lưu số lead theo nguồn ngoài `CoHoi.NguonKhach='Website'`). Ngoài plugin còn hai UX Block "Dự toán" gọi thẳng một Apps Script riêng từ trình duyệt (không chữ ký) và ba chỗ nhúng Google Form; xem `s07-m3-ke-hoach.md` Q23, Q24.
 
 ## 1. Website WordPress – plugin "DNL Connector" (`Web.js`)
 
@@ -276,7 +276,7 @@ hoặc người bấm gửi (khi có `@`), dự phòng `EmailCongTy`. Thân HTML
 
 ## 8. Câu hỏi còn mở (không trả lời được từ mã)
 
-1. V9: plugin "DNL Connector" và "web nhanh" có đang chạy không, website ở đâu, ai quản trị WordPress, plugin có cho **đổi URL đích** trong cài đặt không (mã plugin không có trong repo).
+1. V9: **đã xác minh một phần (S33)**: website là WordPress `mocongty.net`, plugin "DNL Connector" 1.2.0 đang bật và **cho đổi URL đích** (ô "Địa chỉ app"), gọi từ máy chủ qua `admin-ajax.php`; không thấy dấu vết "web nhanh" (không iframe tới Apps Script). Còn mở: plugin còn gửi lead thật không; ai quản trị WordPress; hai UX Block "Dự toán" gọi thẳng Apps Script riêng ghi vào Sheet nào (Q23).
 2. V10: mẫu ZNS đã được Zalo duyệt chưa, tên tham số, giá mỗi tin; ai giữ quyền quản trị OA và App trên Zalo for Developers.
 3. Số tin Zalo gửi / nhận mỗi ngày (ước từ `ZaloLog` 667 dòng – cần ngày đầu, ngày cuối) để chọn tần suất đối soát.
 4. Số email gửi khách mỗi ngày ở ngày cao điểm (nhắc nợ + duyệt báo cáo + gia hạn) để chọn gói SMTP (Resend miễn phí 100 thư/ngày).
