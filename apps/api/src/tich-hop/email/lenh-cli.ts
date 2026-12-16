@@ -9,6 +9,7 @@ import { tinDi } from '../../db/schema/index.js';
 import { chayHangNgay, type KetQuaHangNgay } from '../../jobs/daily.js';
 import { daDungHomNay, khoaHanMuc } from '../hang-doi/han-muc.js';
 import { xepTin } from '../hang-doi/xep-tin.js';
+import { zaloTuEnv } from '../zalo/lenh-cli.js';
 import { taoCongGui } from './smtp-email-sender.js';
 
 /** Job chỉ xếp tin, không kết nối SMTP: tiến trình API gửi. */
@@ -18,7 +19,9 @@ export async function chayJobHangNgay(
 ): Promise<KetQuaHangNgay> {
   // Cấu hình email sai thì dừng cả job: systemd báo lỗi, không lặng lẽ bỏ nhắc nợ.
   const email = taoCongGui(loadEmailEnv(source));
-  return chayHangNgay(db, undefined, email ? { email } : {});
+  // Cấu hình Zalo sai thì cũng dừng cả job, như email.
+  const zalo = zaloTuEnv(db, source);
+  return chayHangNgay(db, undefined, { ...(email ? { email } : {}), ...(zalo ? { zalo } : {}) });
 }
 
 /**

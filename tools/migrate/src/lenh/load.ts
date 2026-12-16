@@ -70,6 +70,9 @@ export const BANG_CHA = [
   'ops.cong_viec_email_kh',
   'ops.cong_viec_binh_luan',
   'ops.du_an_binh_luan',
+  // Zalo (S7-M3 lát d): lịch sử tin Zalo và trao đổi với khách.
+  'crm.zalo_su_kien',
+  'crm.trao_doi',
 ] as const;
 
 /** Bảng con: tên → [bảng cha, cột khóa ngoại về cha]. */

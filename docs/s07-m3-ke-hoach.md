@@ -5,7 +5,7 @@ Module 3 của P7 (`KE_HOACH_DNL_CRM.md` mục 4, dòng P7): **tích hợp – e
 
 Đi kèm [`legacy-map-tich-hop.md`](legacy-map-tich-hop.md) (quy tắc cũ, mã W…, E…, Z…, rủi ro R1–R12) và
 [`adr/ADR-010-tich-hop-email-zalo-web.md`](adr/ADR-010-tich-hop-email-zalo-web.md) (kiến trúc).
-Trạng thái: **Q1–Q21 đã duyệt (Q1, Q4 ngày 2026-12-11; còn lại 2026-12-15); lát a làm ở S16 và S22, lát b ở S32; Q22 chưa chốt**. V9 (Q7) xác minh một phần ngày 2026-12-15 (S33: plugin đổi được URL; còn hai việc, xem Q7, Q23); V10 (Q14) chưa xác minh. Cách chốt như `input/decisions.md`: ghi `Duyệt`, `Sửa: …` hoặc `Từ chối` vào cột cuối.
+Trạng thái: **Q1–Q21 đã duyệt (Q1, Q4 ngày 2026-12-11; còn lại 2026-12-15); lát a làm ở S16 và S22, lát b ở S32, lát d ở S42; Q22 chưa chốt**. V9 (Q7) xác minh một phần ngày 2026-12-15 (S33: plugin đổi được URL; còn hai việc, xem Q7, Q23); V10 (Q14) chưa xác minh. Cách chốt như `input/decisions.md`: ghi `Duyệt`, `Sửa: …` hoặc `Từ chối` vào cột cuối.
 **Q1 và Q4 nên chốt trước** vì lát a (SMTP cho module công nợ) chỉ cần hai điểm đó.
 
 ## 1. Quyết định chủ dự án cần chốt

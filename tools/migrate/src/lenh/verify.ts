@@ -954,6 +954,10 @@ const DAN_XUAT = new Set([
   'ops.bao_cao.ngay_gui_ket_qua',
   'ops.bao_cao_lich_su.hanh_dong',
   'ops.bao_cao_lich_su.noi_dung',
+  // Nội dung Zalo chỉ giữ 90 ngày; uid trống thành chuỗi rỗng (`zalo-du-lieu.ts`).
+  'crm.zalo_su_kien.noi_dung',
+  'crm.zalo_su_kien.uid',
+  'crm.trao_doi.noi_dung',
 ]);
 
 /** Mẫu tất định ~1% mỗi bảng (ít nhất 1 dòng): so từng trường DB với kết quả transform và nguồn. */

@@ -101,8 +101,81 @@ export function loadEmailEnv(source: NodeJS.ProcessEnv = process.env): EmailEnv 
   return parsed.data;
 }
 
+/**
+ * Zalo OA và mã hóa bí mật tích hợp (ADR-010 mục 4, 6, 7). Mặc định `tat`: webhook và callback từ chối.
+ * `ZALO_APP_SECRET`, `ZALO_OA_SECRET`, `TICH_HOP_KHOA*` là bí mật: không commit, không log.
+ */
+const khoa32 = (ten: string) =>
+  z.preprocess(
+    rong,
+    z
+      .string()
+      .trim()
+      .refine((v) => Buffer.from(v, 'base64').length === 32, `${ten} phải là 32 byte mã hóa base64`)
+      .optional(),
+  );
+
+const zaloShape = {
+  ZALO_CHE_DO: z.preprocess(rong, z.enum(['tat', 'gia', 'that']).default('tat')),
+  ZALO_APP_ID: z.preprocess(
+    rong,
+    z
+      .string()
+      .trim()
+      .regex(/^\d{1,30}$/, 'App ID gồm chữ số')
+      .optional(),
+  ),
+  ZALO_APP_SECRET: chuoi,
+  ZALO_OA_SECRET: chuoi,
+  TICH_HOP_KHOA: khoa32('TICH_HOP_KHOA'),
+  TICH_HOP_KHOA_CU: khoa32('TICH_HOP_KHOA_CU'),
+};
+
+export interface ZaloEnvLike {
+  ZALO_CHE_DO: 'tat' | 'gia' | 'that';
+  ZALO_APP_ID?: string | undefined;
+  ZALO_APP_SECRET?: string | undefined;
+  ZALO_OA_SECRET?: string | undefined;
+  TICH_HOP_KHOA?: string | undefined;
+  NODE_ENV: 'development' | 'test' | 'production';
+  MOI_TRUONG?: string | undefined;
+}
+
+/** Hàng rào Zalo: `that` không bao giờ chạy ở staging (R10: hai hệ cùng làm mới một refresh token). */
+function kiemZalo(e: ZaloEnvLike): void {
+  const dung = (m: string) => {
+    throw new Error(`Cấu hình môi trường không hợp lệ: ${m}`);
+  };
+  if (e.ZALO_CHE_DO === 'gia' && e.NODE_ENV === 'production') {
+    dung('ZALO_CHE_DO=gia bị cấm trên production');
+  }
+  if (e.ZALO_CHE_DO === 'that' && e.MOI_TRUONG === 'staging') {
+    dung('ZALO_CHE_DO=that bị cấm trên staging (MOI_TRUONG=staging): không nối OA thật');
+  }
+  if (e.ZALO_CHE_DO === 'tat') return;
+  if (!e.TICH_HOP_KHOA) dung('Zalo cần TICH_HOP_KHOA');
+  if (!e.ZALO_APP_ID || !e.ZALO_OA_SECRET) dung('Zalo cần ZALO_APP_ID và ZALO_OA_SECRET');
+  if (e.ZALO_CHE_DO === 'that' && !e.ZALO_APP_SECRET) dung('ZALO_CHE_DO=that cần ZALO_APP_SECRET');
+}
+
+const zaloSchema = z.object({
+  ...zaloShape,
+  NODE_ENV: emailShape.NODE_ENV,
+  MOI_TRUONG: emailShape.MOI_TRUONG,
+});
+export type ZaloEnv = z.infer<typeof zaloSchema>;
+
+/** CLI (`jobs:daily`, `zalo:test`, `tich-hop:doi-khoa`) chỉ cần phần này. */
+export function loadZaloEnv(source: NodeJS.ProcessEnv = process.env): ZaloEnv {
+  const parsed = zaloSchema.safeParse(source);
+  if (!parsed.success) throw loiCauHinh(parsed.error);
+  kiemZalo(parsed.data);
+  return parsed.data;
+}
+
 const schema = z.object({
   ...emailShape,
+  ...zaloShape,
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
@@ -207,6 +280,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = schema.safeParse(source);
   if (!parsed.success) throw loiCauHinh(parsed.error);
   kiemEmail(parsed.data);
+  kiemZalo(parsed.data);
   if (parsed.data.REFRESH_WEB_IDLE_SEC > parsed.data.REFRESH_WEB_MAX_SEC) {
     throw new Error('REFRESH_WEB_IDLE_SEC không được lớn hơn REFRESH_WEB_MAX_SEC');
   }

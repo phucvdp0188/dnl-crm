@@ -1,11 +1,15 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   index,
   integer,
   jsonb,
   pgSchema,
   text,
+  timestamp,
+  uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
@@ -287,5 +291,77 @@ export const dichVuCoHan = crm.table(
     kiemEnum('dich_vu_co_han', t.trangThaiLh, 'TT_LH'),
     index('dich_vu_co_han_khach_hang_idx').on(t.khachHangId),
     index('dich_vu_co_han_den_ngay_idx').on(t.denNgay),
+  ],
+);
+
+/**
+ * Sự kiện Zalo vào (ADR-010 mục 4.3): webhook và đối soát cùng ghi một bảng. `ma_ngoai` duy nhất chống gửi lại.
+ * Dòng `chua_lien_ket` là hộp "chưa liên kết" (Z74). Nội dung bị xóa sau 90 ngày (Q20), siêu dữ liệu giữ lại.
+ */
+export const zaloSuKien = crm.table(
+  'zalo_su_kien',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull().unique(),
+    maNgoai: text('ma_ngoai').notNull(),
+    nguon: text('nguon').notNull(),
+    uid: text('uid').notNull(),
+    tenZalo: text('ten_zalo'),
+    loai: text('loai').notNull(),
+    noiDung: text('noi_dung'),
+    lucGui: timestamp('luc_gui', { withTimezone: true }).notNull(),
+    trangThai: text('trang_thai').notNull().default('cho_xu_ly'),
+    ketQuaMa: text('ket_qua_ma'),
+    khachHangId: uuid('khach_hang_id').references((): AnyPgColumn => khachHang.id, {
+      onDelete: 'set null',
+    }),
+    lienHeId: uuid('lien_he_id').references((): AnyPgColumn => lienHe.id, { onDelete: 'set null' }),
+    xoaNoiDungLuc: timestamp('xoa_noi_dung_luc', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Cột chung để @dnl/migrate nạp lại không đổi gì (xóa mềm dòng đã chuyển mà nguồn không còn). */
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex('zalo_su_kien_ma_ngoai_uq').on(t.maNgoai),
+    index('zalo_su_kien_trang_thai_idx').on(t.trangThai, t.lucGui),
+    index('zalo_su_kien_uid_idx').on(t.uid),
+    check(
+      'zalo_su_kien_trang_thai_chk',
+      sql`${t.trangThai} in ('cho_xu_ly','da_xu_ly','chua_lien_ket','bo_qua','loi')`,
+    ),
+    check('zalo_su_kien_nguon_chk', sql`${t.nguon} in ('webhook','doi_soat','chuyen_du_lieu')`),
+  ],
+);
+
+/** TraoDoi (tối thiểu, Q12): tin trao đổi với khách. Cổng khách (ADR-009) dùng lại bảng này. */
+export const traoDoi = crm.table(
+  'trao_doi',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull().unique(),
+    khachHangId: uuid('khach_hang_id')
+      .notNull()
+      .references((): AnyPgColumn => khachHang.id),
+    benGui: text('ben_gui').notNull(),
+    nguoiGui: nguoiDung('nguoi_gui'),
+    kenh: text('kenh').notNull(),
+    noiDung: text('noi_dung'),
+    /** `z:<msg_id>@<mã khách>` (Z74): chống ghi trùng. */
+    maNgoai: text('ma_ngoai'),
+    luc: timestamp('luc', { withTimezone: true }).notNull(),
+    xoaNoiDungLuc: timestamp('xoa_noi_dung_luc', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Cột chung để @dnl/migrate nạp lại không đổi gì (xóa mềm dòng đã chuyển mà nguồn không còn). */
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex('trao_doi_ma_ngoai_uq').on(t.maNgoai),
+    index('trao_doi_khach_hang_idx').on(t.khachHangId, t.luc),
+    check('trao_doi_ben_gui_chk', sql`${t.benGui} in ('khach','nhan_vien')`),
+    check('trao_doi_kenh_chk', sql`${t.kenh} in ('zalo','cong_khach','email')`),
   ],
 );

@@ -96,7 +96,7 @@ services:
       HOST: 0.0.0.0
       PORT: '3001'
       TZ: Asia/Ho_Chi_Minh
-      # Cố định, thắng `.env.staging`: API và CLI từ chối EMAIL_CHE_DO=that khi biến này là `staging`.
+      # Cố định, thắng `.env.staging`: API và CLI từ chối EMAIL_CHE_DO=that và ZALO_CHE_DO=that khi biến này là `staging`.
       MOI_TRUONG: staging
     healthcheck:
       # Liveness thuần (/v1/health): caddy phụ thuộc `api: service_healthy`, nên nếu dùng readiness thì

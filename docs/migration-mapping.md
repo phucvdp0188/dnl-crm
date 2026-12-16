@@ -1371,6 +1371,58 @@ Trao đổi và file trên dự án. Dòng trỏ dự án không còn là `loi`;
 | `FileDinhKem` | `file_dinh_kem` | text | `giu` |
 <!-- /sinh -->
 
+### 4.42 ZaloLog → crm.zalo_su_kien
+
+Lịch sử Zalo OA (667 dòng, S7-M3 lát d, Q21). `nguon = 'chuyen_du_lieu'`, `ma_ngoai = 'zl:<ID>'` (chạy lại không trùng). Cột dẫn xuất ở `tools/migrate/src/lenh/zalo-du-lieu.ts`:
+
+| `Kenh` (hệ cũ) | `loai` | `trang_thai` |
+|---|---|---|
+| `Nhận` | `nhan` | `da_xu_ly` |
+| `Nhận (chưa liên kết)` | `nhan` | `chua_lien_ket` (vào hộp chưa liên kết nếu có uid; không có uid thì `bo_qua`) |
+| `Liên kết` | `lien_ket` | `da_xu_ly` |
+| `Zalo tư vấn`, `ZNS`, `Email`, `Giữ kết nối` | `gui_tu_van`, `gui_zns`, `gui_email`, `giu_ket_noi` | `bo_qua` (lịch sử, không bao giờ gửi lại), `ket_qua_ma` = `da_gui` / `loi` / `loi:<MaLoi>` |
+| `Lỗi token`, `Lỗi đồng bộ` | `loi_he_thong` | `bo_qua` |
+| kênh khác | `khac` (kèm cảnh báo) | `bo_qua` |
+
+**Nội dung chỉ giữ cho dòng trong 90 ngày gần nhất so với ngày nạp** (Q20, Q21); cũ hơn thì `noi_dung` trống và `xoa_noi_dung_luc` = lúc nạp. Câu `KetQua` nguyên văn không chuyển (có thể kèm SĐT, email), chỉ giữ mã ngắn. `NguoiGui` bỏ. Thiếu `ThoiGian` thì bỏ dòng. Không dùng `sys.tin_di`: bảng đó chỉ chứa tin còn việc phải làm.
+
+<!-- sinh:bang:ZaloLog -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `ThoiGian` | `luc_gui` | timestamptz | `thoi_diem` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang` |
+| `Kenh` | — | — | `bo` |
+| `ZaloUID` | `uid` | text | `giu` |
+| `TenZalo` | `ten_zalo` | text | `giu` |
+| `NoiDung` | `noi_dung` | text | `giu` |
+| `KetQua` | — | — | `bo` |
+| `MaLoi` | — | — | `bo` |
+| `NguoiGui` | — | — | `bo` |
+<!-- /sinh -->
+
+### 4.43 TraoDoi → crm.trao_doi
+
+Trao đổi với khách (9 dòng). Dẫn xuất: `ben_gui` (`Khách` → `khach`, còn lại `nhan_vien`), `kenh` (`zalo` / `email` / `cong_khach`; kênh trống mà có `MaZalo` thì `zalo`), `ma_ngoai` = `MaZalo` (`z:<message_id>@<MaKH>`, Z74). Nội dung kênh Zalo chỉ giữ 90 ngày như trên; kênh khác giữ nguyên. Không chuyển: file đính kèm, mã liên quan, mốc đã xem, `GuiQua` (cổng khách chưa có ở hệ mới, ADR-009). Thiếu `MaKH` hoặc `ThoiGian` thì bỏ dòng.
+
+<!-- sinh:bang:TraoDoi -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang` |
+| `ThoiGian` | `luc` | timestamptz | `thoi_diem` |
+| `NguoiGui` | `nguoi_gui` | uuid | `fk:sys.users` |
+| `BenGui` | — | — | `bo` |
+| `NoiDung` | `noi_dung` | text | `giu` |
+| `FileDinhKem` | — | — | `bo` |
+| `LienQuan` | — | — | `bo` |
+| `KH_DaXem` | — | — | `bo` |
+| `NV_DaXem` | — | — | `bo` |
+| `Kenh` | — | — | `bo` |
+| `MaZalo` | — | — | `bo` |
+| `GuiQua` | — | — | `bo` |
+<!-- /sinh -->
+
 ## 5. Bảng con tách từ JSON
 
 Cột khóa ngoại về cha và `stt` không ghi trong bảng. Phần tử bị bỏ (tham chiếu bắt buộc mồ côi) ghi `loi` `bo_phan_tu`.

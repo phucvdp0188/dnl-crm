@@ -17,6 +17,7 @@ import {
   uuid,
   uniqueIndex,
   bigint,
+  customType,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { khachHang, lienHe } from './crm.js';
@@ -424,3 +425,20 @@ export const tinDi = sys.table(
     index('tin_di_khach_hang_idx').on(t.khachHangId),
   ],
 );
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => 'bytea',
+});
+
+/**
+ * Bí mật tích hợp đổi lúc chạy (token Zalo, khóa sinh mã liên kết), mã hóa AES-256-GCM (ADR-010 mục 4.2).
+ * `gia_tri` = iv(12) | tag(16) | bản mã; AAD là `ten`. Không API nào trả giá trị.
+ */
+export const biMatTichHop = sys.table('bi_mat_tich_hop', {
+  ten: text('ten').primaryKey(),
+  giaTri: bytea('gia_tri').notNull(),
+  phienBanKhoa: text('phien_ban_khoa').notNull(),
+  hetHan: timestamp('het_han', { withTimezone: true }),
+  capNhatLuc: timestamp('cap_nhat_luc', { withTimezone: true }).notNull().defaultNow(),
+  capNhatBoi: text('cap_nhat_boi'),
+});

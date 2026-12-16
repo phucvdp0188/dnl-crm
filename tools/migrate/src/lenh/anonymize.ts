@@ -212,6 +212,15 @@ export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGi
     FileThongBao: 'ds_link',
   },
   CV_EmailKH: { GuiToi: 'ds_nguoi_nhan', TieuDe: 'van_ban', KetQua: 'ket_qua_gui' },
+  // Zalo (S7-M3 lát d): uid và tên Zalo là dữ liệu cá nhân; mã tin Zalo có `@<mã khách>` nên thay cả chuỗi.
+  ZaloLog: { ZaloUID: 'zalo_uid', TenZalo: 'ten_nguoi', NoiDung: 'van_ban', KetQua: 'ket_qua_gui' },
+  // `GuiQua` của hệ cũ có thể kèm nguyên văn lỗi gửi (email, SĐT).
+  TraoDoi: {
+    NoiDung: 'van_ban',
+    FileDinhKem: 'ds_link',
+    MaZalo: 'chuoi_cung_dang',
+    GuiQua: 'van_ban',
+  },
 };
 
 /**
@@ -312,6 +321,18 @@ export const COT_GIU_NGUYEN: Readonly<Record<string, readonly string[]>> = {
     'NgayThongBao',
   ],
   CV_EmailKH: ['ID', 'MaCV', 'MaKH', 'MaMau', 'Thang', 'LanGui', 'ThoiGian', 'NguoiGui', 'Kieu'],
+  ZaloLog: ['ID', 'ThoiGian', 'MaKH', 'Kenh', 'MaLoi', 'NguoiGui'],
+  TraoDoi: [
+    'ID',
+    'MaKH',
+    'ThoiGian',
+    'NguoiGui',
+    'BenGui',
+    'LienQuan',
+    'KH_DaXem',
+    'NV_DaXem',
+    'Kenh',
+  ],
 };
 // Sheet lưu trữ dùng cùng quy tắc với sheet chính.
 const QUY_TAC: Record<string, Readonly<Record<string, LoaiGiaTri>>> = { ...COT_AN_DANH };

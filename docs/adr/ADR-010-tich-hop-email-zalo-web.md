@@ -197,6 +197,21 @@ Bản giả `ZaloGia`: ghi tin vào bộ nhớ, mô phỏng được lỗi token
 Không làm trong module này (Q13): `NV_Zalo` và `ZaloHangDoi` 0 dòng, push mobile (S6i) đã thay. Bảng loại tin để sẵn nhóm `nv` nếu sau
 này cần.
 
+**Đã làm (S42 lát d, 2026-12-16).** Khác hoặc cụ thể hơn mô tả trên:
+
+- `ZALO_CHE_DO` = `tat` (mặc định) | `gia` | `that`. `gia` bị cấm khi `NODE_ENV=production`; **`that` bị cấm khi `MOI_TRUONG=staging`** (R10). Không biến nào xác nhận vượt hàng rào này: muốn thử OA thử nghiệm trên staging thì lát h thêm biến riêng.
+- Khóa sinh mã liên kết (`zalo.khoa_ma`) là **khóa ngẫu nhiên riêng**, sinh một lần, lưu mã hóa trong `sys.bi_mat_tich_hop`, không dẫn xuất từ `TICH_HOP_KHOA` (mục 4.5): đổi khóa mã hóa không làm đổi mọi mã. Mã chỉ cho người liên hệ (`LH`); `DT`, `GT` chưa có bảng nên chưa hỗ trợ; mã kiểu cũ `<Tiền tố> 123456` (`KH`) nhận ra nhưng không tạo liên kết (Q18). Hai người liên hệ trùng mã → coi như mã sai.
+- Webhook: chữ ký `sha256(app_id + thân thô + timestamp + OA secret)` so bằng `timingSafeEqual` trên thân thô (`rawBody` của Fastify); lệch quá **10 phút** thì từ chối (bản gửi lại muộn hơn của Zalo do đối soát bù). Mọi từ chối cùng một 401; giới hạn lượt chỉ tính request **sai chữ ký** theo IP (để lưu lượng hợp lệ của Zalo không bao giờ bị 429, vì Zalo hủy đăng ký webhook khi lỗi kéo dài).
+- OAuth: `state` dùng một lần (`GETDEL`), hết hạn sau 20 phút; callback chuyển hướng về đường dẫn cố định `<WEB_BASE_URL>/cai-dat/zalo?ket-qua=…`. Token làm mới trong khóa Postgres (`pg_advisory_xact_lock`), đọc lại trong khóa, ghi hai token cùng transaction.
+- Chặn dò mã (Q17): Redis `zalo:ma_sai:<uid>` 24 giờ; **Redis lỗi thì không liên kết** (fail-closed). Gán tay giới hạn 30 lần/giờ/người (Redis lỗi thì không chặn).
+- Tin xác nhận liên kết đi qua `sys.tin_di` (`kenh = zalo_tu_van`, `loai = xac_nhan_lien_ket`, ngoài bảng kênh như `thu_he_thong`); chỉ gửi một lần, không nêu tên người hay doanh nghiệp. `guiTinZaloCho` chỉ xử lý tin xác nhận; phần còn lại của kênh Zalo là lát e.
+- `ZaloLog` chuyển vào `crm.zalo_su_kien` (mọi kênh, `nguon = chuyen_du_lieu`), **không** vào `sys.tin_di` như mục 4.6 viết: dòng gửi giữ làm lịch sử `bo_qua` (xem `migration-mapping.md` 4.42). Hai bảng `zalo_su_kien`, `trao_doi` có thêm `version`, `updated_at`, `deleted_at` để bộ nạp chung của `@dnl/migrate` dùng được.
+- Đã thêm ba API cho người liên hệ để nhân viên đưa mã cho khách (`GET /v1/contacts/{id}/zalo`, `:reset-code`, `:unlink`) thay vì để lát g.
+- Đối soát gọi Zalo **ngoài** transaction, ghi mỗi trang bằng một transaction ngắn (bộ đếm mã bị khóa đến khi commit, giữ lâu thì webhook phải chờ quá 2 giây).
+- Thông báo "Khách nhắn Zalo" **không chép nội dung tin**: `sys.thong_bao` không bị dọn sau 90 ngày và thông báo có thể đi qua push.
+- Không lấy được token (chưa kết nối OA, refresh hỏng) thì tin chờ ở hàng đợi, thử lại sau 5 phút; không tính là Zalo từ chối người nhận (Z23).
+- `GET /v1/customers/{id}/conversations` phân trang theo `(luc, id)` giảm dần.
+
 ### 5. Website WordPress – giữ nguyên giao thức `Web.js`
 
 - Endpoint `POST /v1/integrations/wordpress` (`@Public`). **Plugin chỉ đổi URL đích** trong phần cài đặt (Q7, phải xác minh plugin cho đổi).

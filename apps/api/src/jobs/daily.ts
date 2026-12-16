@@ -15,6 +15,9 @@
  * Bước `nhac_gia_han` (S18): thay `cks_reminders_`, `gh_tasks_`; tạo việc và thông báo trong app (không email), chỉ chạy
  * khi cài đặt `NhacGiaHanTuDong` bật — mặc định tắt đến khi chuyển hẳn module.
  */
+import { xoaNoiDungZalo } from '../tich-hop/zalo/giu-noi-dung.js';
+import { LoiZalo } from '../tich-hop/zalo/zalo-client.js';
+import type { ZaloCtx } from '../tich-hop/zalo/zalo-ctx.js';
 import { bao_gia_qua_han, ngay_viet_nam, trang_thai_theo_han } from '@dnl/domain';
 import { and, eq, inArray, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service.js';
@@ -58,6 +61,11 @@ export interface KetQuaHangNgay {
   /** Tin vừa xóa nội dung (quá 90 ngày). */
   tin_di_da_xoa_noi_dung: number;
   tin_di_loi: boolean;
+  zalo_token_bat: boolean;
+  zalo_token_da_lam_moi: boolean;
+  /** Mã ngắn của lỗi làm mới token; không kèm thông điệp. */
+  zalo_token_loi: string | null;
+  zalo_noi_dung_da_xoa: number;
   rui_ro_bat: boolean;
   /** Hồ sơ mở, lên mức hoặc đồng bộ (đóng, hạ mức) trong lần chạy này. */
   rui_ro_da_xu_ly: number;
@@ -81,6 +89,8 @@ export interface KetQuaHangNgay {
 
 export interface PhuThuocHangNgay {
   email?: EmailSender;
+  /** Có khi `ZALO_CHE_DO` khác `tat` (CLI dựng từ env). */
+  zalo?: ZaloCtx;
 }
 
 export async function chayHangNgay(
@@ -108,6 +118,10 @@ export async function chayHangNgay(
       tin_di_da_dong: 0,
       tin_di_da_xoa_noi_dung: 0,
       tin_di_loi: false,
+      zalo_token_bat: false,
+      zalo_token_da_lam_moi: false,
+      zalo_token_loi: null,
+      zalo_noi_dung_da_xoa: 0,
       rui_ro_bat: false,
       rui_ro_da_xu_ly: 0,
       rui_ro_loi: false,
@@ -283,10 +297,24 @@ export async function chayHangNgay(
     const dong = await dongTinQuaHan(db);
     ket_qua.tin_di_da_dong = dong.khong_ro + dong.het_han;
     ket_qua.tin_di_da_xoa_noi_dung = await xoaNoiDungCu(db);
+    ket_qua.zalo_noi_dung_da_xoa = await xoaNoiDungZalo(db);
   } catch (e) {
     ket_qua.tin_di_loi = true;
     process.stderr.write(`Dọn hàng đợi tin lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
 `);
+  }
+  // Z10: ép làm mới token Zalo mỗi ngày để refresh token không quá hạn khi ít tin. Lỗi chỉ ghi mã ngắn.
+  if (deps.zalo) {
+    ket_qua.zalo_token_bat = true;
+    try {
+      if ((await deps.zalo.tokens.trangThai()).da_ket_noi) {
+        await deps.zalo.tokens.layAccess({ ep: true });
+        ket_qua.zalo_token_da_lam_moi = true;
+      }
+    } catch (e) {
+      ket_qua.zalo_token_loi = e instanceof LoiZalo ? e.ma : e instanceof Error ? e.name : 'Error';
+      process.stderr.write(`Làm mới token Zalo lỗi (${ket_qua.zalo_token_loi}), bỏ qua\n`);
+    }
   }
   // Nhắc nợ tự động (Q14): ghi nhật ký và xếp tin cùng transaction; lỗi chỉ làm hỏng bước này.
   try {

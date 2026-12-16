@@ -21,7 +21,8 @@ export async function createApp(options: CreateAppOptions = {}): Promise<NestFas
       trustProxy: (_addr: string, hop: number) => hop < env.TRUST_PROXY_HOPS,
       bodyLimit: 64 * 1024,
     }),
-    nestOptions,
+    // `rawBody`: webhook Zalo ký trên chuỗi thân nguyên văn (chỉ giữ Buffer, không đổi cách parse JSON).
+    { rawBody: true, ...nestOptions },
   );
   await app.register(fastifyCookie);
   app.enableCors({

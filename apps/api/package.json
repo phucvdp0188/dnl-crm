@@ -18,7 +18,9 @@
     "reset-password": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js reset-password",
     "check-storage": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js check-storage",
     "jobs:daily": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js jobs:daily",
-    "email:thu": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js email:thu"
+    "email:thu": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js email:thu",
+    "zalo:test": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js zalo:test",
+    "tich-hop:doi-khoa": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js tich-hop:doi-khoa"
   },
   "dependencies": {
     "@dnl/contracts": "workspace:*",

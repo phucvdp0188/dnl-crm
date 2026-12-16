@@ -2972,6 +2972,217 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/integrations/zalo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trạng thái kết nối Zalo OA (CAIDAT)
+         * @description Chỉ "đã kết nối" và hạn token, không bao giờ trả token hay secret. `webhook_url` là địa chỉ cần đăng ký ở Zalo for Developers.
+         */
+        get: operations["getZaloIntegration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/integrations/zalo/oauth:start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bắt đầu kết nối Zalo OA bằng OAuth PKCE (CAIDAT)
+         * @description Trả URL cấp quyền của Zalo. `state` dùng một lần, hết hạn sau 20 phút. 503 `zalo_tat` khi `ZALO_CHE_DO=tat`.
+         */
+        post: operations["startZaloOAuth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/integrations/zalo/oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Callback OAuth của Zalo (không đăng nhập)
+         * @description Chỉ đọc `code`, `state`, `oa_id`. `state` sai, hết hạn hoặc đã dùng thì không gọi Zalo. Luôn chuyển hướng 302 về `/cai-dat/zalo?ket-qua=thanh-cong|loi` của web.
+         */
+        get: operations["zaloOAuthCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/integrations/zalo:test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Thử kết nối Zalo OA (CAIDAT)
+         * @description Gọi thông tin OA. Không trả token. Lỗi Zalo trả `ok=false` kèm mã ngắn.
+         */
+        post: operations["testZalo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/integrations/zalo/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Webhook Zalo OA (không đăng nhập, xác thực bằng chữ ký)
+         * @description Zalo gọi vào đây. Chữ ký ở header `X-ZEvent-Signature` = sha256(appId + thân + timestamp + OA secret key), so bằng thời gian hằng số; `timestamp` quá 10 phút bị từ chối. Mọi lý do từ chối đều là 401 cùng một thông điệp. Chỉ ghi sự kiện (khóa duy nhất theo `msg_id`), xử lý nền; trả 200 `{}` ngay. Thân tối đa 64 KB.
+         */
+        post: operations["zaloWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contacts/{id}/zalo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mã liên kết Zalo và trạng thái của người liên hệ (TD_GUI, trong phạm vi)
+         * @description 404 khi người liên hệ ngoài phạm vi.
+         */
+        get: operations["getContactZalo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contacts/{id}/zalo:reset-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cấp mã liên kết Zalo mới, mã cũ hết dùng (TD_GUI, trong phạm vi) */
+        post: operations["resetContactZaloCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contacts/{id}/zalo:unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gỡ liên kết Zalo của người liên hệ (TD_GUI, trong phạm vi) */
+        post: operations["unlinkContactZalo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zalo/unlinked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hộp Zalo chưa liên kết, gom theo người nhắn (TD_GUI, nhân viên) */
+        get: operations["listZaloUnlinked"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zalo/unlinked/{uid}:assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gán một Zalo trong hộp cho người liên hệ (TD_GUI, trong phạm vi)
+         * @description 404 khi người liên hệ ngoài phạm vi hoặc uid chưa từng nhắn vào OA. 409 `uid_da_lien_ket` khi Zalo đã gắn người liên hệ khác và chưa `xac_nhan`. Chuyển các tin chưa liên kết của uid vào trao đổi của khách.
+         */
+        post: operations["assignZaloUnlinked"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{id}/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trao đổi với khách (TD_GUI, trong phạm vi khách)
+         * @description Mới nhất trước. Nội dung kênh Zalo bị xóa sau 90 ngày (`noi_dung` null).
+         */
+        get: operations["listCustomerConversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/files": {
         parameters: {
             query?: never;
@@ -6148,6 +6359,93 @@ export interface components {
                 ten_dv?: string | null;
                 da_gia_han: boolean;
             }[];
+        };
+        ZaloStatus: {
+            /** @enum {string} */
+            che_do: "tat" | "gia" | "that";
+            da_ket_noi: boolean;
+            /** Format: date-time */
+            access_het_han: string | null;
+            /** Format: date-time */
+            refresh_het_han: string | null;
+            oa_id: string | null;
+            webhook_url: string;
+        };
+        ZaloOAuthStart: {
+            /** @description Mở trong trình duyệt để Admin của OA cấp quyền. */
+            url: string;
+            het_han_giay: number;
+            /** @description Địa chỉ callback cần đăng ký ở Zalo for Developers. */
+            redirect_uri: string;
+        };
+        ZaloTestResult: {
+            ok: boolean;
+            /** @description Mã ngắn khi ok=false. */
+            loi?: string;
+            ten_oa?: string | null;
+            da_ket_noi?: boolean;
+            /** Format: date-time */
+            access_het_han?: string | null;
+            /** Format: date-time */
+            refresh_het_han?: string | null;
+            oa_id?: string | null;
+        };
+        ZaloWindow: {
+            da_lien_ket: boolean;
+            mo: boolean;
+            con_gio: number | null;
+            /** Format: date-time */
+            het_luc: string | null;
+        };
+        ContactZalo: {
+            /** Format: uuid */
+            lien_he_id: string;
+            /** @description Dạng `DNL-LH-123456`: khách nhắn nguyên chuỗi này vào OA. */
+            ma: string;
+            da_lien_ket: boolean;
+            ten_zalo: string | null;
+            /** Format: date-time */
+            tuong_tac_cuoi: string | null;
+            cua_so: components["schemas"]["ZaloWindow"];
+        };
+        ZaloUnlinked: {
+            uid: string;
+            ten_zalo: string | null;
+            so_tin: number;
+            /** Format: date-time */
+            tin_cuoi_luc: string;
+            /** @description Cắt 200 ký tự; null khi nội dung đã bị xóa sau 90 ngày. */
+            tin_cuoi: string | null;
+        };
+        ZaloUnlinkedList: {
+            rows: components["schemas"]["ZaloUnlinked"][];
+        };
+        ZaloAssignRequest: {
+            /** Format: uuid */
+            lien_he_id: string;
+            xac_nhan?: boolean;
+        };
+        ZaloAssignResult: {
+            /** Format: uuid */
+            lien_he_id: string;
+            so_tin_chuyen: number;
+            so_khach: number;
+        };
+        Conversation: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            ben_gui: "khach" | "nhan_vien";
+            /** @enum {string} */
+            kenh: "zalo" | "cong_khach" | "email";
+            noi_dung: string | null;
+            /** Format: date-time */
+            luc: string;
+        };
+        ConversationPage: {
+            rows: components["schemas"]["Conversation"][];
+            next_cursor: string | null;
         };
         /** @enum {string} */
         OutboxChannel: "email" | "zalo_tu_van" | "zns";
@@ -14088,6 +14386,296 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    getZaloIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloStatus"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    startZaloOAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloOAuthStart"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    zaloOAuthCallback: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+                oa_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chuyển hướng về trang cài đặt Zalo của web */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    testZalo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloTestResult"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    zaloWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-ZEvent-Signature"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Đã nhận */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    getContactZalo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactZalo"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    resetContactZaloCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactZalo"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    unlinkContactZalo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactZalo"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listZaloUnlinked: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloUnlinkedList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    assignZaloUnlinked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZaloAssignRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloAssignResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listCustomerConversations: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     listFiles: {
