@@ -1,7 +1,7 @@
 # Sổ tay vận hành DNL CRM
 
 Một file để tra nhanh: thuật ngữ, chạy thử trên máy, deploy lên `crm.mocongty.net`, chuẩn bị Cloudflare và các checklist.
-Soạn ngày 2026-12-12; cập nhật ngày 2026-12-16 theo `main` đến PR #89. Phần Cloudflare (mục 5) vẫn là nội dung ngày 12/12. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
+Soạn ngày 2026-12-12; cập nhật ngày 2026-12-16 theo `main` đến PR #89; mục 8 cập nhật ngày 2026-12-17, đến PR #94. Phần Cloudflare (mục 5) vẫn là nội dung ngày 12/12. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
 [`runbook-staging.md`](runbook-staging.md), [`runbook-cutover.md`](runbook-cutover.md), [`uat-pilot.md`](uat-pilot.md),
 [`huong-dan-tai-khoan-ha-tang.md`](huong-dan-tai-khoan-ha-tang.md) và [ADR-002](adr/ADR-002-hosting.md).
 
@@ -23,6 +23,7 @@ Không có bí mật, mật khẩu, địa chỉ IP hay dữ liệu khách trong
 5. [Chuẩn bị hạ tầng: Cloudflare](#5-chuẩn-bị-hạ-tầng-cloudflare)
 6. [Gợi ý thêm: lệnh hằng ngày, GitHub, checklist](#6-gợi-ý-thêm-lệnh-hằng-ngày-github-checklist)
 7. [Xuất bản mã mới của hệ cũ (Apps Script)](#7-xuất-bản-mã-mới-của-hệ-cũ-apps-script)
+8. [Các giai đoạn xây dựng ứng dụng](#8-các-giai-đoạn-xây-dựng-ứng-dụng)
 
 ---
 
@@ -725,3 +726,34 @@ npx -y @google/clasp@2 logout
 ```
 
 Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số phiên bản ở bước 7, để đối chiếu (chỉ đọc).
+
+---
+
+## 8. Các giai đoạn xây dựng ứng dụng
+
+Tóm tắt từ `docs/handover/` (ngày theo handover). Chi tiết từng phiên đọc ở file handover cùng số.
+
+| # | Giai đoạn | Phiên, thời gian | Kết quả chính |
+| --- | --- | --- | --- |
+| 1 | Khảo sát và nền tảng | S0–S2, 27/11 | Đọc mã hệ cũ, chốt phạm vi và ADR; monorepo, CI; đăng nhập, phân quyền, phạm vi dữ liệu |
+| 2 | Dữ liệu và bản thử CRM | S3–S5, 28–30/11 | Schema, công cụ chuyển và ẩn danh dữ liệu; API liên hệ, cơ hội, khách, báo giá, đơn, thanh toán, dự án, việc; web bản đầu |
+| 3 | Staging, người dùng, mobile, vận hành | S5b–S6i, 30/11–09/12 | Máy chủ thử, quản lý người dùng, app mobile (ghi dữ liệu khi mất mạng, thông báo đẩy), theo dõi lỗi, e2e |
+| 4 | Công nợ và việc định kỳ | S7-CN, S7a–S7e, S7-M2; 09–11/12 | Phí định kỳ, công nợ, đối chiếu, nhắc nợ, rủi ro; việc định kỳ, Bảng việc, báo cáo thuế, link khách duyệt |
+| 5 | Hoàn thiện sau rà soát | S8–S30, 10–15/12 | Tải và xem tệp, giao diện mới, màn cài đặt, xuất Excel, email SMTP, gia hạn dịch vụ và chữ ký số, sổ tay |
+| 6 | Tích hợp, đợt đầu | S31–S33, 15/12 | Quy tắc tích hợp, hàng đợi tin đi, xác minh website |
+| 7 | Bổ sung theo đặc tả 36 menu | S34–S41 (K01–K07), 16/12 | Đối chiếu và lập kế hoạch; khách và liên hệ, công việc và dự án, Bảng việc và lịch, PMKT và chứng từ |
+| 8 | Zalo | S42 (lát d), S44 (lát g phần đầu); 16–17/12 | Kết nối OA, webhook, trao đổi, hộp chờ gán, theo dõi tin đi. **Chưa thử với Zalo thật** |
+
+**Tình trạng ngày 2026-12-17:** staging đã cập nhật, chủ dự án báo chưa phát sinh lỗi; đang dùng thử.
+
+### 8.1 Còn lại
+
+| Thứ tự | Việc | Ghi chú |
+| --- | --- | --- |
+| Đang làm | Lát e: gửi Zalo cho khách | S43 |
+| Trước chuyển hẳn | K08–K11 (hồ sơ và dữ liệu, Tổng quan); K12–K17 (cài đặt, bán hàng, công nợ) | Riêng menu 11 làm sau |
+| Trước chuyển hẳn | Lát c (website), f (email theo công việc), phần còn lại của g | |
+| Chuyển hẳn | Lát h: production, diễn tập chuyển và quay lui, UAT, bật gửi thật, đối chiếu bản mã cũ mới (mục 7) | Chưa làm |
+| Sau chuyển hẳn | K18–K31, K33–K35 (đối tác, thu chi, lãi lỗ, đề xuất, KPI, khảo sát, ZNS) | Tạm làm tay; K32 đã bỏ |
+
+Kế hoạch chi tiết: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) và [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md).
