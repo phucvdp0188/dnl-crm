@@ -34,6 +34,8 @@ const BANG = {
   'ops.lich_nghia_vu': { tienTo: 'LN', doDem: 4 },
   'ops.ho_so_chung_tu': { tienTo: 'CT', doDem: 6 },
   'ops.bao_cao': { tienTo: 'BC', doDem: 6 },
+  'ops.pmkt_thong_tin': { tienTo: 'PM', doDem: 5 },
+  'ops.lan_nhan_chung_tu': { tienTo: 'LNCT', doDem: 6 },
   'sys.he_thong_tk': { tienTo: 'HT', doDem: 5 },
   'sys.danh_muc': { tienTo: 'DM', doDem: 4 },
   'sys.quy_trinh_duyet': { tienTo: 'QT', doDem: 3 },

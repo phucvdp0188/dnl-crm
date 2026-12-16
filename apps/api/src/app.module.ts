@@ -13,6 +13,7 @@ import { SalesModule } from './sales/sales.module.js';
 import { StripSecretsInterceptor } from './serialize/strip-secrets.interceptor.js';
 import { UsersModule } from './users/users.module.js';
 import { ViecDinhKyModule } from './viec-dinh-ky/viec-dinh-ky.module.js';
+import { PmktModule } from './pmkt/pmkt.module.js';
 import { BangViecModule } from './bang-viec/bang-viec.module.js';
 import { BaoCaoModule } from './bao-cao/bao-cao.module.js';
 import { TepModule } from './tep/tep.module.js';
@@ -35,6 +36,7 @@ export class AppModule {
         CongNoModule,
         UsersModule,
         ViecDinhKyModule,
+        PmktModule,
         BangViecModule,
         BaoCaoModule,
         TepModule,

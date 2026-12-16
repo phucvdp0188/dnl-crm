@@ -6858,6 +6858,327 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+  /v1/accounting-entry/monthly:
+    get:
+      operationId: getAccountingEntryMonthly
+      summary: Theo dõi nhập liệu PMKT một tháng (KH_XEM)
+      description: >-
+        Khách kế toán trong phạm vi, mặc định tháng trước, dòng cần xử lý lên đầu. Tài khoản mảng Pháp lý không thấy.
+      tags: [accounting]
+      parameters:
+        - {
+            name: ky,
+            in: query,
+            required: false,
+            schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' },
+          }
+        - { name: nv, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountingEntryMonthly' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/accounting-entry/yearly:
+    get:
+      operationId: getAccountingEntryYearly
+      summary: 12 tháng và quyết toán năm của từng khách (KH_XEM)
+      tags: [accounting]
+      parameters:
+        - {
+            name: nam,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 2000, maximum: 2100 },
+          }
+        - { name: nv, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountingEntryYearly' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/accounting-entry/staff:
+    get:
+      operationId: getAccountingEntryStaff
+      summary: Nhập liệu một tháng theo nhân viên (KH_XEM, theo phạm vi khách)
+      tags: [accounting]
+      parameters:
+        - {
+            name: ky,
+            in: query,
+            required: false,
+            schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' },
+          }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountingEntryStaff' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/accounting-entry/history:
+    get:
+      operationId: getAccountingEntryHistory
+      summary: Lịch sử một khách một tháng (KH_XEM)
+      description: >-
+        Gửi duyệt, xác nhận, trả lại, khóa, mở khóa và các lần nhận chứng từ, cũ trước.
+      tags: [accounting]
+      parameters:
+        - { name: khach_hang_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: ky,
+            in: query,
+            required: true,
+            schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' },
+          }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountingEntryHistory' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/accounting-software:
+    get:
+      operationId: listAccountingSoftware
+      summary: Phần mềm kế toán và phân quyền của khách (KH_XEM)
+      tags: [accounting]
+      parameters:
+        - { name: nv, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountingSoftwareList' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createAccountingSoftware
+      summary: Khai báo phần mềm của khách (HS_SUA)
+      description: >-
+        Một dòng mỗi khách (409 `duplicate`). Không lưu tài khoản đăng nhập, mật khẩu.
+      tags: [accounting]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccountingSoftwareCreate' }
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountingSoftwareRow' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/accounting-software/accounts:
+    get:
+      operationId: listAccountingSoftwareAccounts
+      summary: Danh mục tài khoản và mẫu theo chế độ kế toán (KH_XEM)
+      tags: [accounting]
+      parameters:
+        - { name: che_do_kt, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountingAccountList' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/accounting-software/{id}:
+    patch:
+      operationId: updateAccountingSoftware
+      summary: Sửa thông tin phần mềm (HS_SUA)
+      description: >-
+        Chỉ gửi trường đã đổi. Tài khoản kiểm theo hệ thống tài khoản của chế độ kế toán.
+      tags: [accounting]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccountingSoftwarePatch' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountingSoftwareRow' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/document-receipts:
+    get:
+      operationId: listDocumentReceipts
+      summary: Các lần nhận chứng từ, mới trước (KH_XEM, theo phạm vi)
+      tags: [recurring]
+      parameters:
+        - {
+            name: khach_hang_id,
+            in: query,
+            required: false,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            name: ky,
+            in: query,
+            required: false,
+            schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' },
+          }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentReceiptPage' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createDocumentReceipt
+      summary: Lưu một lần nhận chứng từ (HS_SUA; báo khách cần thêm TD_GUI)
+      description: >-
+        Tệp tải trước qua `/v1/files` (`loai=chung_tu`, gắn đúng dòng chứng từ), tối đa 10 tệp mỗi lần. Gửi lại cùng `ma_lan` trả lần đã lưu, không xếp thư nữa. Báo khách xếp email vào hàng đợi; không xếp được thì `bao.ly_do` cho biết vì sao.
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentReceiptCreate' }
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentReceipt' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/document-receipts/{id}:
+    get:
+      operationId: getDocumentReceipt
+      summary: Một lần nhận (KH_XEM)
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentReceipt' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/document-receipts/{id}:notify:
+    post:
+      operationId: notifyDocumentReceipt
+      summary: Báo (lại) khách đã nhận chứng từ (HS_SUA và TD_GUI)
+      description: >-
+        Từ chối (`da_bao`) khi đã có thư đang chờ, đang gửi hoặc đã gửi.
+      tags: [recurring]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentReceipt' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     bearerAuth:
@@ -15441,6 +15762,522 @@ components:
       properties:
         rows: { type: array, items: { $ref: '#/components/schemas/DocumentChecklist' } }
         next_cursor: { type: [string, 'null'] }
+    AccountingCell:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          st,
+          ngay,
+          tre,
+          cho_khoa,
+          cho_khoa_qua,
+          han,
+          so_lan_tra_lai,
+          viec_id,
+          ma_viec,
+          trang_thai_viec,
+        ]
+      properties:
+        st: { type: string, enum: [khoa, none, kps, late, done, wait, sua, over, ret, doing, todo] }
+        ngay: { type: [string, 'null'], format: date }
+        tre: { type: boolean }
+        cho_khoa: { type: boolean }
+        cho_khoa_qua: { type: boolean }
+        han: { type: [string, 'null'], format: date }
+        so_lan_tra_lai: { type: integer }
+        viec_id: { type: [string, 'null'], format: uuid }
+        ma_viec: { type: [string, 'null'] }
+        trang_thai_viec: { type: [string, 'null'] }
+    AccountingCount:
+      type: object
+      additionalProperties: false
+      required: [xong, tong]
+      properties:
+        xong: { type: integer }
+        tong: { type: integer }
+    AccountingEntryRow:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          khach_hang_id,
+          ma_khach_hang,
+          ten_khach_hang,
+          mst,
+          nhan_vien,
+          ten_nhan_vien,
+          o,
+          chung_tu,
+          hoa_don,
+          tien_do,
+          doi_chieu,
+          ngay_gui_duyet,
+          khoa,
+          ly_do_mo,
+          duoc_khoa,
+          duoc_mo,
+        ]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: string }
+        ten_khach_hang: { type: string }
+        mst: { type: [string, 'null'] }
+        nhan_vien: { type: [string, 'null'], format: uuid }
+        ten_nhan_vien: { type: [string, 'null'] }
+        o: { $ref: '#/components/schemas/AccountingCell' }
+        chung_tu:
+          {
+            type: object,
+            additionalProperties: false,
+            required: [da_nhan, tong, thieu],
+            properties:
+              {
+                da_nhan: { type: integer },
+                tong: { type: integer },
+                thieu: { type: array, items: { type: string } },
+              },
+          }
+        hoa_don:
+          {
+            type: [object, 'null'],
+            additionalProperties: false,
+            required: [dau_vao, dau_ra],
+            properties: { dau_vao: { type: integer }, dau_ra: { type: integer } },
+          }
+        tien_do: { $ref: '#/components/schemas/AccountingCount' }
+        doi_chieu: { oneOf: [{ $ref: '#/components/schemas/AccountingCount' }, { type: 'null' }] }
+        ngay_gui_duyet: { type: [string, 'null'], format: date }
+        khoa:
+          {
+            type: [object, 'null'],
+            additionalProperties: false,
+            required: [ngay, ten_nguoi_khoa],
+            properties:
+              {
+                ngay: { type: [string, 'null'], format: date },
+                ten_nguoi_khoa: { type: [string, 'null'] },
+              },
+          }
+        ly_do_mo: { type: [string, 'null'] }
+        duoc_khoa: { type: boolean }
+        duoc_mo: { type: boolean }
+    AccountingEntryMonthly:
+      type: object
+      additionalProperties: false
+      required: [ky, hom_nay, rows]
+      properties:
+        ky: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+        hom_nay: { type: string, format: date }
+        rows: { type: array, items: { $ref: '#/components/schemas/AccountingEntryRow' } }
+    AccountingMonthCell:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          ky,
+          st,
+          ngay,
+          tre,
+          cho_khoa,
+          cho_khoa_qua,
+          han,
+          so_lan_tra_lai,
+          viec_id,
+          ma_viec,
+          trang_thai_viec,
+        ]
+      properties:
+        ky: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+        st: { type: string, enum: [khoa, none, kps, late, done, wait, sua, over, ret, doing, todo] }
+        ngay: { type: [string, 'null'], format: date }
+        tre: { type: boolean }
+        cho_khoa: { type: boolean }
+        cho_khoa_qua: { type: boolean }
+        han: { type: [string, 'null'], format: date }
+        so_lan_tra_lai: { type: integer }
+        viec_id: { type: [string, 'null'], format: uuid }
+        ma_viec: { type: [string, 'null'] }
+        trang_thai_viec: { type: [string, 'null'] }
+    AccountingYearEndItem:
+      type: object
+      additionalProperties: false
+      required: [st, bao_cao_id, trang_thai, han_nop]
+      properties:
+        st: { type: string, enum: [done, over, doing] }
+        bao_cao_id: { type: string, format: uuid }
+        trang_thai: { type: [string, 'null'] }
+        han_nop: { type: [string, 'null'], format: date }
+    AccountingYearRow:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          khach_hang_id,
+          ma_khach_hang,
+          ten_khach_hang,
+          nv_phu_trach,
+          ten_nv_phu_trach,
+          thang,
+          tong,
+          khoa_den,
+          cuoi_nam,
+        ]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: string }
+        ten_khach_hang: { type: string }
+        nv_phu_trach: { type: [string, 'null'], format: uuid }
+        ten_nv_phu_trach: { type: [string, 'null'] }
+        thang: { type: array, items: { $ref: '#/components/schemas/AccountingMonthCell' } }
+        tong:
+          {
+            type: object,
+            additionalProperties: false,
+            required: [dung, tre, tra_lai, ton],
+            properties:
+              {
+                dung: { type: integer },
+                tre: { type: integer },
+                tra_lai: { type: integer },
+                ton: { type: integer },
+              },
+          }
+        khoa_den: { type: [string, 'null'] }
+        cuoi_nam: { $ref: '#/components/schemas/AccountingYearEnd' }
+    AccountingYearEnd:
+      type: object
+      additionalProperties: false
+      required: [ket_xuat, bctc, tndn, tncn]
+      properties:
+        ket_xuat:
+          {
+            type: [object, 'null'],
+            additionalProperties: false,
+            required: [st, viec_id],
+            properties:
+              {
+                st: { type: string, enum: [done, over, doing] },
+                viec_id: { type: string, format: uuid },
+              },
+          }
+        bctc: { oneOf: [{ $ref: '#/components/schemas/AccountingYearEndItem' }, { type: 'null' }] }
+        tndn: { oneOf: [{ $ref: '#/components/schemas/AccountingYearEndItem' }, { type: 'null' }] }
+        tncn: { oneOf: [{ $ref: '#/components/schemas/AccountingYearEndItem' }, { type: 'null' }] }
+    AccountingEntryYearly:
+      type: object
+      additionalProperties: false
+      required: [nam, hom_nay, rows]
+      properties:
+        nam: { type: integer }
+        hom_nay: { type: string, format: date }
+        rows: { type: array, items: { $ref: '#/components/schemas/AccountingYearRow' } }
+    AccountingStaffRow:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          nhan_vien,
+          ten_nhan_vien,
+          so_khach,
+          so_hoa_don,
+          so_viec,
+          xong,
+          dung,
+          tre,
+          tra_lai,
+          ton,
+          cho_khoa,
+          da_khoa,
+          ty_le,
+        ]
+      properties:
+        nhan_vien: { type: string, format: uuid }
+        ten_nhan_vien: { type: [string, 'null'] }
+        so_khach: { type: integer }
+        so_hoa_don: { type: integer }
+        so_viec: { type: integer }
+        xong: { type: integer }
+        dung: { type: integer }
+        tre: { type: integer }
+        tra_lai: { type: integer }
+        ton: { type: integer }
+        cho_khoa: { type: integer }
+        da_khoa: { type: integer }
+        ty_le: { type: [integer, 'null'] }
+    AccountingEntryStaff:
+      type: object
+      additionalProperties: false
+      required: [ky, rows]
+      properties:
+        ky: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+        rows: { type: array, items: { $ref: '#/components/schemas/AccountingStaffRow' } }
+    AccountingHistoryEvent:
+      type: object
+      additionalProperties: false
+      required: [nguon, hanh_dong, luc, nguoi, ten_nguoi, ghi_chu, lan_nhan_id]
+      properties:
+        nguon: { type: string, enum: [duyet, khoa_so, chung_tu] }
+        hanh_dong: { type: string }
+        luc: { type: string }
+        nguoi: { type: [string, 'null'], format: uuid }
+        ten_nguoi: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+        lan_nhan_id: { type: [string, 'null'], format: uuid }
+    AccountingEntryHistory:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, ky, su_kien]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ky: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+        su_kien: { type: array, items: { $ref: '#/components/schemas/AccountingHistoryEvent' } }
+    AccountingSoftwareInfo:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          version,
+          phan_mem,
+          hinh_thuc,
+          ten_csdl,
+          han_ban_quyen,
+          pq_tai_khoan_rieng,
+          pq_quan_ly_khoa_so,
+          pq_doi_mk_quan_tri,
+          pq_khach_chi_xem,
+          pq_khoa_nv_nghi,
+          ngay_sao_luu,
+          che_do_kt,
+          tai_khoan,
+          tk_chi_tiet,
+          tk_doi_chieu,
+          ghi_chu,
+          cap_nhat_luc,
+          ten_nguoi_cap_nhat,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        phan_mem: { type: [string, 'null'] }
+        hinh_thuc: { type: [string, 'null'] }
+        ten_csdl: { type: [string, 'null'] }
+        han_ban_quyen: { type: [string, 'null'], format: date }
+        pq_tai_khoan_rieng: { type: [string, 'null'] }
+        pq_quan_ly_khoa_so: { type: [string, 'null'] }
+        pq_doi_mk_quan_tri: { type: [string, 'null'] }
+        pq_khach_chi_xem: { type: [string, 'null'] }
+        pq_khoa_nv_nghi: { type: [string, 'null'] }
+        ngay_sao_luu: { type: [string, 'null'], format: date }
+        che_do_kt: { type: [string, 'null'] }
+        tai_khoan: { type: array, items: { type: string } }
+        tk_chi_tiet: { type: object, additionalProperties: { type: string } }
+        tk_doi_chieu: { type: array, items: { type: string } }
+        ghi_chu: { type: [string, 'null'] }
+        cap_nhat_luc: { type: [string, 'null'] }
+        ten_nguoi_cap_nhat: { type: [string, 'null'] }
+    AccountingSoftwareRow:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          khach_hang_id,
+          ma_khach_hang,
+          ten_khach_hang,
+          mst,
+          linh_vuc,
+          nv_phu_trach,
+          ten_nv_phu_trach,
+          han_ban_quyen_hieu_luc,
+          nguon_han_ban_quyen,
+          canh_bao,
+          so_quyen_thieu,
+          thong_tin,
+        ]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: string }
+        ten_khach_hang: { type: string }
+        mst: { type: [string, 'null'] }
+        linh_vuc: { type: [string, 'null'] }
+        nv_phu_trach: { type: [string, 'null'], format: uuid }
+        ten_nv_phu_trach: { type: [string, 'null'] }
+        han_ban_quyen_hieu_luc: { type: [string, 'null'], format: date }
+        nguon_han_ban_quyen: { type: [string, 'null'], enum: [khai_bao, dich_vu_co_han, null] }
+        canh_bao: { type: array, items: { type: string } }
+        so_quyen_thieu: { type: integer }
+        thong_tin:
+          { oneOf: [{ $ref: '#/components/schemas/AccountingSoftwareInfo' }, { type: 'null' }] }
+    AccountingSoftwareList:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/AccountingSoftwareRow' } }
+    AccountingSoftwareCreate:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, phan_mem]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        phan_mem: { type: [string, 'null'] }
+        hinh_thuc: { type: [string, 'null'] }
+        ten_csdl: { type: [string, 'null'] }
+        han_ban_quyen: { type: [string, 'null'], format: date }
+        pq_tai_khoan_rieng: { type: [string, 'null'] }
+        pq_quan_ly_khoa_so: { type: [string, 'null'] }
+        pq_doi_mk_quan_tri: { type: [string, 'null'] }
+        pq_khach_chi_xem: { type: [string, 'null'] }
+        pq_khoa_nv_nghi: { type: [string, 'null'] }
+        ngay_sao_luu: { type: [string, 'null'], format: date }
+        che_do_kt: { type: [string, 'null'] }
+        tai_khoan: { type: array, items: { type: string } }
+        tk_chi_tiet: { type: object, additionalProperties: { type: string } }
+        tk_doi_chieu: { type: array, items: { type: string } }
+        ghi_chu: { type: [string, 'null'] }
+    AccountingSoftwarePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        phan_mem: { type: [string, 'null'] }
+        hinh_thuc: { type: [string, 'null'] }
+        ten_csdl: { type: [string, 'null'] }
+        han_ban_quyen: { type: [string, 'null'], format: date }
+        pq_tai_khoan_rieng: { type: [string, 'null'] }
+        pq_quan_ly_khoa_so: { type: [string, 'null'] }
+        pq_doi_mk_quan_tri: { type: [string, 'null'] }
+        pq_khach_chi_xem: { type: [string, 'null'] }
+        pq_khoa_nv_nghi: { type: [string, 'null'] }
+        ngay_sao_luu: { type: [string, 'null'], format: date }
+        che_do_kt: { type: [string, 'null'] }
+        tai_khoan: { type: array, items: { type: string } }
+        tk_chi_tiet: { type: object, additionalProperties: { type: string } }
+        tk_doi_chieu: { type: array, items: { type: string } }
+        ghi_chu: { type: [string, 'null'] }
+    AccountingAccount:
+      type: object
+      additionalProperties: false
+      required: [so_hieu, ten, cap, tk_cha, nhom]
+      properties:
+        so_hieu: { type: string }
+        ten: { type: [string, 'null'] }
+        cap: { type: [integer, 'null'] }
+        tk_cha: { type: [string, 'null'] }
+        nhom: { type: [string, 'null'] }
+    AccountingAccountSample:
+      type: object
+      additionalProperties: false
+      required: [linh_vuc, tai_khoan, tk_doi_chieu]
+      properties:
+        linh_vuc: { type: [string, 'null'] }
+        tai_khoan: { type: array, items: { type: string } }
+        tk_doi_chieu: { type: array, items: { type: string } }
+    AccountingAccountList:
+      type: object
+      additionalProperties: false
+      required: [rows, mau]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/AccountingAccount' } }
+        mau: { type: array, items: { $ref: '#/components/schemas/AccountingAccountSample' } }
+    DocumentReceiptFile:
+      type: object
+      additionalProperties: false
+      required: [id, ten_file, content_type, kich_thuoc]
+      properties:
+        id: { type: string, format: uuid }
+        ten_file: { type: string }
+        content_type: { type: string }
+        kich_thuoc: { type: integer }
+    DocumentReceiptItem:
+      type: object
+      additionalProperties: false
+      required: [ho_so_id, loai_chung_tu, trang_thai, tep]
+      properties:
+        ho_so_id: { type: string, format: uuid }
+        loai_chung_tu: { type: string }
+        trang_thai: { type: string, enum: [da_nhan, thieu] }
+        tep: { type: array, items: { $ref: '#/components/schemas/DocumentReceiptFile' } }
+    DocumentReceiptNotice:
+      type: object
+      additionalProperties: false
+      required: [trang_thai, ly_do, luc]
+      properties:
+        trang_thai:
+          {
+            type: string,
+            enum: [khong_yeu_cau, chua_gui, cho, dang_gui, da_gui, loi, bo_qua, khong_ro, het_han],
+          }
+        ly_do: { type: [string, 'null'] }
+        luc: { type: [string, 'null'] }
+    DocumentReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          khach_hang_id,
+          ma_khach_hang,
+          ten_khach_hang,
+          ky,
+          nguon,
+          nguoi_nhan,
+          ten_nguoi_nhan,
+          nhan_luc,
+          ghi_chu,
+          muc,
+          bao,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        ky: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+        nguon: { type: string, enum: [truc_tiep, zalo, email, khac] }
+        nguoi_nhan: { type: [string, 'null'], format: uuid }
+        ten_nguoi_nhan: { type: [string, 'null'] }
+        nhan_luc: { type: string, format: date-time }
+        ghi_chu: { type: [string, 'null'] }
+        muc: { type: array, items: { $ref: '#/components/schemas/DocumentReceiptItem' } }
+        bao: { $ref: '#/components/schemas/DocumentReceiptNotice' }
+    DocumentReceiptPage:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/DocumentReceipt' } }
+        next_cursor: { type: [string, 'null'] }
+    DocumentReceiptCreateItem:
+      type: object
+      additionalProperties: false
+      required: [ho_so_id]
+      properties:
+        ho_so_id: { type: string, format: uuid }
+        trang_thai: { type: string, enum: [da_nhan, thieu], default: da_nhan }
+        tep_ids: { type: array, maxItems: 10, items: { type: string, format: uuid } }
+    DocumentReceiptCreate:
+      type: object
+      additionalProperties: false
+      required: [ma_lan, khach_hang_id, ky, nguon, muc]
+      properties:
+        ma_lan: { type: string, format: uuid }
+        khach_hang_id: { type: string, format: uuid }
+        ky: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+        nguon: { type: string, enum: [truc_tiep, zalo, email, khac] }
+        muc:
+          {
+            type: array,
+            minItems: 1,
+            maxItems: 100,
+            items: { $ref: '#/components/schemas/DocumentReceiptCreateItem' },
+          }
+        ghi_chu: { type: [string, 'null'] }
+        bao_khach: { type: boolean, default: false }
     DocumentChecklistCreate:
       type: object
       additionalProperties: false

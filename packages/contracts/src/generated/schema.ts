@@ -3171,6 +3171,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/accounting-entry/monthly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Theo dõi nhập liệu PMKT một tháng (KH_XEM)
+         * @description Khách kế toán trong phạm vi, mặc định tháng trước, dòng cần xử lý lên đầu. Tài khoản mảng Pháp lý không thấy.
+         */
+        get: operations["getAccountingEntryMonthly"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounting-entry/yearly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 12 tháng và quyết toán năm của từng khách (KH_XEM) */
+        get: operations["getAccountingEntryYearly"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounting-entry/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhập liệu một tháng theo nhân viên (KH_XEM, theo phạm vi khách) */
+        get: operations["getAccountingEntryStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounting-entry/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lịch sử một khách một tháng (KH_XEM)
+         * @description Gửi duyệt, xác nhận, trả lại, khóa, mở khóa và các lần nhận chứng từ, cũ trước.
+         */
+        get: operations["getAccountingEntryHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounting-software": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Phần mềm kế toán và phân quyền của khách (KH_XEM) */
+        get: operations["listAccountingSoftware"];
+        put?: never;
+        /**
+         * Khai báo phần mềm của khách (HS_SUA)
+         * @description Một dòng mỗi khách (409 `duplicate`). Không lưu tài khoản đăng nhập, mật khẩu.
+         */
+        post: operations["createAccountingSoftware"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounting-software/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục tài khoản và mẫu theo chế độ kế toán (KH_XEM) */
+        get: operations["listAccountingSoftwareAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounting-software/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Sửa thông tin phần mềm (HS_SUA)
+         * @description Chỉ gửi trường đã đổi. Tài khoản kiểm theo hệ thống tài khoản của chế độ kế toán.
+         */
+        patch: operations["updateAccountingSoftware"];
+        trace?: never;
+    };
+    "/v1/document-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Các lần nhận chứng từ, mới trước (KH_XEM, theo phạm vi) */
+        get: operations["listDocumentReceipts"];
+        put?: never;
+        /**
+         * Lưu một lần nhận chứng từ (HS_SUA; báo khách cần thêm TD_GUI)
+         * @description Tệp tải trước qua `/v1/files` (`loai=chung_tu`, gắn đúng dòng chứng từ), tối đa 10 tệp mỗi lần. Gửi lại cùng `ma_lan` trả lần đã lưu, không xếp thư nữa. Báo khách xếp email vào hàng đợi; không xếp được thì `bao.ly_do` cho biết vì sao.
+         */
+        post: operations["createDocumentReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/document-receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một lần nhận (KH_XEM) */
+        get: operations["getDocumentReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/document-receipts/{id}:notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Báo (lại) khách đã nhận chứng từ (HS_SUA và TD_GUI)
+         * @description Từ chối (`da_bao`) khi đã có thư đang chờ, đang gửi hoặc đã gửi.
+         */
+        post: operations["notifyDocumentReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6495,6 +6685,339 @@ export interface components {
         DocumentChecklistPage: {
             rows: components["schemas"]["DocumentChecklist"][];
             next_cursor: string | null;
+        };
+        AccountingCell: {
+            /** @enum {string} */
+            st: "khoa" | "none" | "kps" | "late" | "done" | "wait" | "sua" | "over" | "ret" | "doing" | "todo";
+            /** Format: date */
+            ngay: string | null;
+            tre: boolean;
+            cho_khoa: boolean;
+            cho_khoa_qua: boolean;
+            /** Format: date */
+            han: string | null;
+            so_lan_tra_lai: number;
+            /** Format: uuid */
+            viec_id: string | null;
+            ma_viec: string | null;
+            trang_thai_viec: string | null;
+        };
+        AccountingCount: {
+            xong: number;
+            tong: number;
+        };
+        AccountingEntryRow: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_khach_hang: string;
+            ten_khach_hang: string;
+            mst: string | null;
+            /** Format: uuid */
+            nhan_vien: string | null;
+            ten_nhan_vien: string | null;
+            o: components["schemas"]["AccountingCell"];
+            chung_tu: {
+                da_nhan: number;
+                tong: number;
+                thieu: string[];
+            };
+            hoa_don: {
+                dau_vao: number;
+                dau_ra: number;
+            } | null;
+            tien_do: components["schemas"]["AccountingCount"];
+            doi_chieu: components["schemas"]["AccountingCount"] | null;
+            /** Format: date */
+            ngay_gui_duyet: string | null;
+            khoa: {
+                /** Format: date */
+                ngay: string | null;
+                ten_nguoi_khoa: string | null;
+            } | null;
+            ly_do_mo: string | null;
+            duoc_khoa: boolean;
+            duoc_mo: boolean;
+        };
+        AccountingEntryMonthly: {
+            ky: string;
+            /** Format: date */
+            hom_nay: string;
+            rows: components["schemas"]["AccountingEntryRow"][];
+        };
+        AccountingMonthCell: {
+            ky: string;
+            /** @enum {string} */
+            st: "khoa" | "none" | "kps" | "late" | "done" | "wait" | "sua" | "over" | "ret" | "doing" | "todo";
+            /** Format: date */
+            ngay: string | null;
+            tre: boolean;
+            cho_khoa: boolean;
+            cho_khoa_qua: boolean;
+            /** Format: date */
+            han: string | null;
+            so_lan_tra_lai: number;
+            /** Format: uuid */
+            viec_id: string | null;
+            ma_viec: string | null;
+            trang_thai_viec: string | null;
+        };
+        AccountingYearEndItem: {
+            /** @enum {string} */
+            st: "done" | "over" | "doing";
+            /** Format: uuid */
+            bao_cao_id: string;
+            trang_thai: string | null;
+            /** Format: date */
+            han_nop: string | null;
+        };
+        AccountingYearRow: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_khach_hang: string;
+            ten_khach_hang: string;
+            /** Format: uuid */
+            nv_phu_trach: string | null;
+            ten_nv_phu_trach: string | null;
+            thang: components["schemas"]["AccountingMonthCell"][];
+            tong: {
+                dung: number;
+                tre: number;
+                tra_lai: number;
+                ton: number;
+            };
+            khoa_den: string | null;
+            cuoi_nam: components["schemas"]["AccountingYearEnd"];
+        };
+        AccountingYearEnd: {
+            ket_xuat: {
+                /** @enum {string} */
+                st: "done" | "over" | "doing";
+                /** Format: uuid */
+                viec_id: string;
+            } | null;
+            bctc: components["schemas"]["AccountingYearEndItem"] | null;
+            tndn: components["schemas"]["AccountingYearEndItem"] | null;
+            tncn: components["schemas"]["AccountingYearEndItem"] | null;
+        };
+        AccountingEntryYearly: {
+            nam: number;
+            /** Format: date */
+            hom_nay: string;
+            rows: components["schemas"]["AccountingYearRow"][];
+        };
+        AccountingStaffRow: {
+            /** Format: uuid */
+            nhan_vien: string;
+            ten_nhan_vien: string | null;
+            so_khach: number;
+            so_hoa_don: number;
+            so_viec: number;
+            xong: number;
+            dung: number;
+            tre: number;
+            tra_lai: number;
+            ton: number;
+            cho_khoa: number;
+            da_khoa: number;
+            ty_le: number | null;
+        };
+        AccountingEntryStaff: {
+            ky: string;
+            rows: components["schemas"]["AccountingStaffRow"][];
+        };
+        AccountingHistoryEvent: {
+            /** @enum {string} */
+            nguon: "duyet" | "khoa_so" | "chung_tu";
+            hanh_dong: string;
+            luc: string;
+            /** Format: uuid */
+            nguoi: string | null;
+            ten_nguoi: string | null;
+            ghi_chu: string | null;
+            /** Format: uuid */
+            lan_nhan_id: string | null;
+        };
+        AccountingEntryHistory: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            ky: string;
+            su_kien: components["schemas"]["AccountingHistoryEvent"][];
+        };
+        AccountingSoftwareInfo: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            phan_mem: string | null;
+            hinh_thuc: string | null;
+            ten_csdl: string | null;
+            /** Format: date */
+            han_ban_quyen: string | null;
+            pq_tai_khoan_rieng: string | null;
+            pq_quan_ly_khoa_so: string | null;
+            pq_doi_mk_quan_tri: string | null;
+            pq_khach_chi_xem: string | null;
+            pq_khoa_nv_nghi: string | null;
+            /** Format: date */
+            ngay_sao_luu: string | null;
+            che_do_kt: string | null;
+            tai_khoan: string[];
+            tk_chi_tiet: {
+                [key: string]: string;
+            };
+            tk_doi_chieu: string[];
+            ghi_chu: string | null;
+            cap_nhat_luc: string | null;
+            ten_nguoi_cap_nhat: string | null;
+        };
+        AccountingSoftwareRow: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_khach_hang: string;
+            ten_khach_hang: string;
+            mst: string | null;
+            linh_vuc: string | null;
+            /** Format: uuid */
+            nv_phu_trach: string | null;
+            ten_nv_phu_trach: string | null;
+            /** Format: date */
+            han_ban_quyen_hieu_luc: string | null;
+            /** @enum {string|null} */
+            nguon_han_ban_quyen: "khai_bao" | "dich_vu_co_han" | null;
+            canh_bao: string[];
+            so_quyen_thieu: number;
+            thong_tin: components["schemas"]["AccountingSoftwareInfo"] | null;
+        };
+        AccountingSoftwareList: {
+            rows: components["schemas"]["AccountingSoftwareRow"][];
+        };
+        AccountingSoftwareCreate: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            phan_mem: string | null;
+            hinh_thuc?: string | null;
+            ten_csdl?: string | null;
+            /** Format: date */
+            han_ban_quyen?: string | null;
+            pq_tai_khoan_rieng?: string | null;
+            pq_quan_ly_khoa_so?: string | null;
+            pq_doi_mk_quan_tri?: string | null;
+            pq_khach_chi_xem?: string | null;
+            pq_khoa_nv_nghi?: string | null;
+            /** Format: date */
+            ngay_sao_luu?: string | null;
+            che_do_kt?: string | null;
+            tai_khoan?: string[];
+            tk_chi_tiet?: {
+                [key: string]: string;
+            };
+            tk_doi_chieu?: string[];
+            ghi_chu?: string | null;
+        };
+        AccountingSoftwarePatch: {
+            phan_mem?: string | null;
+            hinh_thuc?: string | null;
+            ten_csdl?: string | null;
+            /** Format: date */
+            han_ban_quyen?: string | null;
+            pq_tai_khoan_rieng?: string | null;
+            pq_quan_ly_khoa_so?: string | null;
+            pq_doi_mk_quan_tri?: string | null;
+            pq_khach_chi_xem?: string | null;
+            pq_khoa_nv_nghi?: string | null;
+            /** Format: date */
+            ngay_sao_luu?: string | null;
+            che_do_kt?: string | null;
+            tai_khoan?: string[];
+            tk_chi_tiet?: {
+                [key: string]: string;
+            };
+            tk_doi_chieu?: string[];
+            ghi_chu?: string | null;
+        };
+        AccountingAccount: {
+            so_hieu: string;
+            ten: string | null;
+            cap: number | null;
+            tk_cha: string | null;
+            nhom: string | null;
+        };
+        AccountingAccountSample: {
+            linh_vuc: string | null;
+            tai_khoan: string[];
+            tk_doi_chieu: string[];
+        };
+        AccountingAccountList: {
+            rows: components["schemas"]["AccountingAccount"][];
+            mau: components["schemas"]["AccountingAccountSample"][];
+        };
+        DocumentReceiptFile: {
+            /** Format: uuid */
+            id: string;
+            ten_file: string;
+            content_type: string;
+            kich_thuoc: number;
+        };
+        DocumentReceiptItem: {
+            /** Format: uuid */
+            ho_so_id: string;
+            loai_chung_tu: string;
+            /** @enum {string} */
+            trang_thai: "da_nhan" | "thieu";
+            tep: components["schemas"]["DocumentReceiptFile"][];
+        };
+        DocumentReceiptNotice: {
+            /** @enum {string} */
+            trang_thai: "khong_yeu_cau" | "chua_gui" | "cho" | "dang_gui" | "da_gui" | "loi" | "bo_qua" | "khong_ro" | "het_han";
+            ly_do: string | null;
+            luc: string | null;
+        };
+        DocumentReceipt: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_khach_hang: string | null;
+            ten_khach_hang: string | null;
+            ky: string;
+            /** @enum {string} */
+            nguon: "truc_tiep" | "zalo" | "email" | "khac";
+            /** Format: uuid */
+            nguoi_nhan: string | null;
+            ten_nguoi_nhan: string | null;
+            /** Format: date-time */
+            nhan_luc: string;
+            ghi_chu: string | null;
+            muc: components["schemas"]["DocumentReceiptItem"][];
+            bao: components["schemas"]["DocumentReceiptNotice"];
+        };
+        DocumentReceiptPage: {
+            rows: components["schemas"]["DocumentReceipt"][];
+            next_cursor: string | null;
+        };
+        DocumentReceiptCreateItem: {
+            /** Format: uuid */
+            ho_so_id: string;
+            /**
+             * @default da_nhan
+             * @enum {string}
+             */
+            trang_thai: "da_nhan" | "thieu";
+            tep_ids?: string[];
+        };
+        DocumentReceiptCreate: {
+            /** Format: uuid */
+            ma_lan: string;
+            /** Format: uuid */
+            khach_hang_id: string;
+            ky: string;
+            /** @enum {string} */
+            nguon: "truc_tiep" | "zalo" | "email" | "khac";
+            muc: components["schemas"]["DocumentReceiptCreateItem"][];
+            ghi_chu?: string | null;
+            /** @default false */
+            bao_khach: boolean;
         };
         DocumentChecklistCreate: {
             /** Format: uuid */
@@ -14009,6 +14532,347 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    getAccountingEntryMonthly: {
+        parameters: {
+            query?: {
+                ky?: string;
+                nv?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingEntryMonthly"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getAccountingEntryYearly: {
+        parameters: {
+            query?: {
+                nam?: number;
+                nv?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingEntryYearly"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getAccountingEntryStaff: {
+        parameters: {
+            query?: {
+                ky?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingEntryStaff"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getAccountingEntryHistory: {
+        parameters: {
+            query: {
+                khach_hang_id: string;
+                ky: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingEntryHistory"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listAccountingSoftware: {
+        parameters: {
+            query?: {
+                nv?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingSoftwareList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createAccountingSoftware: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountingSoftwareCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingSoftwareRow"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    listAccountingSoftwareAccounts: {
+        parameters: {
+            query: {
+                che_do_kt: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingAccountList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateAccountingSoftware: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountingSoftwarePatch"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingSoftwareRow"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listDocumentReceipts: {
+        parameters: {
+            query?: {
+                khach_hang_id?: string;
+                ky?: string;
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentReceiptPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createDocumentReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentReceiptCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentReceipt"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getDocumentReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentReceipt"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    notifyDocumentReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentReceipt"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
 }
