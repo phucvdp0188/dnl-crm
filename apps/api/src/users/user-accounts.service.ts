@@ -23,6 +23,8 @@ import {
   kiem_vong_quan_ly,
   LOI_PHAN_QUYEN_NGUOI_DUNG,
   LoiNghiepVu,
+  MA_QUYEN_CAP_RIENG,
+  MO_TA_QUYEN,
   mang_theo_vai_tro,
   VAI_TRO,
   VAI_TRO_NHAN_VIEN,
@@ -46,7 +48,7 @@ import { pageQuery, paginate } from '../common/cursor.js';
 import { ProblemError } from '../common/problem.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { khachHang, roles, users } from '../db/schema/index.js';
+import { khachHang, roles, userPermissions, users } from '../db/schema/index.js';
 
 const MANG = ['tat_ca', 'ke_toan', 'phap_ly'] as const;
 const MOI_VAI_TRO = ['NV', 'TN', 'QL', 'AD', 'KH', 'NCC'] as const;
@@ -76,6 +78,11 @@ export const CreateBody = z.strictObject({
   vai_tro: z.enum(VAI_TRO_NHAN_VIEN),
 });
 export const UpdateBody = z.strictObject(editable);
+export const PermissionBody = z.strictObject({
+  /** `null`: bỏ ghi đè, trở về quyền theo vai trò. */
+  hieu_luc: z.enum(['cap', 'thu_hoi']).nullable(),
+});
+
 export const AccountQuery = z.object({
   q: z.string().trim().max(100).optional(),
   status: z.enum(['hoat_dong', 'khoa']).optional(),
@@ -474,6 +481,81 @@ export class UserAccountsService {
   }
 
   /** Khóa: tăng `session_version` và thu hồi refresh token, nên mọi phiên mất hiệu lực ngay. */
+  /** Quyền cấp riêng của một tài khoản nhân viên. Chỉ vai trò Admin (ADR-004, bổ sung S35). */
+  async permissions(actor: UserActor, id: string, tx: DbOrTx = this.db) {
+    if (actor.roleCode !== 'AD') {
+      throw new ProblemError(403, 'forbidden', 'Chỉ Admin cấp hoặc thu hồi quyền riêng.');
+    }
+    const cur = await this.find(tx, id);
+    if (cur.actorType !== 'staff') {
+      throw invalid('khong_phai_nhan_vien', 'Chỉ cấp quyền riêng cho tài khoản nhân viên.');
+    }
+    const theoVaiTro = await this.loader.permissionsOfRole(cur.roleId, tx);
+    const ghiDe = new Map(
+      (await this.loader.overridesOfUser(id, tx)).map((g) => [g.ma, g.hieu_luc]),
+    );
+    return {
+      rows: MA_QUYEN_CAP_RIENG.map((ma) => {
+        const g = (ghiDe.get(ma) ?? null) as 'cap' | 'thu_hoi' | null;
+        return {
+          ma,
+          mo_ta: MO_TA_QUYEN[ma],
+          theo_vai_tro: theoVaiTro.has(ma),
+          ghi_de: g,
+          hieu_luc: g ? g === 'cap' : theoVaiTro.has(ma),
+        };
+      }),
+    };
+  }
+
+  async setPermission(
+    actor: UserActor,
+    id: string,
+    ma: string,
+    hieuLuc: 'cap' | 'thu_hoi' | null,
+    ctx: RequestContext,
+  ) {
+    const code = MA_QUYEN_CAP_RIENG.find((m) => m === ma);
+    return this.db.transaction(async (tx) => {
+      await khoaGhi(tx, 'nguoi_dung');
+      const nl = await this.nguoiLam(tx, actor);
+      if (nl.vaiTro !== 'AD') {
+        throw new ProblemError(403, 'forbidden', 'Chỉ Admin cấp hoặc thu hồi quyền riêng.');
+      }
+      if (!code) {
+        throw invalid('quyen_khong_cap_rieng', `Quyền ${ma} không cấp riêng theo tài khoản.`);
+      }
+      const truoc = (await this.permissions(actor, id, tx)).rows.find((r) => r.ma === code)!;
+      const khoa = and(eq(userPermissions.userId, id), eq(userPermissions.permissionCode, code));
+      if (hieuLuc === null) {
+        await tx.delete(userPermissions).where(khoa);
+      } else {
+        await tx
+          .insert(userPermissions)
+          .values({ userId: id, permissionCode: code, hieuLuc, createdBy: actor.id })
+          .onConflictDoUpdate({
+            target: [userPermissions.userId, userPermissions.permissionCode],
+            set: { hieuLuc, createdBy: actor.id, createdAt: new Date() },
+          });
+      }
+      if (truoc.ghi_de !== hieuLuc) {
+        await this.audit.record(
+          {
+            actor,
+            action: 'user.quyen_rieng',
+            entity: 'sys.users',
+            entityId: id,
+            before: { ma: code, ghi_de: truoc.ghi_de },
+            after: { ma: code, ghi_de: hieuLuc },
+            ctx,
+          },
+          tx,
+        );
+      }
+      return this.permissions(actor, id, tx);
+    });
+  }
+
   async lock(tx: DbOrTx, actor: UserActor, id: string, ctx: RequestContext) {
     await khoaGhi(tx, 'nguoi_dung');
     const nl = await this.nguoiLam(tx, actor);

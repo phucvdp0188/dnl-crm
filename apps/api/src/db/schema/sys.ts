@@ -73,6 +73,28 @@ export const rolePermissions = sys.table(
   (t) => [primaryKey({ columns: [t.roleId, t.permissionCode] })],
 );
 
+/** Quyền cấp thêm hoặc thu hồi cho riêng một tài khoản (ADR-004, bổ sung S35). */
+export const userPermissions = sys.table(
+  'user_permissions',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
+    permissionCode: text('permission_code')
+      .notNull()
+      .references(() => permissions.code, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    hieuLuc: text('hieu_luc').notNull(),
+    createdBy: uuid('created_by').references((): AnyPgColumn => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.permissionCode] }),
+    check('user_permissions_hieu_luc', sql`${t.hieuLuc} in ('cap', 'thu_hoi')`),
+  ],
+);
+
 export const users = sys.table(
   'users',
   {

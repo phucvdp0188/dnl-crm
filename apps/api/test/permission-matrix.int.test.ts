@@ -43,8 +43,8 @@ afterAll(async () => {
 const cases = MA_VAI_TRO.flatMap((role) => MA_QUYEN.map((code) => [role, code] as const));
 
 describe('ma trận quyền sau seed: mỗi vai trò × mỗi mã quyền', () => {
-  it('đủ 6 × 50 = 300 ca', () => {
-    expect(cases).toHaveLength(300);
+  it('đủ 6 × 51 = 306 ca', () => {
+    expect(cases).toHaveLength(306);
   });
 
   it.each(cases)('%s × %s', (role, code) => {

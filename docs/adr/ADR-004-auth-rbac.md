@@ -119,3 +119,13 @@ Mã: `apps/api/src/users`, `src/cli.ts`; quy tắc thuần trong `packages/domai
 - **Vai trò**: v1 chỉ tạo và gán NV, TN, QL, AD. Tài khoản KH, NCC đã chuyển sang chỉ sửa được họ tên, SĐT, email, và khóa, mở, đặt lại mật khẩu (cổng ở P7).
 - **Mã** `ND###` cấp bằng `sys.code_sequence` (ETL đặt bộ đếm theo mã lớn nhất); trùng mã do ETL nạp sau thì bỏ qua mã đó.
 - **Cứu hộ**: `node dist/cli.js reset-password <username>` khi không còn ai có `ND_QL` đăng nhập được; ghi nhật ký bằng `defineSystemActor('cli-reset-password', ['ND_QL'])`. Không cần Redis nên không xóa khóa tạm (tự hết sau tối đa 15 phút).
+
+## Bổ sung S35 (2026-12-16): quyền riêng theo tài khoản
+
+Chủ dự án chốt (C2 của `ke-hoach-bo-sung-36-menu.md`): giá dịch vụ của khách cần quyền riêng, Quản lý và Admin có sẵn, Admin cấp thêm hoặc thu hồi được theo từng người.
+
+- Mã mới `KH_PHI` (mức phí riêng, giảm giá, kỳ thu). Sửa dịch vụ (ngày, ghi chú, trạng thái) vẫn là `KH_SUA`.
+- Bảng `sys.user_permissions(user_id, permission_code, hieu_luc cap|thu_hoi)`. Quyền hiệu lực = quyền vai trò + cấp − thu hồi (`@dnl/domain` `quyen_hieu_luc`), tính trong `ActorLoader` ở mỗi request nên thu hồi có hiệu lực ngay. Chỉ áp cho tài khoản nhân viên; đổi tài khoản sang khách hay nhà cung cấp thì ghi đè không còn tác dụng.
+- **Danh sách cho phép** `MA_QUYEN_CAP_RIENG` (hiện chỉ `KH_PHI`): mã ngoài danh sách không cấp được, dòng lạ trong bảng bị bỏ qua. Thêm mã vào danh sách là một quyết định phân quyền mới, phải ghi vào đây và xét lại `kiem_khong_vuot_quyen` (hiện so theo quyền vai trò, không tính quyền riêng).
+- Chỉ vai trò Admin đọc và đổi (`GET`, `PUT /v1/user-accounts/{id}/permissions`), không chỉ dựa vào `ND_QL`. Mỗi thay đổi ghi `audit_log` (`user.quyen_rieng`).
+- Phạm vi dữ liệu (mục 4) không đổi.

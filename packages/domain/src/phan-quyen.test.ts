@@ -9,6 +9,7 @@ import {
   MO_TA_QUYEN,
   THUOC_TINH_VAI_TRO,
   co_quyen_mac_dinh,
+  quyen_hieu_luc,
   la_ma_quyen,
   type MaQuyen,
   type MaVaiTro,
@@ -33,9 +34,9 @@ const COT_VAI_TRO: Record<string, MaVaiTro> = {
 };
 
 describe('mã quyền', () => {
-  it('có đúng 50 mã (42 hệ cũ + 2 công nợ + 6 Bảng việc), không trùng', () => {
-    expect(MA_QUYEN).toHaveLength(50);
-    expect(new Set(MA_QUYEN).size).toBe(50);
+  it('có đúng 51 mã (42 hệ cũ + 2 công nợ + 6 Bảng việc + KH_PHI), không trùng', () => {
+    expect(MA_QUYEN).toHaveLength(51);
+    expect(new Set(MA_QUYEN).size).toBe(51);
     expect(MA_QUYEN_HE_CU).toHaveLength(42);
     expect(MA_QUYEN.slice(42)).toEqual([
       'CN_GIAMTRU',
@@ -46,6 +47,7 @@ describe('mã quyền', () => {
       'BV_XEMNHOM',
       'BV_CHOT',
       'BV_XEMCTY',
+      'KH_PHI',
     ]);
   });
 
@@ -84,8 +86,8 @@ describe('ma trận mặc định khớp sheet CH_PhanQuyen thật', () => {
     });
   }
 
-  it('Admin đủ 50 mã, Nhà cung cấp không có mã nào', () => {
-    expect(MA_TRAN_MAC_DINH.AD.size).toBe(50);
+  it('Admin đủ 51 mã, Nhà cung cấp không có mã nào', () => {
+    expect(MA_TRAN_MAC_DINH.AD.size).toBe(51);
     expect(MA_TRAN_MAC_DINH.NCC.size).toBe(0);
   });
 
@@ -94,6 +96,22 @@ describe('ma trận mặc định khớp sheet CH_PhanQuyen thật', () => {
       expect(co_quyen_mac_dinh(vt, 'CN_GIAMTRU')).toBe(vt === 'AD');
       expect(co_quyen_mac_dinh(vt, 'CN_DUYET')).toBe(vt === 'AD' || vt === 'QL');
     }
+  });
+
+  it('S35: KH_PHI chỉ Quản lý và Admin; ghi đè chỉ áp cho mã trong danh sách cho phép', () => {
+    for (const vt of MA_VAI_TRO) {
+      expect(co_quyen_mac_dinh(vt, 'KH_PHI')).toBe(vt === 'AD' || vt === 'QL');
+    }
+    const tn = quyen_hieu_luc(MA_TRAN_MAC_DINH.TN, [
+      { ma: 'KH_PHI', hieu_luc: 'cap' },
+      { ma: 'ND_QL', hieu_luc: 'cap' },
+    ]);
+    expect(tn.has('KH_PHI')).toBe(true);
+    expect(tn.has('ND_QL')).toBe(false);
+    expect(
+      quyen_hieu_luc(MA_TRAN_MAC_DINH.QL, [{ ma: 'KH_PHI', hieu_luc: 'thu_hoi' }]).has('KH_PHI'),
+    ).toBe(false);
+    expect(MA_TRAN_MAC_DINH.TN.has('KH_PHI')).toBe(false);
   });
 
   it('ND_QL và CAIDAT chỉ Admin có', () => {

@@ -1426,6 +1426,70 @@ paths:
           $ref: '#/components/responses/Problem'
         '428':
           $ref: '#/components/responses/Problem'
+  /v1/user-accounts/{id}/permissions:
+    get:
+      operationId: getUserPermissions
+      summary: Quyền cấp riêng của một tài khoản nhân viên (chỉ Admin)
+      tags: [user-accounts]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPermissions'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/user-accounts/{id}/permissions/{ma}:
+    put:
+      operationId: setUserPermission
+      summary: Cấp, thu hồi hoặc bỏ ghi đè một quyền riêng (chỉ Admin)
+      description: |
+        Quyền hiệu lực = quyền vai trò + cấp thêm − thu hồi, có hiệu lực ngay ở request sau. Chỉ mã
+        trong danh sách cho phép (hiện là `KH_PHI`) và chỉ tài khoản nhân viên.
+      tags: [user-accounts]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: ma
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [hieu_luc]
+              properties:
+                hieu_luc:
+                  type: [string, 'null']
+                  enum: [cap, thu_hoi, null]
+      responses:
+        '200':
+          description: Quyền riêng sau khi đổi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPermissions'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /v1/user-accounts/{id}:lock:
     post:
       operationId: lockUserAccount
@@ -6567,6 +6631,30 @@ components:
             $ref: '#/components/schemas/Problem'
 
   schemas:
+    UserPermissions:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [ma, mo_ta, theo_vai_tro, ghi_de, hieu_luc]
+            properties:
+              ma:
+                $ref: '#/components/schemas/MaQuyen'
+              mo_ta:
+                type: string
+              theo_vai_tro:
+                type: boolean
+                description: Vai trò hiện tại có sẵn quyền này.
+              ghi_de:
+                type: [string, 'null']
+                enum: [cap, thu_hoi, null]
+              hieu_luc:
+                type: boolean
     DigitalSignature:
       type: object
       required:
@@ -7307,6 +7395,7 @@ components:
         - BV_XEMNHOM
         - BV_CHOT
         - BV_XEMCTY
+        - KH_PHI
 
     Me:
       type: object
