@@ -23,12 +23,12 @@ const MAC_DINH = {
 };
 
 describe('cài đặt', () => {
-  it('tab cấu hình Bảng việc, ma trận quyền và nhắc gia hạn chỉ hiện khi có CAIDAT', () => {
+  it('tab cấu hình Bảng việc, ma trận quyền, nhắc gia hạn, Zalo và Tin đi chỉ hiện khi có CAIDAT', () => {
     expect(tabCaiDat({ permissions: [] }).map((t) => t.ten)).toEqual([
       'Ngày nghỉ',
       'Quy trình duyệt',
     ]);
-    expect(tabCaiDat({ permissions: ['CAIDAT'] })).toHaveLength(5);
+    expect(tabCaiDat({ permissions: ['CAIDAT'] })).toHaveLength(7);
   });
 
   it('mốc nhắc gia hạn: nhận 0 và 365, bỏ trùng, giảm dần; sai thì null', () => {

@@ -13,6 +13,8 @@ export const TRANG_CAI_DAT = [
   { href: '/settings/work-board', ten: 'Cột Bảng việc', canQuyen: true },
   { href: '/settings/permissions', ten: 'Ma trận quyền', canQuyen: true },
   { href: '/settings/renewals', ten: 'Nhắc gia hạn', canQuyen: true },
+  { href: '/settings/zalo', ten: 'Zalo', canQuyen: true },
+  { href: '/settings/outbox', ten: 'Tin đi', canQuyen: true },
 ] as const;
 
 export const tabCaiDat = (me: Pick<Me, 'permissions'>) =>

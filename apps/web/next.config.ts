@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   // Màn khóa sổ cũ nay là tab Tháng của Nhập liệu PMKT; `?ky=` được giữ nguyên.
   redirects: async () => [
     { source: '/period-locks', destination: '/accounting-entry', permanent: false },
+    // Callback OAuth của API trỏ về đường dẫn này (ADR-010 mục 4); `?ket-qua=` được giữ nguyên.
+    { source: '/cai-dat/zalo', destination: '/settings/zalo', permanent: false },
   ],
 };
 
