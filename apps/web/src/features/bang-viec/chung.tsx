@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { O } from '../../components/ui';
 import { homNay } from '../../lib/dinh-dang';
 import { useMe } from '../../lib/hooks';
-import { LA_KY, tabBangViec, thangGoXong } from './quy-tac';
+import { LA_KY, tabBangViec, thangGoXong, type KieuXem } from './quy-tac';
 
 /** Tham số trên URL, để chuyển tab và mở lại trang vẫn đúng tháng. */
 export function useThamSo() {
@@ -24,7 +24,13 @@ export function useThamSo() {
     router.replace(s ? `${duong}?${s}` : duong, { scroll: false });
   };
   const tho = sp.get('ky') ?? '';
-  return { ky: LA_KY.test(tho) ? tho : '', nhanVien: sp.get('nhan_vien_id') ?? '', dat };
+  const xem = sp.get('xem');
+  return {
+    ky: LA_KY.test(tho) ? tho : '',
+    nhanVien: sp.get('nhan_vien_id') ?? '',
+    xem: (xem === 'gon' || xem === 'ma-tran' ? xem : '') as KieuXem | '',
+    dat,
+  };
 }
 
 export const kyNay = () => homNay().slice(0, 7);

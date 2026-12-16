@@ -804,9 +804,18 @@ dialog::backdrop {
     min-width: 0;
   }
 
-  .nut-tim span,
   .nut-tim kbd {
     display: none;
+  }
+
+  /* Chữ ẩn khỏi màn hình nhưng vẫn là tên của nút. */
+  .nut-tim span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* Điện thoại: tên thay bằng icon, chữ vẫn còn cho trình đọc màn hình. */
@@ -1088,6 +1097,90 @@ a.o-bv {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: var(--s-xs) var(--s-sm);
+}
+
+/* Lưới gọn: khách × nhóm việc. */
+.luoi-gon {
+  border-collapse: separate;
+  border-spacing: 4px;
+  font-size: var(--co-sm);
+}
+
+.luoi-gon th {
+  font-weight: 600;
+  text-align: center;
+  vertical-align: bottom;
+}
+
+.luoi-gon .khach {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--card);
+  text-align: left;
+  vertical-align: middle;
+  min-width: 110px;
+  max-width: 180px;
+  overflow-wrap: anywhere;
+}
+
+.luoi-gon .khach small {
+  display: block;
+  font-weight: 400;
+}
+
+.luoi-gon td {
+  text-align: center;
+}
+
+.o-gon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.o-gon.mau-tot {
+  color: var(--ok);
+}
+
+.o-gon.mau-canh {
+  color: var(--warn);
+}
+
+.o-gon.mau-xau {
+  color: var(--bad);
+  border-color: currentcolor;
+}
+
+.chu-giai-gon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-md);
+}
+
+.ds-o-gon {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ds-o-gon li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-md);
+  padding: var(--s-xs) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.ds-o-gon .o-bv {
+  width: auto;
 }
 
 .o-bv.mau-tot {
@@ -1501,6 +1594,37 @@ fieldset.dong-cau-hinh {
 
   .bang-khung {
     overflow: visible;
+  }
+
+  /* Ô việc là nút: giữ lại, không thì ma trận in ra trống. */
+  button.o-bv {
+    display: flex !important;
+  }
+
+  button.o-gon {
+    display: inline-grid !important;
+  }
+
+  .ma-tran,
+  .luoi-gon {
+    width: 100%;
+    font-size: 11px;
+    print-color-adjust: exact;
+  }
+
+  .ma-tran th,
+  .ma-tran td,
+  .ma-tran .khach,
+  .luoi-gon .khach {
+    position: static;
+    min-width: 0;
+  }
+
+  .ma-tran .o-bv {
+    font-size: 11px;
+    padding: 0;
+    border: 0;
+    background: none;
   }
 
   tr {

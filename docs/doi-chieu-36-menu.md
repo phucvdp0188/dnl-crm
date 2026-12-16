@@ -22,13 +22,13 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **6 phần lớn đã có, 16 một phần, 14 chưa có**. Đếm theo dòng trong các bảng dưới: 83 ✅, 36 🟡, 97 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **6 phần lớn đã có, 16 một phần, 14 chưa có**. Đếm theo dòng trong các bảng dưới: 85 ✅, 36 🟡, 95 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
 | 01 | Tổng quan | 4 | 2 | 9 | Một phần |
-| 02 | Bảng việc tháng | 7 | 1 | 1 | Phần lớn đã có |
-| 03 | Lịch công việc năm | 5 | 1 | 1 | Phần lớn đã có |
+| 02 | Bảng việc tháng | 8 | 1 | 0 | Phần lớn đã có |
+| 03 | Lịch công việc năm | 6 | 1 | 0 | Phần lớn đã có |
 | 04 | Theo dõi nhập liệu PMKT | 3 | 0 | 4 | Một phần |
 | 05 | Nhận chứng từ | 2 | 0 | 4 | Một phần |
 | 06 | Khách sắp mất Zalo | 0 | 0 | 3 | Chưa có |
@@ -96,7 +96,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Cấu hình nhóm/cột việc | ✅ | `settings/work-board`, `sys.cau_hinh_bang_viec` |
 | Chờ tôi duyệt, chốt điểm tháng | ✅ | `W/bang-viec/duyet.tsx`, `/v1/work-board:close-month` |
 | Xuất Excel | ✅ | `W/bang-viec/xuat.ts` |
-| Lưới gọn, In | ❌ | không có |
+| Lưới gọn, In | ✅ | `W/bang-viec/luoi-gon.tsx`, nút In ở tab Bảng việc (S39; lưới gọn theo bản 3.16.26, chưa đối chiếu) |
 | Nhóm "Thông báo nộp" (nợ thuế/BH) đủ nguồn | 🟡 | phụ thuộc API nợ thuế/BH chưa có |
 
 ### 03. Lịch công việc năm
@@ -105,7 +105,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 |---|---|---|
 | Chọn năm, mảng, loại pháp luật/nội bộ; theo tháng/bảng năm; tìm | ✅ | `W/viec-dinh-ky/lich.tsx`, `/v1/compliance-calendar` |
 | Sắp đến hạn 30 ngày; In | ✅ | `lich.tsx` (`window.print`) |
-| Excel | ❌ | không có nút xuất |
+| Excel | ✅ | `W/viec-dinh-ky/xuat.ts` (S39) |
 | Trường: loại, mảng, tên, chu kỳ, tháng, ngày (`cuoi`), lùi ngày nghỉ, từ/đến năm, áp dụng cho, căn cứ, hướng dẫn, link, phụ trách | ✅ | `DB/ops.ts` `lich_nghia_vu` |
 | Gắn mẫu tự giao việc | 🟡 | gắn từ phía mẫu việc (`W/viec-dinh-ky/mau-viec.tsx` "Dòng lịch nghĩa vụ"), form lịch chỉ hiển thị |
 | Cảnh báo căn cứ chưa rà soát; rà soát | ✅ | `/v1/compliance-calendar/{id}:review` |
