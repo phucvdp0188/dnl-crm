@@ -26,6 +26,7 @@ import { useDanhSach, useGhi, useMe, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
 import { FormGanDoanhNghiep, useSuaLienHe } from '../customers/lien-he';
+import { useXemZalo, ZaloLienHe } from '../zalo/lien-he';
 
 export function DanhSachLienHe() {
   const router = useRouter();
@@ -143,6 +144,7 @@ function FormLienHe({ c, xong }: { c?: S['Contact']; xong: (c: S['Contact']) => 
 export function ChiTietLienHe({ id }: { id: string }) {
   const coQuyen = useQuyen();
   const ganDuoc = useSuaLienHe() && coQuyen('KH_XEM');
+  const xemZalo = useXemZalo();
   const q = useQuery({
     queryKey: ['contacts', id],
     queryFn: () => lay(api.GET('/v1/contacts/{id}', { params: { path: { id } } })),
@@ -172,6 +174,11 @@ export function ChiTietLienHe({ id }: { id: string }) {
               <Truong ten="Ghi chú">{c.ghi_chu}</Truong>
             </CacTruong>
           </The>
+          {xemZalo ? (
+            <The ten="Zalo">
+              <ZaloLienHe lienHeId={c.id} />
+            </The>
+          ) : null}
           <The ten="Doanh nghiệp">
             {ganDuoc ? (
               <div className="nhom-nut">
