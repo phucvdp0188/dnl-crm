@@ -1,13 +1,13 @@
 # Sổ tay vận hành DNL CRM
 
 Một file để tra nhanh: thuật ngữ, chạy thử trên máy, deploy lên `crm.mocongty.net`, chuẩn bị Cloudflare và các checklist.
-Soạn ngày 2026-12-12 theo `main` tại commit `86d5a6d`. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
+Soạn ngày 2026-12-12; cập nhật ngày 2026-12-16 theo `main` tại commit `e084f55` (đến PR #87). Phần Cloudflare (mục 5) vẫn là nội dung ngày 12/12. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
 [`runbook-staging.md`](runbook-staging.md), [`runbook-cutover.md`](runbook-cutover.md), [`uat-pilot.md`](uat-pilot.md),
 [`huong-dan-tai-khoan-ha-tang.md`](huong-dan-tai-khoan-ha-tang.md) và [ADR-002](adr/ADR-002-hosting.md).
 
 Cách đọc các nhãn:
 
-- **Chạy ở máy dev (PowerShell)**: máy Windows của bạn, thư mục `E:\Home_PC\dnl-crm`.
+- **Chạy ở máy dev (PowerShell)**: máy Windows của bạn, thư mục `C:\dev\dnl-crm` (`E:\Home_PC\dnl-crm` là bản cũ).
 - **Chạy ở VPS (bash, qua SSH)**: máy chủ staging, thư mục `/opt/dnl-crm`. Lệnh PowerShell dán vào VPS sẽ lỗi, và ngược lại.
 - **(chưa kiểm)**: tôi chưa thử hoặc chưa tra được nguồn; đừng coi là chắc chắn.
 - **(đề xuất)**: gợi ý của người soạn, không phải quyết định của dự án.
@@ -22,6 +22,7 @@ Không có bí mật, mật khẩu, địa chỉ IP hay dữ liệu khách trong
 4. [Deploy và redeploy staging](#4-deploy-và-redeploy-staging)
 5. [Chuẩn bị hạ tầng: Cloudflare](#5-chuẩn-bị-hạ-tầng-cloudflare)
 6. [Gợi ý thêm: lệnh hằng ngày, GitHub, checklist](#6-gợi-ý-thêm-lệnh-hằng-ngày-github-checklist)
+7. [Xuất bản mã mới của hệ cũ (Apps Script)](#7-xuất-bản-mã-mới-của-hệ-cũ-apps-script)
 
 ---
 
@@ -85,7 +86,7 @@ dev (máy bạn)  ->  staging (VPS, crm.mocongty.net)  ->  pilot (nhóm nhỏ d�
 | Release | Một phiên bản được chốt để phát hành | Chưa dùng tag phiên bản (chưa kiểm) |
 | Reverse proxy | Cửa nhận mọi truy cập rồi chuyển vào đúng app phía sau | Caddy: `/v1/*` sang api, còn lại sang web |
 | Rollback | Quay về bản trước khi bản mới lỗi | Mục 4.6 |
-| Seed | Nạp dữ liệu nền cần thiết như vai trò, quyền | `db:seed` (vai trò, 49 mã quyền, ma trận mặc định) |
+| Seed | Nạp dữ liệu nền cần thiết như vai trò, quyền | `db:seed` (vai trò, 51 mã quyền, ma trận mặc định) |
 | Sentry | Dịch vụ gom lỗi của app | Bật khi có `SENTRY_DSN` |
 | Smoke test | Thử nhanh các chức năng sống còn sau khi deploy | `pnpm smoke:staging` (chỉ đọc) |
 | SSH / VPS | Cách đăng nhập máy chủ từ xa / máy chủ thuê | Đăng nhập VPS rồi vào `/opt/dnl-crm` |
@@ -105,7 +106,7 @@ dev (máy bạn)  ->  staging (VPS, crm.mocongty.net)  ->  pilot (nhóm nhỏ d�
 
 | Phần mềm | Yêu cầu của dự án | Ghi chú |
 | --- | --- | --- |
-| Node.js | 22 LTS (`.nvmrc` ghi `22`, `engines` ghi `>=22.13`) | Máy bạn đang dùng **26.1.0**: chạy được ở các lần thử nhưng lệch CI và staging; nên cài 22 (đề xuất) |
+| Node.js | 22 LTS (`.nvmrc` ghi `22`, `engines` ghi `>=22.13`) | Máy dev có Node 22 ở `C:\dev\node22`; `node --version` ra 26 thì terminal đang dùng bản khác |
 | pnpm | 10.34.9 (`packageManager` trong `package.json`) | Cài: `npm i -g pnpm@10.34.9` |
 | Docker Desktop | Bản mới | Chạy Postgres 16, Redis, S3 giả ở dev |
 | Git | Bản mới | |
@@ -116,7 +117,7 @@ dev (máy bạn)  ->  staging (VPS, crm.mocongty.net)  ->  pilot (nhóm nhỏ d�
 Chạy ở máy dev (PowerShell):
 
 ```powershell
-cd E:\Home_PC\dnl-crm
+cd C:\dev\dnl-crm
 ```
 
 ```powershell
@@ -235,7 +236,7 @@ Dữ liệu thật **không** vào dev hay staging.
 | `pnpm i` chạy rất lâu (hơn 10 phút), log `downloaded 0, reused ...` | Kho cache pnpm ở ổ khác với dự án nên không tạo được hard link, phải copy từng file; antivirus quét `node_modules` | `pnpm store path` để xem; nếu ở ổ `C:` mà dự án ở `E:`, đặt `pnpm config set store-dir E:\.pnpm-store --global`; để cài chạy xong, đừng ngắt giữa chừng |
 | Trên VPS dán `$env:SMOKE_BASE_URL = '...'; pnpm smoke:staging` thì báo `:SMOKE_BASE_URL: command not found` và `pnpm: command not found` | Lệnh PowerShell chạy nhầm trên máy Linux; VPS không có pnpm và không cần | Smoke test chạy ở **máy dev** (PowerShell); trên VPS chỉ dùng lệnh bash trong mục 4 |
 | Log `pnpm dev` lặp hàng loạt dòng `Restarting 'dist/main.js'` | `tsc --watch` ghi lại từng file trong `dist` nên `node --watch` khởi động lại theo | Bình thường; chỉ lo khi có lỗi đỏ ở cuối |
-| `node --version` ra 26.x | Máy dùng Node lệch `.nvmrc` (22) | Các lần thử trên 26 chạy được, nhưng cài Node 22 để khớp CI và staging (đề xuất; chưa kiểm hết các gói native trên 26) |
+| `node --version` ra 26.x | Máy dùng Node lệch `.nvmrc` (22) | Dùng Node 22 ở `C:\dev\node22`: trong cửa sổ PowerShell đó chạy `$env:Path = "C:\dev\node22;$env:Path"` |
 | Smoke test PASS nhưng không chắc bản mới đã lên | Smoke test chỉ chứng minh app sống, không chứng minh phiên bản | Trên VPS: `git log -1 --oneline` và `docker compose -f compose.staging.yaml ps` (mục 4.4) |
 
 **Tìm và tắt tiến trình giữ cổng** (chạy ở máy dev, PowerShell). Chỉ tắt tiến trình **bạn biết là của mình**; nếu không chắc,
@@ -318,7 +319,7 @@ docker compose -f compose.staging.yaml up -d --wait
 docker compose -f compose.staging.yaml exec api node dist/cli.js migrate
 ```
 
-7. Cập nhật vai trò và quyền. **(đề xuất)**: runbook mục 11 chưa ghi bước này, nhưng số mã quyền đã tăng (42 → 49) nên cần; chạy lại an toàn:
+7. Cập nhật vai trò và quyền. **(đề xuất)**: runbook mục 11 chưa ghi bước này, nhưng số mã quyền đã tăng (42 → 51) nên cần; chạy lại an toàn:
 
 ```bash
 docker compose -f compose.staging.yaml exec api node dist/cli.js seed
@@ -331,6 +332,16 @@ docker compose -f compose.staging.yaml exec api node dist/cli.js seed-he-thong-t
 ```
 
 Trong image production gọi `node dist/cli.js <lệnh>`, **không** dùng pnpm script (image không có TypeScript).
+
+**Việc riêng của đợt PR #85–#87** (cập nhật từ bản trước đó):
+
+- Bắt buộc chạy bước 6 (`migrate`, thêm migration `0017` và `0018`) **rồi** bước 7 (`seed`, gán quyền `KH_PHI` cho Quản lý, Admin).
+- Sau đó, người cần sửa mức phí mà không phải Quản lý hay Admin: Admin cấp `KH_PHI` riêng ở trang tài khoản người dùng. Người được cấp tải lại trang.
+- Thử nhanh: sửa mức phí dịch vụ của một khách giả. API công việc, dự án (PR #87) chưa có màn hình web, chờ phiên K04; tải tệp cần R2 (runbook mục 16).
+
+**Email gửi qua Resend (mặc định tắt).** Muốn bật trên staging thì làm theo runbook mục 17: điền khối biến email vào `.env.staging`
+(`EMAIL_CHE_DO=danh_sach`, không bao giờ `that`), gửi thư thử bằng `node dist/cli.js email:thu <địa chỉ>`, rồi mới bật nhắc nợ.
+Khóa API (`SMTP_PASS`) tự điền trên VPS, không gửi vào chat, không commit.
 
 ### 4.4 Kiểm sau deploy
 
@@ -637,9 +648,10 @@ Chi tiết và các câu quyết định C1 đến C12 nằm ở [`runbook-cutov
 
 - [ ] Có môi trường production (compose, tên miền, sao lưu vùng khác); staging **cấm** dữ liệu thật.
 - [ ] Chủ dự án trả lời C1 đến C12 (chuyển một lần hay từng module, đóng băng hệ cũ thế nào, ngày chuyển, cửa sổ quay lui...).
-- [ ] Hệ mới gửi được email nếu cần nhắc nợ (đang chờ cổng SMTP).
+- [ ] Hệ mới gửi được email nếu cần nhắc nợ: mã đã có (hàng đợi `sys.tin_di`), **chưa thử gửi thật trên staging** (runbook mục 17).
 - [ ] Hoàn tất UAT pilot ([`uat-pilot.md`](uat-pilot.md)) và các đợt trong `ke-hoach-hoan-thien.md`.
 - [ ] Xác minh còn mở trong `verification-status.md` (V1, V2, V3, V11, V12, sheet `*_LT`).
+- [ ] Đã xuất bản mã mới nhất của hệ cũ và đối chiếu các chỗ ghi "chưa đối chiếu" (mục 7).
 - [ ] Diễn tập chuyển và quay lui ít nhất một lần trên bản ẩn danh mới nhất, có biên bản; `verify` PASS.
 - [ ] Production đã sao lưu **và khôi phục thử được**.
 - [ ] Người dùng đã được hướng dẫn, có kênh báo lỗi trong ngày chuyển; đã báo trước khách nếu link cũ sẽ không dùng được.
@@ -652,3 +664,58 @@ Chi tiết và các câu quyết định C1 đến C12 nằm ở [`runbook-cutov
 - Diễn tập quay mã về bản cũ trên staging rồi ghi lại vào runbook.
 - Khi đã chọn mô hình Cloudflare: cập nhật runbook mục 3, 13.1 và `.env.staging.example`.
 - Bật uptime monitor (runbook mục 14.2) khi chủ dự án quyết định hết hoãn.
+
+---
+
+## 7. Xuất bản mã mới của hệ cũ (Apps Script)
+
+**Khi nào làm:** trước ngày chuyển hẳn (quyết định C1 ngày 2026-12-16). Bản đang có ở `E:\Home_PC\DNL_CRM_v1` là **3.16.26**,
+cũ hơn app được rà soát (3.16.28/29). Chỉ menu 06 và 07 (Zalo, ZNS) phải chờ bản mới.
+
+**Nguyên tắc:** bạn tự chạy, bằng tài khoản Google có quyền trên script. Chỉ tải về (`pull`), **không bao giờ `push` hay `deploy`**.
+Tải vào thư mục mới, không ghi đè thư mục cũ. Mã có thể chứa khóa ghi cứng nên giữ ngoài repo và không gửi cho ai.
+
+Các lệnh chạy ở máy dev (PowerShell), từng lệnh một.
+
+1. Mở https://script.google.com/home/usersettings và bật "Google Apps Script API".
+
+2. Tạo thư mục mới:
+
+```powershell
+New-Item -ItemType Directory E:\Home_PC\DNL_CRM_v1_moi
+```
+
+3. Chép file cấu hình sang:
+
+```powershell
+Copy-Item E:\Home_PC\DNL_CRM_v1\.clasp.json E:\Home_PC\DNL_CRM_v1_moi\
+```
+
+4. Vào thư mục mới:
+
+```powershell
+Set-Location E:\Home_PC\DNL_CRM_v1_moi
+```
+
+5. Đăng nhập Google:
+
+```powershell
+npx -y @google/clasp@2 login
+```
+
+6. Tải mã về:
+
+```powershell
+npx -y @google/clasp@2 pull
+```
+
+7. Kiểm phiên bản, mong đợi 3.16.28 hoặc 3.16.29:
+
+```powershell
+Select-String -Path .\Config.js -Pattern "APP_VERSION"
+```
+
+**Nếu vẫn ra 3.16.26:** `.clasp.json` đang trỏ tới project khác với app đang chạy. Mở đúng project trên script.google.com, vào
+**Cài đặt dự án**, chép **Script ID**, thay vào `scriptId` trong `.clasp.json` của thư mục mới, rồi `pull` lại.
+
+Xong thì báo phiên làm việc đường dẫn thư mục mới để đối chiếu (chỉ đọc).
