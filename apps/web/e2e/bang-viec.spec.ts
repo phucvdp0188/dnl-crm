@@ -260,6 +260,46 @@ test.describe.serial('bảng việc và khóa sổ', () => {
     await expect(h.getByRole('note')).toContainText('Đang chờ');
   });
 
+  test('lưới gọn trên điện thoại và bản in đúng bộ lọc', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await dangNhapBang(page, bo.nv);
+    // Màn hẹp, chưa chọn kiểu: mở lưới gọn.
+    await page.goto(`/work-board?ky=${bo.viec.thang}`);
+    const luoi = page.getByRole('region', { name: 'Lưới gọn khách và nhóm việc' });
+    await expect(luoi).toBeVisible();
+    await quet(page, 'lưới gọn');
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+
+    await page.getByRole('searchbox', { name: 'Tìm khách' }).fill(bo.khach.ten);
+    await expect(luoi.locator('tbody tr')).toHaveCount(1);
+    await luoi
+      .getByRole('button', { name: new RegExp(`^${thoat(bo.khach.ten)}, .*đang làm hoặc chờ$`) })
+      .first()
+      .click();
+    const nhomViec = page.getByRole('dialog').filter({ hasText: bo.khach.ten });
+    await nhomViec.getByRole('button', { name: /Nhập liệu:/ }).click();
+    await expect(hop(page, 'Duyệt việc')).toBeVisible();
+    await nut(hop(page, 'Duyệt việc'), 'Đóng').click();
+
+    // Bản in: đúng khách đã lọc, có dòng điều kiện, không có bộ lọc.
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.getByText(/· Tìm ".*" · 1\/\d+ khách/)).toBeVisible();
+    await expect(luoi.locator('tbody tr')).toHaveCount(1);
+    await expect(luoi.locator('button.o-gon').first()).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Tìm khách' })).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+
+    // Ma trận: ô việc là nút, vẫn phải hiện khi in.
+    await nut(page, 'Ma trận').click();
+    await expect(page).toHaveURL(/xem=ma-tran/);
+    await page.emulateMedia({ media: 'print' });
+    await expect(
+      page.getByRole('button', { name: new RegExp(`^${thoat(bo.khach.ten)}, Nhập liệu:`) }),
+    ).toBeVisible();
+  });
+
   test('trưởng nhóm: xác nhận rồi khóa sổ, không có nút mở khóa', async ({ page }) => {
     await dangNhapBang(page, bo.tn);
     // Việc chưa xác nhận thì không chọn được để khóa sổ.

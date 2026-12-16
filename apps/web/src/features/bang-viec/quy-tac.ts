@@ -172,3 +172,47 @@ export function locMaTran(hang: DongMaTran[], loc: LocMaTran): DongMaTran[] {
       (!q || khong_dau(`${h.ma_khach_hang ?? ''} ${h.ten_khach_hang}`).includes(q)),
   );
 }
+
+export type TrangThaiGon = 'qua_han' | 'xong' | 'dang' | 'khong';
+
+export const O_GON: Record<TrangThaiGon, { dau: string; nhan: string; mau: MauNhan }> = {
+  xong: { dau: '✓', nhan: 'xong', mau: 'tot' },
+  dang: { dau: '●', nhan: 'đang làm hoặc chờ', mau: 'canh' },
+  qua_han: { dau: '!', nhan: 'quá hạn', mau: 'xau' },
+  khong: { dau: '–', nhan: 'không có việc', mau: 'thuong' },
+};
+
+/** Ô không có việc phải làm: không tính, như khi đếm xong/tổng (`BangViec.js`). */
+const KHONG_VIEC: TrangThaiO[] = ['na', 'kps', 'q'];
+
+/**
+ * Trạng thái một nhóm việc của một khách trên lưới gọn (`AppBangViec.html:gSt`, bản 3.16.26, chưa đối
+ * chiếu 3.16.28). Khác bản cũ: ô `kps`, `q` không làm ô thành "đang làm".
+ */
+export function o_gon(cac: readonly TrangThaiO[]): TrangThaiGon {
+  const st = cac.filter((x) => !KHONG_VIEC.includes(x));
+  if (!st.length) return 'khong';
+  if (st.some((x) => x === 'over' || x === 'over7')) return 'qua_han';
+  return st.every((x) => x === 'done' || x === 'late') ? 'xong' : 'dang';
+}
+
+/** Các cột của nhóm mà khách này có ô (kể cả KPS, chưa tới kỳ, để xem được trong hộp). */
+export function viecTrongNhom<C extends { id: string }>(h: { o: Record<string, O> }, cot: C[]) {
+  return cot.flatMap((c) => {
+    const o = h.o[c.id];
+    return o && o.st !== 'na' ? [{ c, o }] : [];
+  });
+}
+
+export type KieuXem = 'ma-tran' | 'gon';
+
+/** Câu mô tả bộ lọc ma trận đang chọn; dùng cho bản in và file Excel. */
+export function moTaLoc(loc: LocMaTran): string {
+  return [
+    loc.q ? `Tìm "${loc.q}"` : '',
+    loc.st ? `Trạng thái ô: ${O_BANG[loc.st as TrangThaiO]?.nhan ?? loc.st}` : '',
+    loc.loai ? `Loại khách: ${LOAI_KHACH[loc.loai as keyof typeof LOAI_KHACH] ?? loc.loai}` : '',
+  ]
+    .filter(Boolean)
+    .join('; ');
+}

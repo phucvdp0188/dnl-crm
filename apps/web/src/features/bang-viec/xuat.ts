@@ -1,6 +1,6 @@
 import type { S } from '../../lib/kieu';
 import type { O, TrangTinh } from '../../lib/xlsx';
-import { chiTietO, diemSo, LOAI_KHACH, locMaTran, nhanO, tenKy, type LocMaTran } from './quy-tac';
+import { chiTietO, diemSo, locMaTran, moTaLoc, nhanO, tenKy, type LocMaTran } from './quy-tac';
 
 type BangThang = S['WorkBoard'];
 
@@ -44,22 +44,7 @@ export function bangXuatBangViec(d: BangThang, loc: LocMaTran): TrangTinh[] {
     [dam('Tháng'), tenKy(d.ky)],
     [dam('Nhân viên'), d.ten_nhan_vien ?? ''],
     [dam('Số khách trong file'), dangLoc ? `${hang.length}/${d.hang.length}` : d.hang.length],
-    ...(dangLoc
-      ? [
-          [
-            dam('Bộ lọc ma trận'),
-            [
-              loc.q ? `Tìm "${loc.q}"` : '',
-              loc.st ? `Trạng thái ô: ${loc.st}` : '',
-              loc.loai
-                ? `Loại khách: ${LOAI_KHACH[loc.loai as keyof typeof LOAI_KHACH] ?? loc.loai}`
-                : '',
-            ]
-              .filter(Boolean)
-              .join('; '),
-          ] as O[],
-        ]
-      : []),
+    ...(dangLoc ? [[dam('Bộ lọc ma trận'), moTaLoc(loc)] as O[]] : []),
     [],
     [dam('Đầu việc'), t.viec],
     [dam('Đã xong'), t.xong],

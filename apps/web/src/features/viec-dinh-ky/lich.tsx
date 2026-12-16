@@ -1,7 +1,7 @@
 'use client';
 
 /** Lịch nghĩa vụ năm: hạn do API tính (đã lùi ngày nghỉ), dấu rà soát căn cứ, thêm sửa xóa. */
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   Bang,
@@ -17,12 +17,15 @@ import {
   TieuDe,
   XungDotPhienBan,
 } from '../../components/ui';
+import { NutXuat } from '../../components/nut-xuat';
 import { api, khop, lay } from '../../lib/api';
 import { homNay, luaChon, ngay, nhan } from '../../lib/dinh-dang';
 import { useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
+import { tenTepXuat } from '../../lib/xuat';
 import { thayDoi } from '../../lib/thay-doi';
 import { OTick, TabViecDinhKy } from './chung';
+import { bangXuatHan, bangXuatLichNam } from './xuat';
 import {
   bodyLich,
   cacHan,
@@ -236,13 +239,17 @@ const lich = (nam: number) => ({
   queryFn: () => lay(api.GET('/v1/compliance-calendar', { params: { query: { nam } } })),
 });
 
+const ngayLeTatCa = {
+  queryKey: ['holidays', 'tat-ca'],
+  queryFn: () => lay(api.GET('/v1/holidays')),
+};
+
+const banDoLe = (d?: S['HolidayList']) =>
+  new Map(d?.rows.flatMap((r) => (r.ngay ? [[r.ngay, r.mo_ta ?? ''] as const] : [])));
+
 /** Mô tả ngày lễ, để nói lý do lùi hạn bằng tên. */
 function useTenNgayLe() {
-  const q = useQuery({
-    queryKey: ['holidays', 'tat-ca'],
-    queryFn: () => lay(api.GET('/v1/holidays')),
-  });
-  return new Map(q.data?.rows.flatMap((r) => (r.ngay ? [[r.ngay, r.mo_ta ?? '']] : [])));
+  return banDoLe(useQuery(ngayLeTatCa).data);
 }
 
 /** Mỗi hạn một dòng: chế độ "Theo tháng" và "Sắp đến hạn". */
@@ -415,12 +422,29 @@ export function LichNghiaVu() {
     tim.trim() && `tìm “${tim.trim()}”`,
     chuaRa && 'chỉ dòng chưa rà soát',
   ].filter(Boolean);
+  // Lấy bằng đúng truy vấn, bộ lọc của màn đang xem (đã có trong bộ đệm nếu màn tải xong).
+  const qc = useQueryClient();
+  const xuat = async () => {
+    const tep = tenTepXuat('lich-nghia-vu');
+    if (cheDo === 'nam') {
+      const d = await qc.fetchQuery(lich(nam));
+      return { tep, trang: [bangXuatLichNam(d.nam, loc(d.rows))] };
+    }
+    const [le, ...cac] = await Promise.all([
+      qc.fetchQuery(ngayLeTatCa),
+      ...namCan(tu, den).map((n) => qc.fetchQuery(lich(n))),
+    ]);
+    const ds = hanTrongKhoang(cacHan(cac.flatMap((c) => loc(c.rows))), tu, den);
+    const ngayLe = new Set(cac.flatMap((c) => c.ngay_le));
+    return { tep, trang: [bangXuatHan(ds, ngayLe, banDoLe(le))] };
+  };
   return (
     <>
       <TieuDe ten="Lịch nghĩa vụ năm" phu="Hạn đã lùi khỏi thứ Bảy, Chủ nhật và ngày lễ.">
         <button type="button" onClick={() => window.print()}>
           In
         </button>
+        <NutXuat dung={xuat} />
         {suaDuoc ? (
           <NutHop nut="Thêm việc vào lịch" chinh>
             {(dong) => <FormLich xong={dong} />}

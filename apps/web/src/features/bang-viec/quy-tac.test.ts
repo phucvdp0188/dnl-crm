@@ -10,6 +10,9 @@ import {
   khoaDuoc,
   thangGoXong,
   locMaTran,
+  moTaLoc,
+  o_gon,
+  viecTrongNhom,
 } from './quy-tac';
 
 const tab = (...permissions: S['MaQuyen'][]) => tabBangViec({ permissions }).map((t) => t.ten);
@@ -118,5 +121,38 @@ describe('locMaTran', () => {
     // "Quá hạn" gồm cả quá hạn trên 7 ngày.
     expect(ten({ st: 'over' })).toEqual(['Đại Phát']);
     expect(ten({ st: 'done', loai: 'kt' })).toEqual([]);
+  });
+});
+
+// Golden theo `AppBangViec.html:gSt`.
+describe('lưới gọn', () => {
+  it('một việc quá hạn là đủ; xong hết mới là xong; còn lại là đang làm', () => {
+    expect(o_gon(['done', 'over', 'doing'])).toBe('qua_han');
+    expect(o_gon(['over7'])).toBe('qua_han');
+    expect(o_gon(['done', 'late'])).toBe('xong');
+    expect(o_gon(['done', 'todo'])).toBe('dang');
+    expect(o_gon(['ret'])).toBe('dang');
+    expect(o_gon(['soon'])).toBe('dang');
+    expect(o_gon(['wait'])).toBe('dang');
+  });
+
+  it('KPS, chưa tới kỳ và ô trống không tính', () => {
+    expect(o_gon([])).toBe('khong');
+    expect(o_gon(['na', 'kps', 'q'])).toBe('khong');
+    expect(o_gon(['done', 'kps', 'q'])).toBe('xong');
+  });
+
+  it('hộp nhóm liệt kê các cột khách có ô, bỏ ô "—"', () => {
+    const h = {
+      o: { a: { st: 'done' as const, viec_id: null }, b: { st: 'na' as const, viec_id: null } },
+    };
+    expect(viecTrongNhom(h, [{ id: 'a' }, { id: 'b' }, { id: 'c' }]).map((x) => x.c.id)).toEqual([
+      'a',
+    ]);
+  });
+
+  it('mô tả bộ lọc bằng nhãn, không bằng mã', () => {
+    expect(moTaLoc({ q: '', st: '', loai: '' })).toBe('');
+    expect(moTaLoc({ q: 'an', st: 'over', loai: '' })).toBe('Tìm "an"; Trạng thái ô: Quá hạn');
   });
 });

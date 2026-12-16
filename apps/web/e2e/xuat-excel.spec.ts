@@ -5,7 +5,7 @@
  */
 import { expect, test, type Download, type Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { Api, chon, dangNhap, dangNhapBang, nut, UNG_VIEN, locNhanh } from './ho-tro';
+import { Api, chon, dangNhap, dangNhapBang, khop, nut, UNG_VIEN, locNhanh } from './ho-tro';
 
 type Hang = (string | number | null)[];
 
@@ -35,6 +35,53 @@ async function xuat(page: Page): Promise<{ ten: string; sheets: Map<string, Hang
 const dem = (v: string | number | null | undefined) => Number(v);
 
 test.describe('xuất Excel', () => {
+  test('lịch nghĩa vụ: đúng danh sách đang lọc, ngày cuối tháng và năm nhuận', async ({
+    page,
+    playwright,
+  }) => {
+    const TEN = 'E2E hạn ngày cuối tháng';
+    const admin = await Api.dangNhap(playwright, 'admin');
+    const tao = await admin.goi('POST', '/v1/compliance-calendar', {
+      loai: 'quan_ly_dnl',
+      chu_ky: 'thang',
+      ten_viec: TEN,
+      ngay: ['cuoi'],
+      khong_lui: true,
+    });
+    expect(tao.status).toBe(201);
+    try {
+      await dangNhap(page);
+      await page.goto('/compliance-calendar');
+      await chon(page, 'Năm').selectOption('2028');
+      await page.getByRole('searchbox', { name: 'Tìm việc, văn bản' }).fill(TEN);
+      await expect(page.locator('table.bang tbody tr')).toHaveCount(1);
+      const nam = await xuat(page);
+      expect(nam.ten).toMatch(/^lich-nghia-vu-\d{4}-\d{2}-\d{2}\.xlsx$/);
+      const b = nam.sheets.get('Lịch 2028')!;
+      expect(b).toHaveLength(3);
+      const cot = (t: string) => b[1]![b[0]!.indexOf(t)];
+      expect(cot('Công việc')).toBe(TEN);
+      expect(cot('T2')).toBe('29/02');
+      expect(cot('T4')).toBe('30/04');
+      expect(cot('T12')).toBe('31/12');
+
+      await page.getByRole('button', { name: 'Theo tháng' }).click();
+      await chon(page, 'Tháng').selectOption('2');
+      await expect(page.locator('table.bang tbody tr')).toHaveCount(1);
+      const thang = (await xuat(page)).sheets.get('Hạn')!;
+      expect(thang).toHaveLength(3);
+      expect(thang[1]!.slice(0, 2)).toEqual(['29/02/2028', '29/02/2028']);
+    } finally {
+      await admin.goi(
+        'DELETE',
+        `/v1/compliance-calendar/${tao.body.id}`,
+        undefined,
+        khop(tao.body.version),
+      );
+      await admin.dong();
+    }
+  });
+
   test('công nợ: đủ mọi trang của bộ lọc, tổng bằng số trên màn hình', async ({
     page,
     playwright,

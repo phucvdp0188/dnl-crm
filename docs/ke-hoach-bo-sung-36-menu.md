@@ -167,9 +167,9 @@ Sau merge (chủ dự án):
 - [x] Kanban đổi trạng thái tuân quyền; tệp tải và xem được.
 - [x] Dòng thời gian: mẫu có bước 3 đợi bước 1, 2.
 
-**K05 – Bảng việc & Lịch**
-- [ ] Bản in và lưới gọn đúng bộ lọc đang chọn.
-- [ ] Excel lịch khớp danh sách; ngày cuối tháng, năm nhuận đúng.
+**K05 – Bảng việc & Lịch** (xong ở S39, xem `handover/S39.md`)
+- [x] Bản in và lưới gọn đúng bộ lọc đang chọn.
+- [x] Excel lịch khớp danh sách; ngày cuối tháng, năm nhuận đúng.
 
 **K06 – API PMKT & chứng từ**
 - [ ] Cùng một phiếu khách–kỳ giống nhau ở Tháng, Năm, Nhân viên.

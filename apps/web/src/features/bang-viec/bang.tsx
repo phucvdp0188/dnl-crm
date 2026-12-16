@@ -3,7 +3,7 @@
 /** Bảng việc tháng của một nhân viên: số tổng, điểm, việc cần làm, ma trận khách × cột. */
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { ChonNhanVien } from '../../components/chon';
 import { NutXuat } from '../../components/nut-xuat';
 import { Bang, CacTruong, Nhan, O, OChon, Tai, The, TieuDe, Truong } from '../../components/ui';
@@ -14,17 +14,20 @@ import type { S } from '../../lib/kieu';
 import { ChonThang, kyNay, TabBangViec, useThamSo } from './chung';
 import { tenTepXuat } from '../../lib/xuat';
 import { HopDuyet } from './duyet';
+import { LuoiGon } from './luoi-gon';
 import {
   chiTietO,
   diemSo,
   LOAI_KHACH,
   LOC_MA_TRAN_TRONG,
   locMaTran,
+  moTaLoc,
   nhanO,
   O_BANG,
   tenKy,
   tenPhan,
   TRANG_THAI_LOC,
+  type KieuXem,
   type LocMaTran,
 } from './quy-tac';
 import { bangXuatBangViec } from './xuat';
@@ -117,12 +120,34 @@ function OMaTran({
   );
 }
 
+/** Chưa chọn kiểu xem thì màn hẹp mở lưới gọn, như bản cũ trên điện thoại (`AppBangViec.html`). */
+const HEP = '(max-width: 760px)';
+const useManHep = () =>
+  useSyncExternalStore(
+    (doi) => {
+      const m = window.matchMedia(HEP);
+      m.addEventListener('change', doi);
+      return () => m.removeEventListener('change', doi);
+    },
+    () => window.matchMedia(HEP).matches,
+    () => false,
+  );
+
+const CAC_KIEU: { ma: KieuXem; nhan: string }[] = [
+  { ma: 'ma-tran', nhan: 'Ma trận' },
+  { ma: 'gon', nhan: 'Lưới gọn' },
+];
+
 function MaTran({
   d,
   mo,
   loc,
   datLoc,
+  kieu,
+  datKieu,
 }: {
+  kieu: KieuXem;
+  datKieu: (k: KieuXem) => void;
   d: BangThang;
   mo: (viecId: string) => void;
   loc: LocMaTran;
@@ -137,6 +162,27 @@ function MaTran({
   const cot = nhom.flatMap((g) => g.cot);
   const boLoc = (
     <>
+      <p className="chi-in">
+        {[
+          `${d.ten_nhan_vien ?? ''} · tháng ${tenKy(d.ky)}`,
+          moTaLoc(loc),
+          `${hang.length}/${d.hang.length} khách`,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+      <div className="tab" role="group" aria-label="Kiểu xem">
+        {CAC_KIEU.map((k) => (
+          <button
+            key={k.ma}
+            type="button"
+            aria-pressed={kieu === k.ma}
+            onClick={() => datKieu(k.ma)}
+          >
+            {k.nhan}
+          </button>
+        ))}
+      </div>
       <div className="loc">
         <O
           ten="Tìm khách"
@@ -172,6 +218,30 @@ function MaTran({
       <>
         {boLoc}
         <p className="mo">Không có khách nào khớp bộ lọc.</p>
+      </>
+    );
+  }
+  if (kieu === 'gon') {
+    return (
+      <>
+        {boLoc}
+        <LuoiGon
+          hang={hang}
+          nhom={nhom}
+          moTa={`Lưới gọn tháng ${tenKy(d.ky)} theo khách hàng`}
+          veO={(h, c, dong) => (
+            <OMaTran
+              o={h.o[c.id]}
+              cot={c}
+              khach={{ id: h.khach_hang_id, ten: h.ten_khach_hang }}
+              ky={d.ky}
+              mo={(id) => {
+                dong();
+                mo(id);
+              }}
+            />
+          )}
+        />
       </>
     );
   }
@@ -237,10 +307,14 @@ function NoiDung({
   d,
   loc,
   datLoc,
+  kieu,
+  datKieu,
 }: {
   d: BangThang;
   loc: LocMaTran;
   datLoc: (v: LocMaTran) => void;
+  kieu: KieuXem;
+  datKieu: (k: KieuXem) => void;
 }) {
   const [viec, setViec] = useState<string | null>(null);
   const coQuyen = useQuyen();
@@ -289,7 +363,7 @@ function NoiDung({
         </The>
       </div>
       <The ten="Ma trận tháng">
-        <MaTran d={d} mo={setViec} loc={loc} datLoc={datLoc} />
+        <MaTran d={d} mo={setViec} loc={loc} datLoc={datLoc} kieu={kieu} datKieu={datKieu} />
       </The>
       {d.khac.length ? (
         <The ten="Việc ở khách người khác phụ trách">
@@ -317,7 +391,9 @@ function NoiDung({
 export function TrangBangViec() {
   const me = useMe();
   const coQuyen = useQuyen();
-  const { ky, nhanVien, dat } = useThamSo();
+  const { ky, nhanVien, xem, dat } = useThamSo();
+  const hep = useManHep();
+  const kieu = xem || (hep ? 'gon' : 'ma-tran');
   const thang = ky || kyNay();
   const xemNguoiKhac = coQuyen('BV_XEMNHOM');
   const nv = nhanVien === me.id ? '' : nhanVien;
@@ -339,6 +415,11 @@ export function TrangBangViec() {
         phu={q.data ? `${q.data.ten_nhan_vien ?? ''} · tháng ${tenKy(thang)}` : undefined}
       >
         {q.data ? (
+          <button type="button" onClick={() => window.print()}>
+            In
+          </button>
+        ) : null}
+        {q.data ? (
           <NutXuat
             dung={async () => ({
               tep: tenTepXuat('bang-viec'),
@@ -359,7 +440,11 @@ export function TrangBangViec() {
           />
         ) : null}
       </div>
-      <Tai q={q}>{(d) => <NoiDung d={d} loc={loc} datLoc={setLoc} />}</Tai>
+      <Tai q={q}>
+        {(d) => (
+          <NoiDung d={d} loc={loc} datLoc={setLoc} kieu={kieu} datKieu={(k) => dat({ xem: k })} />
+        )}
+      </Tai>
     </>
   );
 }
