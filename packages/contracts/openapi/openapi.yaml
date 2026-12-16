@@ -6462,6 +6462,30 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateZaloConfig
+      summary: Sửa cấu hình gửi Zalo (CAIDAT)
+      description: >-
+        Chỉ trường có mặt mới đổi. Cửa sổ tương tác, giữ kết nối và khung giờ, mẫu ZNS (trống = không dùng ZNS), nhắc
+        nợ qua Zalo (mặc định tắt) và bảng loại tin × kênh. Ghi nhật ký thay đổi.
+      tags: [integrations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ZaloConfigPatch' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloStatus' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
   /v1/integrations/zalo/oauth:start:
     post:
       operationId: startZaloOAuth
@@ -6701,6 +6725,40 @@ paths:
         '403':
           $ref: '#/components/responses/Problem'
         '404':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: replyCustomerConversation
+      summary: Trả lời khách qua Zalo hoặc email (TD_GUI, trong phạm vi khách)
+      description: >-
+        Người nhận và kênh theo bảng kênh, loại `chat`: Zalo tư vấn khi cửa sổ còn mở; email khi Zalo không gửi được.
+        Tin được xếp hàng và gửi nền; trạng thái xem ở GET. 422 `khong_gui_duoc` khi không kênh nào dùng được (không
+        ghi trao đổi).
+      tags: [zalo]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConversationReplyRequest' }
+      responses:
+        '201':
+          description: Đã xếp hàng gửi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConversationReplyResult' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+        '429':
           $ref: '#/components/responses/Problem'
   /v1/files:
     get:
@@ -15256,6 +15314,76 @@ components:
         refresh_het_han: { type: [string, 'null'], format: date-time }
         oa_id: { type: [string, 'null'] }
         webhook_url: { type: string }
+        cau_hinh: { $ref: '#/components/schemas/ZaloConfig' }
+    ZaloChannelRow:
+      type: object
+      additionalProperties: false
+      required: [loai, ten, nhom, vai_tro, zalo, email, zns]
+      properties:
+        loai: { type: string }
+        ten: { type: string }
+        nhom: { type: string, enum: [kh, dt] }
+        vai_tro: { type: string, description: Vai trò nhận mặc định, cách nhau dấu phẩy. }
+        zalo: { type: boolean }
+        email:
+          type: string
+          enum: [khong, song_song, loi]
+          description: '`loi`: chỉ khi Zalo và ZNS không gửi được.'
+        zns: { type: string, enum: [khong, loi] }
+    ZaloConfig:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          so_ngay,
+          an_toan_gio,
+          giu_ket_noi,
+          gio_tu,
+          gio_den,
+          uu_tien_sau,
+          zns_mau,
+          zns_du_lieu,
+          nhac_no_qua_zalo,
+          bang_kenh,
+        ]
+      properties:
+        so_ngay: { type: integer }
+        an_toan_gio: { type: integer }
+        giu_ket_noi: { type: boolean }
+        gio_tu: { type: string }
+        gio_den: { type: string }
+        uu_tien_sau: { type: integer }
+        zns_mau: { type: string }
+        zns_du_lieu: { type: object, additionalProperties: { type: string } }
+        nhac_no_qua_zalo: { type: boolean }
+        bang_kenh:
+          type: array
+          items: { $ref: '#/components/schemas/ZaloChannelRow' }
+    ZaloConfigPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        so_ngay: { type: integer, minimum: 1, maximum: 30 }
+        an_toan_gio: { type: integer, minimum: 0, maximum: 72 }
+        giu_ket_noi: { type: boolean }
+        gio_tu: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+        gio_den: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+        uu_tien_sau: { type: integer, minimum: 1, maximum: 10 }
+        zns_mau: { type: string, maxLength: 50, pattern: '^[A-Za-z0-9_-]*$' }
+        zns_du_lieu: { type: object, additionalProperties: { type: string, maxLength: 500 } }
+        nhac_no_qua_zalo: { type: boolean }
+        bang_kenh:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [loai]
+            properties:
+              loai: { type: string }
+              vai_tro: { type: string, maxLength: 200 }
+              zalo: { type: boolean }
+              email: { type: string, enum: [khong, song_song, loi] }
+              zns: { type: string, enum: [khong, loi] }
     ZaloOAuthStart:
       type: object
       additionalProperties: false
@@ -15346,6 +15474,43 @@ components:
         kenh: { type: string, enum: [zalo, cong_khach, email] }
         noi_dung: { type: [string, 'null'] }
         luc: { type: string, format: date-time }
+        gui:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [trang_thai]
+          description: Trạng thái gửi của tin nhân viên gửi từ app; null với tin khách và tin chuyển từ hệ cũ.
+          properties:
+            trang_thai: { type: string, enum: [dang_gui, da_gui, loi, khong_ro] }
+    ConversationReplyRequest:
+      type: object
+      additionalProperties: false
+      required: [noi_dung]
+      properties:
+        noi_dung: { type: string, minLength: 1, maxLength: 2000 }
+    ConversationReplyResult:
+      type: object
+      additionalProperties: false
+      required: [id, code, ben_gui, kenh, noi_dung, luc, gui, tin_zalo, zns, email, khong_gui_zalo]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        ben_gui: { type: string, enum: [khach, nhan_vien] }
+        kenh: { type: string, enum: [zalo, cong_khach, email] }
+        noi_dung: { type: [string, 'null'] }
+        luc: { type: string, format: date-time }
+        gui:
+          type: object
+          additionalProperties: false
+          required: [trang_thai]
+          properties:
+            trang_thai: { type: string, enum: [dang_gui] }
+        tin_zalo: { type: integer, description: Số tin tư vấn đã xếp. }
+        zns: { type: boolean }
+        email: { type: integer, description: Số địa chỉ email xếp ngay. }
+        khong_gui_zalo:
+          type: array
+          items: { type: string }
+          description: Tên người đã liên kết nhưng cửa sổ Zalo đóng.
     ConversationPage:
       type: object
       additionalProperties: false

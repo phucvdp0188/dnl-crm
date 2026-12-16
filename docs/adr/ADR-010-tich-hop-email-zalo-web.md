@@ -211,6 +211,18 @@ này cần.
 - Thông báo "Khách nhắn Zalo" **không chép nội dung tin**: `sys.thong_bao` không bị dọn sau 90 ngày và thông báo có thể đi qua push.
 - Không lấy được token (chưa kết nối OA, refresh hỏng) thì tin chờ ở hàng đợi, thử lại sau 5 phút; không tính là Zalo từ chối người nhận (Z23).
 - `GET /v1/customers/{id}/conversations` phân trang theo `(luc, id)` giảm dần.
+**Đã làm (S43 lát e, 2026-12-17).** Khác hoặc cụ thể hơn mục 4.4:
+
+- Nhóm tin lưu ở bảng `sys.nhom_tin` (migration 0022): giữ kế hoạch dự phòng đến khi mọi tin của bước trước kết thúc, rồi mới xếp ZNS, sau đó email; một kết quả gộp báo về bản ghi nghiệp vụ. Email bù cho người "Chỉ Zalo" bị từ chối cũng chờ cả thư song song gửi xong.
+- **Nhiều nhất một lần:** có tin `khong_ro` thì coi như đã đi, không dự phòng. Tin Zalo/ZNS có hạn 24 giờ (chưa kết nối OA thì rơi xuống email), email 48 giờ.
+- Bảng kênh lưu ở khóa sẵn có `ZaloKenhKH` (dạng hệ cũ, đã chuyển dữ liệu), không phải `ZaloKH_BangKenh`.
+- `ThongBaoKhachService` là hàm `guiChoKhach` (`tich-hop/gui-khach/`) để CLI `jobs:daily` dùng được.
+- Giữ kết nối **tắt khi thiếu cài đặt** `ZaloGiuKetNoi` (hệ cũ mặc định bật). Job 06:00 hẹn gửi 08:00, hết hạn 20:00.
+- Nhắc nợ qua Zalo bật bằng `ZaloNhacNo` (mặc định tắt). Chọn khách vẫn cần email hồ sơ và kiểm hạn mức theo email hồ sơ.
+- ZNS chỉ xếp khi đã cấu hình `ZaloZNS_Template`; đường dẫn và thân lấy theo `Zalo.js`, chưa kiểm với Zalo thật (V10).
+- **Đổi Z62:** khớp mã mà người liên hệ đã có Zalo khác thì không ghi đè; báo người phụ trách, tin vào hộp chưa liên kết. **Đổi Z63:** gán tay uid đang thuộc khách hay người liên hệ ngoài phạm vi thì 409 `uid_ngoai_pham_vi`, kể cả có `xac_nhan`.
+- API mới: `POST /v1/customers/{id}/conversations` (`TD_GUI`), `PATCH /v1/integrations/zalo` (`CAIDAT`).
+- Chưa làm: Zalo cho "Báo khách" chứng từ (C5), để phiên sau.
 
 ### 5. Website WordPress – giữ nguyên giao thức `Web.js`
 

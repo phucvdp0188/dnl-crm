@@ -155,6 +155,13 @@
       "when": 1797435838173,
       "tag": "0021_zalo_loi_fk_deferrable",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797462713073,
+      "tag": "0022_zalo_gui_khach",
+      "breakpoints": true
     }
   ]
 }

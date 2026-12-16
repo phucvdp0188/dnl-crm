@@ -13,7 +13,7 @@ import { pageQuery, paginate } from '../../common/cursor.js';
 import { ProblemError } from '../../common/problem.js';
 import { ENV, type Env } from '../../config/env.js';
 import { DB, type Db, type DbOrTx } from '../../db/client.js';
-import { khachHang, nhacNo, tinDi } from '../../db/schema/index.js';
+import { khachHang, nhacNo, nhomTin, tinDi } from '../../db/schema/index.js';
 import { baoKetQua, CHUA_GUI, type TinRow } from './doi-tuong.js';
 import type { NoiDungEmail } from './xep-tin.js';
 
@@ -110,8 +110,14 @@ export class TinDiService {
         .limit(1);
       return rows.length > 0;
     }
-    if (t.doiTuong !== 'fin.nhac_no' || !t.doiTuongId) return false;
-    const [goc] = await tx.select().from(nhacNo).where(eq(nhacNo.id, t.doiTuongId));
+    let { doiTuong, doiTuongId } = t;
+    if (doiTuong === 'sys.nhom_tin') {
+      const [n] = await tx.select().from(nhomTin).where(eq(nhomTin.id, t.nhomId));
+      doiTuong = n?.doiTuong ?? null;
+      doiTuongId = n?.doiTuongId ?? null;
+    }
+    if (doiTuong !== 'fin.nhac_no' || !doiTuongId) return false;
+    const [goc] = await tx.select().from(nhacNo).where(eq(nhacNo.id, doiTuongId));
     if (!goc) return true;
     const rows = await tx
       .select({ id: nhacNo.id })

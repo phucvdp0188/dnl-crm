@@ -426,6 +426,31 @@ export const tinDi = sys.table(
   ],
 );
 
+/**
+ * Một thông báo gửi khách theo bảng kênh (ADR-010 mục 4.4): `id` = `tin_di.nhom_id`. Giữ dữ liệu của bước dự phòng
+ * (ZNS, email) đến khi nhóm kết thúc, và gộp kết quả để báo một lần về bản ghi nghiệp vụ.
+ */
+export const nhomTin = sys.table(
+  'nhom_tin',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    khachHangId: uuid('khach_hang_id').references((): AnyPgColumn => khachHang.id, {
+      onDelete: 'set null',
+    }),
+    loai: text('loai').notNull(),
+    /** Đầu vào của bước sau (`tich-hop/gui-khach/nhom-tin.ts`); xóa khi nhóm kết thúc. */
+    duPhong: jsonb('du_phong'),
+    doiTuong: text('doi_tuong'),
+    doiTuongId: uuid('doi_tuong_id'),
+    /** Có tin hỏng mà không chắc là chưa giao: kết quả gộp không được ghi "Chưa gửi". */
+    coTheDaGiao: boolean('co_the_da_giao').notNull().default(false),
+    xongLuc: timestamp('xong_luc', { withTimezone: true }),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('nhom_tin_khach_hang_idx').on(t.khachHangId)],
+);
+
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType: () => 'bytea',
 });

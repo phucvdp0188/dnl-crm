@@ -331,6 +331,8 @@ describe('job hằng ngày', () => {
       zalo_token_bat: false,
       zalo_token_da_lam_moi: false,
       zalo_token_loi: null,
+      zalo_giu_ket_noi: 0,
+      zalo_giu_ket_noi_loi: false,
       zalo_noi_dung_da_xoa: 0,
       rui_ro_bat: false,
       rui_ro_da_xu_ly: 0,

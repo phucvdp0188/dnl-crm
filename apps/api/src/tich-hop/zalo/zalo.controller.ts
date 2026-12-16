@@ -6,6 +6,7 @@ import {
   HttpCode,
   Inject,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -21,6 +22,9 @@ import { requestContext } from '../../auth/auth.controller.js';
 import { CurrentActor, Public, RequirePermission } from '../../auth/decorators.js';
 import { parseId } from '../../common/chung.js';
 import { gioiHanIp } from '../../common/gioi-han-ip.js';
+import { IdempotencyService } from '../../common/idempotency.service.js';
+import { suaCauHinhZalo, xemCauHinhZalo, ZaloConfigBody } from '../gui-khach/sua-cau-hinh.js';
+import { TraLoiBody, TraLoiService } from '../gui-khach/tra-loi.service.js';
 import { parseBody, ProblemError } from '../../common/problem.js';
 import { ENV, type Env } from '../../config/env.js';
 import { REDIS } from '../../infra/infra.module.js';
@@ -141,11 +145,30 @@ export class ZaloAdminController {
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(ENV) private readonly env: Env,
     private readonly audit: AuditService,
+    @Inject(DB) private readonly db: Db,
   ) {}
+
+  @Patch('zalo')
+  @RequirePermission('CAIDAT')
+  async suaCauHinh(
+    @CurrentActor() actor: UserActor,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    await suaCauHinhZalo(
+      this.db,
+      this.audit,
+      actor,
+      parseBody(ZaloConfigBody, body),
+      requestContext(req),
+    );
+    return this.trangThai();
+  }
 
   @Get('zalo')
   @RequirePermission('CAIDAT')
   async trangThai() {
+    const cau_hinh = await xemCauHinhZalo(this.db);
     if (!this.ctx)
       return {
         che_do: 'tat',
@@ -154,8 +177,10 @@ export class ZaloAdminController {
         refresh_het_han: null,
         oa_id: null,
         webhook_url: this.webhookUrl(),
+        cau_hinh,
       };
     return {
+      cau_hinh,
       che_do: this.ctx.che_do,
       ...(await this.ctx.tokens.trangThai()),
       webhook_url: this.webhookUrl(),
@@ -195,7 +220,31 @@ const UidParam = z.string().regex(/^\d{6,25}$/);
 
 @Controller()
 export class ZaloLienKetController {
-  constructor(private readonly svc: ZaloLienKetService) {}
+  constructor(
+    private readonly svc: ZaloLienKetService,
+    private readonly traLoi: TraLoiService,
+    private readonly idempotency: IdempotencyService,
+  ) {}
+
+  @Post('customers/:id/conversations')
+  @RequirePermission('TD_GUI')
+  gui(
+    @CurrentActor() actor: UserActor,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const khachId = parseId(id);
+    const input = parseBody(TraLoiBody, body);
+    return this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 201,
+      run: (tx) => this.traLoi.gui(tx, actor, khachId, input, requestContext(req)),
+    });
+  }
 
   @Get('contacts/:id/zalo')
   @RequirePermission('TD_GUI')

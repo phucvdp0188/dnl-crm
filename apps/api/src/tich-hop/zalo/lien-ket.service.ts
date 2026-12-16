@@ -5,7 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import { chuan_cau_hinh_cua_so, cua_so_zalo, tien_to_zalo } from '@dnl/domain';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../../audit/audit.service.js';
 import type { UserActor } from '../../auth/actor.js';
@@ -13,7 +13,7 @@ import { KH_COLS } from '../../common/chung.js';
 import { caiDatChu } from '../../common/du-lieu.js';
 import { ProblemError } from '../../common/problem.js';
 import { DB, type Db, type DbOrTx } from '../../db/client.js';
-import { khachHang, lienHe, traoDoi, zaloSuKien } from '../../db/schema/index.js';
+import { khachHang, lienHe, tinDi, traoDoi, zaloSuKien } from '../../db/schema/index.js';
 import { REDIS } from '../../infra/infra.module.js';
 import type { Redis } from 'ioredis';
 import { ScopeService } from '../../scope/scope.service.js';
@@ -167,6 +167,39 @@ export class ZaloLienKetService {
     };
   }
 
+  /**
+   * S43 (đổi Z63): uid đang thuộc khách hay người liên hệ ngoài phạm vi người gán thì từ chối, kể cả khi đã xác
+   * nhận. Thông điệp không nêu tên để không lộ khách ngoài phạm vi.
+   */
+  private async uidTrongPhamVi(tx: DbOrTx, actor: UserActor, uid: string): Promise<void> {
+    const tuChoi = () =>
+      new ProblemError(
+        409,
+        'uid_ngoai_pham_vi',
+        'Zalo này đang liên kết với khách ngoài phạm vi của bạn. Nhờ quản lý xử lý.',
+      );
+    const ids = (await khachCuaUid(tx, uid)).map((k) => k.khachId);
+    if (ids.length) {
+      const thay = await tx
+        .select({ id: khachHang.id })
+        .from(khachHang)
+        .where(and(inArray(khachHang.id, ids), this.scope.customerCondition(actor, KH_COLS)));
+      if (thay.length < ids.length) throw tuChoi();
+    }
+    const [ngoai] = await tx
+      .select({ id: lienHe.id })
+      .from(lienHe)
+      .where(
+        and(
+          eq(lienHe.zaloUid, uid),
+          isNull(lienHe.deletedAt),
+          sql`not coalesce(${this.scope.contactCondition(actor)}, false)`,
+        ),
+      )
+      .limit(1);
+    if (ngoai) throw tuChoi();
+  }
+
   /** Z63: gán tay một uid đang nằm trong hộp cho một người liên hệ trong phạm vi. */
   async gan(actor: UserActor, uid: string, body: z.infer<typeof GanBody>, ctx: RequestContext) {
     this.bat();
@@ -190,6 +223,7 @@ export class ZaloLienKetService {
         .limit(1);
       // Chỉ gán được uid đã thật sự nhắn vào OA: không liên kết uid tùy ý.
       if (!sk.length) throw khongTimThay();
+      await this.uidTrongPhamVi(tx, actor, uid);
       const khac = await tx
         .select({ id: lienHe.id })
         .from(lienHe)
@@ -288,6 +322,26 @@ export class ZaloLienKetService {
       .orderBy(desc(traoDoi.luc), desc(traoDoi.id))
       .limit(limit + 1);
     const trang = rows.slice(0, limit);
+    const nhomIds = trang.flatMap((t) => (t.nhomTinId ? [t.nhomTinId] : []));
+    const tin = nhomIds.length
+      ? await this.db
+          .select({ nhomId: tinDi.nhomId, trangThai: tinDi.trangThai })
+          .from(tinDi)
+          .where(inArray(tinDi.nhomId, nhomIds))
+      : [];
+    /** Gộp như nhóm tin: còn chờ → đang gửi; có tin đi → đã gửi; không rõ → không rõ; còn lại là lỗi. */
+    const gui = (nhomId: string | null) => {
+      const ds = tin.filter((x) => x.nhomId === nhomId).map((x) => x.trangThai);
+      if (!nhomId || !ds.length) return null;
+      const trang_thai = ds.some((x) => x === 'cho' || x === 'dang_gui')
+        ? ('dang_gui' as const)
+        : ds.includes('da_gui')
+          ? ('da_gui' as const)
+          : ds.includes('khong_ro')
+            ? ('khong_ro' as const)
+            : ('loi' as const);
+      return { trang_thai };
+    };
     return {
       rows: trang.map((t) => ({
         id: t.id,
@@ -296,6 +350,7 @@ export class ZaloLienKetService {
         kenh: t.kenh,
         noi_dung: t.noiDung,
         luc: t.luc.toISOString(),
+        gui: gui(t.nhomTinId),
       })),
       next_cursor:
         rows.length > limit && trang.at(-1)

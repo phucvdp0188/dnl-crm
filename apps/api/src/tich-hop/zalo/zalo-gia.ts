@@ -22,6 +22,12 @@ export class ZaloGia implements ZaloClient {
   /** Số lần gọi theo hàm: để test khẳng định "chỉ gọi Zalo một lần". */
   readonly goi: Record<string, number> = {};
   readonly daGui: TinDaGui[] = [];
+  readonly daGuiZns: {
+    sdt: string;
+    templateId: string;
+    data: Record<string, string>;
+    trackingId: string;
+  }[] = [];
   /** Tin khách trong hộp của OA giả, mới nhất trước (cho đối soát). */
   tinGanDay: TinZaloChat[] = [];
   oa: ThongTinOa = { ten: 'OA giả', oaId: '1000000000000000001' };
@@ -33,7 +39,7 @@ export class ZaloGia implements ZaloClient {
   private refreshHopLe: string | null = null;
 
   datLoi(
-    ham: 'doiMa' | 'lamMoiToken' | 'guiTuVan' | 'layThongTinOa' | 'danhSachChatGanDay',
+    ham: 'doiMa' | 'lamMoiToken' | 'guiTuVan' | 'guiZns' | 'layThongTinOa' | 'danhSachChatGanDay',
     loi: LoiZalo,
   ): void {
     this.loiKe.set(ham, loi);
@@ -81,6 +87,18 @@ export class ZaloGia implements ZaloClient {
     this.vao('guiTuVan');
     this.daGui.push({ uid, text, ...(nut ? { nut } : {}) });
     return Promise.resolve({ msgId: `gia-${this.daGui.length}` });
+  }
+
+  guiZns(
+    _access: string,
+    sdt: string,
+    templateId: string,
+    data: Record<string, string>,
+    trackingId: string,
+  ): Promise<{ msgId: string | null }> {
+    this.vao('guiZns');
+    this.daGuiZns.push({ sdt, templateId, data, trackingId });
+    return Promise.resolve({ msgId: `gia-zns-${this.daGuiZns.length}` });
   }
 
   danhSachChatGanDay(_access: string, offset: number, count: number): Promise<TinZaloChat[]> {
