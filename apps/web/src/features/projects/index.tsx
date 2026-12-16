@@ -23,14 +23,20 @@ import {
   SoChinh,
 } from '../../components/ui';
 import { BuocTrangThai } from '../../components/buoc-trang-thai';
+import { NutXuat } from '../../components/nut-xuat';
+import { TraoDoi } from '../../components/trao-doi';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
+import { layHetTrang, tenTepXuat } from '../../lib/xuat';
 import type { S } from '../../lib/kieu';
 import { BangViec } from '../tasks/bang';
 import { FormViec } from '../tasks/form';
 import { FormSuaDuAn } from './form-sua';
+import { DongThoiGianDuAn } from './dong-thoi-gian';
 import { FormDuAn } from './form';
+import { coNhanCamKet, conLai } from './quy-tac';
+import { bangXuatDuAn } from './xuat';
 
 type TtDa = S['ProjectStatus']['trang_thai'];
 
@@ -41,7 +47,8 @@ export function DanhSachDuAn() {
   const [cuaToi, setCuaToi] = useState(false);
   const [tim, setTim] = useState('');
   const q = useTre(tim.trim());
-  const ds = useDanhSach(['projects', q, tt, cuaToi], (cursor) =>
+  // Màn hình và nút xuất Excel dùng chung lệnh gọi này nên cùng bộ lọc, cùng quyền.
+  const tai = (cursor?: string) =>
     lay(
       api.GET('/v1/projects', {
         params: {
@@ -53,11 +60,17 @@ export function DanhSachDuAn() {
           },
         },
       }),
-    ),
-  );
+    );
+  const ds = useDanhSach(['projects', q, tt, cuaToi], tai);
   return (
     <>
       <TieuDe ten="Dự án">
+        <NutXuat
+          dung={async () => ({
+            tep: tenTepXuat('du-an'),
+            trang: [bangXuatDuAn(await layHetTrang(tai))],
+          })}
+        />
         {coQuyen('DA_TAO') ? (
           <NutHop nut="Tạo dự án" chinh>
             {(dong) => (
@@ -102,6 +115,11 @@ export function DanhSachDuAn() {
               { ten: 'Quản lý', o: (r) => r.ten_quan_ly ?? '—' },
               { ten: 'Hạn', o: (r) => ngay(r.han_hoan_thanh) },
               {
+                ten: 'Hạn cam kết',
+                o: (r) => <CamKet p={r} />,
+              },
+              { ten: 'Doanh thu', so: true, o: (r) => tien(r.gia_tri) },
+              {
                 ten: 'Trạng thái',
                 o: (r) => <TrangThai ma={r.trang_thai} nhan={nhan('TT_DA', r.trang_thai)} />,
               },
@@ -130,7 +148,12 @@ export function ChiTietDuAn({ id }: { id: string }) {
     queryFn: () => lay(api.GET('/v1/projects/{id}', { params: { path: { id } } })),
   });
   const viec = useDanhSach(['tasks', 'du_an', id], (cursor) =>
-    lay(api.GET('/v1/tasks', { params: { query: { du_an_id: id, limit: 200, cursor } } })),
+    // Không gửi `mo=false` thì máy chủ chỉ trả việc chưa đóng.
+    lay(
+      api.GET('/v1/tasks', {
+        params: { query: { du_an_id: id, mo: 'false', limit: 200, cursor } },
+      }),
+    ),
   );
   const sinh = useGhi((version: number, khoa) =>
     lay(
@@ -202,6 +225,13 @@ export function ChiTietDuAn({ id }: { id: string }) {
                       <Link href={`/orders/${p.don_hang_id}`}>Xem đơn hàng</Link>
                     </Truong>
                   ) : null}
+                  <Truong ten="Ngày đủ hồ sơ">{ngay(p.ngay_nhan_hs)}</Truong>
+                  <Truong ten="Phụ trách hồ sơ">{p.ten_phu_trach_hs}</Truong>
+                  <Truong ten="Cam kết">
+                    {p.ck_so ? `${p.ck_so} ${nhan('TG_DONVI', p.ck_don_vi).toLowerCase()}` : null}
+                  </Truong>
+                  <Truong ten="Nguồn cam kết">{p.ck_nguon}</Truong>
+                  <Truong ten="Hạn cam kết">{p.han_cam_ket ? <CamKet p={p} /> : null}</Truong>
                   <Truong ten="Doanh thu">{tien(p.gia_tri)}</Truong>
                   <Truong ten="Lý do sửa doanh thu">{p.dt_ly_do}</Truong>
                   <Truong ten="Mô tả">{p.mo_ta}</Truong>
@@ -213,6 +243,8 @@ export function ChiTietDuAn({ id }: { id: string }) {
                 <BangViec rows={viec.rows} />
                 <TaiThem q={viec} />
               </The>
+              <DongThoiGianDuAn rows={viec.rows} />
+              <TraoDoi loai="du_an" id={p.id} />
             </div>
             {p.duoc_sua ? (
               <aside className="ct-phu">
@@ -223,6 +255,19 @@ export function ChiTietDuAn({ id }: { id: string }) {
         </>
       )}
     </Tai>
+  );
+}
+
+function CamKet({ p }: { p: S['ProjectListItem'] | S['Project'] }) {
+  if (!p.han_cam_ket) return <>—</>;
+  const n = coNhanCamKet(p);
+  return (
+    <>
+      {ngay(p.han_cam_ket)} {n ? <Nhan mau={n.mau}>{n.nhan}</Nhan> : null}
+      {p.trang_thai === 'hoan_thanh' || p.trang_thai === 'huy' ? null : (
+        <small className="mo"> {conLai(p.ck_con_lai)}</small>
+      )}
+    </>
   );
 }
 

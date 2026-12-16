@@ -1,12 +1,22 @@
 'use client';
 
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ChonKhach, ChonNhanVien } from '../../components/chon';
 import { Form, O, OChon, OVan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
-import { hoacNull, luaChon } from '../../lib/dinh-dang';
-import { useGhi, useMe } from '../../lib/hooks';
+import { luaChon } from '../../lib/dinh-dang';
+import { useGhi, useMe, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
+import { ChonNhieuNhanVien } from './chon-nhieu';
+import { kiemTao, loaiPhieu, thanhBodyTao, type LoaiKy, type NhapViecMoi } from './quy-tac';
+
+const LOAI_KY = [
+  { ma: 'thang', nhan: 'Tháng' },
+  { ma: 'quy', nhan: 'Quý' },
+  { ma: 'nam', nhan: 'Năm' },
+  { ma: 'ngay', nhan: 'Theo lần (ngày)' },
+];
 
 export function FormViec({
   khachHangId = '',
@@ -18,17 +28,49 @@ export function FormViec({
   xong: (v: S['Task']) => void;
 }) {
   const me = useMe();
-  const [v, setV] = useState({
+  const coQuyen = useQuyen();
+  const lapPhieu = coQuyen('BC_LAP');
+  const [v, setV] = useState<NhapViecMoi>({
+    mau_id: '',
     tieu_de: '',
     khach_hang_id: khachHangId,
+    du_an_id: duAnId ?? '',
     nguoi_thuc_hien: me.id,
+    nguoi_giam_sat: '',
+    nguoi_phoi_hop: [],
     han_xu_ly: '',
-    uu_tien: 'trung_binh',
+    uu_tien: '',
+    danh_muc: '',
+    loai_bc: '',
+    loai_ky: '',
+    ky_gia_tri: '',
+    ky_quy: '1',
     checklist: '',
     ghi_chu: '',
   });
-  const dat = (k: keyof typeof v) => (e: { target: { value: string } }) =>
+  const [loiWeb, setLoiWeb] = useState<Error | null>(null);
+  const dat = (k: keyof NhapViecMoi) => (e: { target: { value: string } }) =>
     setV((x) => ({ ...x, [k]: e.target.value }));
+
+  const mau = useQuery({
+    queryKey: ['task-templates'],
+    queryFn: () => lay(api.GET('/v1/task-templates')),
+  });
+  const mauSuVu = (mau.data?.rows ?? []).filter((m) => m.chu_ky === 'su_vu' && m.kich_hoat);
+  const mauChon = mauSuVu.find((m) => m.id === v.mau_id);
+  const cacLoaiBc = [...new Set((mau.data?.rows ?? []).flatMap((m) => m.loai_bc ?? []))];
+
+  const duAn = useQuery({
+    queryKey: ['projects', 'chon', v.khach_hang_id],
+    queryFn: () =>
+      lay(
+        api.GET('/v1/projects', {
+          params: { query: { khach_hang_id: v.khach_hang_id || undefined, limit: 100 } },
+        }),
+      ),
+    enabled: !duAnId && coQuyen('DA_XEM'),
+  });
+
   const m = useGhi(
     (body: S['TaskCreate'], khoa) =>
       lay(api.POST('/v1/tasks', { params: { header: { 'Idempotency-Key': khoa } }, body })),
@@ -38,29 +80,50 @@ export function FormViec({
     <Form
       nut="Tạo công việc"
       dangGui={m.isPending}
-      loi={m.error}
+      loi={loiWeb ?? m.error}
       onGui={() => {
-        const checklist = v.checklist
-          .split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean);
-        m.mutate({
-          tieu_de: v.tieu_de,
-          nguoi_thuc_hien: v.nguoi_thuc_hien || null,
-          han_xu_ly: v.han_xu_ly || null,
-          uu_tien: v.uu_tien as S['TaskCreate']['uu_tien'],
-          ghi_chu: hoacNull(v.ghi_chu),
-          ...(v.khach_hang_id ? { khach_hang_id: v.khach_hang_id } : {}),
-          ...(duAnId ? { du_an_id: duAnId } : {}),
-          ...(checklist.length ? { checklist } : {}),
-        });
+        const l = kiemTao(v, lapPhieu);
+        setLoiWeb(l ? new Error(l) : null);
+        if (!l) m.mutate(thanhBodyTao(v, lapPhieu, !!mauChon?.loai_bc));
       }}
     >
-      <O ten="Tiêu đề" required value={v.tieu_de} onChange={dat('tieu_de')} />
+      {mauSuVu.length ? (
+        <OChon
+          ten="Mẫu việc sự vụ"
+          trong="— Không dùng mẫu —"
+          luaChon={mauSuVu.map((x) => ({ ma: x.id, nhan: x.ten_viec }))}
+          value={v.mau_id}
+          onChange={(e) => {
+            const chon = mauSuVu.find((x) => x.id === e.target.value);
+            setV((x) => ({ ...x, mau_id: e.target.value, loai_bc: chon?.loai_bc ?? '' }));
+          }}
+          goiY="Ô để trống bên dưới sẽ điền theo mẫu."
+        />
+      ) : null}
+      <O ten="Tiêu đề" required={!v.mau_id} value={v.tieu_de} onChange={dat('tieu_de')} />
       {khachHangId ? null : (
         <ChonKhach
           giaTri={v.khach_hang_id}
-          doi={(id) => setV((x) => ({ ...x, khach_hang_id: id }))}
+          doi={(id) => setV((x) => ({ ...x, khach_hang_id: id, du_an_id: '' }))}
+        />
+      )}
+      {duAnId || !coQuyen('DA_XEM') ? null : (
+        <OChon
+          ten="Dự án"
+          trong="— Không —"
+          luaChon={(duAn.data?.rows ?? []).map((p) => ({
+            ma: p.id,
+            nhan: `${p.code} · ${p.ten_da ?? ''}`,
+          }))}
+          value={v.du_an_id}
+          onChange={(e) => {
+            const p = duAn.data?.rows.find((x) => x.id === e.target.value);
+            setV((x) => ({
+              ...x,
+              du_an_id: e.target.value,
+              khach_hang_id: p?.khach_hang_id ?? x.khach_hang_id,
+            }));
+          }}
         />
       )}
       <ChonNhanVien
@@ -68,13 +131,73 @@ export function FormViec({
         giaTri={v.nguoi_thuc_hien}
         doi={(id) => setV((x) => ({ ...x, nguoi_thuc_hien: id }))}
       />
+      <ChonNhanVien
+        ten="Người giám sát"
+        trong="— Không —"
+        giaTri={v.nguoi_giam_sat}
+        doi={(id) => setV((x) => ({ ...x, nguoi_giam_sat: id }))}
+      />
+      <ChonNhieuNhanVien
+        ten="Phối hợp"
+        giaTri={v.nguoi_phoi_hop}
+        doi={(ids) => setV((x) => ({ ...x, nguoi_phoi_hop: ids }))}
+      />
       <O ten="Hạn xử lý" type="date" value={v.han_xu_ly} onChange={dat('han_xu_ly')} />
       <OChon
         ten="Ưu tiên"
+        trong="— Mặc định —"
         luaChon={luaChon('UU_TIEN')}
         value={v.uu_tien}
         onChange={dat('uu_tien')}
       />
+      <O ten="Danh mục" value={v.danh_muc} onChange={dat('danh_muc')} />
+      {lapPhieu ? (
+        <>
+          <O
+            ten="Loại phiếu báo cáo"
+            list="loai-bc-viec"
+            value={v.loai_bc}
+            onChange={dat('loai_bc')}
+            goiY="Để trống thì không lập phiếu."
+          />
+          <datalist id="loai-bc-viec">
+            {cacLoaiBc.map((x) => (
+              <option key={x} value={x} />
+            ))}
+          </datalist>
+        </>
+      ) : null}
+      <OChon
+        ten="Loại kỳ"
+        trong="— Không —"
+        required={!!loaiPhieu(v, lapPhieu)}
+        luaChon={LOAI_KY}
+        value={v.loai_ky}
+        onChange={(e) => setV((x) => ({ ...x, loai_ky: e.target.value as LoaiKy, ky_gia_tri: '' }))}
+      />
+      {v.loai_ky === 'thang' ? (
+        <O ten="Tháng của kỳ" type="month" value={v.ky_gia_tri} onChange={dat('ky_gia_tri')} />
+      ) : null}
+      {v.loai_ky === 'ngay' ? (
+        <O ten="Ngày của kỳ" type="date" value={v.ky_gia_tri} onChange={dat('ky_gia_tri')} />
+      ) : null}
+      {v.loai_ky === 'quy' ? (
+        <OChon
+          ten="Quý"
+          luaChon={['1', '2', '3', '4'].map((q) => ({ ma: q, nhan: `Quý ${q}` }))}
+          value={v.ky_quy}
+          onChange={dat('ky_quy')}
+        />
+      ) : null}
+      {v.loai_ky === 'quy' || v.loai_ky === 'nam' ? (
+        <O
+          ten="Năm của kỳ"
+          inputMode="numeric"
+          maxLength={4}
+          value={v.ky_gia_tri}
+          onChange={dat('ky_gia_tri')}
+        />
+      ) : null}
       <OVan
         ten="Đầu mục kiểm tra (mỗi dòng một mục)"
         value={v.checklist}

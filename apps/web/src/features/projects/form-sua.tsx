@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ChonNhanVien } from '../../components/chon';
+import { OCamKet } from './o-cam-ket';
 import { Form, O, OVan, XungDotPhienBan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { useGhi, useNhanVien } from '../../lib/hooks';
@@ -114,6 +115,7 @@ export function FormSuaDuAn({ p, xong }: { p: S['Project']; xong: () => void }) 
           </div>
         </fieldset>
       ) : null}
+      <OCamKet v={v} dat={(sua) => setV((x) => ({ ...x, ...sua }))} khoa={!duocSua} />
       <OVan ten="Mô tả" disabled={!duocSua} value={v.mo_ta} onChange={dat('mo_ta')} />
       <OVan ten="Kết luận" value={v.ket_luan} onChange={dat('ket_luan')} />
     </Form>

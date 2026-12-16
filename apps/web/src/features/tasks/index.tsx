@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ChonKhach, ChonNhanVien } from '../../components/chon';
 import { NutXuat } from '../../components/nut-xuat';
+import { DsTep, PhienBan } from '../../components/tep';
+import { TraoDoi } from '../../components/trao-doi';
 import {
   CacTruong,
   Form,
@@ -32,11 +34,17 @@ import type { S } from '../../lib/kieu';
 import { CanhBaoLamThay, TheDuyet, VungLamThay } from '../bang-viec/duyet';
 import { layHetTrang, tenTepXuat } from '../../lib/xuat';
 import { BangViec } from './bang';
+import { FormChuyenGiao } from './chuyen-giao';
+import { KanbanViec } from './kanban';
 import { FormViec } from './form';
 import { FormSuaViec } from './form-sua';
 import { bangXuatViec } from './xuat';
 
 type TtCv = S['TaskStatus']['trang_thai'];
+const TT_THEO_LOC: Record<string, TtCv | undefined> = {
+  cho_duyet: 'cho_duyet',
+  xong: 'hoan_thanh',
+};
 
 export function DanhSachViec() {
   const router = useRouter();
@@ -44,6 +52,7 @@ export function DanhSachViec() {
   const coQuyen = useQuyen();
   const [cuaToi, setCuaToi] = useState(sp.get('cua_toi') !== 'false');
   const [loc, setLoc] = useState(sp.get('loc') ?? 'mo');
+  const [xem, setXem] = useState(sp.get('xem') === 'kanban' ? 'kanban' : 'ds');
   const [tt, setTt] = useState('');
   const [tim, setTim] = useState('');
   const q = useTre(tim.trim());
@@ -56,19 +65,21 @@ export function DanhSachViec() {
         params: {
           query: {
             cua_toi: cuaToi ? 'true' : undefined,
-            mo: loc === 'mo' && !tt ? 'true' : undefined,
+            // Không gửi gì thì máy chủ chỉ trả việc chưa đóng.
+            mo: tt ? undefined : loc === 'mo' ? 'true' : loc === 'tat_ca' ? 'false' : undefined,
             qua_han: loc === 'qua_han' ? 'true' : undefined,
             han: loc === 'hom_nay' || loc === '7_ngay' ? loc : undefined,
             q: q || undefined,
             nguoi_thuc_hien: nguoi || undefined,
             khach_hang_id: khach || undefined,
-            trang_thai: (tt || undefined) as TtCv | undefined,
+            trang_thai: (tt || TT_THEO_LOC[loc] || undefined) as TtCv | undefined,
+            limit: xem === 'kanban' ? 200 : undefined,
             cursor,
           },
         },
       }),
     );
-  const ds = useDanhSach(['tasks', cuaToi, loc, tt, q, nguoi, khach], tai);
+  const ds = useDanhSach(['tasks', cuaToi, loc, tt, q, nguoi, khach, xem], tai);
   return (
     <>
       <TieuDe ten="Công việc">
@@ -78,6 +89,11 @@ export function DanhSachViec() {
             trang: [bangXuatViec(await layHetTrang(tai))],
           })}
         />
+        {coQuyen('CV_GIAO') ? (
+          <NutHop nut="Chuyển giao" ten="Chuyển giao công việc">
+            {() => <FormChuyenGiao />}
+          </NutHop>
+        ) : null}
         {coQuyen('CV_SUA') ? (
           <NutHop nut="Thêm việc" chinh>
             {(dong) => (
@@ -92,6 +108,19 @@ export function DanhSachViec() {
         ) : null}
       </TieuDe>
       <LocNhanh
+        ten="Kiểu xem"
+        tatCa={false}
+        luaChon={[
+          { ma: 'ds', nhan: 'Danh sách' },
+          { ma: 'kanban', nhan: 'Kanban' },
+        ]}
+        value={xem}
+        doi={(v) => {
+          setXem(v);
+          router.replace(v === 'kanban' ? '/tasks?xem=kanban' : '/tasks', { scroll: false });
+        }}
+      />
+      <LocNhanh
         ten="Hiển thị"
         tatCa={false}
         luaChon={[
@@ -99,6 +128,8 @@ export function DanhSachViec() {
           { ma: 'hom_nay', nhan: 'Hạn hôm nay' },
           { ma: '7_ngay', nhan: 'Hạn 7 ngày tới' },
           { ma: 'qua_han', nhan: 'Quá hạn' },
+          { ma: 'cho_duyet', nhan: 'Chờ duyệt' },
+          { ma: 'xong', nhan: 'Đã xong' },
           { ma: 'tat_ca', nhan: 'Tất cả' },
         ]}
         value={loc}
@@ -148,7 +179,13 @@ export function DanhSachViec() {
       </ThanhLoc>
       <The>
         <LoiHop loi={ds.error} />
-        {ds.isPending ? <p role="status">Đang tải…</p> : <BangViec rows={ds.rows} />}
+        {ds.isPending ? (
+          <p role="status">Đang tải…</p>
+        ) : xem === 'kanban' ? (
+          <KanbanViec rows={ds.rows} />
+        ) : (
+          <BangViec rows={ds.rows} />
+        )}
         <TaiThem q={ds} />
       </The>
     </>
@@ -224,8 +261,32 @@ export function ChiTietViec({ id }: { id: string }) {
                   <Truong ten="Giám sát">{v.ten_nguoi_giam_sat}</Truong>
                   <Truong ten="Phối hợp">{v.ten_nguoi_phoi_hop.join(', ')}</Truong>
                   <Truong ten="Danh mục">{v.danh_muc}</Truong>
+                  <Truong ten="Loại">{v.loai ? nhan('LOAI_CV', v.loai) : null}</Truong>
+                  <Truong ten="Kỳ">{v.ky}</Truong>
+                  <Truong ten="Ngày tạo">{ngay(v.ngay_tao)}</Truong>
+                  <Truong ten="Bắt đầu">{ngay(v.bat_dau)}</Truong>
+                  <Truong ten="Mẫu việc">{v.mau_cong_viec_code}</Truong>
+                  <Truong ten="Phiếu báo cáo">
+                    {v.phieu_bao_cao ? (
+                      <Link href={`/reports/${v.phieu_bao_cao.id}`}>
+                        {v.phieu_bao_cao.code} · {v.phieu_bao_cao.loai_bc} {v.phieu_bao_cao.ky}
+                      </Link>
+                    ) : null}
+                  </Truong>
                   <Truong ten="Hoàn thành">{ngay(v.ngay_hoan_thanh)}</Truong>
-                  <Truong ten="File đính kèm">{v.file_dinh_kem}</Truong>
+                  <Truong ten="File đính kèm">
+                    {v.file_dinh_kem ? (
+                      <>
+                        <DsTep loai="cong_viec" doiTuongId={v.id} ds={[v.file_dinh_kem]} />
+                        <PhienBan
+                          ten="File đính kèm"
+                          loai="cong_viec"
+                          doiTuongId={v.id}
+                          dangDung={[v.file_dinh_kem]}
+                        />
+                      </>
+                    ) : null}
+                  </Truong>
                   <Truong ten="Ghi chú">{v.ghi_chu}</Truong>
                 </CacTruong>
               </The>
@@ -294,6 +355,7 @@ export function ChiTietViec({ id }: { id: string }) {
                   )}
                 </The>
               ) : null}
+              <TraoDoi loai="cong_viec" id={v.id} />
             </div>
             {coQuyen('CV_SUA') ? (
               <aside className="ct-phu">

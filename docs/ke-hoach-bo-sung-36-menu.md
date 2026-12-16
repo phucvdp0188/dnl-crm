@@ -162,10 +162,10 @@ Sau merge (chủ dự án):
 - [x] Ngày đủ hồ sơ → hạn cam kết đúng qua ngày nghỉ.
 - [x] Số bình luận sau ETL khớp số dòng nguồn (dữ liệu giả).
 
-**K04 – Web công việc, dự án**
-- [ ] Checklist 0/2 → 1/2 → 2/2 đúng trên danh sách và Bảng việc.
-- [ ] Kanban đổi trạng thái tuân quyền; tệp tải và xem được.
-- [ ] Dòng thời gian: mẫu có bước 3 đợi bước 1, 2.
+**K04 – Web công việc, dự án** (xong ở S38, xem `handover/S38.md`)
+- [x] Checklist 0/2 → 1/2 → 2/2 đúng trên danh sách và Bảng việc.
+- [x] Kanban đổi trạng thái tuân quyền; tệp tải và xem được.
+- [x] Dòng thời gian: mẫu có bước 3 đợi bước 1, 2.
 
 **K05 – Bảng việc & Lịch**
 - [ ] Bản in và lưới gọn đúng bộ lọc đang chọn.
