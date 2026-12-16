@@ -45,6 +45,7 @@ import {
   type MatKhauTam,
   type VaiTro,
 } from '../../lib/nguoi-dung';
+import { TheQuyenRieng } from './quyen-rieng';
 
 function KhongCoQuyen() {
   return (
@@ -508,6 +509,10 @@ export function ChiTietNguoiDung({ id }: { id: string }) {
                   <Truong ten="Tạo lúc">{thoiDiem(u.created_at)}</Truong>
                 </CacTruong>
               </The>
+              {/* Chỉ Admin, chỉ tài khoản nhân viên (ADR-004, bổ sung S35). */}
+              {me.vai_tro.code === 'AD' && suaDuocDayDu(u.vai_tro) ? (
+                <TheQuyenRieng userId={u.id} />
+              ) : null}
             </>
           );
         }}

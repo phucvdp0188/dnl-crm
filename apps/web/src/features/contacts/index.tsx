@@ -22,9 +22,10 @@ import {
 } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { hoacNull, nhan, tien } from '../../lib/dinh-dang';
-import { useDanhSach, useGhi, useMe, useTre } from '../../lib/hooks';
+import { useDanhSach, useGhi, useMe, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
+import { FormGanDoanhNghiep, useSuaLienHe } from '../customers/lien-he';
 
 export function DanhSachLienHe() {
   const router = useRouter();
@@ -140,6 +141,8 @@ function FormLienHe({ c, xong }: { c?: S['Contact']; xong: (c: S['Contact']) => 
 }
 
 export function ChiTietLienHe({ id }: { id: string }) {
+  const coQuyen = useQuyen();
+  const ganDuoc = useSuaLienHe() && coQuyen('KH_XEM');
   const q = useQuery({
     queryKey: ['contacts', id],
     queryFn: () => lay(api.GET('/v1/contacts/{id}', { params: { path: { id } } })),
@@ -170,6 +173,13 @@ export function ChiTietLienHe({ id }: { id: string }) {
             </CacTruong>
           </The>
           <The ten="Doanh nghiệp">
+            {ganDuoc ? (
+              <div className="nhom-nut">
+                <NutHop nut="Gắn doanh nghiệp" ten="Gắn vào doanh nghiệp">
+                  {(dong) => <FormGanDoanhNghiep lienHeId={c.id} xong={dong} />}
+                </NutHop>
+              </div>
+            ) : null}
             <Bang
               moTa="Doanh nghiệp của người liên hệ"
               rows={doanh_nghiep}

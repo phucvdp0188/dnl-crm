@@ -149,12 +149,12 @@ Sau merge (chủ dự án):
 - [x] Giá mới chỉ áp cho kỳ chưa lập.
 - [x] ADR-004 đã bổ sung; review bảo mật riêng đã chạy.
 
-**K02 – Web khách & liên hệ**
-- [ ] Mọi trường của K01 nhập và xem được; trường ẩn/hiện theo loại khách.
-- [ ] Admin cấp và thu hồi quyền theo user trên màn hình; người không phải Admin không thấy và không gọi được.
-- [ ] Không có `KH_PHI` thì các ô phí, giảm giá, kỳ thu chỉ đọc.
-- [ ] Lọc tình trạng DN, lĩnh vực, kỳ, nguồn, NV; khách ngừng hợp tác còn nợ vẫn hiện nợ.
-- [ ] Cơ hội chọn được DN có sẵn và dịch vụ quan tâm.
+**K02 – Web khách & liên hệ** (xong ở S36, xem `handover/S36.md`)
+- [x] Mọi trường của K01 nhập và xem được; trường ẩn/hiện theo loại khách.
+- [x] Admin cấp và thu hồi quyền theo user trên màn hình; người không phải Admin không thấy và không gọi được.
+- [x] Không có `KH_PHI` thì các ô phí, giảm giá, kỳ thu chỉ đọc.
+- [x] Lọc tình trạng DN, lĩnh vực, kỳ, nguồn, NV; khách ngừng hợp tác còn nợ vẫn hiện nợ.
+- [x] Cơ hội chọn được DN có sẵn và dịch vụ quan tâm.
 
 **K03 – API công việc, dự án**
 - [ ] Chuyển giao cả hai tùy chọn; việc đã xong không đổi người.
