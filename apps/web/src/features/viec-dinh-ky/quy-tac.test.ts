@@ -26,12 +26,13 @@ const me = (code: string, mang: string, permissions: string[]) =>
 const tab = (...a: Parameters<typeof me>) => tabViecDinhKy(me(...a)).map((t) => t.ten);
 
 describe('tab theo quyền và mảng', () => {
-  it('Admin thấy cả bốn tab dù cột mảng ghi gì', () => {
+  it('Admin thấy cả năm tab dù cột mảng ghi gì', () => {
     expect(tab('AD', 'phap_ly', ['CAIDAT', 'KH_XEM'])).toEqual([
       'Lịch nghĩa vụ',
       'Mẫu việc',
       'Sinh việc',
       'Chứng từ',
+      'Nhận chứng từ',
     ]);
   });
 
@@ -41,6 +42,7 @@ describe('tab theo quyền và mảng', () => {
       'Lịch nghĩa vụ',
       'Mẫu việc',
       'Chứng từ',
+      'Nhận chứng từ',
     ]);
   });
 

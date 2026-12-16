@@ -1,6 +1,6 @@
 'use client';
 
-/** Theo dõi nhập liệu phần mềm kế toán một tháng; khóa nhiều khách một lần, mở khóa bắt lý do. */
+/** Tab Tháng: theo dõi nhập liệu một tháng; khóa nhiều khách một lần, mở khóa bắt lý do. */
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -16,20 +16,22 @@ import {
   Tai,
   The,
   ThongBaoTot,
-  TieuDe,
   ThanhLoc,
 } from '../../components/ui';
 import { api, lay } from '../../lib/api';
-import { thoiDiem } from '../../lib/dinh-dang';
+import { ngay } from '../../lib/dinh-dang';
 import { useGhi } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
-import { ChonThang, TabBangViec, useThamSo } from './chung';
-import { HopDuyet } from './duyet';
-import { khoaDuoc, locKhoaSo, O_THANG, tenKy, TOI_DA_KHOA, type LocKhoaSo } from './quy-tac';
+import { ChonThang, useThamSo } from '../bang-viec/chung';
+import { HopDuyet } from '../bang-viec/duyet';
+import { O_THANG, tenKy, TOI_DA_KHOA } from '../bang-viec/quy-tac';
+import { HopLichSu, XuatVaIn, type OLichSu } from './chung';
+import { demCo, locKhach, luaChonNhanVien } from './quy-tac';
+import { bangThang } from './xuat';
 
-type Dong = S['PeriodLockRow'];
+type Dong = S['AccountingEntryRow'];
 
-const tenKhach = (r: Dong) => r.ten_khach_hang ?? r.ma_khach_hang;
+const tenKhach = (r: Dong) => r.ten_khach_hang || r.ma_khach_hang;
 
 function MoKhoa({ r, ky, xong }: { r: Dong; ky: string; xong: (thongBao: string) => void }) {
   const [lyDo, setLyDo] = useState('');
@@ -70,14 +72,18 @@ interface KetQuaKhoa {
   loi: string[];
 }
 
-function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
-  const [loc, setLoc] = useState<LocKhoaSo>({ q: '', st: '', nv: '' });
+function BangThang({ d }: { d: S['AccountingEntryMonthly'] }) {
+  const [loc, setLoc] = useState({ q: '', st: '', nv: '' });
   const [chon, setChon] = useState<string[]>([]);
   const [viec, setViec] = useState<string | null>(null);
+  const [lichSu, setLichSu] = useState<OLichSu | null>(null);
   const [kq, setKq] = useState<KetQuaKhoa | null>(null);
   const [hoi, setHoi] = useState(false);
-  const rows = locKhoaSo(d.rows, loc);
-  const chonDuoc = rows.filter(khoaDuoc).map((r) => r.khach_hang_id);
+  const rows = locKhach(d.rows, loc, (r) => r.nhan_vien).filter(
+    (r) => !loc.st || r.o.st === loc.st,
+  );
+  const chonDuoc = rows.filter((r) => r.duoc_khoa).map((r) => r.khach_hang_id);
+  const coKhoa = d.rows.some((r) => r.duoc_khoa);
   // Chỉ gửi dòng đang thấy: đổi bộ lọc không khóa nhầm khách đã ẩn.
   const daChon = chon.filter((id) => chonDuoc.includes(id));
   const khoaSo = useGhi(
@@ -101,13 +107,7 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
       });
     },
   );
-  const nhanVien = [
-    ...new Map(
-      d.rows
-        .filter((r) => r.nv_phu_trach)
-        .map((r) => [r.nv_phu_trach!, r.ten_nv_phu_trach ?? r.nv_phu_trach!]),
-    ),
-  ].map(([ma, nhan]) => ({ ma, nhan }));
+  const nhanVien = luaChonNhanVien(d.rows, (r) => [r.nhan_vien, r.ten_nhan_vien]);
   const dem = (st: Dong['o']['st']) => d.rows.filter((r) => r.o.st === st).length;
   return (
     <>
@@ -150,8 +150,12 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
           </ul>
         </div>
       ) : null}
+      <XuatVaIn man="nhap-lieu-thang" trang={() => bangThang(d.ky, rows)} />
+      <p className="chi-in">
+        Nhập liệu tháng {tenKy(d.ky)} · {rows.length}/{d.rows.length} khách
+      </p>
       <The>
-        {d.duoc_khoa ? (
+        {coKhoa ? (
           <div className="nhom-nut">
             <button
               type="button"
@@ -201,12 +205,12 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
           rong="Không có khách nào khớp bộ lọc."
           rows={rows.map((r) => ({ ...r, id: r.khach_hang_id }))}
           cot={[
-            ...(d.duoc_khoa
+            ...(coKhoa
               ? [
                   {
                     ten: 'Chọn',
                     o: (r: Dong) =>
-                      !khoaDuoc(r) ? null : (
+                      !r.duoc_khoa ? null : (
                         <input
                           type="checkbox"
                           // Tên khách không đặt vào `aria-label`: Sentry chép thuộc tính đó khi bấm.
@@ -239,39 +243,66 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
                 </>
               ),
             },
-            { ten: 'Phụ trách', o: (r) => r.ten_nv_phu_trach ?? '—' },
+            { ten: 'Phụ trách', o: (r) => r.ten_nhan_vien ?? '—' },
             {
               ten: 'Trạng thái',
               o: (r) => (
                 <>
                   <Nhan mau={O_THANG[r.o.st].mau}>{O_THANG[r.o.st].nhan}</Nhan>
                   {r.o.tre ? ' gửi trễ' : ''}
-                  {r.o.tra_lai && r.o.st !== 'ret' ? ' đã bị trả lại' : ''}
+                  {r.o.so_lan_tra_lai && r.o.st !== 'ret' ? ' đã bị trả lại' : ''}
+                  {r.o.cho_khoa_qua ? <Nhan mau="canh">Chờ khóa lâu</Nhan> : null}
                 </>
               ),
             },
+            { ten: 'Hạn', o: (r) => ngay(r.o.han) },
+            {
+              ten: 'Chứng từ',
+              o: (r) =>
+                r.chung_tu.tong ? (
+                  <>
+                    {r.chung_tu.da_nhan}/{r.chung_tu.tong}
+                    {r.chung_tu.thieu.length ? (
+                      <div className="mo">Thiếu: {r.chung_tu.thieu.join(', ')}</div>
+                    ) : null}
+                  </>
+                ) : (
+                  '—'
+                ),
+            },
+            {
+              ten: 'HĐ vào/ra',
+              o: (r) => (r.hoa_don ? `${r.hoa_don.dau_vao}/${r.hoa_don.dau_ra}` : '—'),
+            },
+            { ten: 'Tiến độ', o: (r) => demCo(r.tien_do) },
+            { ten: 'Đối chiếu TK', o: (r) => demCo(r.doi_chieu) },
             {
               ten: 'Khóa / mở',
               o: (r) => {
-                if (r.khoa?.trang_thai === 'da_khoa') {
-                  return `${r.khoa.ten_nguoi_khoa ?? ''} khóa ${thoiDiem(r.khoa.ngay_khoa)}`;
+                if (r.khoa) {
+                  return `${r.khoa.ten_nguoi_khoa ?? ''} khóa ${ngay(r.khoa.ngay)}`;
                 }
-                if (r.khoa?.trang_thai === 'da_mo_khoa') {
-                  return `${r.khoa.ten_nguoi_mo ?? ''} mở ${thoiDiem(r.khoa.ngay_mo)}: ${r.khoa.ly_do_mo ?? ''}`;
-                }
-                return '—';
+                return r.ly_do_mo ? `Đã mở khóa: ${r.ly_do_mo}` : '—';
               },
             },
             {
               ten: 'Thao tác',
               o: (r) => (
                 <div className="nhom-nut">
-                  {r.viec_id ? (
-                    <button type="button" className="nut-viec" onClick={() => setViec(r.viec_id)}>
-                      Mở {r.ma_viec}
+                  {r.o.viec_id ? (
+                    <button type="button" className="nut-viec" onClick={() => setViec(r.o.viec_id)}>
+                      Mở {r.o.ma_viec}
                     </button>
                   ) : null}
-                  {d.duoc_mo && r.khoa?.trang_thai === 'da_khoa' ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLichSu({ khachId: r.khach_hang_id, ten: tenKhach(r), ky: d.ky })
+                    }
+                  >
+                    Lịch sử
+                  </button>
+                  {r.duoc_mo ? (
                     <NutHop nut="Mở khóa" ten={`Mở khóa sổ ${tenKy(d.ky)}: ${tenKhach(r)}`}>
                       {(dong) => (
                         <MoKhoa
@@ -292,27 +323,24 @@ function BangKhoaSo({ d }: { d: S['PeriodLockList'] }) {
         />
       </The>
       <HopDuyet viecId={viec} dong={() => setViec(null)} />
+      <HopLichSu o={lichSu} dong={() => setLichSu(null)} />
     </>
   );
 }
 
-export function TrangKhoaSo() {
+export function TabThang() {
   const { ky, dat } = useThamSo();
   const q = useQuery({
-    queryKey: ['period-locks', ky],
-    queryFn: () => lay(api.GET('/v1/period-locks', { params: { query: { ky: ky || undefined } } })),
+    queryKey: ['accounting-entry', 'monthly', ky],
+    queryFn: () =>
+      lay(api.GET('/v1/accounting-entry/monthly', { params: { query: { ky: ky || undefined } } })),
   });
   return (
     <>
-      <TieuDe
-        ten="Nhập liệu và khóa sổ"
-        phu={q.data ? `Tháng ${tenKy(q.data.ky)}` : 'Mặc định là tháng trước'}
-      />
-      <TabBangViec />
       <div className="loc">
         <ChonThang ky={ky || (q.data?.ky ?? '')} doi={(v) => dat({ ky: v })} />
       </div>
-      <Tai q={q}>{(d) => <BangKhoaSo key={d.ky} d={d} />}</Tai>
+      <Tai q={q}>{(d) => <BangThang key={d.ky} d={d} />}</Tai>
     </>
   );
 }

@@ -134,7 +134,7 @@ function FormSua({ r, xong }: { r: Dong; xong: () => void }) {
   );
 }
 
-function FormThem({
+export function FormThem({
   kyMacDinh,
   khachMacDinh,
   loaiDaCo,
@@ -245,6 +245,9 @@ export function DanhSachChungTu() {
   return (
     <>
       <TieuDe ten="Chứng từ theo kỳ" phu="Chứng từ khách phải nộp mỗi tháng.">
+        <Link className="nut" href="/document-receipts">
+          Nhận nhanh
+        </Link>
         {suaDuoc ? (
           <NutHop nut="Thêm mục chứng từ" chinh>
             {(dong) => (

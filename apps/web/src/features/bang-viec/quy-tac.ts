@@ -8,7 +8,7 @@ import { ngay, tien } from '../../lib/dinh-dang';
 import type { S } from '../../lib/kieu';
 import type { Me } from '../../lib/phien';
 
-export const TRANG_BANG_VIEC = ['/work-board', '/period-locks'] as const;
+export const TRANG_BANG_VIEC = ['/work-board'] as const;
 
 export function tabBangViec(me: Pick<Me, 'permissions'>) {
   const co = (ma: S['MaQuyen']) => me.permissions.includes(ma);
@@ -17,7 +17,7 @@ export function tabBangViec(me: Pick<Me, 'permissions'>) {
     { href: '/work-board/review', ten: 'Chờ duyệt', hien: co('BV_DUYET') },
     { href: '/work-board/team', ten: 'Nhóm', hien: co('BV_XEMNHOM') },
     { href: '/work-board/company', ten: 'Toàn công ty', hien: co('BV_XEMCTY') },
-    { href: '/period-locks', ten: 'Khóa sổ', hien: co('KH_XEM') },
+    { href: '/accounting-entry', ten: 'Khóa sổ', hien: co('KH_XEM') },
   ].filter((t) => t.hien);
 }
 
@@ -82,35 +82,11 @@ export const O_THANG: Record<TrangThaiThang, { nhan: string; mau: MauNhan }> = {
   none: { nhan: 'Chưa có việc', mau: 'thuong' },
 };
 
-/**
- * Dòng chọn được để khóa sổ (`BangViec.js` `khoaDuoc`): chưa khóa, và việc nhập liệu đã xác nhận hoặc không có.
- */
-export function khoaDuoc(r: S['PeriodLockRow']): boolean {
-  const viec = r.trang_thai_viec;
-  return r.o.st !== 'khoa' && (!viec || viec === 'hoan_thanh' || viec === 'huy');
-}
-
 /** Tháng gõ xong: đủ `YYYY-MM` và năm 20xx (đang gõ năm thì trình duyệt cho ra 0002, 0020…). */
 export const thangGoXong = (v: string) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(v);
 
 /** Tối đa một lần khóa (giới hạn của API). */
 export const TOI_DA_KHOA = 300;
-
-export interface LocKhoaSo {
-  q: string;
-  st: string;
-  nv: string;
-}
-
-export function locKhoaSo(rows: S['PeriodLockRow'][], loc: LocKhoaSo): S['PeriodLockRow'][] {
-  const q = loc.q.trim().toLocaleLowerCase('vi');
-  return rows.filter(
-    (r) =>
-      (!loc.st || r.o.st === loc.st) &&
-      (!loc.nv || r.nv_phu_trach === loc.nv) &&
-      (!q || `${r.ma_khach_hang} ${r.ten_khach_hang ?? ''}`.toLocaleLowerCase('vi').includes(q)),
-  );
-}
 
 const HANH_DONG: Record<string, string> = {
   gui: 'Gửi duyệt',

@@ -30,6 +30,13 @@ export const MENU: MucMenu[] = [
   { href: '/compliance-calendar', ten: 'Việc định kỳ', icon: 'lich', nhom: 'Triển khai' },
   { href: '/work-board', ten: 'Bảng việc', icon: 'luoi', nhom: 'Triển khai', quyen: 'KH_XEM' },
   {
+    href: '/accounting-entry',
+    ten: 'Nhập liệu PMKT',
+    icon: 'phieu',
+    nhom: 'Triển khai',
+    quyen: 'KH_XEM',
+  },
+  {
     href: '/reports',
     ten: 'Báo cáo & duyệt',
     icon: 'bao_cao',

@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto';
 import {
   expect,
   type APIRequestContext,
+  type Download,
   type Locator,
   type Page,
   type PlaywrightWorkerArgs,
 } from '@playwright/test';
+import ExcelJS from 'exceljs';
 
 // Tài khoản và dữ liệu giả do `tools/migrate fake` sinh (api-server.mjs).
 export const TAI_KHOAN = { username: 'admin', password: 'matkhau-gia-123' };
@@ -174,3 +176,29 @@ export async function taoHopDongNhap(api: Api, khachId: string) {
 }
 
 export const khop = (version: number) => ({ 'If-Match': `"${version}"` });
+
+// ── Đọc file Excel đã xuất ───────────────────────────────────────────────────────────────
+export type Hang = (string | number | null)[];
+
+/** Bấm "Xuất Excel", chờ file, đọc từng sheet thành mảng dòng (bỏ ô trống ở đầu). */
+export async function xuat(page: Page): Promise<{ ten: string; sheets: Map<string, Hang[]> }> {
+  const cho = page.waitForEvent('download');
+  await nut(page, 'Xuất Excel').click();
+  const tep: Download = await cho;
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(await tep.path());
+  const sheets = new Map<string, Hang[]>();
+  for (const s of wb.worksheets) {
+    const dong: Hang[] = [];
+    s.eachRow({ includeEmpty: true }, (r) => {
+      dong.push(
+        Array.from({ length: s.columnCount }, (_, i) => {
+          const v = r.getCell(i + 1).value;
+          return v === undefined ? null : (v as string | number | null);
+        }),
+      );
+    });
+    sheets.set(s.name, dong);
+  }
+  return { ten: tep.suggestedFilename(), sheets };
+}

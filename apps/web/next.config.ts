@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   // Trên máy dev và CI chỉ thêm thư mục `.next/standalone`, không đổi gì khác.
   output: 'standalone',
   outputFileTracingRoot: goc,
+  // Màn khóa sổ cũ nay là tab Tháng của Nhập liệu PMKT; `?ky=` được giữ nguyên.
+  redirects: async () => [
+    { source: '/period-locks', destination: '/accounting-entry', permanent: false },
+  ],
 };
 
 // Sentry chỉ chạy khi có DSN (instrumentation*.ts). Ở đây tắt upload source map và telemetry của plugin:

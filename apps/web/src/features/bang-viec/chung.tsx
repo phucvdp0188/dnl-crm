@@ -44,7 +44,7 @@ export function TabBangViec({ ky = '' }: { ky?: string }) {
         <Link
           key={t.href}
           // Khóa sổ có tháng mặc định riêng (tháng trước) nên không mang tháng đang xem sang.
-          href={ky && t.href !== '/period-locks' ? `${t.href}?ky=${ky}` : t.href}
+          href={ky && t.href !== '/accounting-entry' ? `${t.href}?ky=${ky}` : t.href}
           aria-current={duong === t.href ? 'page' : undefined}
         >
           {t.ten}

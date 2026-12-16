@@ -176,9 +176,9 @@ Sau merge (chủ dự án):
 - [x] Phiếu thiếu chứng từ, trả lại, gửi lại, khóa: lịch sử đủ.
 - [x] Gửi lại cùng lần nhận không tạo trùng và không báo khách hai lần.
 
-**K07 – Web PMKT & Nhận chứng từ**
+**K07 – Web PMKT & Nhận chứng từ** (xong ở S41, xem `handover/S41.md`)
 - [ ] Chụp và tải từ điện thoại thật; tệp sai loại, quá 20 MB, mất mạng có thông báo rõ.
-- [ ] 4 tab PMKT, xuất đúng bộ lọc.
+- [x] 4 tab PMKT, xuất đúng bộ lọc.
 
 **K08 – API hồ sơ & dữ liệu**
 - [ ] Một khách nhiều nghĩa vụ/gói; còn nợ theo công thức đã đối chiếu mã cũ.
@@ -273,6 +273,7 @@ Lát c–h dùng điều kiện nghiệm thu ở `s07-m3-ke-hoach.md` mục 3.
 | C13 | Golden test KPI dùng cấu hình lương mặc định của mã cũ (`Kpi.js:l3p_mau_`) và nhân viên giả, chạy công thức cũ lấy kết quả chuẩn. Chỉ chứng minh tính giống mã cũ; trước khi dùng thật DNL đối chiếu một kỳ (K25). |
 | C15 | Bỏ K32. Mật khẩu thuế, BHXH lưu trong trình quản lý mật khẩu, không đưa vào app. |
 | C20 | Theo bảng "Phạm vi chuyển hẳn" ở mục 2. |
+| C21 | Sau khi gộp màn khóa sổ vào "Nhập liệu PMKT" (K07), tài khoản mảng Pháp lý **không còn xem, khóa hay mở khóa sổ** trên web: **chấp nhận** (chủ dự án, 2026-12-16; PR #92). |
 
 ### 5.2 Còn mở
 

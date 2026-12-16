@@ -48,6 +48,20 @@ async function quet(page: Page, ten: string) {
 
 test.describe.serial('bảng việc và khóa sổ', () => {
   let bo: Bo;
+  let traMang: { id: string; mang: string } | null = null;
+
+  test.afterAll(async ({ playwright }) => {
+    if (!traMang) return;
+    const admin = await Api.dangNhap(playwright, 'admin');
+    const tk = await admin.goi('GET', `/v1/user-accounts/${traMang.id}`);
+    await admin.goi(
+      'PATCH',
+      `/v1/user-accounts/${traMang.id}`,
+      { mang: traMang.mang },
+      khop(tk.body.version),
+    );
+    await admin.dong();
+  });
 
   test('chuẩn bị: sinh một việc nhập liệu cho khách của nhân viên trong nhóm', async ({
     playwright,
@@ -124,13 +138,32 @@ test.describe.serial('bảng việc và khóa sổ', () => {
       }
     }
     if (!tim) throw new Error('cần một khách có tài khoản đối chiếu');
+    // Mảng Pháp lý không xem được màn nhập liệu, khóa sổ. Dữ liệu giả có thể giao khách kế toán cho
+    // nhân viên mảng đó: mở mảng cho người này trong lúc chạy bộ test, `afterAll` trả lại.
+    const tk = (await admin.goi('GET', '/v1/user-accounts')).body.rows.find(
+      (u: { username: string }) => u.username === tim.nv,
+    ) as { id: string; mang: string; version: number };
+    if (tk.mang === 'phap_ly') {
+      const doi = await admin.goi(
+        'PATCH',
+        `/v1/user-accounts/${tk.id}`,
+        { mang: 'tat_ca' },
+        khop(tk.version),
+      );
+      expect(doi.status, JSON.stringify(doi.body)).toBe(200);
+      traMang = { id: tk.id, mang: tk.mang };
+    }
     await admin.dong();
 
     let ql = '';
     for (const u of UNG_VIEN.QL) {
       const a = await Api.dangNhap(playwright, u);
       const rows = (await a.goi('GET', '/v1/period-locks')).body.rows;
-      if (rows.some((r: { khach_hang_id: string }) => r.khach_hang_id === tim.khach.id)) ql = u;
+      // Màn nhập liệu, khóa sổ không cho mảng Pháp lý xem.
+      const xem = (a.me as { mang?: string }).mang !== 'phap_ly';
+      if (xem && rows.some((r: { khach_hang_id: string }) => r.khach_hang_id === tim.khach.id)) {
+        ql = u;
+      }
       await a.dong();
       if (ql) break;
     }
@@ -304,7 +337,7 @@ test.describe.serial('bảng việc và khóa sổ', () => {
     await dangNhapBang(page, bo.tn);
     // Việc chưa xác nhận thì không chọn được để khóa sổ.
     const dong = page.getByRole('row').filter({ hasText: bo.khach.ten });
-    await page.goto(`/period-locks?ky=${bo.viec.ky}`);
+    await page.goto(`/accounting-entry?ky=${bo.viec.ky}`);
     await expect(dong).toContainText('Chờ duyệt');
     await expect(dong.getByRole('checkbox')).toHaveCount(0);
 
@@ -320,7 +353,7 @@ test.describe.serial('bảng việc và khóa sổ', () => {
     await expect(h.getByText('Hoàn thành', { exact: true })).toBeVisible();
     await nut(h, 'Đóng').click();
 
-    await page.goto(`/period-locks?ky=${bo.viec.ky}`);
+    await page.goto(`/accounting-entry?ky=${bo.viec.ky}`);
     await expect(dong).toContainText('Đã xác nhận');
     await dong.getByRole('checkbox').check();
     await nut(page, 'Khóa sổ (1)').click();
@@ -340,7 +373,7 @@ test.describe.serial('bảng việc và khóa sổ', () => {
 
   test('nhân viên: chỉ xem khóa sổ; việc đã khóa không đối chiếu được', async ({ page }) => {
     await dangNhapBang(page, bo.nv);
-    await page.goto(`/period-locks?ky=${bo.viec.ky}`);
+    await page.goto(`/accounting-entry?ky=${bo.viec.ky}`);
     const dong = page.getByRole('row').filter({ hasText: bo.khach.ten });
     await expect(dong).toContainText('Đã khóa');
     await expect(dong.getByRole('checkbox')).toHaveCount(0);
@@ -355,7 +388,7 @@ test.describe.serial('bảng việc và khóa sổ', () => {
 
   test('quản lý: mở khóa bắt lý do, việc về Đang làm', async ({ page, playwright }) => {
     await dangNhapBang(page, bo.ql);
-    await page.goto(`/period-locks?ky=${bo.viec.ky}`);
+    await page.goto(`/accounting-entry?ky=${bo.viec.ky}`);
     const dong = page.getByRole('row').filter({ hasText: bo.khach.ten });
     await nut(dong, 'Mở khóa').click();
     const h = page.getByRole('dialog', { name: /^Mở khóa sổ/ });

@@ -3,11 +3,9 @@ import type { S } from '../../lib/kieu';
 import {
   chiTietO,
   diemSo,
-  locKhoaSo,
   nhanO,
   tabBangViec,
   tenKy,
-  khoaDuoc,
   thangGoXong,
   locMaTran,
   moTaLoc,
@@ -52,46 +50,13 @@ describe('ô Bảng việc', () => {
   });
 });
 
-describe('theo dõi khóa sổ', () => {
-  const dong = (code: string, ten: string, st: string, nv: string) =>
-    ({
-      ma_khach_hang: code,
-      ten_khach_hang: ten,
-      nv_phu_trach: nv,
-      o: { st },
-    }) as unknown as S['PeriodLockRow'];
-  const rows = [
-    dong('KH001', 'Công ty Ánh Dương', 'done', 'a'),
-    dong('KH002', 'Bình', 'khoa', 'b'),
-  ];
-
-  it('lọc theo tên hoặc mã, trạng thái, người phụ trách', () => {
-    expect(locKhoaSo(rows, { q: 'ánh', st: '', nv: '' })).toHaveLength(1);
-    expect(locKhoaSo(rows, { q: 'kh002', st: '', nv: '' })).toHaveLength(1);
-    expect(locKhoaSo(rows, { q: '', st: 'khoa', nv: 'a' })).toHaveLength(0);
-    expect(locKhoaSo(rows, { q: '', st: '', nv: '' })).toHaveLength(2);
-  });
-});
-
 it('định dạng kỳ và điểm', () => {
   expect(tenKy('2026-11')).toBe('11/2026');
   expect(diemSo(87.25)).toBe('87,3');
   expect(diemSo(null)).toBe('—');
 });
 
-describe('khóa sổ và ô chọn tháng', () => {
-  const dong = (st: string, viec: string | null) =>
-    ({ o: { st }, trang_thai_viec: viec }) as Parameters<typeof khoaDuoc>[0];
-
-  it('chỉ chọn được dòng chưa khóa có việc đã xác nhận hoặc không có việc', () => {
-    expect(khoaDuoc(dong('done', 'hoan_thanh'))).toBe(true);
-    expect(khoaDuoc(dong('none', null))).toBe(true);
-    expect(khoaDuoc(dong('kps', 'huy'))).toBe(true);
-    expect(khoaDuoc(dong('wait', 'cho_duyet'))).toBe(false);
-    expect(khoaDuoc(dong('sua', 'dang_lam'))).toBe(false);
-    expect(khoaDuoc(dong('khoa', 'hoan_thanh'))).toBe(false);
-  });
-
+describe('ô chọn tháng', () => {
   it('chỉ nhận tháng đã gõ xong', () => {
     expect(thangGoXong('2025-03')).toBe(true);
     for (const v of ['', '2025-1', '2025-13', '0002-03', '0025-03', '0202-03']) {

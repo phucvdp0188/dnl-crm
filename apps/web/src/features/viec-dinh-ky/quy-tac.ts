@@ -29,6 +29,11 @@ export function tabViecDinhKy(me: Pick<Me, 'vai_tro' | 'mang' | 'permissions'>) 
       ten: 'Chứng từ',
       hien: me.permissions.includes('KH_XEM') && mang !== 'phap_ly',
     },
+    {
+      href: '/document-receipts',
+      ten: 'Nhận chứng từ',
+      hien: me.permissions.includes('KH_XEM') && mang !== 'phap_ly',
+    },
   ].filter((t) => t.hien);
 }
 
