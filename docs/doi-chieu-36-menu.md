@@ -1,0 +1,482 @@
+# Đối chiếu app đang build với đặc tả 36 menu
+
+Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-menu.md) (phiên, checklist, câu hỏi).
+
+## Cách đọc
+
+- **Đặc tả:** `DNL_CRM_Dac_ta_36_menu_V2.md` (ngoài repo; khảo sát app Apps Script ngày 2026-12-15, giao diện 3.16.28, máy chủ 3.16.29).
+- **Mã đối chiếu:** `origin/main` tại `6ac1b93` (sau PR #82). Đối chiếu bằng cách **đọc mã**, không chạy app, không bấm thử, không đọc dữ liệu khách. Nhãn ✅ nghĩa là "có mã", chưa phải "đã nghiệm thu".
+- **Trạng thái:** ✅ đã có · 🟡 một phần · ❌ thiếu. "Chỉ DB" = có bảng/cột (và ETL nếu tab cũ đã chuyển) nhưng chưa có API/web.
+- **Viết tắt đường dẫn:**
+
+| Tắt | Thư mục |
+|---|---|
+| `W/` | `apps/web/src/features/` |
+| `A/` | `apps/api/src/` |
+| `DB/` | `apps/api/src/db/schema/` |
+| `D/` | `packages/domain/src/` |
+| `OAS` | `packages/contracts/openapi/openapi.yaml` ("không có trong OAS" = không có endpoint) |
+
+- **Lưu ý về nguồn hệ cũ:** bản mã tại `E:\Home_PC\DNL_CRM_v1` là **3.16.26**, cũ hơn app được khảo sát. Tìm trong `App*.html` không thấy màn `zalo-kh` (menu 06) và chiến dịch ZNS (menu 07). Hai menu này (và có thể một số chi tiết khác) cần bản mã mới trước khi port quy tắc (câu hỏi C1).
+- Mobile (`apps/mobile`) chỉ có khách, cơ hội, việc, thông báo, công nợ đọc. Đặc tả mô tả bản web nên bảng dưới không chấm mobile.
+
+## Tổng hợp
+
+36 menu: **4 phần lớn đã có, 18 một phần, 14 chưa có**. Đếm theo dòng trong các bảng dưới: 73 ✅, 33 🟡, 110 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+
+| # | Menu | ✅ | 🟡 | ❌ | Mức |
+|---|---|---:|---:|---:|---|
+| 01 | Tổng quan | 4 | 2 | 9 | Một phần |
+| 02 | Bảng việc tháng | 7 | 1 | 1 | Phần lớn đã có |
+| 03 | Lịch công việc năm | 5 | 1 | 1 | Phần lớn đã có |
+| 04 | Theo dõi nhập liệu PMKT | 3 | 0 | 4 | Một phần |
+| 05 | Nhận chứng từ | 2 | 0 | 4 | Một phần |
+| 06 | Khách sắp mất Zalo | 0 | 0 | 3 | Chưa có |
+| 07 | Chiến dịch ZNS | 0 | 0 | 5 | Chưa có |
+| 08 | Khách hàng | 5 | 2 | 8 | Một phần |
+| 09 | Cơ hội | 3 | 2 | 2 | Một phần |
+| 10 | Người liên hệ | 4 | 0 | 5 | Một phần |
+| 11 | Tổng quan bán hàng | 0 | 0 | 2 | Chưa có |
+| 12 | Đơn hàng | 5 | 4 | 2 | Một phần |
+| 13 | Gia hạn dịch vụ | 3 | 1 | 1 | Phần lớn đã có |
+| 14 | Khảo sát hài lòng | 0 | 0 | 4 | Chưa có |
+| 15 | Hợp đồng & báo giá | 3 | 2 | 5 | Một phần |
+| 16 | Công việc | 4 | 4 | 6 | Một phần |
+| 17 | Dự án | 3 | 2 | 3 | Một phần |
+| 18 | Đề xuất nội bộ | 0 | 0 | 3 | Chưa có |
+| 19 | Hiệu suất | 0 | 1 | 1 | Một phần |
+| 20 | KPI & thù lao | 0 | 0 | 2 | Chưa có |
+| 21 | KPI kế toán | 0 | 1 | 1 | Một phần |
+| 22 | Hồ sơ & dữ liệu | 3 | 1 | 8 | Một phần |
+| 23 | Báo cáo & phê duyệt | 4 | 1 | 0 | Phần lớn đã có |
+| 24 | Trao đổi với khách | 0 | 0 | 1 | Chưa có |
+| 25 | Báo cáo công việc (nhân viên) | 0 | 0 | 1 | Chưa có |
+| 26 | Bàn giao | 0 | 0 | 2 | Chưa có |
+| 27 | Công nợ | 7 | 3 | 5 | Một phần |
+| 28 | Đối tác & phải trả | 0 | 0 | 3 | Chưa có |
+| 29 | Người giới thiệu | 0 | 0 | 2 | Chưa có |
+| 30 | Sổ thu chi | 0 | 0 | 3 | Chưa có |
+| 31 | Lãi lỗ | 0 | 0 | 1 | Chưa có |
+| 32 | Người dùng | 2 | 0 | 2 | Một phần |
+| 33 | Sao lưu dữ liệu | 1 | 1 | 2 | Một phần |
+| 34 | Cài đặt | 4 | 4 | 6 | Một phần |
+| 35 | Hướng dẫn | 0 | 0 | 1 | Chưa có |
+| 36 | Sức khỏe hệ thống | 1 | 0 | 1 | Một phần |
+
+## Nhóm Tổng quan & nghiệp vụ hằng ngày (01–07)
+
+### 01. Tổng quan
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Bộ lọc phạm vi NV (được phép / của tôi / từng người) | ❌ | `W/dashboard/index.tsx` không có bộ lọc; việc cố định "của tôi" |
+| Bộ lọc mảng, trạng thái khách, kỳ (hôm nay…khoảng tùy chọn) | ❌ | như trên |
+| Khối Khách hàng tôi quản lý (tổng, đang hợp tác, tạm dừng, ngừng, hoàn thành; bảng theo NV, chưa phân công; liên kết theo tình trạng DN) | ❌ | không có trong `W/dashboard/` |
+| Khối Đề xuất hoàn thành DV + nút Xem & duyệt | ❌ | không có trong OAS |
+| Kết quả theo kỳ (doanh thu chưa VAT, tiền thu, đơn mới, khách mới, việc đúng hạn, báo cáo đúng hạn, % so kỳ trước) | ❌ | chỉ có biểu đồ phí phát sinh/đã thu theo kỳ (`W/dashboard/khoi.tsx`) |
+| Công việc & báo cáo (quá hạn, hôm nay, 7 ngày, dự án trễ, đơn pháp lý chưa mở dự án, PMKT quá hạn, phiếu chờ, chứng từ chưa nhận, tin chưa đọc, BC nhân viên) | 🟡 | có việc quá hạn/hôm nay/chờ duyệt, báo giá chờ, đơn chưa thu (`W/dashboard/`); còn lại chưa |
+| Tài chính: phải thu, quá hạn, tuổi nợ | ✅ | `W/dashboard/khoi.tsx`, `A/cong-no/` |
+| Tài chính: chờ số liệu hóa đơn; nợ thuế, BHXH/KPCĐ | ❌ | `fin.no_thue`, `fin.no_bao_hiem` chỉ DB (`DB/fin.ts`) |
+| Cảnh báo hồ sơ khách (HĐĐT hết/dưới 50 số, CKS <30 ngày, HĐ sắp hết) | ❌ | CKS/dịch vụ có hạn xem ở `/renewals`, chưa đưa lên Tổng quan; chưa có gói HĐĐT |
+| Bảng Việc cần xử lý | ✅ | `W/dashboard/khoi.tsx` (KhoiViec) |
+| Bảng Báo cáo chờ tôi duyệt/xác nhận | ❌ | chỉ có việc chờ duyệt, chưa có hàng đợi phiếu báo cáo |
+| Bảng khối lượng việc theo NV | ✅ | `KhoiKhoiLuong` (quản lý) |
+| Tìm toàn hệ thống | 🟡 | `apps/web/src/components/tim-nhanh.tsx`: chỉ khách và tên màn hình |
+| Chuông thông báo | ✅ | `apps/web/src/components/chuong.tsx` |
+| Trợ giúp theo ngữ cảnh (nút ?) | ❌ | xem menu 35 |
+
+### 02. Bảng việc tháng
+
+| Tính năng | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Của tôi / Nhóm / Toàn công ty; chọn tháng | ✅ | `apps/web/src/app/(app)/work-board`, `A/bang-viec/` |
+| Ma trận khách × nhóm việc, nhiều việc một ô, việc tồn | ✅ | `W/bang-viec/bang.tsx`, `D/bang-viec.ts` |
+| Lọc còn việc/quá hạn, loại khách, tìm khách | ✅ | `W/bang-viec/bang.tsx` |
+| Tổng đã xong/đúng hạn/đang làm/quá hạn, KPI tạm tính, việc ở khách người khác | ✅ | như trên |
+| Cấu hình nhóm/cột việc | ✅ | `settings/work-board`, `sys.cau_hinh_bang_viec` |
+| Chờ tôi duyệt, chốt điểm tháng | ✅ | `W/bang-viec/duyet.tsx`, `/v1/work-board:close-month` |
+| Xuất Excel | ✅ | `W/bang-viec/xuat.ts` |
+| Lưới gọn, In | ❌ | không có |
+| Nhóm "Thông báo nộp" (nợ thuế/BH) đủ nguồn | 🟡 | phụ thuộc API nợ thuế/BH chưa có |
+
+### 03. Lịch công việc năm
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Chọn năm, mảng, loại pháp luật/nội bộ; theo tháng/bảng năm; tìm | ✅ | `W/viec-dinh-ky/lich.tsx`, `/v1/compliance-calendar` |
+| Sắp đến hạn 30 ngày; In | ✅ | `lich.tsx` (`window.print`) |
+| Excel | ❌ | không có nút xuất |
+| Trường: loại, mảng, tên, chu kỳ, tháng, ngày (`cuoi`), lùi ngày nghỉ, từ/đến năm, áp dụng cho, căn cứ, hướng dẫn, link, phụ trách | ✅ | `DB/ops.ts` `lich_nghia_vu` |
+| Gắn mẫu tự giao việc | 🟡 | gắn từ phía mẫu việc (`W/viec-dinh-ky/mau-viec.tsx` "Dòng lịch nghĩa vụ"), form lịch chỉ hiển thị |
+| Cảnh báo căn cứ chưa rà soát; rà soát | ✅ | `/v1/compliance-calendar/{id}:review` |
+| Danh mục ngày lễ | ✅ | `settings/holidays` |
+
+### 04. Theo dõi nhập liệu PMKT
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Tab Tháng: chọn tháng, tìm khách, lọc NV, trạng thái | ✅ | `W/bang-viec/khoa-so.tsx` |
+| Cột Chứng từ, HĐ vào/ra, Tiến độ, Đối chiếu TK, Hạn | ❌ | bảng chỉ có Khách, Phụ trách, Trạng thái, Khóa/mở |
+| Gửi duyệt, xác nhận, trả lại, đối chiếu TK | ✅ | `/v1/tasks/{id}`: `:submit`, `:confirm`, `:return`, `:reconcile` |
+| Khóa / mở khóa sổ, lý do, nhật ký | ✅ | `/v1/period-locks`, `ops.khoa_so_nhat_ky` |
+| Tab Năm, tab Nhân viên | ❌ | không có |
+| Tab Phần mềm & phân quyền (phần mềm, hình thức, CSDL, hạn bản quyền, 5 quyền, ngày sao lưu, chế độ KT, tài khoản) | ❌ | chỉ DB: `ops.pmkt_thong_tin` |
+| Excel/PDF | ❌ | không có |
+
+### 05. Nhận chứng từ
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Chọn khách, kỳ, loại chứng từ, trạng thái, ngày nhận, ghi chú | ✅ | `W/viec-dinh-ky/chung-tu.tsx`, `/v1/document-checklists` |
+| Tải ảnh/PDF/Excel/Word (≤ 20 MB, kiểm quyền) | ✅ | `components/tep.tsx`, `D/tep.ts`, `A/tep/` |
+| Chụp bằng camera điện thoại | ❌ | `components/tep.tsx` không có `capture`; mobile không có màn chứng từ |
+| Màn "nhận" nhanh một bước (nhiều tệp một lần) | ❌ | hiện cập nhật từng dòng checklist |
+| Lưu & báo khách đã nhận, gửi lại khi lỗi | ❌ | chưa có trao đổi khách |
+| Lịch sử từng lần nhận (tệp, nguồn, người nhận, lúc, kết quả báo) | ❌ | chỉ có một dòng `ops.ho_so_chung_tu` cho khách–kỳ–loại |
+
+### 06. Khách sắp mất Zalo
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Danh sách Sắp đóng / Đã đóng theo cửa sổ 48 giờ | ❌ | không có API/web; `lien_he.zalo_tuong_tac_cuoi` chỉ DB |
+| Lời nhắn soạn sẵn, gợi ý kênh, ghi đã nhắc | ❌ | quy tắc cửa sổ đã có ở `D/kenh-gui.ts`; chờ Zalo lõi (S7-M3 lát d) |
+| Một người liên hệ thuộc nhiều DN không nhân dòng | ❌ | chưa có màn |
+
+### 07. Chiến dịch ZNS
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Tạo chiến dịch: lọc, loại trừ, xem trước, ước phí, gửi thử | ❌ | không có bảng, API, web |
+| Duyệt; gửi ngay / hẹn giờ / chia đợt | ❌ | hàng đợi `sys.tin_di` có enum `zns` nhưng chưa có kênh gửi |
+| Ngân sách, trần ngày, giới hạn tần suất, chặn trùng mẫu, khung 08–20h | ❌ | chưa có |
+| Từ chối quảng bá, ánh xạ tham số mẫu, nhánh OA khi còn cửa sổ | ❌ | chưa có |
+| Báo cáo gửi/thành công/lỗi/phí/phản hồi/đơn 30 ngày/chi phí mỗi đơn | ❌ | chưa có |
+
+## Khách hàng & bán hàng (08–15)
+
+### 08. Khách hàng
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Tìm, lọc trạng thái hợp tác, NV phụ trách | ✅ | `W/customers/index.tsx` |
+| Lọc tình trạng DN, lĩnh vực, kỳ kê khai, loại, nguồn, trưởng nhóm, NV pháp lý | 🟡 | API có (`GET /v1/customers`), web chưa |
+| Cột: mã, tên, MST, trạng thái, NV kế toán, việc mở/quá hạn | ✅ | như trên |
+| Cột: lĩnh vực, kỳ, NV pháp lý, tình trạng DN, đang phục vụ, công nợ, nợ thuế/BH | ❌ | |
+| Kiểm trùng MST | ✅ | `A/crm/customers.service.ts` `kiemTrungMst` |
+| Trên form web: tên, MST, loại khách, loại hình, lĩnh vực, địa chỉ, đại diện, chức vụ, SĐT, email, VAT, kỳ kê khai, trạng thái, 3 người phụ trách, ghi chú | ✅ | `FormKhach` |
+| API có, form web thiếu: mã định danh, XNK/phụ thu, có lao động, ngày bắt đầu, tình trạng DN, nguồn, CCCD/ngày/nơi cấp, tên DN dự kiến, đầu mối chính | 🟡 | `POST/PATCH /v1/customers` |
+| Chỉ DB, chưa có API: đóng KPCĐ, hạn BHXH/KPCĐ, giấy phép, người giới thiệu, đối tác gửi dịch vụ, đầu mối gửi yêu cầu, khách do đối tác gửi, thư mục Drive | ❌ | `DB/crm.ts` `khach_hang` |
+| Thông báo CQT, cơ quan thuế/BHXH quản lý (`KH_CoQuan`) | ❌ | chưa có bảng |
+| Thêm/sửa dịch vụ khách đang dùng (mức phí riêng, kỳ thu, giảm giá, hạn thu, trạng thái) | ❌ | `crm.kh_dich_vu` được đọc và được tạo khi chấp nhận báo giá; không có CRUD. Ảnh hưởng lập phí |
+| Gắn/gỡ người liên hệ, vai trò, nhận thông báo | ❌ | `crm.kh_lien_he` chỉ đọc |
+| Nhập khách & dịch vụ, xuất Excel | ❌ | không có |
+| Tra MST | ❌ | không có |
+| Đề xuất hoàn thành DV | ❌ | không có |
+| Hồ sơ 360 (dịch vụ, bán hàng, dự án, công nợ, chứng từ, CKS) | ✅ | `ChiTietKhach` |
+
+### 09. Cơ hội
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Kanban/giai đoạn, tìm, lọc người phụ trách, tổng theo giai đoạn | ✅ | `W/leads/kanban.tsx`, `/v1/leads` |
+| Form: liên hệ có sẵn hoặc mới, tên DN dự kiến, giá trị, nguồn, phụ trách, dự kiến chốt, hẹn tiếp, tên, ghi chú | ✅ | `W/leads/form.tsx` |
+| Form: chọn DN có sẵn, dịch vụ quan tâm | 🟡 | API có `khach_hang_id`, `dich_vu`; form web không có ô |
+| Form: Zalo liên hệ, người giới thiệu | ❌ | `ngt_code` chỉ DB/lọc |
+| Lọc thời gian thắng/thua | 🟡 | chỉ `dong_trong_ngay` |
+| Lịch sử chăm sóc, lý do thua, gắn đơn/dự án, tạo hồ sơ khách, tạo báo giá | ✅ | `W/leads/chi-tiet.tsx` |
+| Nhập/xuất | ❌ | |
+
+### 10. Người liên hệ
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Danh sách, tìm, lọc người phụ trách | ✅ | `W/contacts/index.tsx`, `/v1/contacts` |
+| Họ tên, điện thoại, email, chức danh, địa chỉ, ghi chú, NV chăm sóc | ✅ | `/v1/contacts` |
+| Cờ người giới thiệu, lọc theo người giới thiệu | ❌ | |
+| Nhiều DN mỗi người (xem) | ✅ | mục Doanh nghiệp ở trang chi tiết |
+| Sửa quan hệ theo DN (vai trò, nhận tin, loại tin, kênh) | ❌ | `kh_lien_he` không có API ghi |
+| Liên kết Zalo theo người, gửi mã từ hồ sơ | ❌ | cột `zalo_*` chỉ DB; S7-M3 lát d, g |
+| Kiểm trùng điện thoại (chặn, báo người đang giữ số nếu xem được) | ✅ | `A/crm/contacts.service.ts` `kiemTrungSdt` |
+| Xóa/gỡ người liên hệ | ❌ | không có trong OAS |
+| Nhập/xuất | ❌ | |
+
+### 11. Tổng quan bán hàng
+
+| Tính năng | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Màn riêng, chọn kỳ, tạo đơn | ❌ | không có trong `components/menu.ts`, OAS |
+| Doanh thu, nhóm DV, khách, nguồn/NV, khách nợ lớn, sắp/hết hạn, đơn giao trễ | ❌ | dữ liệu nguồn đã có (đơn, công nợ, gia hạn), chưa có API tổng hợp |
+
+### 12. Đơn hàng
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Danh sách, tìm, lọc trạng thái và thanh toán; 6 trạng thái | ✅ | `W/orders/index.tsx`, `D/enum-nghiep-vu.ts` `TT_DON` |
+| Lọc "Đang mở", "Còn phải thu" | 🟡 | lọc theo trạng thái thanh toán |
+| Excel | ✅ | `W/orders/index.tsx` |
+| CSV, PDF, PDF lưu kho | ❌ | |
+| Đầu đơn: khách, ngày, NV, giao/hình thức/vận chuyển/vận đơn, ghi chú | ✅ | `W/orders/form.tsx` |
+| Khách mới ngay trên đơn | ❌ | |
+| Người giới thiệu, % hoa hồng | 🟡 | API có `ty_le_hh`; `ngt_code` chỉ DB; form web không có |
+| Dòng: DV, tên, SL, đơn giá, VAT, thời hạn, ngày bắt đầu, ghi chú, thêm/bỏ dòng | ✅ | `W/orders/form.tsx` |
+| Dòng: cách bán, giá nhập, đối tác, hết hạn, serial, NCC, người dùng cuối, ngày hoàn thành DV | 🟡 | API có, form web thiếu |
+| Thu, hoàn tiền, đổi trạng thái, tạo hợp đồng, tạo dự án, lợi nhuận | ✅ | `/v1/orders/{id}` và các hành động |
+| Đơn → tự sinh công nợ / gia hạn theo DV | 🟡 | cần xác minh quy tắc; phí định kỳ lập từ `kh_dich_vu` |
+
+### 13. Gia hạn dịch vụ
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Danh sách sắp đến hạn, tìm, lọc (hạn, loại, NV, NCC, trạng thái liên hệ), Excel | ✅ | `W/gia-han-dich-vu/sap-den-han.tsx`, `/v1/renewals` |
+| Thêm: khách, DV, tên, NCC, serial, từ/hết hạn, ghi chú | ✅ | `W/gia-han-dich-vu/dich-vu.tsx`, `chu-ky-so.tsx` |
+| Ghi liên hệ, nhắc gần nhất, gia hạn kỳ mới, ngừng, rà soát | ✅ | `:contact`, `:renew`, `:stop`, `/v1/digital-signatures:review` |
+| Gửi email các dòng chọn, ghi kết quả từng dòng | ❌ | chỉ ghi nhật ký liên hệ |
+| Lỗi nghi ngờ: gia hạn cùng chứng thư không đặt lại trạng thái nhắc | 🟡 | `docs/handover/S24.md` mục "Cần phiên API xem" |
+
+### 14. Khảo sát hài lòng
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Danh sách, lọc trạng thái; gửi thủ công (khách, loại, hồ sơ, kênh) | ❌ | chưa có bảng `KhaoSat` (`docs/ra-tab-cu.md`) |
+| Cài đặt tự gửi (độ trễ, chu kỳ, ngưỡng điểm, hạn link, mẫu) | ❌ | |
+| Link công khai, điểm, NPS, ý kiến, cảnh báo | ❌ | |
+| Phần điểm khảo sát trong điểm Bảng việc | ❌ | `docs/migration-mapping.md` mục 7 |
+
+### 15. Hợp đồng & báo giá
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Báo giá: tìm, lọc 7 trạng thái, tạo/sửa, dòng DV, gửi link, khách quyết định, chấp nhận/từ chối, PDF | ✅ | `W/quotes/`, `/v1/quotes`, `/v1/public/quotes/{token}` |
+| Xuất danh sách báo giá | ❌ | |
+| Form: tên/MST/địa chỉ, liên hệ, SĐT, email, VAT, hiệu lực, lời mở đầu, dòng DV, ghi chú | ✅ | `W/quotes/form.tsx` |
+| Form: kiểu văn bản, loại khách, chức vụ, lĩnh vực, chọn khách, CCCD, tên DN dự kiến, thư đề xuất, thời gian thực hiện | 🟡 | API có, form web thiếu |
+| Phiên bản báo giá khi khách yêu cầu sửa | ❌ | sửa đè trên bản ghi (`version` chỉ để chống ghi đè) |
+| Hợp đồng: danh sách, lọc trạng thái, sửa số/loại/mẫu/ngày/giá trị/file/bản ký/"Xét rằng", kích hoạt, thanh lý | ✅ | `W/contracts/`, `/v1/contracts/{id}` |
+| Tạo hợp đồng trực tiếp (không qua đơn/báo giá) | ❌ | OAS không có `POST /v1/contracts` |
+| Lọc loại, khách; giá trị theo tháng/trọn gói | 🟡 | API lọc khách; chưa có cờ tháng/trọn gói |
+| Sinh văn bản HĐ từ mẫu (DN, hộ KD dự kiến), PDF | ❌ | `CH_MauVanBan` chưa chuyển; chỉ có PDF báo giá `A/sales/bao-gia-pdf.ts` |
+| Phụ lục, nhiều bản ký | ❌ | `HopDong_PhuLuc` chưa chuyển |
+
+## Nghiệp vụ (16–26)
+
+### 16. Công việc
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Danh sách, tìm, lọc người/khách/trạng thái; đang mở, quá hạn, hôm nay, 7 ngày, của tôi, tất cả; Excel | ✅ | `W/tasks/index.tsx` |
+| Thẻ Chờ duyệt kết quả, Đã xong | 🟡 | lọc qua ô trạng thái, duyệt ở `/work-board/review` |
+| Kanban | ❌ | |
+| Email khách từ việc | ❌ | S7-M3 lát f |
+| Chuyển giao (từ NV → sang NV, kèm khách, BC nháp) | ❌ | không có trong OAS |
+| Thêm việc: tiêu đề, người làm, hạn, ưu tiên, checklist, ghi chú | ✅ | `W/tasks/form.tsx` |
+| Thêm việc: mẫu sự vụ, loại phiếu báo cáo, kỳ (tháng/quý/năm/lần) | ❌ | `POST /v1/tasks` không nhận |
+| Thêm việc: khách, dự án, danh mục, phối hợp, giám sát | 🟡 | API có, form thêm web thiếu |
+| Link/tải tệp đính kèm | 🟡 | chỉ link chữ (`file_dinh_kem`); `LOAI_TEP` chưa có công việc |
+| Chi tiết: người giao, giám sát, phối hợp, ngày hoàn thành, mở dự án (có); loại, kỳ, ngày tạo (chưa hiện) | 🟡 | `W/tasks/index.tsx` |
+| 6 trạng thái, tick checklist, % tiến độ, việc chờ bước trước | ✅ | `:move-status`, `checklist/{itemId}:check` |
+| Trình duyệt kết quả, trả lại | ✅ | `W/bang-viec/duyet.tsx` |
+| Bình luận nội bộ trên việc | ❌ | `TraoDoiNB` chưa chuyển |
+| Tự tạo việc khi quy trình xong (`CH_LienKetQT`) | ❌ | chưa chuyển |
+
+### 17. Dự án
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Danh sách, tìm, lọc trạng thái, của tôi; 6 trạng thái; tiến độ | ✅ | `W/projects/index.tsx` |
+| Dòng thời gian (Gantt), rà dự án chưa gắn, xuất | ❌ | |
+| Form: loại, tên, quản lý, hạn, mô tả | ✅ | `W/projects/form.tsx` |
+| Form: khách, phối hợp, ngày bắt đầu, doanh thu + lý do, cam kết (số, đơn vị), báo giá/đơn | 🟡 | API có, form tạo web thiếu |
+| Ngày nhận đủ hồ sơ → hạn cam kết; phụ trách hồ sơ | ❌ | cột `ngay_nhan_hs`, `han_cam_ket` chỉ DB, API không nhận |
+| Cột hạn cam kết, việc quá hạn, doanh thu, thu tiền | 🟡 | chỉ hạn, tiến độ |
+| Sinh việc theo mẫu, phụ thuộc bước | ✅ | `:generate-tasks`, `ops.mau_du_an` |
+| Trao đổi và file trên dự án (`DuAn_TraoDoi`, 219 dòng) | ❌ | chưa chuyển |
+
+### 18. Đề xuất nội bộ
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| 8 loại đề xuất với trường riêng (điều chỉnh sổ, chi hộ, công tác, tạm ứng, hoàn ứng, mua sắm, nghỉ phép, khác) + đính kèm | ❌ | không có bảng/API/web; chỉ mã quyền `DX_*` (`D/phan-quyen.ts`) |
+| Luồng duyệt theo cấp, trả về, Excel | ❌ | `CH_LoaiDeXuat` chưa chuyển |
+| Chi hộ → ghi phải thu khách (không ghi trùng) | ❌ | |
+
+### 19. Hiệu suất
+
+| Tính năng | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Chọn kỳ, bảng theo NV, truy việc nguồn, Excel | ❌ | chỉ có điểm Bảng việc (`ops.diem_bang_viec`) và khối lượng việc trên Tổng quan |
+| Giữ hạn gốc/hạn áp dụng, người làm tại mốc xong, số lần trả | 🟡 | có `so_lan_tra_lai`, `lich_su_duyet`; không lưu hạn gốc riêng |
+
+### 20. KPI & thù lao
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Chấm công & lỗi; phiếu lương 3P; P1/P2/P3, phụ cấp, chuyên cần, đơn lẻ, KPI, gross, khấu trừ, thực lĩnh, treo | ❌ | không có; `CH_Luong3P`, `NV_CheDo`, `L3P_CongThang`, `CH_ThuLaoPL` chưa chuyển |
+| Chốt nhóm, khóa kỳ, phiên bản công thức, Excel | ❌ | chỉ mã quyền `KPI_*` |
+
+### 21. KPI kế toán
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Điểm theo nhóm việc, trọng số nhóm, chất lượng | 🟡 | `D/bang-viec.ts`, `/v1/work-board/config`, chốt `diem_bang_viec` |
+| Công thức thù lao, mức thưởng từng người, loại, thù lao, trạng thái, màn riêng | ❌ | `KPI_Chot`, `KPI_KT` chưa chuyển |
+
+### 22. Hồ sơ & dữ liệu
+
+| Tab | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Chứng từ cần lấy (tìm/lọc, 4 trạng thái) | ✅ | `W/viec-dinh-ky/chung-tu.tsx` |
+| Chứng từ: nhập/xuất | ❌ | |
+| Hóa đơn phát sinh tháng: thêm/sửa, không phát sinh, số HĐ, tiền, VAT, tờ khai XNK | ✅ | `W/cong-no/hoa-don-thang.tsx`, `/v1/monthly-invoices` |
+| HĐ tháng: danh sách khách chưa nhập, đánh dấu hàng loạt, nhập bảng kê, nhập/xuất | ❌ | |
+| Nợ thuế (loại, kỳ, phải/đã nộp, còn nợ, hạn, phạt, trạng thái, ghi chú) | ❌ | chỉ DB `fin.no_thue` |
+| Đọc tờ khai XML; Thông báo nộp & tạo việc | ❌ | |
+| Nợ BHXH & KPCĐ (đủ trường đặc tả) | ❌ | chỉ DB `fin.no_bao_hiem` (cột đã đủ) |
+| Nhập C12 PDF; chuyển kỳ sau | ❌ | |
+| Gói hóa đơn điện tử (NCC, mẫu số, số HĐ/gói, ngày, đã dùng, trạng thái, tệp) + cảnh báo | ❌ | `HoaDonDienTu` chưa chuyển |
+| Chữ ký số: khách, NCC, tên, serial, gói, hiệu lực, người giữ token, ghi chú | ✅ | `W/gia-han-dich-vu/chu-ky-so.tsx` |
+| Chữ ký số: tải file chứng thư/hợp đồng | 🟡 | ô chữ, chưa tải file |
+| Tài khoản đăng nhập (loại, NCC, tên, mật khẩu mã hóa, link), Phiếu bàn giao, xuất | ❌ | `TaiKhoanKH` chưa chuyển; chỉ mã quyền `TK_XEM`. **Đã chốt 2026-12-16: không đưa vào app** (C15) |
+
+### 23. Báo cáo & phê duyệt
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Lập phiếu (khách, loại, kỳ, tình trạng, hạn nộp, file, ghi chú) | ✅ | `W/bao-cao/`, `/v1/reports` |
+| Luồng TN/GĐ/khách duyệt, trả về, nộp, chờ chấp nhận, xác nhận, gửi kết quả, lịch sử, link khách duyệt | ✅ | `W/bao-cao/thao-tac.tsx`, `A/bao-cao/` |
+| Cấu hình tuyến duyệt theo loại | ✅ | `settings/approval-workflows` |
+| Tìm/lọc | ✅ | `GET /v1/reports` |
+| Tải file kết quả hàng loạt; "báo cáo phát sinh" | 🟡 | cần đối chiếu thao tác với hệ cũ |
+
+### 24. Trao đổi với khách
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Hội thoại theo khách, chưa đọc, khách tôi phụ trách, tạo mới, gửi/đọc, đính kèm, báo NV | ❌ | không có `crm.trao_doi`; kế hoạch S7-M3 lát d, e, g |
+
+### 25. Báo cáo công việc (nhân viên)
+
+| Tính năng | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Lập theo NV–kỳ, Nháp/Đã gửi/Đã xem, tổng hợp việc, nhận xét | ❌ | `BaoCaoNV` chưa chuyển; chỉ mã quyền `BCNV_*` |
+
+### 26. Bàn giao
+
+| Tính năng | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Bàn giao NV nghỉ (giao/nhận/QL, lý do, ngày, khoảng việc, tài sản; Nháp→Chốt→Chuyển) | ❌ | không có; `BanGiaoNV` 0 dòng |
+| Bàn giao hồ sơ cho khách (lý do, ngày, từ–đến kỳ, người nhận, chức vụ, SĐT) | ❌ | `BanGiaoKH` 0 dòng, `CH_MauBanGiao` chưa chuyển |
+
+## Tài chính (27–31)
+
+### 27. Công nợ
+
+| Tính năng | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Danh sách, lọc kỳ/trạng thái/tuổi nợ/còn nợ, Excel | ✅ | `W/cong-no/index.tsx` |
+| Lập phí tháng, tính lại (xem trước) | ✅ | `W/cong-no/form-lap-phi.tsx`, `:generate`, `:recalculate` |
+| Lập nhiều tháng (từ–đến, ≤ 36) | 🟡 | `:generate` nhận một kỳ |
+| Bậc thang phí; giảm trừ; gia hạn thanh toán | ✅ | `W/cong-no/bac-thang.tsx`, `gia-han.tsx` |
+| Thanh toán nhanh, phân bổ nhiều khoản | ✅ | `W/cong-no/form-thu.tsx`, `/v1/receivable-payments` |
+| QR / Đề nghị thanh toán | ❌ | chỉ có cờ "kèm QR" trong cấu hình nhắc nợ |
+| Nhập nợ cũ (Excel/dán, tải mẫu) | ❌ | |
+| Tab Phiếu thu (danh sách, lọc khách) | ❌ | chỉ xem phiếu trong chi tiết khoản |
+| Đối chiếu: xem số liệu, lập, gửi, khách phản hồi, xử lý, PDF | ✅ | `W/cong-no/doi-chieu.tsx` |
+| Đối chiếu hàng loạt | ❌ | |
+| Nhắc nợ: hàng đợi, nhật ký, gửi, cấu hình tự động | ✅ | `W/cong-no/nhac-no.tsx` |
+| Nhắc nợ: lọc NV trên web, "chạy ngay" | 🟡 | API có `nv`; chạy tự động qua `jobs:daily` |
+| Hóa đơn đầu ra (chưa xuất, lọc, ghi số, nhập HĐ đã xuất) | ❌ | cột `so_hd_xuat` chỉ đọc (`A/cong-no/so-cai.ts`) |
+| Rủi ro nợ (mức, NV, cấu hình, tạm ngừng) | ✅ | `W/cong-no/rui-ro.tsx` |
+| Rủi ro: nút "Kiểm tra ngay" | 🟡 | mở hồ sơ tay `POST /v1/debt-risk`; quét toàn bộ qua `jobs:daily` |
+
+### 28. Đối tác & phải trả
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Danh mục đối tác (tên, MST, địa chỉ, liên hệ, ngân hàng, nợ đầu kỳ, hoa hồng mặc định, trạng thái) | ❌ | chỉ giữ mã `doi_tac_code`; `DoiTac` chưa chuyển |
+| Đơn NCC, xác nhận qua Zalo, phải trả, thanh toán, đối chiếu, nhập đơn cũ | ❌ | cột `trang_thai_ncc`, `hhncc*` chỉ DB/đơn |
+| Tài khoản vai trò Nhà cung cấp | ❌ | có vai trò `NCC`, không có cổng và liên kết |
+
+### 29. Người giới thiệu
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Danh mục (họ tên, SĐT, email, nghề, tỷ lệ, ngân hàng, trạng thái, tỷ lệ chờ duyệt, cách tính NCC thu trực tiếp) | ❌ | chỉ mã `ngt_code`; `NguoiGioiThieu` 44 dòng chưa chuyển |
+| Tính hoa hồng, duyệt, chốt kỳ, lịch sử chi, nhập cũ | ❌ | `HoaHong` chưa chuyển; chỉ mã quyền `HH_QL` |
+
+### 30. Sổ thu chi
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Danh sách, lọc, Excel | ❌ | không có `GET` thu chi toàn hệ thống |
+| Phiếu thu/chi khác (loại, số tiền, ngày, hình thức, đối tượng, khoản mục, tệp, nội dung) | ❌ | bảng `fin.thanh_toan` đủ cột; API chỉ ghi thu/hoàn gắn đơn hoặc công nợ |
+| Hủy / điều chỉnh phiếu | ❌ | |
+
+### 31. Lãi lỗ
+
+| Tính năng | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Từ tháng–đến tháng, cùng kỳ, CSV; doanh thu theo nhóm, giảm trừ, giá vốn, lợi nhuận gộp, chi phí theo khoản mục, lợi nhuận, dòng tiền | ❌ | không có |
+
+## Hệ thống (32–36)
+
+### 32. Người dùng
+
+| Tính năng / trường | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Tìm, lọc vai trò/trạng thái, thêm, sửa, khóa/mở, đặt lại mật khẩu, đăng nhập cuối | ✅ | `W/users/index.tsx`, `/v1/user-accounts` |
+| Trường: tên đăng nhập, họ tên, vai trò, mảng, quản lý trực tiếp, SĐT, email (mật khẩu tạm do hệ sinh, giữ cách mới) | ✅ | như trên |
+| Lọc theo mảng | ❌ | |
+| Liên kết DN (tài khoản khách), nhà cung cấp (tài khoản NCC) | ❌ | cột `khach_hang_id`, `doi_tac_id` có, API không nhận |
+
+### 33. Sao lưu dữ liệu
+
+| Tính năng | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Sao lưu DB theo lịch, giữ bản, mã hóa | ✅ | `ops/staging/backup-postgres.sh`, `dnl-backup.timer` |
+| Sao lưu tệp (R2) | ❌ | chưa thấy script |
+| Màn cấu hình, sao lưu ngay, phạm vi thời gian, lịch sử, cảnh báo lỗi | ❌ | `docs/ke-hoach-hoan-thien.md` mục 1 quyết định không làm màn (câu hỏi C9) |
+| Diễn tập khôi phục | 🟡 | có quy trình `runbook-staging.md` mục 13; biên bản cần chủ dự án xác nhận |
+
+### 34. Cài đặt
+
+| Cấu hình | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Dịch vụ & bảng giá (toàn bộ trường) | ❌ | `sales.dich_vu` đủ cột; chỉ `GET /v1/services` |
+| Biểu phí bậc thang | ✅ | `/v1/fee-tiers` |
+| Mẫu công việc | ✅ | `/v1/task-templates` |
+| Mẫu công việc: phần email khách (gửi, ngày, tiêu đề, nội dung) | ❌ | cột `email_kh_*` chỉ DB; S7-M3 lát f |
+| Email nhắc khách (mẫu) | ❌ | `CH_MauEmail` chưa chuyển |
+| Kỳ báo cáo (từ/đến năm, theo lần) | ❌ | |
+| Quy trình duyệt | ✅ | `settings/approval-workflows` |
+| Phân quyền | 🟡 | xem ma trận, không sửa (`GET /v1/permission-matrix`) |
+| Phân mảng | ❌ | bảng mặc định trong mã `D/mang.ts`; `CH_MangNghiepVu` chưa chuyển |
+| Quy trình mẫu dự án | 🟡 | chỉ đọc (`GET /v1/project-templates`) |
+| Zalo/Email: trạng thái, ngân sách, giới hạn, bảng kênh, lịch, người nhận | ❌ | S7-M3 lát d, e, g |
+| Ngày lễ, cột Bảng việc, mốc gia hạn | ✅ | `settings/` |
+| Nhật ký ai đổi cấu hình, lúc nào (xem trên giao diện) | 🟡 | `sys.audit_log` ghi, không có màn xem |
+| Phiên bản phí/mẫu/quy trình áp cho dữ liệu cũ | 🟡 | cột Bảng việc có `tu_ky`; quy trình duyệt chốt cờ lúc gửi; phí/mẫu chưa có phiên bản |
+
+### 35. Hướng dẫn
+
+| Tính năng | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Bài theo màn/vai trò, thêm mục, Có gì mới, nút ? | ❌ | không có |
+
+### 36. Sức khỏe hệ thống
+
+| Tính năng | TT | Bằng chứng · còn thiếu |
+|---|---|---|
+| Liveness/readiness, Sentry | ✅ | `/v1/health`, `/v1/health/ready` |
+| Kiểm toàn vẹn dữ liệu (liên kết sai, trống, quyền tệp), chi tiết lỗi, sửa có log | ❌ | `tools/migrate verify` chỉ dùng khi chuyển dữ liệu |
+
+## Yêu cầu dùng chung của đặc tả
+
+| Yêu cầu | TT | Ghi chú |
+|---|---|---|
+| 1. Định danh, một người liên hệ nhiều khách | 🟡 | mô hình có, thiếu API ghi quan hệ |
+| 2. Trạng thái và quyền, lịch sử trước/sau, phiên bản tệp | 🟡 | `audit_log`, quyền theo route; tệp không ghi đè; chưa chốt xóa/khôi phục theo đối tượng |
+| 3. Ngày và kỳ, múi giờ, ngày nghỉ | ✅ | `D/ky.ts`, `D/lich-lam-viec.ts` |
+| 4. Tiền, chống phát sinh lặp | 🟡 | phí định kỳ, idempotency đã có; hoa hồng/chi phí chưa làm |
+| 5. Tệp và thông báo | 🟡 | tệp 3 loại; chưa có bản xuất dùng chung mọi danh sách |
+| 6. Trình tự hoàn thiện | 🟡 | kế hoạch bổ sung bám theo |
+| 7. Đối chiếu công thức, biểu mẫu con | ❌ | thành câu hỏi và việc đầu mỗi phiên |
