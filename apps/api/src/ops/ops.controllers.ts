@@ -8,6 +8,7 @@ import { parseId } from '../common/chung.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
 import { parseBody } from '../common/problem.js';
 import { requireIfMatch, setETag } from '../common/version.js';
+import { CommentCreateBody, CommentsService } from './comments.service.js';
 import {
   ProjectCreateBody,
   ProjectPatchBody,
@@ -22,6 +23,7 @@ import {
   TaskQuery,
   TasksService,
   TaskStatusBody,
+  TaskTransferBody,
 } from './tasks.service.js';
 
 @Controller('projects')
@@ -335,5 +337,95 @@ export class TasksController {
     });
     setETag(reply, out.version);
     return out;
+  }
+}
+
+/** `POST /v1/tasks:transfer` (`Api.js` `transferTasks`). */
+@Controller()
+export class TaskTransferController {
+  constructor(
+    private readonly tasks: TasksService,
+    private readonly idempotency: IdempotencyService,
+  ) {}
+
+  @Post('tasks::transfer')
+  @RequirePermission('CV_GIAO')
+  transfer(
+    @CurrentActor() actor: UserActor,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const input = parseBody(TaskTransferBody, body);
+    return this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 200,
+      run: (tx) => this.tasks.transfer(tx, actor, input, requestContext(req)),
+    });
+  }
+}
+
+/** Trao đổi nội bộ trên công việc (`KH_XEM`) và dự án (`DA_XEM`), phạm vi kiểm theo bản ghi. */
+@Controller()
+export class CommentsController {
+  constructor(
+    private readonly comments: CommentsService,
+    private readonly idempotency: IdempotencyService,
+  ) {}
+
+  @Get('tasks/:id/comments')
+  @RequirePermission('KH_XEM')
+  listTask(@CurrentActor() actor: UserActor, @Param('id') id: string) {
+    return this.comments.list(actor, 'cong_viec', parseId(id));
+  }
+
+  @Post('tasks/:id/comments')
+  @RequirePermission('KH_XEM')
+  createTask(
+    @CurrentActor() actor: UserActor,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    return this.tao(actor, 'cong_viec', parseId(id), body, req, reply);
+  }
+
+  @Get('projects/:id/comments')
+  @RequirePermission('DA_XEM')
+  listProject(@CurrentActor() actor: UserActor, @Param('id') id: string) {
+    return this.comments.list(actor, 'du_an', parseId(id));
+  }
+
+  @Post('projects/:id/comments')
+  @RequirePermission('DA_XEM')
+  createProject(
+    @CurrentActor() actor: UserActor,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    return this.tao(actor, 'du_an', parseId(id), body, req, reply);
+  }
+
+  private tao(
+    actor: UserActor,
+    loai: 'cong_viec' | 'du_an',
+    id: string,
+    body: unknown,
+    req: FastifyRequest,
+    reply: FastifyReply,
+  ) {
+    const input = parseBody(CommentCreateBody, body);
+    return this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 201,
+      run: (tx) => this.comments.create(tx, actor, loai, id, input, requestContext(req)),
+    });
   }
 }

@@ -122,6 +122,16 @@ export function ngay_dau_ky(ky: string): string {
   return '';
 }
 
+/** Kỳ của việc sự vụ và phiếu lập tay: tháng, quý, năm, hoặc ngày ("lần phát sinh", `AppCore.html` chọn kỳ). */
+export function la_ky_viec(gia_tri: string): boolean {
+  return la_ky_thu(gia_tri) || (MAU_NGAY.test(gia_tri) && cong_ngay(gia_tri, 0) === gia_tri);
+}
+
+/** Như `ngay_dau_ky`, thêm kỳ là một ngày. Không phải kỳ → chuỗi rỗng. */
+export function ngay_dau_ky_viec(ky: string): string {
+  return MAU_NGAY.test(ky) && la_ky_viec(ky) ? ky : ngay_dau_ky(ky);
+}
+
 /**
  * `Billing.js:billingKy_`: kỳ lập công nợ khi chạy cho tháng `thang`, theo chu kỳ thu của dịch vụ
  * (mã enum `CHU_KY_THU`). `thang`, `mot_lan`, null → chính tháng đó; `quy` → chỉ tháng 3, 6, 9, 12;

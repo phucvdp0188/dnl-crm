@@ -4,7 +4,7 @@
  */
 import { tach_checklist, cong_viec_da_dong } from './cong-viec.js';
 import { cong_ngay } from './ky.js';
-import { ngay_lam_viec_ke_tiep } from './lich-lam-viec.js';
+import { la_ngay_lam_viec, ngay_lam_viec_ke_tiep } from './lich-lam-viec.js';
 import { LoiNghiepVu } from './loi.js';
 
 export interface BuocMau {
@@ -111,4 +111,40 @@ export function kiem_hoan_thanh_du_an(
       `Dự án còn ${mo} việc chưa xong. Hoàn thành hoặc hủy các việc đó, hoặc xác nhận đóng dự án.`,
     );
   }
+}
+
+/** `DA_CK_SAP`: còn từ 3 ngày làm việc trở xuống là sắp đến hạn cam kết. */
+export const CAM_KET_SAP_NGAY = 3;
+
+/** `tg_workLeft_`: số ngày làm việc từ hôm nay đến `han` (âm = đã qua). */
+export function so_ngay_lam_viec_con_lai(
+  han: string,
+  hom_nay: string,
+  ngay_le: ReadonlySet<string>,
+): number {
+  if (han === hom_nay) return 0;
+  const dau = han > hom_nay ? 1 : -1;
+  let a = dau > 0 ? hom_nay : han;
+  const b = dau > 0 ? han : hom_nay;
+  let n = 0;
+  for (let g = 0; a < b && g < 2000; g++) {
+    a = cong_ngay(a, 1);
+    if (la_ngay_lam_viec(a, ngay_le)) n++;
+  }
+  return n ? dau * n : 0;
+}
+
+/** `da_view_` (v3.12.7): cảnh báo hạn cam kết; dự án đã đóng hoặc không cam kết thì không cảnh báo. */
+export function canh_bao_cam_ket(p: {
+  han_cam_ket: string | null;
+  trang_thai: string | null;
+  hom_nay: string;
+  ngay_le: ReadonlySet<string>;
+}): { tre_cam_ket: boolean; sap_cam_ket: boolean; ck_con_lai: number | null } {
+  if (!p.han_cam_ket || cong_viec_da_dong(p.trang_thai)) {
+    return { tre_cam_ket: false, sap_cam_ket: false, ck_con_lai: null };
+  }
+  const con = so_ngay_lam_viec_con_lai(p.han_cam_ket, p.hom_nay, p.ngay_le);
+  const tre = p.han_cam_ket < p.hom_nay;
+  return { tre_cam_ket: tre, sap_cam_ket: !tre && con <= CAM_KET_SAP_NGAY, ck_con_lai: con };
 }

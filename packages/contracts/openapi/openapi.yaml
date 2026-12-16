@@ -2527,6 +2527,136 @@ paths:
           $ref: '#/components/responses/Problem'
         '422':
           $ref: '#/components/responses/Problem'
+  /v1/tasks:transfer:
+    post:
+      operationId: transferTasks
+      summary: Chuyển giao việc chưa xong từ người này sang người khác (CV_GIAO)
+      description: >-
+        Ngoài Admin, cả hai người phải trong nhóm. Việc đã xong, đã hủy giữ nguyên người. Phối hợp, giám sát
+        không đổi.
+      tags:
+        - tasks
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskTransfer'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskTransferResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/tasks/{id}/comments:
+    get:
+      operationId: listTaskComments
+      summary: Trao đổi trên công việc (KH_XEM)
+      tags:
+        - tasks
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentList'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createTaskComment
+      summary: Viết trao đổi trên công việc (KH_XEM)
+      tags:
+        - tasks
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentCreate'
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/projects/{id}/comments:
+    get:
+      operationId: listProjectComments
+      summary: Trao đổi trên dự án (DA_XEM)
+      tags:
+        - projects
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentList'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createProjectComment
+      summary: Viết trao đổi trên dự án (DA_XEM)
+      tags:
+        - projects
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentCreate'
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /v1/tasks/{id}:
     get:
       operationId: getTask
@@ -6326,7 +6456,7 @@ paths:
             name: loai,
             in: query,
             required: true,
-            schema: { $ref: '#/components/schemas/FileKind' },
+            schema: { $ref: '#/components/schemas/FileTarget' },
           }
         - { name: doi_tuong_id, in: query, required: true, schema: { type: string, format: uuid } }
       responses:
@@ -7550,12 +7680,16 @@ components:
     FileKind:
       type: string
       enum: [chung_tu, bao_cao, hop_dong]
+    FileTarget:
+      description: Loại bản ghi có tệp; gồm `FileKind` và công việc, dự án (S37).
+      type: string
+      enum: [chung_tu, bao_cao, hop_dong, cong_viec, du_an]
     FileCreate:
       type: object
       required: [loai, doi_tuong_id, ten_file, kich_thuoc]
       additionalProperties: false
       properties:
-        loai: { $ref: '#/components/schemas/FileKind' }
+        loai: { $ref: '#/components/schemas/FileTarget' }
         doi_tuong_id: { type: string, format: uuid }
         ten_file:
           type: string
@@ -7590,7 +7724,7 @@ components:
         id: { type: string, format: uuid }
         tham_chieu:
           { type: string, description: '`tep:<id>`, giá trị đặt vào trường link của bản ghi.' }
-        loai: { $ref: '#/components/schemas/FileKind' }
+        loai: { $ref: '#/components/schemas/FileTarget' }
         doi_tuong_id: { type: string, format: uuid }
         ten_file: { type: string }
         content_type: { type: string }
@@ -10874,6 +11008,11 @@ components:
       type: object
       additionalProperties: false
       required:
+        - phu_trach_hs
+        - ten_phu_trach_hs
+        - tre_cam_ket
+        - sap_cam_ket
+        - ck_con_lai
         - id
         - code
         - version
@@ -10912,6 +11051,24 @@ components:
         - viec_qua_han
         - tien_do
       properties:
+        phu_trach_hs:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_phu_trach_hs:
+          type:
+            - string
+            - 'null'
+        tre_cam_ket:
+          type: boolean
+        sap_cam_ket:
+          type: boolean
+        ck_con_lai:
+          type:
+            - integer
+            - 'null'
+          description: Số ngày làm việc từ hôm nay đến hạn cam kết (âm = đã qua).
         id:
           type: string
           format: uuid
@@ -11074,6 +11231,11 @@ components:
       type: object
       additionalProperties: false
       required:
+        - phu_trach_hs
+        - ten_phu_trach_hs
+        - tre_cam_ket
+        - sap_cam_ket
+        - ck_con_lai
         - id
         - code
         - version
@@ -11113,6 +11275,24 @@ components:
         - tien_do
         - duoc_sua
       properties:
+        phu_trach_hs:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        ten_phu_trach_hs:
+          type:
+            - string
+            - 'null'
+        tre_cam_ket:
+          type: boolean
+        sap_cam_ket:
+          type: boolean
+        ck_con_lai:
+          type:
+            - integer
+            - 'null'
+          description: Số ngày làm việc từ hôm nay đến hạn cam kết (âm = đã qua).
         id:
           type: string
           format: uuid
@@ -11343,9 +11523,26 @@ components:
           minLength: 1
           maxLength: 100
         ck_so:
-          type: integer
+          type:
+            - integer
+            - 'null'
           minimum: 1
           maximum: 3650
+        ck_nguon:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        ngay_nhan_hs:
+          type:
+            - string
+            - 'null'
+          format: date
+        phu_trach_hs:
+          type:
+            - string
+            - 'null'
+          format: uuid
         ck_don_vi:
           type:
             - string
@@ -11371,6 +11568,36 @@ components:
       type: object
       additionalProperties: false
       properties:
+        ck_so:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 3650
+        ck_don_vi:
+          type:
+            - string
+            - 'null'
+          enum:
+            - ngay_lam_viec
+            - ngay
+            - thang
+            - null
+        ck_nguon:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        ngay_nhan_hs:
+          type:
+            - string
+            - 'null'
+          format: date
+        phu_trach_hs:
+          type:
+            - string
+            - 'null'
+          format: uuid
         ten_da:
           type:
             - string
@@ -11438,6 +11665,10 @@ components:
       type: object
       additionalProperties: false
       required:
+        - bat_dau
+        - cho_viec
+        - checklist_xong
+        - checklist_tong
         - id
         - code
         - version
@@ -11456,6 +11687,20 @@ components:
         - ten_khach_hang
         - du_an_id
       properties:
+        bat_dau:
+          type:
+            - string
+            - 'null'
+          format: date
+        cho_viec:
+          type: array
+          items:
+            type: string
+            format: uuid
+        checklist_xong:
+          type: integer
+        checklist_tong:
+          type: integer
         id:
           type: string
           format: uuid
@@ -11538,6 +11783,77 @@ components:
             - string
             - 'null'
           format: uuid
+    TaskTransfer:
+      type: object
+      additionalProperties: false
+      required: [tu_nguoi_id, den_nguoi_id]
+      properties:
+        tu_nguoi_id: { type: string, format: uuid }
+        den_nguoi_id: { type: string, format: uuid }
+        kem_khach:
+          type: boolean
+          default: false
+          description: Chuyển cả khách đang phụ trách và phiếu báo cáo còn nháp hoặc trả về.
+    TaskTransferResult:
+      type: object
+      additionalProperties: false
+      required: [cong_viec, khach_hang, bao_cao]
+      properties:
+        cong_viec: { type: integer }
+        khach_hang: { type: integer }
+        bao_cao: { type: integer }
+    Comment:
+      type: object
+      additionalProperties: false
+      required: [id, code, luc, nguoi, ten_nguoi, noi_dung, file_dinh_kem, nhac_ten, ten_nhac_ten]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        luc: { type: [string, 'null'], format: date-time }
+        nguoi: { type: [string, 'null'], format: uuid }
+        ten_nguoi: { type: [string, 'null'] }
+        noi_dung: { type: [string, 'null'] }
+        file_dinh_kem: { type: [string, 'null'], description: Link http(s) hoặc `tep:<id>`. }
+        nhac_ten:
+          type: array
+          items: { type: string, format: uuid }
+        ten_nhac_ten:
+          type: array
+          items: { type: string }
+    CommentList:
+      type: object
+      additionalProperties: false
+      required: [rows, nhac_duoc]
+      properties:
+        rows:
+          type: array
+          description: 300 dòng gần nhất, cũ trước.
+          items: { $ref: '#/components/schemas/Comment' }
+        nhac_duoc:
+          type: array
+          description: Người có thể nhắc tên.
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, ho_ten, vai_tro]
+            properties:
+              id: { type: string, format: uuid }
+              ho_ten: { type: [string, 'null'] }
+              vai_tro: { type: string }
+    CommentCreate:
+      type: object
+      additionalProperties: false
+      description: Cần nội dung hoặc file.
+      properties:
+        noi_dung: { type: string, maxLength: 4000, default: '' }
+        file_dinh_kem:
+          type: string
+          description: Link http(s) hoặc `tep:<id>` của file đã tải lên cho chính bản ghi.
+        nhac_ten:
+          type: array
+          maxItems: 30
+          default: []
+          items: { type: string, format: uuid }
     TaskPage:
       type: object
       additionalProperties: false
@@ -11622,6 +11938,13 @@ components:
       type: object
       additionalProperties: false
       required:
+        - cho_viec
+        - checklist_xong
+        - checklist_tong
+        - ngay_tao
+        - mau_cong_viec_id
+        - mau_cong_viec_code
+        - phieu_bao_cao
         - id
         - code
         - version
@@ -11655,6 +11978,39 @@ components:
         - buoc_sau
         - bi_khoa
       properties:
+        cho_viec:
+          type: array
+          items:
+            type: string
+            format: uuid
+        checklist_xong:
+          type: integer
+        checklist_tong:
+          type: integer
+        ngay_tao:
+          type: string
+          format: date
+        mau_cong_viec_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        mau_cong_viec_code:
+          type:
+            - string
+            - 'null'
+        phieu_bao_cao:
+          type:
+            - object
+            - 'null'
+          additionalProperties: false
+          required: [id, code, loai_bc, ky, trang_thai]
+          properties:
+            id: { type: string, format: uuid }
+            code: { type: string }
+            loai_bc: { type: [string, 'null'] }
+            ky: { type: [string, 'null'] }
+            trang_thai: { type: [string, 'null'] }
         id:
           type: string
           format: uuid
@@ -11803,9 +12159,22 @@ components:
     TaskCreate:
       type: object
       additionalProperties: false
-      required:
-        - tieu_de
+      description: Cần `tieu_de` hoặc `mau_id`. Có loại phiếu báo cáo (nhập hoặc theo mẫu) thì bắt buộc `ky`.
       properties:
+        mau_id:
+          type: string
+          format: uuid
+          description: Mẫu việc sự vụ đang bật.
+        loai_bc:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 200
+          description: Bỏ trống thì theo mẫu; null là không lập phiếu.
+        ky:
+          type: string
+          description: YYYY-MM, YYYY-Qn, YYYY hoặc yyyy-MM-dd.
         danh_muc:
           type:
             - string

@@ -502,6 +502,20 @@ export function transform(
       const ban_ghi: BanGhi = { id, code };
       let bo: string | undefined;
 
+      // Bình luận của đề xuất nội bộ chuyển cùng phiếu đề xuất, không thuộc đợt này.
+      if (spec.sheet === 'TraoDoiNB' && (dong.Loai ?? '').trim() === 'DX') {
+        tk.so_bo++;
+        issues.them({
+          muc_do: 'thong_tin',
+          bang: spec.sheet,
+          code,
+          cot: 'Loai',
+          ma_loi: BO_DONG,
+          thong_diep: 'Trao đổi của đề xuất nội bộ, chưa chuyển',
+        });
+        continue;
+      }
+
       for (const cot of spec.cot) {
         const [nguon, dich, , qt_chuoi] = cot;
         const qt = phan_tich_quy_tac(qt_chuoi);

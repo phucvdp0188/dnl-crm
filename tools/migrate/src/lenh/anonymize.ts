@@ -155,6 +155,8 @@ export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGi
     KetLuan: 'van_ban',
     DT_LyDo: 'van_ban',
   },
+  TraoDoiNB: { NoiDung: 'van_ban_giu_ma', FileDinhKem: 'link' },
+  DuAn_TraoDoi: { NoiDung: 'van_ban_giu_ma', FileDinhKem: 'link' },
   CongViec: {
     TieuDe: 'van_ban',
     FileDinhKem: 'link',

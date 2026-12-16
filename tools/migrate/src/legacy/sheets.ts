@@ -449,6 +449,8 @@ export const TIEU_DE_SHEET: Readonly<Record<string, readonly string[]>> = {
     'SoLanTraLai',
     'DoiChieuTK',
   ],
+  DuAn_TraoDoi: ['ID', 'MaDA', 'ThoiGian', 'MaND', 'NoiDung', 'FileDinhKem'],
+  TraoDoiNB: ['ID', 'Loai', 'MaDT', 'ThoiGian', 'MaND', 'NoiDung', 'FileDinhKem', 'NhacTen'],
   CH_MauDuAn: [
     'ID',
     'LoaiDA',

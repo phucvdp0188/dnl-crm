@@ -181,6 +181,45 @@ export const congViecChecklist = ops.table(
   (t) => [unique('cong_viec_checklist_cong_viec_stt_uq').on(t.congViecId, t.stt)],
 );
 
+/**
+ * TraoDoiNB (`Loai` = CV) – bình luận nội bộ trên công việc (`Workflow.js:cmt_post_`). Không sửa, không xóa.
+ * Không liên quan `crm.trao_doi` (trao đổi với khách, S7-M3).
+ */
+export const congViecBinhLuan = ops.table(
+  'cong_viec_binh_luan',
+  {
+    ...cotChuan(),
+    congViecId: uuid('cong_viec_id')
+      .notNull()
+      .references((): AnyPgColumn => congViec.id),
+    luc: thoiDiem('luc'),
+    nguoi: nguoiDung('nguoi'),
+    noiDung: text('noi_dung'),
+    /** Link http(s) hoặc `tep:<id>` của file gắn vào công việc. */
+    fileDinhKem: text('file_dinh_kem'),
+    /** Người được nhắc tên (sys.users.id). */
+    nhacTen: uuid('nhac_ten').array(),
+  },
+  (t) => [index('cong_viec_binh_luan_cong_viec_idx').on(t.congViecId)],
+);
+
+/** DuAn_TraoDoi – trao đổi và file trên dự án (`Projects.js:da_post_`), gồm cả dòng đổi trạng thái. */
+export const duAnBinhLuan = ops.table(
+  'du_an_binh_luan',
+  {
+    ...cotChuan(),
+    duAnId: uuid('du_an_id')
+      .notNull()
+      .references((): AnyPgColumn => duAn.id),
+    luc: thoiDiem('luc'),
+    nguoi: nguoiDung('nguoi'),
+    noiDung: text('noi_dung'),
+    fileDinhKem: text('file_dinh_kem'),
+    nhacTen: uuid('nhac_ten').array(),
+  },
+  (t) => [index('du_an_binh_luan_du_an_idx').on(t.duAnId)],
+);
+
 /** CH_MauDuAn – bước mẫu theo loại dự án. */
 export const mauDuAn = ops.table(
   'mau_du_an',

@@ -841,6 +841,33 @@ async function kiem_viec_dinh_ky(
 }
 
 /** Khóa ngoại dạng mảng (Postgres không ràng buộc) và mã tham chiếu không có FK. */
+/** Số trao đổi trên mỗi việc, dự án khớp số dòng nguồn (trao đổi của đề xuất `DX` không chuyển). */
+async function kiem_binh_luan(c: pg.ClientBase, nguon: Map<string, Sheet>): Promise<MucKiem> {
+  const loi: string[] = [];
+  const chi_tiet: string[] = [];
+  for (const [sheet, bang, cha, cot_cha, cot_nguon] of [
+    ['TraoDoiNB', 'ops.cong_viec_binh_luan', 'ops.cong_viec', 'cong_viec_id', 'MaDT'],
+    ['DuAn_TraoDoi', 'ops.du_an_binh_luan', 'ops.du_an', 'du_an_id', 'MaDA'],
+  ] as const) {
+    const ds = lay_sheet(nguon, sheet).filter((d) => (d.Loai ?? '').trim() !== 'DX');
+    const can: TongNhom = new Map();
+    for (const d of ds) cong(can, (d[cot_nguon] ?? '').trim(), '1');
+    const { rows } = await c.query<{ k: string; s: string }>(
+      `select p.code as k, count(*)::text as s from ${ten_bang(bang)} t
+         join ${ten_bang(cha)} p on p.id = t.${cot_cha}
+        where t.code = any($1::text[]) and t.deleted_at is null group by 1`,
+      [ds.map((d) => (d.ID ?? '').trim())],
+    );
+    so_sanh_tong(`${sheet} theo bản ghi`, can, new Map(rows.map((r) => [r.k, BigInt(r.s)])), loi);
+    chi_tiet.push(`${sheet}: ${ds.length} dòng nguồn cần chuyển`);
+  }
+  return {
+    ten: 'binh_luan',
+    ket_qua: loi.length ? 'FAIL' : 'PASS',
+    chi_tiet: loi.length ? loi.slice(0, 50) : chi_tiet,
+  };
+}
+
 async function kiem_khoa_ngoai(c: pg.ClientBase, issues: SoIssue): Promise<MucKiem> {
   const loi: string[] = [];
   const mang: Array<[string, string, string]> = [
@@ -1219,6 +1246,7 @@ export async function lenh_verify(tc: TuyChonVerify): Promise<KetQuaVerify> {
       muc.push(await kiem_cong_thuc_don(c, tf, issues));
       muc.push(await kiem_cong_no(c, nguon, tf, issues));
       muc.push(await kiem_viec_dinh_ky(c, nguon, tf, hom_nay, issues));
+      muc.push(await kiem_binh_luan(c, nguon));
       muc.push(await kiem_khoa_ngoai(c, issues));
       muc.push(await kiem_mau(c, nguon, tf, tc.mau ?? 1));
       muc.push(await kiem_pham_vi(c, nguon, tf));

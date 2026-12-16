@@ -5,17 +5,32 @@ import { IdempotencyService } from '../common/idempotency.service.js';
 import { NotificationsController } from '../notifications/notifications.js';
 import { PushTokensController } from '../notifications/push-tokens.js';
 import { PushSenderService } from '../notifications/push-sender.service.js';
-import { ProjectsController, TasksController } from './ops.controllers.js';
+import { CommentsService } from './comments.service.js';
+import {
+  CommentsController,
+  ProjectsController,
+  TasksController,
+  TaskTransferController,
+} from './ops.controllers.js';
 import { ProjectsService } from './projects.service.js';
 import { TasksService } from './tasks.service.js';
 
 /** Dự án, công việc, thông báo (P3, S4b). */
 @Module({
   imports: [AuthModule],
-  controllers: [ProjectsController, TasksController, NotificationsController, PushTokensController],
+  controllers: [
+    ProjectsController,
+    TasksController,
+    TaskTransferController,
+    CommentsController,
+    NotificationsController,
+    PushTokensController,
+  ],
+  exports: [ProjectsService, TasksService],
   providers: [
     ProjectsService,
     TasksService,
+    CommentsService,
     DuyetViecService,
     IdempotencyService,
     PushSenderService,

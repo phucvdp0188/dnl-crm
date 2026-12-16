@@ -4,7 +4,7 @@
  */
 import { LoiNghiepVu } from './loi.js';
 
-export const LOAI_TEP = ['chung_tu', 'bao_cao', 'hop_dong'] as const;
+export const LOAI_TEP = ['chung_tu', 'bao_cao', 'hop_dong', 'cong_viec', 'du_an'] as const;
 export type LoaiTep = (typeof LOAI_TEP)[number];
 
 export const KICH_THUOC_TEP_TOI_DA = 20 * 1024 * 1024;
