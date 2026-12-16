@@ -139,15 +139,15 @@ Sau merge (chủ dự án):
 
 ### Đợt A
 
-**K01 – API khách & liên hệ**
-- [ ] Đủ trường đặc tả 08 đọc/ghi được, gồm đóng KPCĐ, hạn BHXH, giấy phép, đối tác gửi.
-- [ ] Thêm/sửa/kết thúc dịch vụ khách; lập phí tháng sau đó dùng đúng mức phí, kỳ thu, giảm giá; dòng đã lập không đổi.
-- [ ] Một người gắn hai DN; gỡ một quan hệ không mất quan hệ kia.
-- [ ] Trùng MST, trùng SĐT vẫn bị chặn (`kiemTrungSdt`); một người nhiều DN thì gắn một liên hệ vào nhiều khách, không tạo bản thứ hai; khách cá nhân chưa có DN tạo được.
-- [ ] Sửa mức phí, giảm giá, kỳ thu cần `KH_PHI` (mặc định Quản lý, Admin); thêm/sửa dịch vụ (ngày, người phụ trách) vẫn `KH_SUA`; có `KH_SUA` mà không có `KH_PHI` thì không đổi được giá.
-- [ ] Quyền hiệu lực = quyền vai trò + cấp − thu hồi; chỉ Admin cấp/thu hồi, chỉ cho nhân viên nội bộ; có nhật ký; phạm vi dữ liệu không đổi.
-- [ ] Giá mới chỉ áp cho kỳ chưa lập.
-- [ ] ADR-004 đã bổ sung; review bảo mật riêng đã chạy.
+**K01 – API khách & liên hệ** (xong ở S35, xem `handover/S35.md`)
+- [x] Đủ trường đặc tả 08 đọc/ghi được, gồm đóng KPCĐ, hạn BHXH, giấy phép, đối tác gửi.
+- [x] Thêm/sửa/kết thúc dịch vụ khách; lập phí tháng sau đó dùng đúng mức phí, kỳ thu, giảm giá; dòng đã lập không đổi.
+- [x] Một người gắn hai DN; gỡ một quan hệ không mất quan hệ kia.
+- [x] Trùng MST, trùng SĐT vẫn bị chặn (`kiemTrungSdt`); một người nhiều DN thì gắn một liên hệ vào nhiều khách, không tạo bản thứ hai; khách cá nhân chưa có DN tạo được.
+- [x] Sửa mức phí, giảm giá, kỳ thu cần `KH_PHI` (mặc định Quản lý, Admin); thêm/sửa dịch vụ (ngày, người phụ trách) vẫn `KH_SUA`; có `KH_SUA` mà không có `KH_PHI` thì không đổi được giá.
+- [x] Quyền hiệu lực = quyền vai trò + cấp − thu hồi; chỉ Admin cấp/thu hồi, chỉ cho nhân viên nội bộ; có nhật ký; phạm vi dữ liệu không đổi.
+- [x] Giá mới chỉ áp cho kỳ chưa lập.
+- [x] ADR-004 đã bổ sung; review bảo mật riêng đã chạy.
 
 **K02 – Web khách & liên hệ**
 - [ ] Mọi trường của K01 nhập và xem được; trường ẩn/hiện theo loại khách.

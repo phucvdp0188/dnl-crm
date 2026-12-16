@@ -161,3 +161,10 @@ describe('trường bổ sung và cột danh sách', () => {
     expect((k1 as unknown as { cong_no_con_lai: number }).cong_no_con_lai).toBeGreaterThan(0);
   });
 });
+
+it('khách cá nhân chưa có doanh nghiệp tạo được', async () => {
+  const r = await w.call('TN1', 'POST', '/v1/customers', {
+    body: { ten_dn: 'Người Giả', loai_kh: 'ca_nhan', nv_phu_trach: w.id.NV1 },
+  });
+  expect(r.status, JSON.stringify(r.body)).toBe(201);
+});
