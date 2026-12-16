@@ -62,7 +62,11 @@ function TimChon({
   );
 }
 
-export function ChonKhach(p: {
+export function ChonKhach({
+  ten = 'Khách hàng',
+  ...p
+}: {
+  ten?: string;
   giaTri: string;
   nhanHienTai?: string | null;
   doi: (id: string) => void;
@@ -78,7 +82,7 @@ export function ChonKhach(p: {
   return (
     <TimChon
       {...p}
-      ten="Khách hàng"
+      ten={ten}
       q={q}
       datQ={setQ}
       ket={kq.data?.rows.map((r) => ({ ma: r.id, nhan: `${r.code} · ${r.ten_dn ?? ''}` })) ?? []}

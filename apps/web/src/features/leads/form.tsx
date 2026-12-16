@@ -72,6 +72,8 @@ export function FormCoHoi({ lead, xong }: { lead?: S['Lead']; xong: (l: S['Lead'
     const tao = Object.fromEntries(
       Object.entries(body).filter(([, x]) => x !== null && !(Array.isArray(x) && !x.length)),
     ) as S['LeadCreate'];
+    // Đã chọn khách có sẵn thì bỏ tên gõ trước đó (ô đang ẩn).
+    if (v.khach_hang_id) delete tao.ten_dn_moi;
     if (!v.lien_he_id && (lienHe.ho_ten.trim() || lienHe.sdt.trim())) {
       tao.lien_he = {
         ho_ten: hoacNull(lienHe.ho_ten),
@@ -95,7 +97,9 @@ export function FormCoHoi({ lead, xong }: { lead?: S['Lead']; xong: (l: S['Lead'
         nhanHienTai={lead?.ten_dn}
         doi={(id) => setV((x) => ({ ...x, khach_hang_id: id }))}
       />
-      <O ten="Tên doanh nghiệp mới" value={v.ten_dn_moi} onChange={dat('ten_dn_moi')} />
+      {v.khach_hang_id ? null : (
+        <O ten="Tên doanh nghiệp mới" value={v.ten_dn_moi} onChange={dat('ten_dn_moi')} />
+      )}
       <ChonLienHe
         giaTri={v.lien_he_id}
         nhanHienTai={lead?.ten_lien_he}

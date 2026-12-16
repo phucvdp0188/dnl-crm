@@ -1,26 +1,22 @@
 'use client';
 
+import type { paths } from '@dnl/contracts';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { ChonNhanVien } from '../../components/chon';
 import {
   Bang,
-  CacTruong,
-  Form,
   LoiHop,
   Nhan,
   NutHop,
   O,
   OChon,
-  OVan,
   Tai,
   TaiThem,
   The,
   TieuDe,
   TrangThai,
-  Truong,
   LocNhanh,
   ThanhLoc,
   SoChinh,
@@ -30,27 +26,60 @@ import { CongNoKhach } from '../cong-no/the-khach';
 import { TheCksKhach } from '../gia-han-dich-vu/chu-ky-so';
 import { TheDvKhach } from '../gia-han-dich-vu/dich-vu';
 import { api, lay } from '../../lib/api';
-import { hoacNull, luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
-import { useDanhSach, useGhi, useMe, useQuyen, useTre } from '../../lib/hooks';
+import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
+import { useDanhSach, useDichVu, useMe, useNhanVien, useQuyen, useTre } from '../../lib/hooks';
 import { tabViecDinhKy } from '../viec-dinh-ky/quy-tac';
 import type { S } from '../../lib/kieu';
-import { thayDoi } from '../../lib/thay-doi';
+import { TheDichVuKhach } from './dich-vu';
+import { FormKhach } from './form';
+import { HoSoKhach } from './ho-so';
+import { TheLienHeKhach } from './lien-he';
+
+type Loc = NonNullable<paths['/v1/customers']['get']['parameters']['query']>;
+type MaLoc =
+  | 'trang_thai'
+  | 'tinh_trang'
+  | 'linh_vuc'
+  | 'ky_ke_khai_thue'
+  | 'loai_kh'
+  | 'nguon_khach'
+  | 'nv_phu_trach'
+  | 'truong_nhom'
+  | 'nv_phap_ly';
+
+const DANG_TRONG = { ma: '_trong', nhan: '(đang trống)' };
+
+const LOC_ENUM = [
+  ['tinh_trang', 'Tình trạng DN', 'TINH_TRANG_DN'],
+  ['linh_vuc', 'Lĩnh vực', 'LINH_VUC'],
+  ['ky_ke_khai_thue', 'Kỳ kê khai', 'KY_KE_KHAI'],
+  ['loai_kh', 'Loại khách', 'LOAI_KH'],
+  ['nguon_khach', 'Nguồn khách', 'NGUON_KH'],
+] as const;
+
+const LOC_NHAN_VIEN = [
+  ['nv_phu_trach', 'NV phụ trách'],
+  ['truong_nhom', 'Trưởng nhóm'],
+  ['nv_phap_ly', 'NV pháp lý'],
+] as const;
 
 export function DanhSachKhach() {
   const router = useRouter();
   const coQuyen = useQuyen();
+  const dichVu = useDichVu();
+  const nhanVien = useNhanVien();
   const [q, setQ] = useState('');
-  const [trangThai, setTrangThai] = useState('');
-  const [nv, setNv] = useState('');
+  const [loc, setLoc] = useState<Partial<Record<MaLoc, string>>>({});
   const tre = useTre(q.trim());
-  const ds = useDanhSach(['customers', tre, trangThai, nv], (cursor) =>
+  const dat = (ma: MaLoc) => (giaTri: string) => setLoc((x) => ({ ...x, [ma]: giaTri }));
+  const dang = Object.entries(loc).filter(([ma, v]) => ma !== 'trang_thai' && v).length;
+  const ds = useDanhSach(['customers', tre, loc], (cursor) =>
     lay(
       api.GET('/v1/customers', {
         params: {
           query: {
+            ...(Object.fromEntries(Object.entries(loc).filter(([, v]) => v)) as Loc),
             q: tre || undefined,
-            trang_thai: trangThai || undefined,
-            nv_phu_trach: nv || undefined,
             cursor,
           },
         },
@@ -73,12 +102,36 @@ export function DanhSachKhach() {
           </NutHop>
         ) : null}
       </TieuDe>
-      <LocNhanh ten="Trạng thái" luaChon={luaChon('TT_KH')} value={trangThai} doi={setTrangThai} />
+      <LocNhanh
+        ten="Trạng thái"
+        luaChon={luaChon('TT_KH')}
+        value={loc.trang_thai ?? ''}
+        doi={dat('trang_thai')}
+      />
       <ThanhLoc
-        dang={nv ? 1 : 0}
+        dang={dang}
         tim={<O ten="Tìm" type="search" value={q} onChange={(e) => setQ(e.target.value)} />}
       >
-        <ChonNhanVien ten="NV phụ trách" trong="Tất cả" giaTri={nv} doi={setNv} />
+        {LOC_ENUM.map(([ma, ten, en]) => (
+          <OChon
+            key={ma}
+            ten={ten}
+            trong="Tất cả"
+            luaChon={[...luaChon(en), DANG_TRONG]}
+            value={loc[ma] ?? ''}
+            onChange={(e) => dat(ma)(e.target.value)}
+          />
+        ))}
+        {LOC_NHAN_VIEN.map(([ma, ten]) => (
+          <OChon
+            key={ma}
+            ten={ten}
+            trong="Tất cả"
+            luaChon={[...nhanVien.map((u) => ({ ma: u.id, nhan: u.ho_ten })), DANG_TRONG]}
+            value={loc[ma] ?? ''}
+            onChange={(e) => dat(ma)(e.target.value)}
+          />
+        ))}
       </ThanhLoc>
       <The>
         <LoiHop loi={ds.error} />
@@ -90,16 +143,70 @@ export function DanhSachKhach() {
             rows={ds.rows}
             cot={[
               { ten: 'Mã', o: (r) => r.code },
+              // Gộp hai thông tin một ô để bảng vừa khung ở 1280px (tiêu đề mới dính được).
               {
                 ten: 'Tên',
-                o: (r) => <Link href={`/customers/${r.id}`}>{r.ten_dn ?? r.code}</Link>,
+                o: (r) => (
+                  <>
+                    <Link href={`/customers/${r.id}`}>{r.ten_dn ?? r.code}</Link>
+                    {r.mst ? <div className="mo">MST {r.mst}</div> : null}
+                  </>
+                ),
               },
-              { ten: 'MST', o: (r) => r.mst ?? '—' },
               {
                 ten: 'Trạng thái',
-                o: (r) => <TrangThai ma={r.trang_thai} nhan={nhan('TT_KH', r.trang_thai)} />,
+                o: (r) => (
+                  <>
+                    <TrangThai ma={r.trang_thai} nhan={nhan('TT_KH', r.trang_thai)} />
+                    <div className="mo">{nhan('TINH_TRANG_DN', r.tinh_trang)}</div>
+                  </>
+                ),
               },
-              { ten: 'NV phụ trách', o: (r) => r.ten_nv_phu_trach ?? '—' },
+              {
+                ten: 'Lĩnh vực / kỳ',
+                o: (r) => (
+                  <>
+                    {nhan('LINH_VUC', r.linh_vuc)}
+                    <div className="mo">{nhan('KY_KE_KHAI', r.ky_ke_khai_thue)}</div>
+                  </>
+                ),
+              },
+              {
+                ten: 'Phụ trách',
+                o: (r) => (
+                  <>
+                    {r.ten_nv_phu_trach ?? '—'}
+                    {r.ten_nv_phap_ly ? (
+                      <div className="mo">Pháp lý: {r.ten_nv_phap_ly}</div>
+                    ) : null}
+                  </>
+                ),
+              },
+              {
+                ten: 'Dịch vụ',
+                o: (r) =>
+                  r.dich_vu.length ? (
+                    <span
+                      title={r.dich_vu
+                        .map((ma) => dichVu.find((d) => d.ma_dv === ma)?.ten_dv ?? ma)
+                        .join(', ')}
+                    >
+                      {r.dich_vu.join(', ')}
+                    </span>
+                  ) : (
+                    '—'
+                  ),
+              },
+              ...(coQuyen('CN_XEM')
+                ? [
+                    {
+                      ten: 'Công nợ',
+                      so: true,
+                      o: (r: S['CustomerRow']) =>
+                        r.cong_no_con_lai ? <strong>{tien(r.cong_no_con_lai)}</strong> : '—',
+                    },
+                  ]
+                : []),
               {
                 ten: 'Việc mở',
                 so: true,
@@ -116,120 +223,6 @@ export function DanhSachKhach() {
         <TaiThem q={ds} />
       </The>
     </>
-  );
-}
-
-function tuKhach(k: S['Customer'] | undefined) {
-  return {
-    ten_dn: k?.ten_dn ?? '',
-    mst: k?.mst ?? '',
-    loai_kh: k ? (k.loai_kh ?? '') : 'doanh_nghiep',
-    loai_hinh: k?.loai_hinh ?? '',
-    linh_vuc: k?.linh_vuc ?? '',
-    dia_chi: k?.dia_chi ?? '',
-    nguoi_dai_dien: k?.nguoi_dai_dien ?? '',
-    chuc_vu_ndd: k?.chuc_vu_ndd ?? '',
-    sdt: k?.sdt ?? '',
-    email: k?.email ?? '',
-    thue_vat: k?.thue_vat ?? '',
-    ky_ke_khai_thue: k?.ky_ke_khai_thue ?? '',
-    trang_thai: k?.trang_thai ?? '',
-    nv_phu_trach: k?.nv_phu_trach ?? '',
-    truong_nhom: k?.truong_nhom ?? '',
-    nv_phap_ly: k?.nv_phap_ly ?? '',
-    ghi_chu: k?.ghi_chu ?? '',
-  };
-}
-
-function thanhBody(v: ReturnType<typeof tuKhach>): S['CustomerInput'] {
-  return Object.fromEntries(
-    Object.entries(v).map(([k, x]) => [k, hoacNull(x)]),
-  ) as S['CustomerInput'];
-}
-
-function FormKhach({ k, xong }: { k?: S['Customer']; xong: (k: S['Customer']) => void }) {
-  const [goc] = useState(() => tuKhach(k));
-  const [version] = useState(k?.version ?? 0);
-  const [v, setV] = useState(goc);
-  const dat = (ten: keyof typeof v) => (e: { target: { value: string } }) =>
-    setV((x) => ({ ...x, [ten]: e.target.value }));
-  const chon = (ten: keyof typeof v) => (id: string) => setV((x) => ({ ...x, [ten]: id }));
-  const m = useGhi(
-    (body: S['CustomerInput'], khoa) =>
-      k
-        ? lay(
-            api.PATCH('/v1/customers/{id}', {
-              params: { path: { id: k.id }, header: { 'If-Match': `"${version}"` } },
-              body,
-            }),
-          )
-        : lay(api.POST('/v1/customers', { params: { header: { 'Idempotency-Key': khoa } }, body })),
-    xong,
-  );
-  function gui() {
-    if (k) return m.mutate(thayDoi(thanhBody(v), thanhBody(goc)));
-    m.mutate(
-      Object.fromEntries(
-        Object.entries(thanhBody(v)).filter(([, x]) => x !== null),
-      ) as S['CustomerInput'],
-    );
-  }
-  return (
-    <Form nut="Lưu" dangGui={m.isPending} loi={m.error} onGui={gui}>
-      <O ten="Tên doanh nghiệp / khách" required value={v.ten_dn} onChange={dat('ten_dn')} />
-      <O ten="Mã số thuế" value={v.mst} onChange={dat('mst')} />
-      <OChon
-        ten="Loại khách"
-        trong="—"
-        luaChon={luaChon('LOAI_KH')}
-        value={v.loai_kh}
-        onChange={dat('loai_kh')}
-      />
-      <OChon
-        ten="Loại hình"
-        trong="—"
-        luaChon={luaChon('LOAI_HINH')}
-        value={v.loai_hinh}
-        onChange={dat('loai_hinh')}
-      />
-      <OChon
-        ten="Lĩnh vực"
-        trong="—"
-        luaChon={luaChon('LINH_VUC')}
-        value={v.linh_vuc}
-        onChange={dat('linh_vuc')}
-      />
-      <O ten="Địa chỉ" value={v.dia_chi} onChange={dat('dia_chi')} />
-      <O ten="Người đại diện" value={v.nguoi_dai_dien} onChange={dat('nguoi_dai_dien')} />
-      <O ten="Chức vụ" value={v.chuc_vu_ndd} onChange={dat('chuc_vu_ndd')} />
-      <O ten="Số điện thoại" inputMode="tel" value={v.sdt} onChange={dat('sdt')} />
-      <O ten="Email" type="email" value={v.email} onChange={dat('email')} />
-      <OChon
-        ten="Thuế VAT"
-        trong="—"
-        luaChon={luaChon('VAT')}
-        value={v.thue_vat}
-        onChange={dat('thue_vat')}
-      />
-      <OChon
-        ten="Kỳ kê khai thuế"
-        trong="—"
-        luaChon={luaChon('KY_KE_KHAI')}
-        value={v.ky_ke_khai_thue}
-        onChange={dat('ky_ke_khai_thue')}
-      />
-      <OChon
-        ten="Trạng thái hợp tác"
-        trong="—"
-        luaChon={luaChon('TT_KH')}
-        value={v.trang_thai}
-        onChange={dat('trang_thai')}
-      />
-      <ChonNhanVien ten="NV phụ trách" giaTri={v.nv_phu_trach} doi={chon('nv_phu_trach')} />
-      <ChonNhanVien ten="Trưởng nhóm" giaTri={v.truong_nhom} doi={chon('truong_nhom')} />
-      <ChonNhanVien ten="NV pháp lý" giaTri={v.nv_phap_ly} doi={chon('nv_phap_ly')} />
-      <OVan ten="Ghi chú" value={v.ghi_chu} onChange={dat('ghi_chu')} />
-    </Form>
   );
 }
 
@@ -309,60 +302,14 @@ export function ChiTietKhach({ id }: { id: string }) {
                   <p>
                     <TrangThai ma={k.trang_thai} nhan={nhan('TT_KH', k.trang_thai)} />
                   </p>
-                  <CacTruong>
-                    <Truong ten="Mã số thuế">{k.mst}</Truong>
-                    <Truong ten="Địa chỉ">{k.dia_chi}</Truong>
-                    <Truong ten="Người đại diện">
-                      {[k.nguoi_dai_dien, k.chuc_vu_ndd].filter(Boolean).join(' · ')}
-                    </Truong>
-                    <Truong ten="Số điện thoại">{k.sdt}</Truong>
-                    <Truong ten="Email">{k.email}</Truong>
-                    <Truong ten="Loại hình">{nhan('LOAI_HINH', k.loai_hinh)}</Truong>
-                    <Truong ten="Lĩnh vực">{nhan('LINH_VUC', k.linh_vuc)}</Truong>
-                    <Truong ten="Kỳ kê khai">{nhan('KY_KE_KHAI', k.ky_ke_khai_thue)}</Truong>
-                    <Truong ten="NV phụ trách">{d.nv_phu_trach}</Truong>
-                    <Truong ten="Trưởng nhóm">{d.truong_nhom}</Truong>
-                    <Truong ten="NV pháp lý">{d.nv_phap_ly}</Truong>
-                    <Truong ten="Ghi chú">{k.ghi_chu}</Truong>
-                  </CacTruong>
+                  <HoSoKhach d={d} />
                 </The>
-                <The ten="Người liên hệ">
-                  <Bang
-                    toiDa={5}
-                    moTa="Người liên hệ của khách"
-                    rows={d.lien_he.map((l) => ({ ...l, id: l.lien_he_id }))}
-                    cot={[
-                      {
-                        ten: 'Họ tên',
-                        o: (l) =>
-                          coQuyen('CO_HOI') ? (
-                            <Link href={`/contacts/${l.id}`}>{l.ho_ten}</Link>
-                          ) : (
-                            l.ho_ten
-                          ),
-                      },
-                      { ten: 'SĐT', o: (l) => l.sdt ?? '—' },
-                      { ten: 'Vai trò', o: (l) => l.vai_tro ?? '—' },
-                    ]}
-                  />
-                </The>
+                <TheLienHeKhach khachId={k.id} rows={d.lien_he} />
               </>
             ) : null}
             {tab === 'dich-vu' ? (
               <>
-                <The ten="Dịch vụ đang dùng">
-                  <Bang
-                    toiDa={5}
-                    moTa="Dịch vụ của khách"
-                    rows={d.dich_vu}
-                    cot={[
-                      { ten: 'Dịch vụ', o: (r) => r.ten_dv },
-                      { ten: 'Từ ngày', o: (r) => ngay(r.tu_ngay) },
-                      { ten: 'Trạng thái', o: (r) => nhan('TT_DV', r.trang_thai) },
-                      { ten: 'Phí riêng', so: true, o: (r) => tien(r.muc_phi_rieng) },
-                    ]}
-                  />
-                </The>
+                <TheDichVuKhach khachId={k.id} rows={d.dich_vu} />
                 <TheCksKhach khachId={k.id} />
                 <TheDvKhach khachId={k.id} />
                 <TheHoaDonThang khachId={k.id} />
