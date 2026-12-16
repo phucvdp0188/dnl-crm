@@ -11,6 +11,7 @@ import { hoacNull } from '../../lib/dinh-dang';
 import { useGhi, useMe, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
+import { useXemZalo, ZaloLienHe } from '../zalo/lien-he';
 
 export type DongLienHe = S['Customer360']['lien_he'][number];
 
@@ -232,6 +233,7 @@ function XacNhanGo({ khachId, l, dong }: { khachId: string; l: DongLienHe; dong:
 export function TheLienHeKhach({ khachId, rows }: { khachId: string; rows: DongLienHe[] }) {
   const coQuyen = useQuyen();
   const sua = useSuaLienHe();
+  const zalo = useXemZalo();
   return (
     <The ten="Người liên hệ">
       {sua ? (
@@ -267,18 +269,27 @@ export function TheLienHeKhach({ khachId, rows }: { khachId: string; rows: DongL
           },
           { ten: 'Kênh', o: (l) => l.kenh_tin ?? '—' },
           { ten: 'Ghi chú', o: (l) => l.ghi_chu ?? '—' },
-          ...(sua
+          ...(sua || zalo
             ? [
                 {
                   ten: 'Thao tác',
                   o: (l: DongLienHe) => (
                     <div className="nhom-nut">
-                      <NutHop nut="Sửa quan hệ" ten={`Sửa quan hệ với ${l.ho_ten}`}>
-                        {(dong) => <FormQuanHe khachId={khachId} l={l} xong={dong} />}
-                      </NutHop>
-                      <NutHop nut="Gỡ" ten={`Gỡ ${l.ho_ten}`} nguyHiem>
-                        {(dong) => <XacNhanGo khachId={khachId} l={l} dong={dong} />}
-                      </NutHop>
+                      {zalo ? (
+                        <NutHop nut="Zalo" ten={`Zalo của ${l.ho_ten}`}>
+                          {() => <ZaloLienHe lienHeId={l.lien_he_id} />}
+                        </NutHop>
+                      ) : null}
+                      {sua ? (
+                        <>
+                          <NutHop nut="Sửa quan hệ" ten={`Sửa quan hệ với ${l.ho_ten}`}>
+                            {(dong) => <FormQuanHe khachId={khachId} l={l} xong={dong} />}
+                          </NutHop>
+                          <NutHop nut="Gỡ" ten={`Gỡ ${l.ho_ten}`} nguyHiem>
+                            {(dong) => <XacNhanGo khachId={khachId} l={l} dong={dong} />}
+                          </NutHop>
+                        </>
+                      ) : null}
                     </div>
                   ),
                 },

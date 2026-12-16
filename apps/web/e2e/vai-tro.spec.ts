@@ -17,6 +17,7 @@ const MENU: [string, string | null][] = [
   ['Cơ hội', 'CO_HOI'],
   ['Người liên hệ', 'CO_HOI'],
   ['Khách hàng', 'KH_XEM'],
+  ['Zalo chờ gán', 'TD_GUI'],
   ['Báo giá', 'HD_XEM'],
   ['Hợp đồng', 'HD_XEM'],
   ['Đơn hàng', 'DH_XEM'],

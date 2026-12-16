@@ -37,6 +37,9 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['cột bảng việc', '/settings/work-board', 'Cột Bảng việc'],
   ['ma trận quyền', '/settings/permissions', 'Ma trận quyền'],
   ['nhắc gia hạn', '/settings/renewals', 'Nhắc gia hạn'],
+  ['cài đặt Zalo', '/settings/zalo', 'Zalo'],
+  ['tin đi', '/settings/outbox', 'Tin đi'],
+  ['Zalo chờ gán', '/zalo-inbox', 'Zalo chờ gán'],
 ];
 
 async function quet(page: Page, ten: string) {

@@ -63,6 +63,12 @@ Object.assign(process.env, {
   CORS_ORIGINS: 'http://localhost:3000',
   WEB_BASE_URL: 'http://localhost:3000',
   COOKIE_SECURE: 'false',
+  // Hộp thư giả và Zalo giả: không gì ra mạng. Vòng nền tắt khi NODE_ENV=test.
+  EMAIL_CHE_DO: 'gia',
+  ZALO_CHE_DO: 'gia',
+  ZALO_APP_ID: '360846524940903967',
+  ZALO_OA_SECRET: 'oa-secret-gia-chi-de-e2e',
+  TICH_HOP_KHOA: randomBytes(32).toString('base64'),
   // S3 giả của compose.yaml (`pnpm db:up`); khóa chỉ dùng trên máy và CI.
   FILE_S3_ENDPOINT: `http://127.0.0.1:${process.env.S3_PORT ?? '7070'}`,
   FILE_S3_REGION: 'us-east-1',

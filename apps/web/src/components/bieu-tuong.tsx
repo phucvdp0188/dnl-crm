@@ -16,6 +16,7 @@ const NET = {
   bao_cao: 'M4 20V4M4 20h17M8 16v-5M13 16V7M18 16v-8',
   tien: 'M2 6h20v12H2zM12 15a3 3 0 100-6 3 3 0 000 6zM6 9v.01M18 15v.01',
   khien: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4',
+  nhan_tin: 'M4 4h16v12H9l-5 4zM8 9h8M8 12h5',
   chuong: 'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4',
   tim: 'M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5',
   banh_rang:

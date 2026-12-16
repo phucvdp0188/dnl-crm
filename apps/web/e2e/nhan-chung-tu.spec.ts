@@ -1,10 +1,11 @@
 /**
  * Nhận chứng từ nhanh trên khổ điện thoại (menu 05): chụp và chọn tệp, tệp sai loại, quá 20 MB, quá 10
- * tệp, mất mạng khi tải và khi lưu, không tạo trùng, báo khách khi email tắt. Cần S3 giả của `pnpm db:up`.
+ * tệp, mất mạng khi tải và khi lưu, không tạo trùng, báo khách và báo lại khi thư lỗi (hộp thư giả, không
+ * gửi gì). Cần S3 giả của `pnpm db:up`.
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { Api, chon, dangNhap, nut, TAI_KHOAN } from './ho-tro';
+import { Api, chon, dangNhap, nut, sqlE2e, TAI_KHOAN } from './ho-tro';
 
 const KY = '2034-01';
 const laKho = (url: URL) => url.port === (process.env.S3_PORT ?? '7070');
@@ -91,14 +92,19 @@ test.describe('nhận chứng từ', () => {
     await page.unroute(duong);
     await nut(page, 'Lưu lần nhận').click();
     await expect(page.getByRole('status').filter({ hasText: 'Đã lưu lần nhận' })).toContainText(
-      'Email đang tắt',
+      'Đang chờ gửi',
     );
     const lan = await cacLan();
     expect(lan).toHaveLength(1);
     expect(lan[0].muc[0].tep).toHaveLength(1);
 
     const dong = page.getByRole('listitem').filter({ hasText: lan[0].code });
-    await expect(dong).toContainText('Chưa gửi được');
+    await expect(dong).toContainText('Đang chờ gửi');
+    await expect(nut(dong, 'Báo lại')).toHaveCount(0);
+    // Thư gửi lỗi thì được báo lại.
+    await sqlE2e("update sys.tin_di set trang_thai = 'loi' where loai = 'nhan_chung_tu'");
+    await mo(page);
+    await expect(dong).toContainText('Gửi lỗi');
     await expect(nut(dong, 'anh-chup.jpg')).toBeVisible();
     const bao = page.waitForResponse((r) => r.url().endsWith(':notify'));
     await nut(dong, 'Báo lại').click();

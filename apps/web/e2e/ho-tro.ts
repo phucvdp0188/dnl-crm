@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import path from 'node:path';
 import {
   expect,
   type APIRequestContext,
@@ -201,4 +203,24 @@ export async function xuat(page: Page): Promise<{ ten: string; sheets: Map<strin
     sheets.set(s.name, dong);
   }
   return { ten: tep.suggestedFilename(), sheets };
+}
+
+/**
+ * Chạy SQL thẳng trên `dnl_e2e` (dữ liệu giả, máy này). Dùng khi luồng thật cần vòng nền, vốn tắt khi
+ * `NODE_ENV=test`, hoặc cần một kết quả lỗi mà hộp thư giả không tạo được.
+ */
+export async function sqlE2e(cau: string, thamSo: unknown[] = []): Promise<void> {
+  const url = new URL(
+    process.env.TEST_DATABASE_URL ?? 'postgres://dnl:dnl_dev_only@127.0.0.1:5433/dnl_crm',
+  );
+  url.pathname = '/dnl_e2e';
+  const goc = path.resolve(import.meta.dirname, '../../..');
+  const pg = createRequire(path.join(goc, 'apps/api/package.json'))('pg');
+  const client = new pg.Client({ connectionString: url.toString() });
+  await client.connect();
+  try {
+    await client.query(cau, thamSo);
+  } finally {
+    await client.end();
+  }
 }
