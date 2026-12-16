@@ -22,7 +22,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **4 phần lớn đã có, 18 một phần, 14 chưa có**. Đếm theo dòng trong các bảng dưới: 73 ✅, 33 🟡, 110 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **4 phần lớn đã có, 18 một phần, 14 chưa có**. Đếm theo dòng trong các bảng dưới: 73 ✅, 39 🟡, 104 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
@@ -33,9 +33,9 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 05 | Nhận chứng từ | 2 | 0 | 4 | Một phần |
 | 06 | Khách sắp mất Zalo | 0 | 0 | 3 | Chưa có |
 | 07 | Chiến dịch ZNS | 0 | 0 | 5 | Chưa có |
-| 08 | Khách hàng | 5 | 2 | 8 | Một phần |
+| 08 | Khách hàng | 5 | 6 | 4 | Một phần |
 | 09 | Cơ hội | 3 | 2 | 2 | Một phần |
-| 10 | Người liên hệ | 4 | 0 | 5 | Một phần |
+| 10 | Người liên hệ | 4 | 2 | 3 | Một phần |
 | 11 | Tổng quan bán hàng | 0 | 0 | 2 | Chưa có |
 | 12 | Đơn hàng | 5 | 4 | 2 | Một phần |
 | 13 | Gia hạn dịch vụ | 3 | 1 | 1 | Phần lớn đã có |
@@ -161,14 +161,14 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Tìm, lọc trạng thái hợp tác, NV phụ trách | ✅ | `W/customers/index.tsx` |
 | Lọc tình trạng DN, lĩnh vực, kỳ kê khai, loại, nguồn, trưởng nhóm, NV pháp lý | 🟡 | API có (`GET /v1/customers`), web chưa |
 | Cột: mã, tên, MST, trạng thái, NV kế toán, việc mở/quá hạn | ✅ | như trên |
-| Cột: lĩnh vực, kỳ, NV pháp lý, tình trạng DN, đang phục vụ, công nợ, nợ thuế/BH | ❌ | |
+| Cột: lĩnh vực, kỳ, NV pháp lý, tình trạng DN, đang phục vụ, công nợ, nợ thuế/BH | 🟡 | S35: API có dịch vụ đang dùng, công nợ còn lại; web chưa (K02); nợ thuế/BH (K08) |
 | Kiểm trùng MST | ✅ | `A/crm/customers.service.ts` `kiemTrungMst` |
 | Trên form web: tên, MST, loại khách, loại hình, lĩnh vực, địa chỉ, đại diện, chức vụ, SĐT, email, VAT, kỳ kê khai, trạng thái, 3 người phụ trách, ghi chú | ✅ | `FormKhach` |
 | API có, form web thiếu: mã định danh, XNK/phụ thu, có lao động, ngày bắt đầu, tình trạng DN, nguồn, CCCD/ngày/nơi cấp, tên DN dự kiến, đầu mối chính | 🟡 | `POST/PATCH /v1/customers` |
-| Chỉ DB, chưa có API: đóng KPCĐ, hạn BHXH/KPCĐ, giấy phép, người giới thiệu, đối tác gửi dịch vụ, đầu mối gửi yêu cầu, khách do đối tác gửi, thư mục Drive | ❌ | `DB/crm.ts` `khach_hang` |
+| Đóng KPCĐ, hạn BHXH/KPCĐ, giấy phép, người giới thiệu, đối tác gửi dịch vụ, đầu mối gửi yêu cầu, khách do đối tác gửi, thư mục Drive | 🟡 | S35: API đọc/ghi, trừ người giới thiệu (chỉ đọc mã, K18); giấy phép chỉ nhận link; web chưa (K02) |
 | Thông báo CQT, cơ quan thuế/BHXH quản lý (`KH_CoQuan`) | ❌ | chưa có bảng |
-| Thêm/sửa dịch vụ khách đang dùng (mức phí riêng, kỳ thu, giảm giá, hạn thu, trạng thái) | ❌ | `crm.kh_dich_vu` được đọc và được tạo khi chấp nhận báo giá; không có CRUD. Ảnh hưởng lập phí |
-| Gắn/gỡ người liên hệ, vai trò, nhận thông báo | ❌ | `crm.kh_lien_he` chỉ đọc |
+| Thêm/sửa dịch vụ khách đang dùng (mức phí riêng, kỳ thu, giảm giá, hạn thu, trạng thái) | 🟡 | S35: `POST/PATCH /v1/customers/{id}/services` (giá cần `KH_PHI`); web chưa (K02) |
+| Gắn/gỡ người liên hệ, vai trò, nhận thông báo | 🟡 | S35: `/v1/customers/{id}/contacts`; web chưa (K02) |
 | Nhập khách & dịch vụ, xuất Excel | ❌ | không có |
 | Tra MST | ❌ | không có |
 | Đề xuất hoàn thành DV | ❌ | không có |
@@ -194,10 +194,10 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Họ tên, điện thoại, email, chức danh, địa chỉ, ghi chú, NV chăm sóc | ✅ | `/v1/contacts` |
 | Cờ người giới thiệu, lọc theo người giới thiệu | ❌ | |
 | Nhiều DN mỗi người (xem) | ✅ | mục Doanh nghiệp ở trang chi tiết |
-| Sửa quan hệ theo DN (vai trò, nhận tin, loại tin, kênh) | ❌ | `kh_lien_he` không có API ghi |
+| Sửa quan hệ theo DN (vai trò, nhận tin, loại tin, kênh) | 🟡 | S35: API có; web chưa (K02) |
 | Liên kết Zalo theo người, gửi mã từ hồ sơ | ❌ | cột `zalo_*` chỉ DB; S7-M3 lát d, g |
 | Kiểm trùng điện thoại (chặn, báo người đang giữ số nếu xem được) | ✅ | `A/crm/contacts.service.ts` `kiemTrungSdt` |
-| Xóa/gỡ người liên hệ | ❌ | không có trong OAS |
+| Xóa/gỡ người liên hệ | 🟡 | S35: gỡ khỏi doanh nghiệp (API); chưa xóa khỏi danh bạ |
 | Nhập/xuất | ❌ | |
 
 ### 11. Tổng quan bán hàng

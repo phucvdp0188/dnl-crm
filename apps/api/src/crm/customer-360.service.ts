@@ -16,12 +16,12 @@ import {
   duAn,
   hopDong,
   khDichVu,
-  khLienHe,
-  lienHe,
 } from '../db/schema/index.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { sanitize } from '../serialize/sanitize.js';
 import { danhMucDichVu, mangCuaActor, so, tenNguoiDung } from '../common/chung.js';
+import { CustomerContactsService } from './customer-contacts.service.js';
+import { toKhDichVu } from './customer-services.service.js';
 import { CustomersService, toCustomer } from './customers.service.js';
 import { leadViews } from './lead-view.js';
 import { demViec } from './tasks-count.js';
@@ -32,6 +32,7 @@ export class Customer360Service {
     @Inject(DB) private readonly db: Db,
     private readonly scope: ScopeService,
     private readonly customers: CustomersService,
+    private readonly contacts: CustomerContactsService,
   ) {}
 
   async get(actor: UserActor, id: string) {
@@ -56,7 +57,7 @@ export class Customer360Service {
             (h) => h.trang_thai === 'hieu_luc' || h.trang_thai === 'sap_het_han',
           ).length,
         },
-        lien_he: await this.lienHe(id, kh.lienHeId),
+        lien_he: await this.contacts.list(actor, id, kh.lienHeId),
         dich_vu: await this.dichVu(actor, id, mang),
         co_hoi: can(actor, 'CO_HOI')
           ? await leadViews(
@@ -71,45 +72,6 @@ export class Customer360Service {
         du_an: can(actor, 'DA_XEM') ? await this.duAn(actor, id, mang) : [],
       },
     };
-  }
-
-  /** `lk_ofKH_`: đầu mối chính đứng đầu, kể cả khi không có dòng KH_LienHe. */
-  private async lienHe(khachHangId: string, dauMoi: string | null) {
-    const rows = await this.db
-      .select({ lh: lienHe, vaiTro: khLienHe.vaiTro, nhanTb: khLienHe.nhanTb })
-      .from(khLienHe)
-      .innerJoin(lienHe, eq(lienHe.id, khLienHe.lienHeId))
-      .where(
-        and(
-          eq(khLienHe.khachHangId, khachHangId),
-          isNull(khLienHe.deletedAt),
-          isNull(lienHe.deletedAt),
-        ),
-      )
-      .orderBy(khLienHe.code);
-    const view = (l: typeof lienHe.$inferSelect, vai_tro: string | null, nhan_tb: boolean) => ({
-      lien_he_id: l.id,
-      code: l.code,
-      ho_ten: l.hoTen,
-      sdt: l.sdt,
-      email: l.email,
-      chuc_danh: l.chucDanh,
-      vai_tro,
-      nhan_tb,
-      la_chinh: l.id === dauMoi,
-    });
-    const out = new Map<string, ReturnType<typeof view>>();
-    for (const r of rows) {
-      if (!out.has(r.lh.id)) out.set(r.lh.id, view(r.lh, r.vaiTro, r.nhanTb));
-    }
-    if (dauMoi && !out.has(dauMoi)) {
-      const [l] = await this.db
-        .select()
-        .from(lienHe)
-        .where(and(eq(lienHe.id, dauMoi), isNull(lienHe.deletedAt)));
-      if (l) out.set(l.id, view(l, 'Chủ DN', false));
-    }
-    return [...out.values()].sort((a, b) => Number(b.la_chinh) - Number(a.la_chinh));
   }
 
   private async dichVu(actor: UserActor, khachHangId: string, mang: MangRieng | null) {
@@ -127,18 +89,11 @@ export class Customer360Service {
       'kh_dich_vu',
       rows
         .filter((r) => thuoc_mang(mang, 'NhomDV', dv.get(r.maDv)?.nhom ?? null))
-        .map((r) => ({
-          id: r.id,
-          code: r.code,
-          ma_dv: r.maDv,
-          ten_dv: dv.get(r.maDv)?.ten ?? r.maDv,
-          muc_phi_rieng: so(r.mucPhiRieng),
-          tu_ngay: r.tuNgay,
-          den_ngay: r.denNgay,
-          trang_thai: r.trangThai,
-          ky_thu_phi: r.kyThuPhi,
-          giam_gia: r.giamGia,
-        })),
+        .map((r) => {
+          const out = toKhDichVu(r, dv.get(r.maDv)?.ten ?? r.maDv);
+          // Ghi chú là nội bộ: tài khoản khách không thấy.
+          return actor.actorType === 'customer' ? { ...out, ghi_chu: null } : out;
+        }),
     );
   }
 

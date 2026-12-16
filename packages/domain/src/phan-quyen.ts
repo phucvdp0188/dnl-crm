@@ -179,17 +179,35 @@ export const MA_QUYEN_BANG_VIEC_MOI = [
 
 export type MaQuyenBangViecMoi = (typeof MA_QUYEN_BANG_VIEC_MOI)[number]['ma'];
 
+/**
+ * S35 (C2 của kế hoạch 36 menu): tách quyền sửa giá khỏi `KH_SUA`. Ma trận mặc định: Quản lý và Admin.
+ */
+export const MA_QUYEN_KHACH_MOI = [
+  {
+    ma: 'KH_PHI',
+    mo_ta: 'Sửa mức phí riêng, giảm giá, kỳ thu dịch vụ của khách',
+    mac_dinh: { NV: 'Không', TN: 'Không', QL: 'Có', AD: 'Có', KH: 'Không' },
+  },
+] as const satisfies readonly {
+  ma: string;
+  mo_ta: string;
+  mac_dinh: Record<'NV' | 'TN' | 'QL' | 'AD' | 'KH', CoKhong>;
+}[];
+
+export type MaQuyenKhachMoi = (typeof MA_QUYEN_KHACH_MOI)[number]['ma'];
+
 /** 42 mã của hệ cũ (khớp sheet `CH_PhanQuyen`). */
 export const MA_QUYEN_HE_CU: readonly string[] = PERMISSIONS_HE_CU.map((p) => p[0]);
 
 const PERMISSIONS = [
   ...PERMISSIONS_HE_CU,
-  ...[...MA_QUYEN_CONG_NO_MOI, ...MA_QUYEN_BANG_VIEC_MOI].map(
+  ...[...MA_QUYEN_CONG_NO_MOI, ...MA_QUYEN_BANG_VIEC_MOI, ...MA_QUYEN_KHACH_MOI].map(
     (q) => [q.ma, q.mo_ta, q.mac_dinh.NV, q.mac_dinh.TN, q.mac_dinh.QL, q.mac_dinh.KH] as const,
   ),
 ];
 
-export type MaQuyen = (typeof PERMISSIONS_HE_CU)[number][0] | MaQuyenCongNoMoi | MaQuyenBangViecMoi;
+export type MaQuyen =
+  (typeof PERMISSIONS_HE_CU)[number][0] | MaQuyenCongNoMoi | MaQuyenBangViecMoi | MaQuyenKhachMoi;
 
 export const MA_QUYEN: readonly MaQuyen[] = PERMISSIONS.map((p) => p[0]);
 
@@ -215,6 +233,29 @@ export const MA_TRAN_MAC_DINH: Record<MaVaiTro, ReadonlySet<MaQuyen>> = {
   KH: new Set(PERMISSIONS.filter((p) => p[5] === 'Có').map((p) => p[0])),
   NCC: new Set<MaQuyen>(),
 };
+
+/**
+ * Mã quyền được cấp thêm hoặc thu hồi cho riêng một tài khoản nhân viên (ADR-004, bổ sung S35).
+ * Danh sách cho phép: mã quản trị (`ND_QL`, `CAIDAT`…) không bao giờ cấp lẻ được.
+ */
+export const MA_QUYEN_CAP_RIENG = ['KH_PHI'] as const satisfies readonly MaQuyen[];
+
+export type HieuLucQuyen = 'cap' | 'thu_hoi';
+
+/** Quyền hiệu lực = quyền vai trò + cấp thêm − thu hồi. Mã ngoài danh sách cho phép bị bỏ qua. */
+export function quyen_hieu_luc(
+  theo_vai_tro: ReadonlySet<MaQuyen>,
+  ghi_de: readonly { ma: string; hieu_luc: string }[],
+): Set<MaQuyen> {
+  const ra = new Set(theo_vai_tro);
+  for (const g of ghi_de) {
+    const ma = MA_QUYEN_CAP_RIENG.find((m) => m === g.ma);
+    if (!ma) continue;
+    if (g.hieu_luc === 'cap') ra.add(ma);
+    else if (g.hieu_luc === 'thu_hoi') ra.delete(ma);
+  }
+  return ra;
+}
 
 export function co_quyen_mac_dinh(vai_tro: MaVaiTro, ma: MaQuyen): boolean {
   return MA_TRAN_MAC_DINH[vai_tro].has(ma);

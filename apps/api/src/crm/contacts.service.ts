@@ -259,13 +259,21 @@ export class ContactsService {
   }
 
   /** Chặn trùng SĐT (`lh_save_`). Chỉ lộ tên khi người gửi xem được liên hệ trùng. */
-  private async kiemTrungSdt(tx: DbOrTx, actor: UserActor, sdt: string, boQua: string | null) {
+  async kiemTrungSdt(
+    tx: DbOrTx,
+    actor: UserActor,
+    sdt: string,
+    boQua: string | null,
+    /** Người trùng này được chấp nhận nếu người làm thấy được (gắn lại vào khách). */
+    dungLai: string | null = null,
+  ) {
     const dup = await this.timTheoSdt(tx, sdt);
     if (!dup || dup.id === boQua) return;
     const [thay] = await tx
       .select({ id: lienHe.id })
       .from(lienHe)
       .where(and(eq(lienHe.id, dup.id), this.scope.contactCondition(actor)));
+    if (thay && dup.id === dungLai) return;
     throw new ProblemError(
       409,
       'trung_sdt',

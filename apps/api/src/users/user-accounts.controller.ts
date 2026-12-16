@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { UserActor } from '../auth/actor.js';
 import { requestContext } from '../auth/auth.controller.js';
@@ -13,6 +13,7 @@ import {
   AccountQuery,
   anMatKhau,
   CreateBody,
+  PermissionBody,
   UpdateBody,
   UserAccountsService,
 } from './user-accounts.service.js';
@@ -46,6 +47,25 @@ export class UserAccountsController {
     const out = await this.accounts.get(parseId(id));
     setETag(reply, out.version);
     return out;
+  }
+
+  @Get(':id/permissions')
+  permissions(@CurrentActor() actor: UserActor, @Param('id') id: string) {
+    chiNhanVien(actor);
+    return this.accounts.permissions(actor, parseId(id));
+  }
+
+  @Put(':id/permissions/:ma')
+  setPermission(
+    @CurrentActor() actor: UserActor,
+    @Param('id') id: string,
+    @Param('ma') ma: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    chiNhanVien(actor);
+    const { hieu_luc } = parseBody(PermissionBody, body);
+    return this.accounts.setPermission(actor, parseId(id), ma, hieu_luc, requestContext(req));
   }
 
   @Post()

@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { la_ma_quyen, type MaQuyen, type MaVaiTro } from '@dnl/domain';
+import { la_ma_quyen, quyen_hieu_luc, type MaQuyen, type MaVaiTro } from '@dnl/domain';
 import { and, eq, isNull } from 'drizzle-orm';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { rolePermissions, roles, users } from '../db/schema/index.js';
+import { rolePermissions, roles, userPermissions, users } from '../db/schema/index.js';
 import type { UserActor } from './actor.js';
 
 const userColumns = {
@@ -29,7 +29,7 @@ const userColumns = {
 
 export type UserRecord = NonNullable<Awaited<ReturnType<ActorLoader['findById']>>>;
 
-/** Nạp người dùng (bỏ qua người đã xóa mềm), vai trò và quyền từ DB. Quyền luôn lấy từ `role_permissions`, không có ngoại lệ cho Admin. */
+/** Nạp người dùng (bỏ qua người đã xóa mềm), vai trò và quyền từ DB. Quyền lấy từ `role_permissions`, không có ngoại lệ cho Admin; nhân viên có thể được cấp thêm hoặc thu hồi riêng (`user_permissions`). */
 @Injectable()
 export class ActorLoader {
   constructor(@Inject(DB) private readonly db: Db) {}
@@ -60,7 +60,21 @@ export class ActorLoader {
     return new Set(rows.map((r) => r.code).filter(la_ma_quyen));
   }
 
+  /** Ghi đè quyền của riêng một tài khoản. */
+  async overridesOfUser(userId: string, tx: DbOrTx = this.db) {
+    return tx
+      .select({ ma: userPermissions.permissionCode, hieu_luc: userPermissions.hieuLuc })
+      .from(userPermissions)
+      .where(eq(userPermissions.userId, userId));
+  }
+
   async toActor(row: UserRecord, tx: DbOrTx = this.db): Promise<UserActor> {
+    const theoVaiTro = await this.permissionsOfRole(row.roleId, tx);
+    // Đổi tài khoản sang khách hay nhà cung cấp thì ghi đè cũ không còn hiệu lực.
+    const permissions =
+      row.actorType === 'staff'
+        ? quyen_hieu_luc(theoVaiTro, await this.overridesOfUser(row.id, tx))
+        : theoVaiTro;
     return {
       kind: 'user',
       id: row.id,
@@ -78,7 +92,7 @@ export class ActorLoader {
       doiTacId: row.doiTacId,
       mustChangePassword: row.mustChangePassword,
       sessionVersion: row.sessionVersion,
-      permissions: await this.permissionsOfRole(row.roleId, tx),
+      permissions,
     };
   }
 

@@ -1426,6 +1426,70 @@ paths:
           $ref: '#/components/responses/Problem'
         '428':
           $ref: '#/components/responses/Problem'
+  /v1/user-accounts/{id}/permissions:
+    get:
+      operationId: getUserPermissions
+      summary: Quyền cấp riêng của một tài khoản nhân viên (chỉ Admin)
+      tags: [user-accounts]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPermissions'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/user-accounts/{id}/permissions/{ma}:
+    put:
+      operationId: setUserPermission
+      summary: Cấp, thu hồi hoặc bỏ ghi đè một quyền riêng (chỉ Admin)
+      description: |
+        Quyền hiệu lực = quyền vai trò + cấp thêm − thu hồi, có hiệu lực ngay ở request sau. Chỉ mã
+        trong danh sách cho phép (hiện là `KH_PHI`) và chỉ tài khoản nhân viên.
+      tags: [user-accounts]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: ma
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [hieu_luc]
+              properties:
+                hieu_luc:
+                  type: [string, 'null']
+                  enum: [cap, thu_hoi, null]
+      responses:
+        '200':
+          description: Quyền riêng sau khi đổi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPermissions'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /v1/user-accounts/{id}:lock:
     post:
       operationId: lockUserAccount
@@ -3692,6 +3756,189 @@ paths:
         '422':
           $ref: '#/components/responses/Problem'
 
+  /v1/customers/{id}/services:
+    post:
+      operationId: addCustomerService
+      summary: Thêm dịch vụ cho khách (KH_SUA; giá cần KH_PHI)
+      description: |
+        `muc_phi_rieng`, `giam_gia`, `ky_thu_phi` cần thêm `KH_PHI`. Không có `KH_PHI` cũng không thêm
+        được dòng mới cho dịch vụ mà khách đang có giá riêng. Khách "hoàn thành dịch vụ" tự chuyển
+        "đang hợp tác". Công nợ đã lập không đổi; kỳ lập sau mới dùng giá mới.
+      tags: [customers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerServiceCreate'
+      responses:
+        '201':
+          description: Đã thêm
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerService'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/customers/{id}/services/{sid}:
+    patch:
+      operationId: updateCustomerService
+      summary: Sửa hoặc kết thúc dịch vụ của khách (KH_SUA; giá cần KH_PHI)
+      tags: [customers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: sid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerServiceUpdate'
+      responses:
+        '200':
+          description: Đã sửa
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerService'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/customers/{id}/contacts:
+    post:
+      operationId: addCustomerContact
+      summary: Gắn người liên hệ cho khách (KH_SUA hoặc CO_HOI)
+      description: |
+        Gửi `lien_he_id` (người trong phạm vi của bạn) hoặc `moi`. Số điện thoại đã có trong danh bạ
+        thì dùng lại người đó nếu bạn thấy được, ngược lại 409 `trung_sdt`. Khách chưa có đầu mối
+        chính thì người này thành đầu mối chính.
+      tags: [customers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerContactCreate'
+      responses:
+        '201':
+          description: Danh sách người liên hệ sau khi gắn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContacts'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/customers/{id}/contacts/{lienHeId}:
+    patch:
+      operationId: updateCustomerContact
+      summary: Sửa vai trò, nhận tin, kênh; đặt làm đầu mối chính (KH_SUA hoặc CO_HOI)
+      tags: [customers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: lienHeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerContactUpdate'
+      responses:
+        '200':
+          description: Danh sách người liên hệ sau khi sửa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContacts'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: removeCustomerContact
+      summary: Gỡ người liên hệ khỏi khách (người vẫn còn trong danh bạ)
+      tags: [customers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: lienHeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Danh sách người liên hệ còn lại
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContacts'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /v1/customers/{id}/ledger:
     get:
       operationId: getCustomerLedger
@@ -6567,6 +6814,261 @@ components:
             $ref: '#/components/schemas/Problem'
 
   schemas:
+    CustomerContacts:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                lien_he_id,
+                code,
+                ho_ten,
+                sdt,
+                email,
+                chuc_danh,
+                vai_tro,
+                nhan_tb,
+                la_chinh,
+                version,
+                ghi_chu,
+                loai_tin,
+                kenh_tin,
+              ]
+            properties:
+              lien_he_id:
+                type: string
+                format: uuid
+              code:
+                type: string
+              ho_ten:
+                type: [string, 'null']
+              sdt:
+                type: [string, 'null']
+              email:
+                type: [string, 'null']
+              chuc_danh:
+                type: [string, 'null']
+              vai_tro:
+                type: [string, 'null']
+              nhan_tb:
+                type: boolean
+              la_chinh:
+                type: boolean
+              version:
+                type: [integer, 'null']
+              ghi_chu:
+                type: [string, 'null']
+              loai_tin:
+                type: [array, 'null']
+                items:
+                  type: string
+              kenh_tin:
+                type: [string, 'null']
+    CustomerContactCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        lien_he_id:
+          type: string
+          format: uuid
+        moi:
+          type: object
+          additionalProperties: false
+          required: [ho_ten]
+          properties:
+            ho_ten:
+              type: string
+            sdt:
+              type: [string, 'null']
+            email:
+              type: [string, 'null']
+            chuc_danh:
+              type: [string, 'null']
+        la_chinh:
+          type: boolean
+        vai_tro:
+          type: [string, 'null']
+          maxLength: 60
+        nhan_tb:
+          type: boolean
+        ghi_chu:
+          type: [string, 'null']
+          maxLength: 500
+        loai_tin:
+          type: [array, 'null']
+          description: Rỗng hoặc null là theo vai trò.
+          items:
+            type: string
+        kenh_tin:
+          type: [string, 'null']
+          enum: ['Chỉ Email', 'Chỉ Zalo', null]
+    CustomerContactUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        la_chinh:
+          type: boolean
+          enum: [true]
+        vai_tro:
+          type: [string, 'null']
+          maxLength: 60
+        nhan_tb:
+          type: boolean
+        ghi_chu:
+          type: [string, 'null']
+          maxLength: 500
+        loai_tin:
+          type: [array, 'null']
+          description: Rỗng hoặc null là theo vai trò.
+          items:
+            type: string
+        kenh_tin:
+          type: [string, 'null']
+          enum: ['Chỉ Email', 'Chỉ Zalo', null]
+    CustomerService:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          ma_dv,
+          ten_dv,
+          muc_phi_rieng,
+          tu_ngay,
+          den_ngay,
+          trang_thai,
+          ky_thu_phi,
+          giam_gia,
+          han_thu_ngay,
+          ghi_chu,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        version:
+          type: integer
+        ma_dv:
+          type: string
+        ten_dv:
+          type: string
+        muc_phi_rieng:
+          type: [integer, 'null']
+          minimum: 0
+        giam_gia:
+          type: [string, 'null']
+          description: '"5%" mỗi quý hoặc số tiền mỗi quý'
+        ky_thu_phi:
+          type: [string, 'null']
+          enum: [thang, quy, null]
+        tu_ngay:
+          type: [string, 'null']
+          format: date
+        den_ngay:
+          type: [string, 'null']
+          format: date
+        trang_thai:
+          type: [string, 'null']
+          enum: [dang_dung, tam_dung, ket_thuc, null]
+        han_thu_ngay:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 31
+        ghi_chu:
+          type: [string, 'null']
+    CustomerServiceUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        muc_phi_rieng:
+          type: [integer, 'null']
+          minimum: 0
+        giam_gia:
+          type: [string, 'null']
+          description: '"5%" mỗi quý hoặc số tiền mỗi quý'
+        ky_thu_phi:
+          type: [string, 'null']
+          enum: [thang, quy, null]
+        tu_ngay:
+          type: [string, 'null']
+          format: date
+        den_ngay:
+          type: [string, 'null']
+          format: date
+        trang_thai:
+          type: [string, 'null']
+          enum: [dang_dung, tam_dung, ket_thuc, null]
+        han_thu_ngay:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 31
+        ghi_chu:
+          type: [string, 'null']
+    CustomerServiceCreate:
+      type: object
+      additionalProperties: false
+      required: [ma_dv]
+      properties:
+        ma_dv:
+          type: string
+        muc_phi_rieng:
+          type: [integer, 'null']
+          minimum: 0
+        giam_gia:
+          type: [string, 'null']
+          description: '"5%" mỗi quý hoặc số tiền mỗi quý'
+        ky_thu_phi:
+          type: [string, 'null']
+          enum: [thang, quy, null]
+        tu_ngay:
+          type: [string, 'null']
+          format: date
+        den_ngay:
+          type: [string, 'null']
+          format: date
+        trang_thai:
+          type: [string, 'null']
+          enum: [dang_dung, tam_dung, ket_thuc, null]
+        han_thu_ngay:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 31
+        ghi_chu:
+          type: [string, 'null']
+    UserPermissions:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [ma, mo_ta, theo_vai_tro, ghi_de, hieu_luc]
+            properties:
+              ma:
+                $ref: '#/components/schemas/MaQuyen'
+              mo_ta:
+                type: string
+              theo_vai_tro:
+                type: boolean
+                description: Vai trò hiện tại có sẵn quyền này.
+              ghi_de:
+                type: [string, 'null']
+                enum: [cap, thu_hoi, null]
+              hieu_luc:
+                type: boolean
     DigitalSignature:
       type: object
       required:
@@ -7307,6 +7809,7 @@ components:
         - BV_XEMNHOM
         - BV_CHOT
         - BV_XEMCTY
+        - KH_PHI
 
     Me:
       type: object
@@ -8073,6 +8576,12 @@ components:
         - ly_do_tt
         - created_at
         - updated_at
+        - dong_kpcd
+        - han_nop_bh
+        - giay_phep_kd
+        - la_doi_tac_gui
+        - kh_gui_id
+        - dau_moi_dt
       properties:
         id:
           type: string
@@ -8137,6 +8646,25 @@ components:
             - 'null'
           format: date-time
         updated_at: *a37
+        dong_kpcd:
+          type: [boolean, 'null']
+          description: 'null: theo mặc định (có khi có lao động).'
+        han_nop_bh:
+          type: [string, 'null']
+          enum: [ngay_20, ngay_30, null]
+        giay_phep_kd:
+          type: [string, 'null']
+          description: Link http(s).
+          maxLength: 500
+        la_doi_tac_gui:
+          type: boolean
+        kh_gui_id:
+          type: [string, 'null']
+          format: uuid
+          description: Khách do đối tác (cũng là một khách) gửi.
+        dau_moi_dt:
+          type: [string, 'null']
+          maxLength: 500
     CustomerRow:
       allOf:
         - $ref: '#/components/schemas/Customer'
@@ -8147,7 +8675,17 @@ components:
             - ten_nv_phap_ly
             - viec_mo
             - viec_qua_han
+            - dich_vu
+            - cong_no_con_lai
           properties:
+            dich_vu:
+              type: array
+              description: Mã dịch vụ đang dùng (lọc theo mảng của người xem).
+              items:
+                type: string
+            cong_no_con_lai:
+              type: [integer, 'null']
+              description: 'Tổng còn phải thu; null khi không có CN_XEM.'
             ten_nv_phu_trach: &a38
               type:
                 - string
@@ -8224,6 +8762,10 @@ components:
               - vai_tro
               - nhan_tb
               - la_chinh
+              - version
+              - ghi_chu
+              - loai_tin
+              - kenh_tin
             properties:
               lien_he_id: &a43
                 type: string
@@ -8238,6 +8780,17 @@ components:
               nhan_tb: &a42
                 type: boolean
               la_chinh: *a42
+              version:
+                type: [integer, 'null']
+                description: 'Phiên bản dòng liên kết; null: chỉ là đầu mối chính, chưa có dòng.'
+              ghi_chu:
+                type: [string, 'null']
+              loai_tin:
+                type: [array, 'null']
+                items:
+                  type: string
+              kenh_tin:
+                type: [string, 'null']
         dich_vu:
           type: array
           items:
@@ -8254,7 +8807,16 @@ components:
               - trang_thai
               - ky_thu_phi
               - giam_gia
+              - version
+              - han_thu_ngay
+              - ghi_chu
             properties:
+              version:
+                type: integer
+              han_thu_ngay:
+                type: [integer, 'null']
+              ghi_chu:
+                type: [string, 'null']
               id: *a43
               code: *a44
               ma_dv: *a44
@@ -8355,6 +8917,28 @@ components:
       description: 'Tạo: bắt buộc `ten_dn`. Sửa: chỉ gửi trường muốn đổi.'
       additionalProperties: false
       properties:
+        thu_muc_drive:
+          type: [string, 'null']
+          maxLength: 500
+        dong_kpcd:
+          type: [boolean, 'null']
+          description: 'null: theo mặc định (có khi có lao động).'
+        han_nop_bh:
+          type: [string, 'null']
+          enum: [ngay_20, ngay_30, null]
+        giay_phep_kd:
+          type: [string, 'null']
+          description: Link http(s).
+          maxLength: 500
+        la_doi_tac_gui:
+          type: boolean
+        kh_gui_id:
+          type: [string, 'null']
+          format: uuid
+          description: Khách do đối tác (cũng là một khách) gửi.
+        dau_moi_dt:
+          type: [string, 'null']
+          maxLength: 500
         ten_dn:
           type:
             - string
