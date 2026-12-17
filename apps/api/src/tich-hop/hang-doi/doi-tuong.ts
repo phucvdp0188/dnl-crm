@@ -9,6 +9,8 @@ import { ghiNhatKyRR, hoSoDangMo } from '../../cong-no/rui-ro-ho-so.js';
 import type { DbOrTx } from '../../db/client.js';
 import { khachHang, nhacNo, tinDi } from '../../db/schema/index.js';
 import { nhanDaGui } from '../email/email-sender.js';
+import { tienNhom } from '../gui-khach/nhom-tin.js';
+import { sauGiuKetNoi } from '../zalo/giu-ket-noi-ket-qua.js';
 
 export type TinRow = typeof tinDi.$inferSelect;
 
@@ -75,6 +77,16 @@ const BAO_LAI: Record<string, (tx: DbOrTx, tin: TinRow, kq: KetQuaTin) => Promis
     else if (row.loai === 'thong_bao_no_2') await baoGuiTay(tx, row.khach, 2, kq);
   },
 };
+
+// Tin theo bảng kênh: nhóm xếp bước dự phòng, khi đóng thì báo một kết quả gộp về bản ghi nghiệp vụ.
+BAO_LAI['sys.nhom_tin'] = async (tx, tin, kq) => {
+  const r = await tienNhom(tx, tin.nhomId, kq);
+  if (r) await baoKetQua(tx, { ...tin, doiTuong: r.doiTuong, doiTuongId: r.doiTuongId }, r.kq);
+};
+
+// Z53: gửi được tin giữ kết nối thì ghi mốc và đếm tin chưa phản hồi.
+BAO_LAI['zalo.giu_ket_noi'] = (tx, tin, kq) => sauGiuKetNoi(tx, tin, kq, false);
+BAO_LAI['zalo.giu_ket_noi_cu'] = (tx, tin, kq) => sauGiuKetNoi(tx, tin, kq, true);
 
 export async function baoKetQua(tx: DbOrTx, tin: TinRow, kq: KetQuaTin): Promise<void> {
   if (tin.doiTuong && tin.doiTuongId) await BAO_LAI[tin.doiTuong]?.(tx, tin, kq);

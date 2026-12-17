@@ -16,6 +16,7 @@ import {
 const HOST_TOKEN = 'https://oauth.zaloapp.com/v4/oa/access_token';
 const URL_OA = 'https://openapi.zalo.me/v2.0/oa/getoa';
 const URL_CS = 'https://openapi.zalo.me/v3.0/oa/message/cs';
+const URL_ZNS = 'https://business.openapi.zalo.me/message/template';
 const URL_GAN_DAY = 'https://openapi.zalo.me/v2.0/oa/listrecentchat';
 const TIMEOUT_MS = 15_000;
 
@@ -121,6 +122,27 @@ export class ZaloThat implements ZaloClient {
     });
     ZaloThat.kiemLoi(b);
     return { msgId: chuoi(((b.data ?? {}) as Json).message_id) };
+  }
+
+  async guiZns(
+    access: string,
+    sdt: string,
+    templateId: string,
+    data: Record<string, string>,
+    trackingId: string,
+  ): Promise<{ msgId: string | null }> {
+    const b = await this.yeuCau(URL_ZNS, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', access_token: access },
+      body: JSON.stringify({
+        phone: sdt,
+        template_id: templateId,
+        template_data: data,
+        tracking_id: trackingId,
+      }),
+    });
+    ZaloThat.kiemLoi(b);
+    return { msgId: chuoi(((b.data ?? {}) as Json).msg_id) };
   }
 
   async danhSachChatGanDay(access: string, offset: number, count: number): Promise<TinZaloChat[]> {

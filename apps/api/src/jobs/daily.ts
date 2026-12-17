@@ -12,11 +12,14 @@
  * bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng sinh việc.
  * Bước `nhac_bao_cao` (S7-M2 lát e, Q10): thay `bc_reminders_`, chỉ thông báo trong app, transaction riêng, chỉ chạy
  * khi cài đặt `NhacBaoCaoTuDong` bật — mặc định tắt đến khi chuyển hẳn module, để hai hệ không cùng nhắc.
+ * Bước `giu_ket_noi_zalo` (S7-M3 lát e, Z50–Z54): xếp tin nhắc khách sắp hết cửa sổ Zalo, hẹn trong khung giờ gửi;
+ * chỉ khi Zalo bật, OA đã kết nối và cài đặt `ZaloGiuKetNoi` bật.
  * Bước `nhac_gia_han` (S18): thay `cks_reminders_`, `gh_tasks_`; tạo việc và thông báo trong app (không email), chỉ chạy
  * khi cài đặt `NhacGiaHanTuDong` bật — mặc định tắt đến khi chuyển hẳn module.
  */
 import { xoaNoiDungZalo } from '../tich-hop/zalo/giu-noi-dung.js';
 import { LoiZalo } from '../tich-hop/zalo/zalo-client.js';
+import { xepGiuKetNoi } from '../tich-hop/zalo/giu-ket-noi.js';
 import type { ZaloCtx } from '../tich-hop/zalo/zalo-ctx.js';
 import { bao_gia_qua_han, ngay_viet_nam, trang_thai_theo_han } from '@dnl/domain';
 import { and, eq, inArray, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
@@ -66,6 +69,9 @@ export interface KetQuaHangNgay {
   /** Mã ngắn của lỗi làm mới token; không kèm thông điệp. */
   zalo_token_loi: string | null;
   zalo_noi_dung_da_xoa: number;
+  /** Tin giữ kết nối Zalo vừa xếp. */
+  zalo_giu_ket_noi: number;
+  zalo_giu_ket_noi_loi: boolean;
   rui_ro_bat: boolean;
   /** Hồ sơ mở, lên mức hoặc đồng bộ (đóng, hạ mức) trong lần chạy này. */
   rui_ro_da_xu_ly: number;
@@ -91,6 +97,8 @@ export interface PhuThuocHangNgay {
   email?: EmailSender;
   /** Có khi `ZALO_CHE_DO` khác `tat` (CLI dựng từ env). */
   zalo?: ZaloCtx;
+  /** Địa chỉ web ghi trong tin giữ kết nối. */
+  webUrl?: string;
 }
 
 export async function chayHangNgay(
@@ -122,6 +130,8 @@ export async function chayHangNgay(
       zalo_token_da_lam_moi: false,
       zalo_token_loi: null,
       zalo_noi_dung_da_xoa: 0,
+      zalo_giu_ket_noi: 0,
+      zalo_giu_ket_noi_loi: false,
       rui_ro_bat: false,
       rui_ro_da_xu_ly: 0,
       rui_ro_loi: false,
@@ -316,9 +326,24 @@ export async function chayHangNgay(
       process.stderr.write(`Làm mới token Zalo lỗi (${ket_qua.zalo_token_loi}), bỏ qua\n`);
     }
   }
+  // OA chưa kết nối thì không xếp tin Zalo nào (giữ kết nối, nhắc nợ qua Zalo).
+  let zaloSan = false;
+  try {
+    zaloSan = !!deps.zalo && (await deps.zalo.tokens.trangThai()).da_ket_noi;
+    if (zaloSan) {
+      ket_qua.zalo_giu_ket_noi = await db.transaction((tx) =>
+        xepGiuKetNoi(tx, { homNay, webUrl: deps.webUrl ?? 'http://localhost:3000' }),
+      );
+    }
+  } catch (e) {
+    ket_qua.zalo_giu_ket_noi_loi = true;
+    process.stderr.write(
+      `Giữ kết nối Zalo lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua\n`,
+    );
+  }
   // Nhắc nợ tự động (Q14): ghi nhật ký và xếp tin cùng transaction; lỗi chỉ làm hỏng bước này.
   try {
-    const kq = await nhacNoTuDong(db, audit, ACTOR, email, homNay);
+    const kq = await nhacNoTuDong(db, audit, ACTOR, email, homNay, zaloSan);
     ket_qua.nhac_no_bat = kq.bat;
     ket_qua.nhac_no_da_xep = kq.da_xep;
     ket_qua.nhac_no_loi = kq.loi > 0;

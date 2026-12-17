@@ -2989,7 +2989,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Sửa cấu hình gửi Zalo (CAIDAT)
+         * @description Chỉ trường có mặt mới đổi. Cửa sổ tương tác, giữ kết nối và khung giờ, mẫu ZNS (trống = không dùng ZNS), nhắc nợ qua Zalo (mặc định tắt) và bảng loại tin × kênh. Ghi nhật ký thay đổi.
+         */
+        patch: operations["updateZaloConfig"];
         trace?: never;
     };
     "/v1/integrations/zalo/oauth:start": {
@@ -3176,7 +3180,11 @@ export interface paths {
          */
         get: operations["listCustomerConversations"];
         put?: never;
-        post?: never;
+        /**
+         * Trả lời khách qua Zalo hoặc email (TD_GUI, trong phạm vi khách)
+         * @description Người nhận và kênh theo bảng kênh, loại `chat`: Zalo tư vấn khi cửa sổ còn mở; email khi Zalo không gửi được. Tin được xếp hàng và gửi nền; trạng thái xem ở GET. 422 `khong_gui_duoc` khi không kênh nào dùng được (không ghi trao đổi).
+         */
+        post: operations["replyCustomerConversation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6370,6 +6378,59 @@ export interface components {
             refresh_het_han: string | null;
             oa_id: string | null;
             webhook_url: string;
+            cau_hinh?: components["schemas"]["ZaloConfig"];
+        };
+        ZaloChannelRow: {
+            loai: string;
+            ten: string;
+            /** @enum {string} */
+            nhom: "kh" | "dt";
+            /** @description Vai trò nhận mặc định */
+            vai_tro: string;
+            zalo: boolean;
+            /**
+             * @description `loi`: chỉ khi Zalo và ZNS không gửi được.
+             * @enum {string}
+             */
+            email: "khong" | "song_song" | "loi";
+            /** @enum {string} */
+            zns: "khong" | "loi";
+        };
+        ZaloConfig: {
+            so_ngay: number;
+            an_toan_gio: number;
+            giu_ket_noi: boolean;
+            gio_tu: string;
+            gio_den: string;
+            uu_tien_sau: number;
+            zns_mau: string;
+            zns_du_lieu: {
+                [key: string]: string;
+            };
+            nhac_no_qua_zalo: boolean;
+            bang_kenh: components["schemas"]["ZaloChannelRow"][];
+        };
+        ZaloConfigPatch: {
+            so_ngay?: number;
+            an_toan_gio?: number;
+            giu_ket_noi?: boolean;
+            gio_tu?: string;
+            gio_den?: string;
+            uu_tien_sau?: number;
+            zns_mau?: string;
+            zns_du_lieu?: {
+                [key: string]: string;
+            };
+            nhac_no_qua_zalo?: boolean;
+            bang_kenh?: {
+                loai: string;
+                vai_tro?: string;
+                zalo?: boolean;
+                /** @enum {string} */
+                email?: "khong" | "song_song" | "loi";
+                /** @enum {string} */
+                zns?: "khong" | "loi";
+            }[];
         };
         ZaloOAuthStart: {
             /** @description Mở trong trình duyệt để Admin của OA cấp quyền. */
@@ -6442,6 +6503,37 @@ export interface components {
             noi_dung: string | null;
             /** Format: date-time */
             luc: string;
+            /** @description Trạng thái gửi của tin nhân viên gửi từ app; null với tin khách và tin chuyển từ hệ cũ. */
+            gui?: {
+                /** @enum {string} */
+                trang_thai: "dang_gui" | "da_gui" | "loi" | "khong_ro";
+            } | null;
+        };
+        ConversationReplyRequest: {
+            noi_dung: string;
+        };
+        ConversationReplyResult: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            ben_gui: "khach" | "nhan_vien";
+            /** @enum {string} */
+            kenh: "zalo" | "cong_khach" | "email";
+            noi_dung: string | null;
+            /** Format: date-time */
+            luc: string;
+            gui: {
+                /** @enum {string} */
+                trang_thai: "dang_gui";
+            };
+            /** @description Số tin tư vấn đã xếp. */
+            tin_zalo: number;
+            zns: boolean;
+            /** @description Số địa chỉ email xếp ngay. */
+            email: number;
+            /** @description Tên người đã liên kết nhưng cửa sổ Zalo đóng. */
+            khong_gui_zalo: string[];
         };
         ConversationPage: {
             rows: components["schemas"]["Conversation"][];
@@ -14410,6 +14502,33 @@ export interface operations {
             403: components["responses"]["Problem"];
         };
     };
+    updateZaloConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZaloConfigPatch"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloStatus"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
     startZaloOAuth: {
         parameters: {
             query?: never;
@@ -14676,6 +14795,41 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    replyCustomerConversation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Đã xếp hàng gửi */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationReplyResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
         };
     };
     listFiles: {

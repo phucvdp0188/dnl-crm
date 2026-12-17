@@ -195,6 +195,43 @@ export async function ghiTraoDoiVaoKhach(
   void hom;
 }
 
+/**
+ * Mã đúng nhưng người liên hệ đang giữ Zalo khác: báo người phụ trách kiểm tra. Không trả lời uid lạ (người đoán
+ * mã không biết thêm gì), thông báo không chứa uid hay nội dung.
+ */
+async function baoCanGo(tx: DbOrTx, lienHeId: string, hom: Date): Promise<void> {
+  const ds = await tx
+    .select({
+      id: khachHang.id,
+      code: khachHang.code,
+      ten: khachHang.tenDn,
+      nv: khachHang.nvPhuTrach,
+      tn: khachHang.truongNhom,
+    })
+    .from(khachHang)
+    .where(
+      and(
+        isNull(khachHang.deletedAt),
+        or(
+          eq(khachHang.lienHeId, lienHeId),
+          sql`exists (select 1 from crm.kh_lien_he r where r.khach_hang_id = crm.khach_hang.id
+            and r.lien_he_id = ${lienHeId} and r.deleted_at is null)`,
+        ),
+      ),
+    );
+  for (const k of ds) {
+    await guiThongBao(tx, {
+      den: [k.nv, k.tn],
+      nguoiGui: null,
+      loai: 'td',
+      // Không `noiDung`: thông báo Zalo chỉ có tiêu đề (Q20).
+      tieuDe: `Zalo khác nhắn mã của ${k.ten ?? k.code}: gỡ liên kết cũ nếu khách đổi Zalo`,
+      link: `customers/${k.id}`,
+      khoaTrung: `zalo-ghi-de:${k.id}:${lienHeId}:${hom.toISOString().slice(0, 10)}`,
+    });
+  }
+}
+
 async function xuLyMot(
   ctx: ZaloCtx,
   tx: DbOrTx,
@@ -226,13 +263,10 @@ async function xuLyMot(
       lienKet = 'loi_redis';
     }
     if (lienKet === 'chan') return { trang_thai: 'bo_qua', ma: 'bi_chan_do_ma' };
+    let daCoZaloKhac = false;
     if (lienKet === 'khop' && lh) {
-      // Z62: gỡ uid khỏi người liên hệ khác (cùng loại), gán cho người này.
-      await tx
-        .update(lienHe)
-        .set({ zaloUid: null, zaloTen: null, zaloTuongTacCuoi: null })
-        .where(and(eq(lienHe.zaloUid, ev.uid), ne(lienHe.id, lh.id)));
-      await tx
+      // S43: không ghi đè liên kết cũ (đổi Z62). Điều kiện nằm trong câu UPDATE để hai tiến trình không đè nhau.
+      const gan = await tx
         .update(lienHe)
         .set({
           zaloUid: ev.uid,
@@ -241,7 +275,19 @@ async function xuLyMot(
           zaloKhongPh: 0,
           zaloUuTienEmail: false,
         })
-        .where(eq(lienHe.id, lh.id));
+        .where(and(eq(lienHe.id, lh.id), or(isNull(lienHe.zaloUid), eq(lienHe.zaloUid, ev.uid))))
+        .returning({ id: lienHe.id });
+      daCoZaloKhac = !gan.length;
+    }
+    if (daCoZaloKhac && lh) {
+      await baoCanGo(tx, lh.id, hom);
+      ketMa = 'da_lien_ket_khac';
+    } else if (lienKet === 'khop' && lh) {
+      // Z62: gỡ uid khỏi người liên hệ khác (cùng loại).
+      await tx
+        .update(lienHe)
+        .set({ zaloUid: null, zaloTen: null, zaloTuongTacCuoi: null })
+        .where(and(eq(lienHe.zaloUid, ev.uid), ne(lienHe.id, lh.id)));
       await tx.update(zaloSuKien).set({ lienHeId: lh.id }).where(eq(zaloSuKien.id, ev.id));
       const tienTo = await caiDatChu(tx, 'TenVietTat', 'chúng tôi');
       // Không nêu tên người hay doanh nghiệp: người đoán trúng mã không được biết thêm gì.
@@ -257,7 +303,7 @@ async function xuLyMot(
       });
       return { trang_thai: 'da_xu_ly', ma: 'lien_ket' };
     }
-    ketMa = lienKet === 'loi_redis' ? 'redis_loi' : 'ma_sai';
+    if (!daCoZaloKhac) ketMa = lienKet === 'loi_redis' ? 'redis_loi' : 'ma_sai';
   }
   const ds = await khachCuaUid(tx, ev.uid);
   if (!ds.length) return { trang_thai: 'chua_lien_ket', ma: ketMa };

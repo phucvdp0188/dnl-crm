@@ -402,6 +402,22 @@ describe('mã liên kết và xử lý sự kiện', () => {
     expect(c2!.zaloUid).toBe(uid);
   });
 
+  it('người liên hệ đã có Zalo thì uid khác nhắn mã không ghi đè (S43, đổi Z62)', async () => {
+    const [truoc] = await w.tdb.db.select().from(lienHe).where(eq(lienHe.id, lh.C!));
+    const uid = uidMoi();
+    const dem = async () => (await w.tdb.db.select().from(thongBao)).length;
+    const soThongBao = await dem();
+    await webhook({ uid, text: await maCua('NV1', lh.C!) });
+    await xuLyChoXuLy(ctx);
+    const [sau] = await w.tdb.db.select().from(lienHe).where(eq(lienHe.id, lh.C!));
+    expect(sau!.zaloUid).toBe(truoc!.zaloUid);
+    const [ev] = await suKienCua(uid);
+    expect(ev).toMatchObject({ trangThai: 'chua_lien_ket', ketQuaMa: 'da_lien_ket_khac' });
+    expect(await dem()).toBeGreaterThan(soThongBao);
+    const tin = await w.tdb.db.select().from(tinDi).where(eq(tinDi.den, uid));
+    expect(tin).toHaveLength(0);
+  });
+
   it('đổi mã làm mã cũ hết dùng; gỡ liên kết', async () => {
     const cu = await maCua('NV1', lh.A!);
     const r = await w.call('NV1', 'POST', `/v1/contacts/${lh.A}/zalo:reset-code`);
@@ -737,6 +753,7 @@ describe('bí mật và giữ nội dung', () => {
     const tt = (await w.call('AD', 'GET', '/v1/integrations/zalo')).body;
     expect(Object.keys(tt).sort()).toEqual([
       'access_het_han',
+      'cau_hinh',
       'che_do',
       'da_ket_noi',
       'oa_id',

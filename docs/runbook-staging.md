@@ -1237,3 +1237,11 @@ Token tự làm mới mỗi ngày ở bước `zalo_token` của `jobs:daily` (r
 - Webhook bị 401 hàng loạt: sai `ZALO_OA_SECRET`/`ZALO_APP_ID`, hoặc đồng hồ máy chủ lệch quá 10 phút. Zalo sẽ ngừng gọi webhook nếu lỗi kéo dài.
 - Tin chưa liên kết: nhân viên (`TD_GUI`) xem `GET /v1/zalo/unlinked` và gán tay; khách nhắn mã liên kết (`GET /v1/contacts/{id}/zalo`) thì tự liên kết. Mã sai quá 5 lần trong 24 giờ bị chặn.
 - Nội dung tin Zalo bị xóa sau 90 ngày (giữ uid, thời điểm, trạng thái).
+
+### 18.5 Gửi cho khách (lát e)
+
+- Cần `db:migrate` (0022).
+- Cấu hình: `GET`/`PATCH /v1/integrations/zalo` (`CAIDAT`): bảng kênh, cửa sổ, giữ kết nối, giờ gửi, mẫu ZNS, nhắc nợ qua Zalo. Giữ kết nối, ZNS và nhắc nợ qua Zalo **tắt mặc định**.
+- OA chưa kết nối thì trả lời trao đổi và thông báo đi bằng email; `jobs:daily` không xếp tin Zalo.
+- Khách đổi tài khoản Zalo: nhân viên gỡ liên kết cũ (`zalo:unlink`) rồi khách nhắn lại mã.
+- Trước khi bật ZNS phải thử mẫu trên OA thật (V10).

@@ -69,6 +69,14 @@ export interface ZaloClient {
     text: string,
     nut?: NutZalo,
   ): Promise<{ msgId: string | null }>;
+  /** ZNS theo số điện thoại `84…` bằng mẫu đã được Zalo duyệt (có phí). */
+  guiZns(
+    access: string,
+    sdt: string,
+    templateId: string,
+    data: Record<string, string>,
+    trackingId: string,
+  ): Promise<{ msgId: string | null }>;
   /** `count` tối đa 10 (giới hạn của Zalo). */
   danhSachChatGanDay(access: string, offset: number, count: number): Promise<TinZaloChat[]>;
 }

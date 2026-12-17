@@ -27,7 +27,7 @@ export interface TinMoi {
   khachHangId?: string | null;
   lienHeId?: string | null;
   userId?: string | null;
-  doiTuong?: 'fin.nhac_no';
+  doiTuong?: 'fin.nhac_no' | 'sys.nhom_tin';
   doiTuongId?: string;
   guiSau?: Date;
   /** Quá giờ này mà chưa gửi thì bỏ (`het_han`). */

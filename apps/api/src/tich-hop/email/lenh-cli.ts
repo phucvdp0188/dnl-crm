@@ -21,7 +21,11 @@ export async function chayJobHangNgay(
   const email = taoCongGui(loadEmailEnv(source));
   // Cấu hình Zalo sai thì cũng dừng cả job, như email.
   const zalo = zaloTuEnv(db, source);
-  return chayHangNgay(db, undefined, { ...(email ? { email } : {}), ...(zalo ? { zalo } : {}) });
+  return chayHangNgay(db, undefined, {
+    ...(email ? { email } : {}),
+    ...(zalo ? { zalo } : {}),
+    ...(source.WEB_BASE_URL ? { webUrl: source.WEB_BASE_URL } : {}),
+  });
 }
 
 /**

@@ -6,14 +6,11 @@
 import {
   bang_kenh,
   email_theo_loai_tin,
-  gom_nguoi_lien_he,
   ngay_viet_nam,
   NGUON_NHAN_CHUNG_TU,
   noi_dung_da_nhan_chung_tu,
   SO_TEP_MOI_LAN_NHAN,
   tham_chieu_tep,
-  type GanLienHe,
-  type HoSoLienHe,
 } from '@dnl/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
@@ -41,10 +38,8 @@ import { DB, type Db, type DbOrTx } from '../db/client.js';
 import {
   hoSoChungTu,
   khachHang,
-  khLienHe,
   lanNhanChungTu,
   lanNhanChungTuMuc,
-  lienHe,
   tepTin,
   tinDi,
 } from '../db/schema/index.js';
@@ -52,6 +47,7 @@ import { ScopeService } from '../scope/scope.service.js';
 import { kiemThamChieuTep } from '../tep/tham-chieu.js';
 import { taoCongGui } from '../tich-hop/email/smtp-email-sender.js';
 import { dung_thu } from '../tich-hop/email/mau-thu.js';
+import { docNguoiLienHe } from '../tich-hop/gui-khach/nguoi-lien-he.js';
 import { xepTin } from '../tich-hop/hang-doi/xep-tin.js';
 
 /** Thư quá giờ này chưa gửi được thì bỏ, nhân viên bấm báo lại. */
@@ -235,50 +231,12 @@ export class DocumentReceiptsService {
         and(eq(lanNhanChungTuMuc.lanNhanId, lan.id), eq(lanNhanChungTuMuc.trangThai, 'da_nhan')),
       )
       .orderBy(asc(lanNhanChungTuMuc.stt));
-    const [kh] = await tx.select().from(khachHang).where(eq(khachHang.id, lan.khachHangId));
-    const gan = await tx
-      .select({ r: khLienHe, lh: lienHe })
-      .from(khLienHe)
-      .innerJoin(lienHe, eq(lienHe.id, khLienHe.lienHeId))
-      .where(
-        and(
-          eq(khLienHe.khachHangId, lan.khachHangId),
-          isNull(khLienHe.deletedAt),
-          isNull(lienHe.deletedAt),
-        ),
-      )
-      .orderBy(asc(khLienHe.code));
-    const [chinh] = kh?.lienHeId
-      ? await tx
-          .select()
-          .from(lienHe)
-          .where(and(eq(lienHe.id, kh.lienHeId), isNull(lienHe.deletedAt)))
-      : [];
-    const hoSo = (l: typeof lienHe.$inferSelect): HoSoLienHe => ({
-      id: l.id,
-      ho_ten: l.hoTen ?? '',
-      chuc_danh: l.chucDanh,
-      email: l.email,
-      sdt: l.sdt,
-      zalo_uid: l.zaloUid,
-      zalo_tuong_tac_cuoi: l.zaloTuongTacCuoi,
-      zalo_uu_tien_email: l.zaloUuTienEmail ?? false,
-    });
-    const nguoi = gom_nguoi_lien_he(
-      gan.map(({ r, lh }): GanLienHe => ({
-        nguoi: hoSo(lh),
-        vai_tro: r.vaiTro,
-        kenh_tin: r.kenhTin,
-        loai_tin: r.loaiTin,
-        nhan_thong_bao: r.nhanTb,
-      })),
-      chinh ? hoSo(chinh) : null,
-    );
+    const lh = await docNguoiLienHe(tx, lan.khachHangId);
     const nhan = email_theo_loai_tin(
-      nguoi,
+      lh?.nguoi ?? [],
       'chungTu',
       bang_kenh(await caiDatChu(tx, 'ZaloKenhKH')),
-      kh?.email ?? null,
+      lh?.khach.email ?? null,
     );
     if (nhan.chi_zalo) return 'chi_zalo';
     if (!nhan.den.length) return 'khong_co_email';

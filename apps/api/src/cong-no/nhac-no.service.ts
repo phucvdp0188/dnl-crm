@@ -13,6 +13,7 @@ import {
   type CauHinhNhacNo,
   type KhoanQuaHan,
 } from '@dnl/domain';
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -38,6 +39,8 @@ import { khoaGhi } from '../common/chung.js';
 import { canMangTatCa, CAI_DAT_NHAC_NO, docCauHinhNhacNo, ghiCaiDat } from './cau-hinh-cn.js';
 import type { EmailSender } from './email-sender.js';
 import { dung_thu } from '../tich-hop/email/mau-thu.js';
+import { docCauHinhGui } from '../tich-hop/gui-khach/cau-hinh.js';
+import { guiChoKhach } from '../tich-hop/gui-khach/thong-bao-khach.js';
 import { CHUA_GUI } from '../tich-hop/hang-doi/doi-tuong.js';
 import { conLaiDeXep, khoaHanMuc } from '../tich-hop/hang-doi/han-muc.js';
 import { daXep, xepTin } from '../tich-hop/hang-doi/xep-tin.js';
@@ -402,6 +405,8 @@ export async function nhacNoTuDong(
   actor: Actor,
   email: EmailSender | null,
   homNay: string,
+  /** Zalo bật và OA đã kết nối (Q19). */
+  zalo = false,
 ): Promise<KetQuaNhacNoTuDong> {
   // Không có cổng gửi: không ghi gì, để mốc còn nguyên cho khi gửi được.
   if (!email) return { bat: (await docCauHinhNhacNo(db)).bat, da_xep: 0, loi: 0 };
@@ -452,6 +457,8 @@ export async function nhacNoTuDong(
       quota_email: conLai,
     });
     const congTy = await caiDatChu(tx, 'TenCongTy');
+    // Q19: chỉ khi bật cài đặt mới đi theo bảng kênh (Zalo, người liên hệ); mặc định email hồ sơ như cũ.
+    const quaZalo = zalo && (await docCauHinhGui(tx)).nhac_no_qua_zalo;
     let daXepSo = 0;
     let boQua = 0;
     // `chon_moc_nhac` chỉ so hạn mức một lần: trừ dần theo số địa chỉ của từng khách, chừa dự trữ. Khách không
@@ -482,35 +489,60 @@ export async function nhacNoTuDong(
         ten_khach: k.ten,
         khoan: khoan.filter((x) => x.khach_hang_id === k.id),
       });
+      const id = randomUUID();
+      let kenh: 'email' | 'zalo' = 'email';
+      let soEmail = kiem.so;
+      if (quaZalo) {
+        const r = await guiChoKhach(tx, {
+          khachId: k.id,
+          loai: 'thanhToan',
+          noiDung: nd.noi_dung,
+          tieuDeThu: nd.tieu_de,
+          zalo: true,
+          email,
+          doiTuong: 'fin.nhac_no',
+          doiTuongId: id,
+        });
+        // Không kênh nào gửi được thì không ghi, mốc còn nguyên.
+        if (!r.nhom_id) {
+          boQua++;
+          continue;
+        }
+        if (r.tin_zalo || r.zns) kenh = 'zalo';
+        soEmail = r.email;
+      }
       const [row] = await tx
         .insert(nhacNo)
         .values({
+          id,
           code: await nextCode(tx, 'fin.nhac_no'),
           khachHangId: k.id,
           luc: new Date(),
           loai: 'tu_dong',
           moc: qd.moc,
           soTien: String(qd.tong_no),
-          kenh: 'email',
+          kenh,
           nguoiThucHien: null,
           ketQua: 'Đang gửi',
         })
         .returning();
-      await xepTin(tx, {
-        loai: 'nhac_no',
-        den: k.email!,
-        soNguoiNhan: kiem.so,
-        noiDung: {
-          tieu_de: nd.tieu_de,
-          ...dung_thu({ ten_cong_ty: congTy, noi_dung: nd.noi_dung }),
-        },
-        khoaTrung,
-        khachHangId: k.id,
-        doiTuong: 'fin.nhac_no',
-        doiTuongId: row!.id,
-        hetHanLuc: new Date(Date.now() + HAN_GUI_MS),
-      });
-      if (conLai !== null) conLai -= kiem.so;
+      if (!quaZalo) {
+        await xepTin(tx, {
+          loai: 'nhac_no',
+          den: k.email!,
+          soNguoiNhan: kiem.so,
+          noiDung: {
+            tieu_de: nd.tieu_de,
+            ...dung_thu({ ten_cong_ty: congTy, noi_dung: nd.noi_dung }),
+          },
+          khoaTrung,
+          khachHangId: k.id,
+          doiTuong: 'fin.nhac_no',
+          doiTuongId: row!.id,
+          hetHanLuc: new Date(Date.now() + HAN_GUI_MS),
+        });
+      }
+      if (conLai !== null) conLai -= soEmail;
       daXepSo++;
       await audit.record(
         {

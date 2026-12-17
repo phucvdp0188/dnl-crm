@@ -350,6 +350,8 @@ export const traoDoi = crm.table(
     noiDung: text('noi_dung'),
     /** `z:<msg_id>@<mã khách>` (Z74): chống ghi trùng. */
     maNgoai: text('ma_ngoai'),
+    /** Tin nhân viên gửi từ app: nhóm tin trong `sys.tin_di`, để xem trạng thái gửi. */
+    nhomTinId: uuid('nhom_tin_id'),
     luc: timestamp('luc', { withTimezone: true }).notNull(),
     xoaNoiDungLuc: timestamp('xoa_noi_dung_luc', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
