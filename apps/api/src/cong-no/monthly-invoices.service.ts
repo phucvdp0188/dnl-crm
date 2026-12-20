@@ -20,13 +20,16 @@ import {
   text,
 } from '../common/chung.js';
 import { nextCode } from '../common/code-sequence.js';
-import { chiNhanVien } from '../common/du-lieu.js';
 import { ProblemError } from '../common/problem.js';
+import { chiKeToan } from '../ho-so/chung.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
 import { dichVu, hoaDonThang, khachHang, khDichVu } from '../db/schema/index.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { tinhLaiKhach, type KetQuaTinhLai } from './lap-phi.js';
+
+/** `Auth.js:433`: `HoaDonThang` chỉ mảng Kế toán (và Admin, tài khoản không giới hạn mảng) được xem, ghi. */
+const chiHoaDonThang = (actor: UserActor) => chiKeToan(actor, 'Hóa đơn phát sinh tháng');
 
 const KY_THANG = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Kỳ phải dạng YYYY-MM');
 const soHd = z.number().int().min(0).max(1_000_000);
@@ -128,7 +131,7 @@ export class MonthlyInvoicesService {
   ) {}
 
   private trongPhamVi(actor: UserActor) {
-    chiNhanVien(actor);
+    chiHoaDonThang(actor);
     return and(
       isNull(hoaDonThang.deletedAt),
       this.scope.khachCondition(actor, sql`fin.hoa_don_thang.khach_hang_id`),
@@ -183,7 +186,7 @@ export class MonthlyInvoicesService {
    * tháng mà chưa nhập hóa đơn tháng.
    */
   async missing(actor: UserActor, ky: string) {
-    chiNhanVien(actor);
+    chiHoaDonThang(actor);
     const khach = await this.db
       .select({
         id: khachHang.id,
@@ -277,7 +280,7 @@ export class MonthlyInvoicesService {
     input: z.infer<typeof MarkNoInvoiceBody>,
     ctx: RequestContext,
   ) {
-    chiNhanVien(actor);
+    chiHoaDonThang(actor);
     let so_khach = 0;
     for (const id of [...new Set(input.khach_hang_ids)].sort()) {
       await this.scope.assertCustomer(actor, khachHang, KH_COLS, id, tx);
@@ -333,7 +336,7 @@ export class MonthlyInvoicesService {
     input: z.infer<typeof MonthlyInvoiceCreateBody>,
     ctx: RequestContext,
   ): Promise<HoaDonThangKetQua> {
-    chiNhanVien(actor);
+    chiHoaDonThang(actor);
     await this.scope.assertCustomer(actor, khachHang, KH_COLS, input.khach_hang_id, tx);
     const [kh] = await tx
       .select({ id: khachHang.id })
