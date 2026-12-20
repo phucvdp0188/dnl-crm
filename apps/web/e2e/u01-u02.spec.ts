@@ -302,7 +302,8 @@ test.describe.serial('U02: hạn trùng cuối tuần, ngày nghỉ, lịch nộ
   const cuoiTuan = thu(3, 6); // thứ Bảy
   const le = thu(4, 3); // thứ Tư, khai là ngày nghỉ
   const noiBo = thu(5, 0); // Chủ nhật
-  const sapToi = cong(homNay, 12);
+  // Trong năm đang xem ở "Bảng năm": gần cuối năm, +12 ngày sang năm sau thì bảng không còn dòng.
+  const sapToi = [cong(homNay, 12), `${homNay.slice(0, 4)}-12-31`].sort()[0]!;
 
   test('chuẩn bị: một ngày nghỉ và bốn việc trong lịch', async ({ playwright }) => {
     const admin = await Api.dangNhap(playwright, 'admin');
