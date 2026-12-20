@@ -33,6 +33,7 @@ import type { S } from '../../lib/kieu';
 import { TheDichVuKhach } from './dich-vu';
 import { FormKhach } from './form';
 import { HoSoKhach } from './ho-so';
+import { TraoDoiKhach, useXemTraoDoi } from '../trao-doi';
 import { TheLienHeKhach } from './lien-he';
 
 type Loc = NonNullable<paths['/v1/customers']['get']['parameters']['query']>;
@@ -232,12 +233,16 @@ const TAB_KHACH = [
   { ma: 'ban-hang', ten: 'Bán hàng' },
   { ma: 'du-an', ten: 'Dự án' },
   { ma: 'cong-no', ten: 'Công nợ' },
+  { ma: 'trao-doi', ten: 'Trao đổi' },
 ] as const;
 
 export function ChiTietKhach({ id }: { id: string }) {
   const coQuyen = useQuyen();
   // Tab nằm trên địa chỉ để tải lại hay quay lại vẫn đúng chỗ.
-  const dsTab = TAB_KHACH.filter((t) => t.ma !== 'cong-no' || coQuyen('CN_XEM'));
+  const xemTraoDoi = useXemTraoDoi();
+  const dsTab = TAB_KHACH.filter(
+    (t) => (t.ma !== 'cong-no' || coQuyen('CN_XEM')) && (t.ma !== 'trao-doi' || xemTraoDoi),
+  );
   const chon = useSearchParams().get('tab');
   const tab = dsTab.find((t) => t.ma === chon)?.ma ?? 'ho-so';
   const coChungTu = tabViecDinhKy(useMe()).some((t) => t.href === '/document-checklists');
@@ -390,6 +395,7 @@ export function ChiTietKhach({ id }: { id: string }) {
               </The>
             ) : null}
             {tab === 'cong-no' ? <CongNoKhach khachId={k.id} /> : null}
+            {tab === 'trao-doi' ? <TraoDoiKhach khachId={k.id} /> : null}
           </>
         );
       }}
