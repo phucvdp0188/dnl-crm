@@ -365,7 +365,7 @@ export const ruiRoNoNhatKy = fin.table(
   (t) => [unique('rui_ro_no_nhat_ky_cha_stt_uq').on(t.ruiRoNoId, t.stt)],
 );
 
-/** NoThue – nợ thuế của khách (ADR-008 mục 3.7). Module này chỉ đọc. */
+/** NoThue – nợ thuế của khách (ADR-008 mục 3.7). Ghi ở `ho-so` (K08). */
 export const noThue = fin.table(
   'no_thue',
   {

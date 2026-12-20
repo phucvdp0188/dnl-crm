@@ -35,6 +35,9 @@ export const BANG_CHA = [
   'crm.kh_dich_vu',
   'crm.chu_ky_so',
   'crm.dich_vu_co_han',
+  // K08: gói hóa đơn điện tử, cơ quan quản lý của khách.
+  'crm.goi_hddt',
+  'crm.co_quan_quan_ly',
   'crm.co_hoi',
   'crm.co_hoi_hoat_dong',
   'sales.bao_gia',

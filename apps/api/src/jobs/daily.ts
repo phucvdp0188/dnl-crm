@@ -16,6 +16,8 @@
  * chỉ khi Zalo bật, OA đã kết nối và cài đặt `ZaloGiuKetNoi` bật.
  * Bước `nhac_gia_han` (S18): thay `cks_reminders_`, `gh_tasks_`; tạo việc và thông báo trong app (không email), chỉ chạy
  * khi cài đặt `NhacGiaHanTuDong` bật — mặc định tắt đến khi chuyển hẳn module.
+ * Bước `nhac_hddt` (K08): thay `hddt_reminders_`; khách còn dưới 50 số hóa đơn điện tử thì tạo việc và thông báo
+ * trong app, chỉ khi cài đặt `NhacHddtTuDong` bật — mặc định tắt.
  */
 import { xoaNoiDungZalo } from '../tich-hop/zalo/giu-noi-dung.js';
 import { LoiZalo } from '../tich-hop/zalo/zalo-client.js';
@@ -40,6 +42,7 @@ import { sinhViecDinhKy } from '../viec-dinh-ky/sinh-viec.js';
 import { dongTinQuaHan, xoaNoiDungCu } from '../tich-hop/hang-doi/tin-di.worker.js';
 import { nhacBaoCao } from '../bao-cao/nhac-bao-cao.js';
 import { nhacGiaHan } from '../gia-han-dich-vu/viec-nhac.js';
+import { nhacHddt } from '../ho-so/nhac-hddt.js';
 
 const ACTOR = defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI', 'CN_LAP', 'CN_THU', 'CN_DUYET']);
 
@@ -91,6 +94,11 @@ export interface KetQuaHangNgay {
   nhac_gia_han_viec: number;
   nhac_gia_han_thong_bao: number;
   nhac_gia_han_loi: boolean;
+  /** Cài đặt `NhacHddtTuDong` có bật không (K08). */
+  nhac_hddt_bat: boolean;
+  nhac_hddt_viec: number;
+  nhac_hddt_thong_bao: number;
+  nhac_hddt_loi: boolean;
 }
 
 export interface PhuThuocHangNgay {
@@ -146,6 +154,10 @@ export async function chayHangNgay(
       nhac_gia_han_viec: 0,
       nhac_gia_han_thong_bao: 0,
       nhac_gia_han_loi: false,
+      nhac_hddt_bat: false,
+      nhac_hddt_viec: 0,
+      nhac_hddt_thong_bao: 0,
+      nhac_hddt_loi: false,
     };
 
     const bg = await tx
@@ -281,6 +293,24 @@ export async function chayHangNgay(
     ket_qua.nhac_gia_han_loi = true;
     process.stderr.write(`Nhắc gia hạn lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
 `);
+  }
+  // Transaction riêng: nhắc hóa đơn điện tử lỗi không đụng các bước khác. Chỉ việc và thông báo trong app.
+  try {
+    await db.transaction(async (tx) => {
+      await khoaGhi(tx, 'jobs.daily.nhac_hddt');
+      ket_qua.nhac_hddt_bat = await caiDatBat(tx, 'NhacHddtTuDong');
+      if (!ket_qua.nhac_hddt_bat) return;
+      const kq = await nhacHddt(tx, homNay);
+      ket_qua.nhac_hddt_viec = kq.viec_da_tao;
+      ket_qua.nhac_hddt_thong_bao = kq.thong_bao_da_tao;
+    });
+  } catch (e) {
+    ket_qua.nhac_hddt_viec = 0;
+    ket_qua.nhac_hddt_thong_bao = 0;
+    ket_qua.nhac_hddt_loi = true;
+    process.stderr.write(
+      `Nhắc hóa đơn điện tử lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua\n`,
+    );
   }
   // Transaction riêng: lập phí lỗi không làm mất các bước trên, cũng không chặn dọn push phía sau.
   try {

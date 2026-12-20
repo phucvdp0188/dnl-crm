@@ -29,6 +29,8 @@ import {
 } from './cong-no-ghi.service.js';
 import { FeeTierPutBody, FeeTierQuery, FeeTiersService, MaDvParam } from './fee-tiers.service.js';
 import {
+  MarkNoInvoiceBody,
+  MissingInvoiceQuery,
   MonthlyInvoiceCreateBody,
   MonthlyInvoicePatchBody,
   MonthlyInvoiceQuery,
@@ -72,6 +74,12 @@ export class MonthlyInvoicesController {
   @RequirePermission('KH_XEM')
   list(@CurrentActor() actor: UserActor, @Query() query: unknown) {
     return this.invoices.list(actor, parseBody(MonthlyInvoiceQuery, query));
+  }
+
+  @Get('missing')
+  @RequirePermission('KH_XEM')
+  missing(@CurrentActor() actor: UserActor, @Query() query: unknown) {
+    return this.invoices.missing(actor, parseBody(MissingInvoiceQuery, query).ky);
   }
 
   @Post()
@@ -118,6 +126,34 @@ export class MonthlyInvoicesController {
   @RequirePermission('HS_SUA')
   remove(@CurrentActor() actor: UserActor, @Param('id') id: string, @Req() req: FastifyRequest) {
     return this.invoices.remove(actor, parseId(id), requireIfMatch(req), requestContext(req));
+  }
+}
+
+/** `POST /v1/monthly-invoices:mark-none` (đường dẫn dạng `:hành-động` không ghép được vào tiền tố trên). */
+@Controller()
+export class MonthlyInvoiceActionsController {
+  constructor(
+    private readonly invoices: MonthlyInvoicesService,
+    private readonly idempotency: IdempotencyService,
+  ) {}
+
+  @Post('monthly-invoices::mark-none')
+  @HttpCode(200)
+  @RequirePermission('HS_SUA')
+  markNone(
+    @CurrentActor() actor: UserActor,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const input = parseBody(MarkNoInvoiceBody, body);
+    return this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 200,
+      run: (tx) => this.invoices.markNone(tx, actor, input, requestContext(req)),
+    });
   }
 }
 

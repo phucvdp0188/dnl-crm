@@ -181,9 +181,9 @@ Sau merge (chủ dự án):
 - [x] 4 tab PMKT, xuất đúng bộ lọc.
 
 **K08 – API hồ sơ & dữ liệu**
-- [ ] Một khách nhiều nghĩa vụ/gói; còn nợ theo công thức đã đối chiếu mã cũ.
-- [ ] Chuyển kỳ sau chạy hai lần không nhân đôi.
-- [ ] Gói HĐĐT còn dưới 50 số và hết được cảnh báo một lần.
+- [x] Một khách nhiều nghĩa vụ/gói; còn nợ theo công thức đã đối chiếu mã cũ.
+- [x] Chuyển kỳ sau chạy hai lần không nhân đôi.
+- [x] Gói HĐĐT còn dưới 50 số và hết được cảnh báo một lần.
 
 **K09 – Web Hồ sơ & dữ liệu**
 - [ ] 6 tab đúng trường đặc tả; nhập trùng được báo; khách ngừng, người ngoài phạm vi đúng.

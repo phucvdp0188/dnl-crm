@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import { can, type UserActor } from '../auth/actor.js';
 import { BaoCaoService } from '../bao-cao/bao-cao.service.js';
+import { GoiHddtService } from '../ho-so/goi-hddt.service.js';
 import { notFound, tenNguoiDung } from '../common/chung.js';
 import { ProblemError } from '../common/problem.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
@@ -35,6 +36,7 @@ const QUYEN: Record<LoaiTep, { doc: MaQuyen; ghi: MaQuyen }> = {
   cong_viec: { doc: 'KH_XEM', ghi: 'CV_SUA' },
   // Mọi người mở được dự án đều đính file vào trao đổi (`da_post_`).
   du_an: { doc: 'DA_XEM', ghi: 'DA_XEM' },
+  goi_hddt: { doc: 'KH_XEM', ghi: 'TK_SUA' },
 };
 
 type Tep = typeof tepTin.$inferSelect;
@@ -53,6 +55,7 @@ export class TepService {
     private readonly hopDong: ContractsService,
     private readonly congViec: TasksService,
     private readonly duAn: ProjectsService,
+    private readonly goiHddt: GoiHddtService,
   ) {}
 
   /** Kiểm mã quyền rồi phạm vi (ngoài phạm vi: 404) qua service sở hữu bản ghi. */
@@ -70,6 +73,7 @@ export class TepService {
     if (loai === 'bao_cao') return this.baoCao.choTep(tx, actor, id);
     if (loai === 'cong_viec') return this.congViec.choTep(tx, actor, id);
     if (loai === 'du_an') return this.duAn.choTep(tx, actor, id);
+    if (loai === 'goi_hddt') return this.goiHddt.choTep(tx, actor, id);
     return this.hopDong.choTep(tx, actor, id);
   }
 

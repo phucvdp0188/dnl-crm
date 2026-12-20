@@ -81,6 +81,8 @@ export const ENUM_NGHIEP_VU = {
     'Đã thay thế': 'da_thay_the',
     'Ngừng sử dụng': 'ngung_su_dung',
   }),
+  // Hồ sơ & dữ liệu (K08): `Config.js:E.TT_GOI_HDDT`
+  TT_GOI_HDDT: tao_enum(['Đang dùng', 'Ngừng dùng']),
   GOI_CKS: tao_enum(['1 năm', '2 năm', '3 năm', '4 năm'], {
     '1 năm': 'nam_1',
     '2 năm': 'nam_2',
