@@ -4,6 +4,7 @@ import { CrmModule } from '../crm/crm.module.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
 import {
   FeeTiersController,
+  MonthlyInvoiceActionsController,
   MonthlyInvoicesController,
   ReceivablesController,
   ReceivableWritesController,
@@ -30,6 +31,7 @@ import {
   controllers: [
     ReceivablesController,
     ReceivableWritesController,
+    MonthlyInvoiceActionsController,
     MonthlyInvoicesController,
     FeeTiersController,
     DoiChieuController,

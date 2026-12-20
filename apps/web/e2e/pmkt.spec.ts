@@ -44,9 +44,13 @@ test.describe('nhập liệu PMKT', () => {
 
     const tab = page.getByRole('navigation', { name: 'Các tab nhập liệu' });
     await tab.getByRole('link', { name: 'Năm' }).click();
-    await timKhach(page).fill(ma);
     const bang = page.getByRole('table', { name: /^Nhập liệu năm/ });
-    await expect(bang.locator('tbody tr')).toHaveCount(1);
+    // Gõ lại nếu ô tìm bị dựng lại khi đổi tab (chạy chậm trên CI thì lần gõ đầu rơi vào tab cũ).
+    await expect(async () => {
+      await expect(bang).toBeVisible({ timeout: 3_000 });
+      await timKhach(page).fill(ma);
+      await expect(bang.locator('tbody tr')).toHaveCount(1, { timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     const nam = [...(await xuat(page)).sheets.values()][0]!;
     expect(nam).toHaveLength(2);
     expect(nam[0]).toContain('T12');

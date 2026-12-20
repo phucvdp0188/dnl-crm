@@ -162,6 +162,13 @@
       "when": 1797462713073,
       "tag": "0022_zalo_gui_khach",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797744779039,
+      "tag": "0023_ho_so_du_lieu",
+      "breakpoints": true
     }
   ]
 }

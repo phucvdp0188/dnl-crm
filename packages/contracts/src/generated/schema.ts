@@ -3580,6 +3580,219 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tax-debts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nợ thuế trong phạm vi (KH_XEM)
+         * @description Chỉ nhân viên; mảng Pháp lý bị 403. `tong_con_no` cộng phần còn nợ dương của mọi dòng khớp bộ lọc.
+         */
+        get: operations["listTaxDebts"];
+        put?: never;
+        /** Thêm khoản nợ thuế; trùng khách, loại thuế, kỳ thì 409 `ho_so_da_co` (HS_SUA) */
+        post: operations["createTaxDebt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tax-debts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một dòng (KH_XEM) */
+        get: operations["getTaxDebt"];
+        put?: never;
+        post?: never;
+        /** Xóa mềm (HS_SUA) */
+        delete: operations["deleteTaxDebt"];
+        options?: never;
+        head?: never;
+        /** Sửa (HS_SUA) */
+        patch: operations["updateTaxDebt"];
+        trace?: never;
+    };
+    "/v1/insurance-debts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nợ BHXH, KPCĐ trong phạm vi (KH_XEM)
+         * @description Chỉ nhân viên; mảng Pháp lý bị 403. `tong_con_no` cộng phần còn nợ dương của mọi dòng khớp bộ lọc.
+         */
+        get: operations["listInsuranceDebts"];
+        put?: never;
+        /** Thêm khoản BHXH/KPCĐ; hạn nộp để trống thì tính theo hồ sơ khách; trùng thì 409 (HS_SUA) */
+        post: operations["createInsuranceDebt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/insurance-debts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một dòng (KH_XEM) */
+        get: operations["getInsuranceDebt"];
+        put?: never;
+        post?: never;
+        /** Xóa mềm (HS_SUA) */
+        delete: operations["deleteInsuranceDebt"];
+        options?: never;
+        head?: never;
+        /** Sửa (HS_SUA) */
+        patch: operations["updateInsuranceDebt"];
+        trace?: never;
+    };
+    "/v1/insurance-debts/{id}:carry-forward": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đánh dấu nợ BHXH kỳ trước đã chuyển vào dòng này (HS_SUA)
+         * @description Các dòng BHXH còn nợ của kỳ trước đổi thành `da_chuyen_ky_sau`, còn nợ 0. Không cộng số tiền nào; kinh phí công đoàn không chuyển. Gọi lại không đổi gì.
+         */
+        post: operations["carryForwardInsuranceDebt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/einvoice-packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gói hóa đơn điện tử trong phạm vi (KH_XEM)
+         * @description Chỉ nhân viên. Số đã dùng, còn lại và mức cảnh báo tính lúc đọc từ Hóa đơn tháng. `muc` lọc theo mức của tổng còn lại của khách; `canh_bao` là mọi mức dưới 50 số.
+         */
+        get: operations["listEinvoicePackages"];
+        put?: never;
+        /** Thêm gói hóa đơn điện tử; trùng nhà cung cấp, ký hiệu, ngày mua thì 409 (TK_SUA) */
+        post: operations["createEinvoicePackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/einvoice-packages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một dòng (KH_XEM) */
+        get: operations["getEinvoicePackage"];
+        put?: never;
+        post?: never;
+        /** Xóa mềm (TK_SUA) */
+        delete: operations["deleteEinvoicePackage"];
+        options?: never;
+        head?: never;
+        /** Sửa (TK_SUA) */
+        patch: operations["updateEinvoicePackage"];
+        trace?: never;
+    };
+    "/v1/customers/{id}/agencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cơ quan quản lý và tài khoản nộp tiền của khách (KH_XEM) */
+        get: operations["listCustomerAgencies"];
+        put?: never;
+        /** Thêm cơ quan quản lý (HS_SUA hoặc KH_SUA) */
+        post: operations["createCustomerAgency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customer-agencies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa mềm cơ quan quản lý (HS_SUA hoặc KH_SUA) */
+        delete: operations["deleteCustomerAgency"];
+        options?: never;
+        head?: never;
+        /** Sửa cơ quan quản lý (HS_SUA hoặc KH_SUA) */
+        patch: operations["updateCustomerAgency"];
+        trace?: never;
+    };
+    "/v1/monthly-invoices/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khách đang hợp tác có phí bậc thang mà chưa nhập hóa đơn của kỳ (KH_XEM) */
+        get: operations["listMissingMonthlyInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/monthly-invoices:mark-none": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ghi "không phát sinh" cho nhiều khách rồi tính lại phí (HS_SUA)
+         * @description Khách đã có số liệu của kỳ thì bỏ qua. Một khách ngoài phạm vi thì 403 và không ghi dòng nào.
+         */
+        post: operations["markNoMonthlyInvoices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4018,8 +4231,13 @@ export interface components {
          * @enum {string}
          */
         FileTarget: "chung_tu" | "bao_cao" | "hop_dong" | "cong_viec" | "du_an";
+        /**
+         * @description Loại bản ghi nhận tệp ở API; gồm `FileTarget` và gói hóa đơn điện tử (K08).
+         * @enum {string}
+         */
+        FileOwner: "chung_tu" | "bao_cao" | "hop_dong" | "cong_viec" | "du_an" | "goi_hddt";
         FileCreate: {
-            loai: components["schemas"]["FileTarget"];
+            loai: components["schemas"]["FileOwner"];
             /** Format: uuid */
             doi_tuong_id: string;
             /** @description Tên gốc, đuôi nằm trong danh sách `DUOI_TEP` của `@dnl/domain`; không nhận svg, html. */
@@ -4032,7 +4250,7 @@ export interface components {
             id: string;
             /** @description `tep:<id>`, giá trị đặt vào trường link của bản ghi. */
             tham_chieu: string;
-            loai: components["schemas"]["FileTarget"];
+            loai: components["schemas"]["FileOwner"];
             /** Format: uuid */
             doi_tuong_id: string;
             ten_file: string;
@@ -4460,6 +4678,10 @@ export interface components {
             dau_moi_dt: string | null;
         };
         CustomerRow: components["schemas"]["Customer"] & {
+            /** @description Tổng còn nợ thuế; null với người ngoài (không phải nhân viên) và mảng Pháp lý. */
+            no_thue: number | null;
+            /** @description Tổng còn nợ BHXH, KPCĐ; null như `no_thue`. */
+            no_bao_hiem: number | null;
             /** @description Mã dịch vụ đang dùng (lọc theo mảng của người xem). */
             dich_vu: string[];
             /** @description Tổng còn phải thu; null khi không có CN_XEM. */
@@ -8165,6 +8387,282 @@ export interface components {
                 /** @description Mã các vai trò có quyền này. */
                 vai_tro: string[];
             }[];
+        };
+        TaxDebt: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            khach_hang_id: string | null;
+            /** @enum {string|null} */
+            loai_thue: "gtgt" | "tndn" | "tncn" | "ttdb" | "nha_thau" | "khac" | null;
+            ky: string | null;
+            so_phai_nop: number | null;
+            so_da_nop: number | null;
+            con_no: number | null;
+            /** Format: date */
+            han_nop: string | null;
+            tien_phat: number | null;
+            /** @enum {string|null} */
+            trang_thai: "con_no" | "da_nop_du" | null;
+            ghi_chu: string | null;
+            khach_hang_code: string | null;
+            ten_khach_hang: string | null;
+        };
+        TaxDebtPage: {
+            rows: components["schemas"]["TaxDebt"][];
+            next_cursor: string | null;
+            tong_con_no: number;
+        };
+        TaxDebtUpdate: {
+            /** @enum {string} */
+            loai_thue?: "gtgt" | "tndn" | "tncn" | "ttdb" | "nha_thau" | "khac";
+            /** @description YYYY-MM, YYYY-Qn, YYYY hoặc YYYY-MM-DD. */
+            ky?: string;
+            so_phai_nop?: number;
+            so_da_nop?: number;
+            tien_phat?: number;
+            /** @description yyyy-MM-dd hoặc rỗng. */
+            han_nop?: string | null;
+            ghi_chu?: string | null;
+        };
+        TaxDebtCreate: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            /** @enum {string} */
+            loai_thue: "gtgt" | "tndn" | "tncn" | "ttdb" | "nha_thau" | "khac";
+            /** @description YYYY-MM, YYYY-Qn, YYYY hoặc YYYY-MM-DD. */
+            ky: string;
+            so_phai_nop: number;
+            so_da_nop?: number;
+            tien_phat?: number;
+            /** @description yyyy-MM-dd hoặc rỗng. */
+            han_nop?: string | null;
+            ghi_chu?: string | null;
+        };
+        InsuranceDebt: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            khach_hang_id: string | null;
+            ky: string | null;
+            so_lao_dong: number | null;
+            so_phai_nop: number | null;
+            so_da_nop: number | null;
+            con_no: number | null;
+            /** Format: date */
+            han_nop: string | null;
+            /** @enum {string|null} */
+            trang_thai: "con_no" | "da_nop_du" | "da_chuyen_ky_sau" | null;
+            ghi_chu: string | null;
+            /** @enum {string|null} */
+            khoan: "bhxh_bhyt_bhtn" | "kinh_phi_cong_doan" | null;
+            ky_truoc_no: number | null;
+            phat_sinh: number | null;
+            tien_lai: number | null;
+            so_thua: number | null;
+            quy_luong: number | null;
+            /** @description Chi tiết C12 từ hệ cũ (JSON). */
+            chi_tiet: unknown;
+            ma_don_vi: string | null;
+            /** Format: date */
+            ngay_thong_bao: string | null;
+            file_thong_bao: string[] | null;
+            khach_hang_code: string | null;
+            ten_khach_hang: string | null;
+        };
+        InsuranceDebtPage: {
+            rows: components["schemas"]["InsuranceDebt"][];
+            next_cursor: string | null;
+            tong_con_no: number;
+        };
+        InsuranceDebtUpdate: {
+            ky?: string;
+            /** @enum {string} */
+            khoan?: "bhxh_bhyt_bhtn" | "kinh_phi_cong_doan";
+            so_phai_nop?: number;
+            so_da_nop?: number;
+            so_lao_dong?: number | null;
+            /** @description yyyy-MM-dd; trống thì máy chủ tính. */
+            han_nop?: string | null;
+            ky_truoc_no?: number | null;
+            phat_sinh?: number | null;
+            tien_lai?: number | null;
+            so_thua?: number | null;
+            quy_luong?: number | null;
+            ma_don_vi?: string | null;
+            ngay_thong_bao?: string | null;
+            ghi_chu?: string | null;
+        };
+        InsuranceDebtCreate: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            ky: string;
+            /**
+             * @default bhxh_bhyt_bhtn
+             * @enum {string}
+             */
+            khoan: "bhxh_bhyt_bhtn" | "kinh_phi_cong_doan";
+            so_phai_nop: number;
+            so_da_nop?: number;
+            so_lao_dong?: number | null;
+            /** @description yyyy-MM-dd; trống thì máy chủ tính. */
+            han_nop?: string | null;
+            ky_truoc_no?: number | null;
+            phat_sinh?: number | null;
+            tien_lai?: number | null;
+            so_thua?: number | null;
+            quy_luong?: number | null;
+            ma_don_vi?: string | null;
+            ngay_thong_bao?: string | null;
+            ghi_chu?: string | null;
+        };
+        CarryForwardResult: {
+            so_dong_chuyen: number;
+        };
+        EinvoicePackage: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            khach_hang_id: string;
+            nha_cung_cap: string | null;
+            ky_hieu: string | null;
+            goi_so_luong: number;
+            /** Format: date */
+            ngay_mua: string | null;
+            so_da_dung_dau_ky: number;
+            /** @enum {string} */
+            trang_thai: "dang_dung" | "ngung_dung";
+            file_hop_dong: string | null;
+            ghi_chu: string | null;
+            /** Format: uuid */
+            don_hang_id: string | null;
+            khach_hang_code: string | null;
+            ten_khach_hang: string | null;
+            da_dung: number | null;
+            con_lai: number | null;
+            /** @enum {string|null} */
+            muc: "het_so" | "duoi_10" | "duoi_20" | "duoi_50" | "con_du" | null;
+            tong_con_lai_khach: number | null;
+            /** @enum {string|null} */
+            muc_khach: "het_so" | "duoi_10" | "duoi_20" | "duoi_50" | "con_du" | null;
+            binh_quan_thang: number;
+            du_kien_het_thang: number | null;
+        };
+        EinvoicePackageList: {
+            rows: components["schemas"]["EinvoicePackage"][];
+        };
+        EinvoicePackageUpdate: {
+            goi_so_luong?: number;
+            /** Format: date */
+            ngay_mua?: string;
+            nha_cung_cap?: string | null;
+            ky_hieu?: string | null;
+            so_da_dung_dau_ky?: number;
+            /** @enum {string} */
+            trang_thai?: "dang_dung" | "ngung_dung";
+            file_hop_dong?: string | null;
+            ghi_chu?: string | null;
+            /** Format: uuid */
+            don_hang_id?: string | null;
+        };
+        EinvoicePackageCreate: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            goi_so_luong: number;
+            /** Format: date */
+            ngay_mua: string;
+            nha_cung_cap?: string | null;
+            ky_hieu?: string | null;
+            so_da_dung_dau_ky?: number;
+            /** @enum {string} */
+            trang_thai?: "dang_dung" | "ngung_dung";
+            file_hop_dong?: string | null;
+            ghi_chu?: string | null;
+            /** Format: uuid */
+            don_hang_id?: string | null;
+        };
+        AgencyAccount: {
+            so: string;
+            nh?: string;
+            ten?: string;
+        };
+        CustomerAgency: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            khach_hang_id: string;
+            loai: string | null;
+            ten_co_quan: string | null;
+            ma_co_quan: string | null;
+            ma_don_vi: string | null;
+            cu_phap_nop: string | null;
+            tai_khoan: components["schemas"]["AgencyAccount"][];
+            can_bo: string | null;
+            sdt: string | null;
+            email: string | null;
+            dia_chi: string | null;
+            ghi_chu: string | null;
+            thu_tu: number;
+            cu_phap_xem: string | null;
+        };
+        CustomerAgencyList: {
+            rows: components["schemas"]["CustomerAgency"][];
+        };
+        CustomerAgencyWrite: {
+            loai?: string;
+            ten_co_quan?: string | null;
+            ma_co_quan?: string | null;
+            ma_don_vi?: string | null;
+            cu_phap_nop?: string | null;
+            tai_khoan?: components["schemas"]["AgencyAccount"][];
+            can_bo?: string | null;
+            sdt?: string | null;
+            email?: string | null;
+            dia_chi?: string | null;
+            ghi_chu?: string | null;
+            thu_tu?: number;
+        };
+        MissingInvoiceList: {
+            rows: components["schemas"]["MissingInvoiceCustomer"][];
+        };
+        MissingInvoiceCustomer: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            khach_hang_code: string;
+            ten_khach_hang: string | null;
+            mst: string | null;
+            ten_nv_phu_trach: string | null;
+        };
+        MarkNoInvoiceRequest: {
+            ky: string;
+            khach_hang_ids: string[];
+        };
+        MarkNoInvoiceResult: {
+            so_khach: number;
         };
     };
     responses: {
@@ -14835,7 +15333,7 @@ export interface operations {
     listFiles: {
         parameters: {
             query: {
-                loai: components["schemas"]["FileTarget"];
+                loai: components["schemas"]["FileOwner"];
                 doi_tuong_id: string;
             };
             header?: never;
@@ -15613,6 +16111,690 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    listTaxDebts: {
+        parameters: {
+            query?: {
+                khach_hang_id?: string;
+                ky?: string;
+                loai_thue?: "gtgt" | "tndn" | "tncn" | "ttdb" | "nha_thau" | "khac";
+                trang_thai?: "con_no" | "da_nop_du";
+                qua_han?: "true" | "false";
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxDebtPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createTaxDebt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxDebtCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxDebt"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getTaxDebt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxDebt"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteTaxDebt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateTaxDebt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxDebtUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxDebt"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listInsuranceDebts: {
+        parameters: {
+            query?: {
+                khach_hang_id?: string;
+                ky?: string;
+                khoan?: "bhxh_bhyt_bhtn" | "kinh_phi_cong_doan";
+                trang_thai?: "con_no" | "da_nop_du" | "da_chuyen_ky_sau";
+                qua_han?: "true" | "false";
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsuranceDebtPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createInsuranceDebt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsuranceDebtCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsuranceDebt"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getInsuranceDebt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsuranceDebt"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteInsuranceDebt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateInsuranceDebt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsuranceDebtUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsuranceDebt"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    carryForwardInsuranceDebt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarryForwardResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    listEinvoicePackages: {
+        parameters: {
+            query?: {
+                khach_hang_id?: string;
+                nha_cung_cap?: string;
+                muc?: "canh_bao" | "het_so" | "duoi_10" | "duoi_20" | "duoi_50" | "con_du";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EinvoicePackageList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createEinvoicePackage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EinvoicePackageCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EinvoicePackage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getEinvoicePackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EinvoicePackage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteEinvoicePackage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateEinvoicePackage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EinvoicePackageUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EinvoicePackage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listCustomerAgencies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAgencyList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createCustomerAgency: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerAgencyWrite"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAgency"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    deleteCustomerAgency: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateCustomerAgency: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerAgencyWrite"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAgency"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listMissingMonthlyInvoices: {
+        parameters: {
+            query: {
+                ky: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingInvoiceList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    markNoMonthlyInvoices: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkNoInvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkNoInvoiceResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
         };

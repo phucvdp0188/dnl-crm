@@ -19,7 +19,7 @@ import { decodeCursor, pageQuery, paginate } from '../common/cursor.js';
 import { ProblemError } from '../common/problem.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { caiDat, khachHang, lienHe } from '../db/schema/index.js';
+import { caiDat, khachHang, lienHe, noBaoHiem, noThue } from '../db/schema/index.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { sanitize } from '../serialize/sanitize.js';
 import {
@@ -27,6 +27,7 @@ import {
   invalid,
   iso,
   khachTrongPhamVi,
+  mangCuaActor,
   khoaGhi,
   layNhanVien,
   like,
@@ -40,7 +41,7 @@ import {
   uuidRef,
 } from '../common/chung.js';
 import { chuanLienLac } from './contacts.service.js';
-import { congNoConLai, dichVuDangDung } from './list-columns.js';
+import { congNoConLai, dichVuDangDung, noCoQuanConLai } from './list-columns.js';
 import { demViec } from './tasks-count.js';
 
 const E = ENUM_NGHIEP_VU;
@@ -282,14 +283,20 @@ export class CustomersService {
       page.rows.map((r) => r.id),
     );
     const ids = page.rows.map((r) => r.id);
-    const [dichVu, conNo] = await Promise.all([
+    // Nợ thuế, nợ bảo hiểm thuộc mảng Kế toán (`Auth.js:433`).
+    const xemNo = actor.actorType === 'staff' && mangCuaActor(actor) !== 'phap_ly';
+    const [dichVu, conNo, thue, baoHiem] = await Promise.all([
       dichVuDangDung(this.db, actor, ids),
       can(actor, 'CN_XEM') ? congNoConLai(this.db, actor, ids) : null,
+      xemNo ? noCoQuanConLai(this.db, noThue, ids) : null,
+      xemNo ? noCoQuanConLai(this.db, noBaoHiem, ids) : null,
     ]);
     const out = page.rows.map((r) => ({
       ...toCustomer(r),
       dich_vu: dichVu.get(r.id) ?? [],
       cong_no_con_lai: conNo ? (conNo.get(r.id) ?? 0) : null,
+      no_thue: thue ? (thue.get(r.id) ?? 0) : null,
+      no_bao_hiem: baoHiem ? (baoHiem.get(r.id) ?? 0) : null,
       ten_nv_phu_trach: ten(r.nvPhuTrach),
       ten_truong_nhom: ten(r.truongNhom),
       ten_nv_phap_ly: ten(r.nvPhapLy),

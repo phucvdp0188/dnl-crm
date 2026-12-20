@@ -5,17 +5,26 @@
  * (ADR-007 mục 5), nên công nợ không lệch số hóa đơn.
  */
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
+import { dich_vu_dang_hieu_luc } from '@dnl/domain';
+import { and, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import { can, type UserActor } from '../auth/actor.js';
-import { invalid, KH_COLS, notFound, outOfScope, text } from '../common/chung.js';
+import {
+  invalid,
+  KH_COLS,
+  khachTrongPhamVi,
+  notFound,
+  outOfScope,
+  tenNguoiDung,
+  text,
+} from '../common/chung.js';
 import { nextCode } from '../common/code-sequence.js';
 import { chiNhanVien } from '../common/du-lieu.js';
 import { ProblemError } from '../common/problem.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { hoaDonThang, khachHang } from '../db/schema/index.js';
+import { dichVu, hoaDonThang, khachHang, khDichVu } from '../db/schema/index.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { tinhLaiKhach, type KetQuaTinhLai } from './lap-phi.js';
 
@@ -47,6 +56,12 @@ export const MonthlyInvoiceQuery = z.object({
   tu_ky: KY_THANG.optional(),
   den_ky: KY_THANG.optional(),
   limit: z.coerce.number().int().min(1).max(500).default(200),
+});
+
+export const MissingInvoiceQuery = z.object({ ky: KY_THANG });
+export const MarkNoInvoiceBody = z.strictObject({
+  ky: KY_THANG,
+  khach_hang_ids: z.array(z.uuid()).min(1).max(200),
 });
 
 type Row = typeof hoaDonThang.$inferSelect;
@@ -161,6 +176,155 @@ export class MonthlyInvoicesService {
       .orderBy(desc(hoaDonThang.ky), hoaDonThang.code)
       .limit(q.limit);
     return { rows: rows.map(raApi) };
+  }
+
+  /**
+   * `hd_thieu_`: khách đang hợp tác, có dịch vụ tính phí bậc thang (không có mức phí riêng) còn hiệu lực trong
+   * tháng mà chưa nhập hóa đơn tháng.
+   */
+  async missing(actor: UserActor, ky: string) {
+    chiNhanVien(actor);
+    const khach = await this.db
+      .select({
+        id: khachHang.id,
+        code: khachHang.code,
+        tenDn: khachHang.tenDn,
+        mst: khachHang.mst,
+        nv: khachHang.nvPhuTrach,
+      })
+      .from(khachHang)
+      .where(
+        and(
+          khachTrongPhamVi(this.scope, actor),
+          eq(khachHang.trangThai, 'dang_hop_tac'),
+          sql`not exists (select 1 from fin.hoa_don_thang h where h.deleted_at is null
+            and h.khach_hang_id = crm.khach_hang.id and h.ky = ${ky})`,
+        ),
+      );
+    if (!khach.length) return { rows: [] };
+    const dv = await this.db
+      .select()
+      .from(khDichVu)
+      .where(
+        and(
+          isNull(khDichVu.deletedAt),
+          inArray(
+            khDichVu.khachHangId,
+            khach.map((k) => k.id),
+          ),
+        ),
+      );
+    // Cách tính phí lấy từ dòng danh mục mặc định của mã (`dv_catalog_`).
+    const maDv = [...new Set(dv.map((d) => d.maDv))];
+    const bac = new Set<string>();
+    if (maDv.length) {
+      const dong = await this.db
+        .select({ ma: dichVu.maDv, cach: dichVu.cachTinhPhi })
+        .from(dichVu)
+        .where(and(isNull(dichVu.deletedAt), inArray(dichVu.maDv, maDv)))
+        .orderBy(
+          sql`(${dichVu.khachHangId} is null and ${dichVu.linhVuc} is null) desc`,
+          sql`length(${dichVu.code})`,
+          dichVu.code,
+        );
+      const daXet = new Set<string>();
+      for (const d of dong) {
+        if (daXet.has(d.ma)) continue;
+        daXet.add(d.ma);
+        if (d.cach === 'bac_thang') bac.add(d.ma);
+      }
+    }
+    const can_nhap = new Set(
+      dich_vu_dang_hieu_luc(
+        dv.map((d) => ({
+          khach_hang_id: d.khachHangId,
+          ma_dv: d.maDv,
+          trang_thai: d.trangThai,
+          tu_ngay: d.tuNgay,
+          den_ngay: d.denNgay,
+          phi_rieng: Number(d.mucPhiRieng ?? 0),
+        })),
+        `${ky}-28`,
+      )
+        .filter((d) => !(d.phi_rieng > 0) && bac.has(d.ma_dv))
+        .map((d) => d.khach_hang_id),
+    );
+    const thieu = khach.filter((k) => can_nhap.has(k.id));
+    const ten = await tenNguoiDung(
+      this.db,
+      thieu.map((k) => k.nv),
+    );
+    return {
+      rows: thieu
+        .sort((a, b) => (a.tenDn ?? '').localeCompare(b.tenDn ?? '', 'vi'))
+        .map((k) => ({
+          khach_hang_id: k.id,
+          khach_hang_code: k.code,
+          ten_khach_hang: k.tenDn,
+          mst: k.mst,
+          ten_nv_phu_trach: ten(k.nv),
+        })),
+    };
+  }
+
+  /**
+   * `hd_khongPS_`: ghi "không phát sinh" (0 hóa đơn) cho nhiều khách rồi tính lại phí. Khách đã có số liệu
+   * của tháng thì bỏ qua, nên chạy lại không đổi gì. Một khách ngoài phạm vi: 403, không ghi dòng nào.
+   */
+  async markNone(
+    tx: DbOrTx,
+    actor: UserActor,
+    input: z.infer<typeof MarkNoInvoiceBody>,
+    ctx: RequestContext,
+  ) {
+    chiNhanVien(actor);
+    let so_khach = 0;
+    for (const id of [...new Set(input.khach_hang_ids)].sort()) {
+      await this.scope.assertCustomer(actor, khachHang, KH_COLS, id, tx);
+      const [kh] = await tx
+        .select({ id: khachHang.id })
+        .from(khachHang)
+        .where(and(eq(khachHang.id, id), isNull(khachHang.deletedAt)));
+      if (!kh) throw outOfScope('Bạn không có quyền với khách hàng này.');
+      const [co] = await tx
+        .select({ id: hoaDonThang.id })
+        .from(hoaDonThang)
+        .where(
+          and(
+            eq(hoaDonThang.khachHangId, id),
+            eq(hoaDonThang.ky, input.ky),
+            isNull(hoaDonThang.deletedAt),
+          ),
+        );
+      if (co) continue;
+      const [row] = await tx
+        .insert(hoaDonThang)
+        .values({
+          code: await nextCode(tx, 'fin.hoa_don_thang'),
+          khachHangId: id,
+          ky: input.ky,
+          soHdDauVao: 0,
+          soHdDauRa: 0,
+          tongTienDauVao: '0',
+          tongTienDauRa: '0',
+          thueGtgtDauVao: '0',
+          thueGtgtDauRa: '0',
+          khongPhatSinh: true,
+          ghiChu: 'Không phát sinh',
+          createdBy: actor.id,
+          updatedBy: actor.id,
+        })
+        .onConflictDoNothing()
+        .returning();
+      if (!row) continue;
+      so_khach++;
+      await this.audit.record(
+        { actor, action: 'hoa_don_thang.tao', entity: 'fin.hoa_don_thang', entityId: row.id, after: row, ctx }, // prettier-ignore
+        tx,
+      );
+      await this.tinhLai(tx, actor, row, ctx);
+    }
+    return { so_khach };
   }
 
   async create(

@@ -161,12 +161,12 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Tìm, lọc trạng thái hợp tác, NV phụ trách | ✅ | `W/customers/index.tsx` |
 | Lọc tình trạng DN, lĩnh vực, kỳ kê khai, loại, nguồn, trưởng nhóm, NV pháp lý | ✅ | `W/customers/index.tsx` (S36) |
 | Cột: mã, tên, MST, trạng thái, NV kế toán, việc mở/quá hạn | ✅ | như trên |
-| Cột: lĩnh vực, kỳ, NV pháp lý, tình trạng DN, đang phục vụ, công nợ, nợ thuế/BH | 🟡 | S36: đủ trừ nợ thuế/BH (K08) |
+| Cột: lĩnh vực, kỳ, NV pháp lý, tình trạng DN, đang phục vụ, công nợ, nợ thuế/BH | 🟡 | S36: đủ trừ nợ thuế/BH; K08: API `no_thue`, `no_bao_hiem`, web chưa hiện (K09) |
 | Kiểm trùng MST | ✅ | `A/crm/customers.service.ts` `kiemTrungMst` |
 | Trên form web: tên, MST, loại khách, loại hình, lĩnh vực, địa chỉ, đại diện, chức vụ, SĐT, email, VAT, kỳ kê khai, trạng thái, 3 người phụ trách, ghi chú | ✅ | `FormKhach` |
 | Mã định danh, XNK/phụ thu, có lao động, ngày bắt đầu, tình trạng DN, nguồn, CCCD/ngày/nơi cấp, tên DN dự kiến, đầu mối chính | ✅ | S36: `W/customers/form.tsx`, ẩn/hiện theo loại khách |
 | Đóng KPCĐ, hạn BHXH/KPCĐ, giấy phép, người giới thiệu, đối tác gửi dịch vụ, đầu mối gửi yêu cầu, khách do đối tác gửi, thư mục Drive | 🟡 | S36: đủ trừ người giới thiệu (chỉ xem mã, K18); giấy phép chỉ nhận link |
-| Thông báo CQT, cơ quan thuế/BHXH quản lý (`KH_CoQuan`) | ❌ | chưa có bảng |
+| Thông báo CQT, cơ quan thuế/BHXH quản lý (`KH_CoQuan`) | 🟡 | K08: bảng, API, ETL; web K09 |
 | Thêm/sửa dịch vụ khách đang dùng (mức phí riêng, kỳ thu, giảm giá, hạn thu, trạng thái) | ✅ | S36: `W/customers/dich-vu.tsx` (giá cần `KH_PHI`) |
 | Gắn/gỡ người liên hệ, vai trò, nhận thông báo | ✅ | S36: `W/customers/lien-he.tsx` |
 | Nhập khách & dịch vụ, xuất Excel | ❌ | không có |
@@ -327,12 +327,12 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Chứng từ cần lấy (tìm/lọc, 4 trạng thái) | ✅ | `W/viec-dinh-ky/chung-tu.tsx` |
 | Chứng từ: nhập/xuất | ❌ | |
 | Hóa đơn phát sinh tháng: thêm/sửa, không phát sinh, số HĐ, tiền, VAT, tờ khai XNK | ✅ | `W/cong-no/hoa-don-thang.tsx`, `/v1/monthly-invoices` |
-| HĐ tháng: danh sách khách chưa nhập, đánh dấu hàng loạt, nhập bảng kê, nhập/xuất | ❌ | |
-| Nợ thuế (loại, kỳ, phải/đã nộp, còn nợ, hạn, phạt, trạng thái, ghi chú) | ❌ | chỉ DB `fin.no_thue` |
+| HĐ tháng: danh sách khách chưa nhập, đánh dấu hàng loạt, nhập bảng kê, nhập/xuất | 🟡 | K08: API `missing`, `:mark-none`; web, bảng kê, nhập/xuất K09 |
+| Nợ thuế (loại, kỳ, phải/đã nộp, còn nợ, hạn, phạt, trạng thái, ghi chú) | 🟡 | K08: `/v1/tax-debts`; web K09 |
 | Đọc tờ khai XML; Thông báo nộp & tạo việc | ❌ | |
-| Nợ BHXH & KPCĐ (đủ trường đặc tả) | ❌ | chỉ DB `fin.no_bao_hiem` (cột đã đủ) |
-| Nhập C12 PDF; chuyển kỳ sau | ❌ | |
-| Gói hóa đơn điện tử (NCC, mẫu số, số HĐ/gói, ngày, đã dùng, trạng thái, tệp) + cảnh báo | ❌ | `HoaDonDienTu` chưa chuyển |
+| Nợ BHXH & KPCĐ (đủ trường đặc tả) | 🟡 | K08: `/v1/insurance-debts`; web K09 |
+| Nhập C12 PDF; chuyển kỳ sau | 🟡 | K08: API chuyển kỳ; C12 PDF K33 |
+| Gói hóa đơn điện tử (NCC, mẫu số, số HĐ/gói, ngày, đã dùng, trạng thái, tệp) + cảnh báo | 🟡 | K08: `/v1/einvoice-packages`, nhắc trong `jobs:daily`, ETL; web K09 |
 | Chữ ký số: khách, NCC, tên, serial, gói, hiệu lực, người giữ token, ghi chú | ✅ | `W/gia-han-dich-vu/chu-ky-so.tsx` |
 | Chữ ký số: tải file chứng thư/hợp đồng | 🟡 | ô chữ, chưa tải file |
 | Tài khoản đăng nhập (loại, NCC, tên, mật khẩu mã hóa, link), Phiếu bàn giao, xuất | ❌ | `TaiKhoanKH` chưa chuyển; chỉ mã quyền `TK_XEM`. **Đã chốt 2026-12-16: không đưa vào app** (C15) |

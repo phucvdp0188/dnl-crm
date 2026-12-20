@@ -234,12 +234,29 @@ describe('việc định kỳ, báo cáo thuế (S7-M2)', () => {
       'PMKT_ThongTin',
       'NoThue',
       'NoBaoHiem',
+      // K08
+      'HoaDonDienTu',
+      'KH_CoQuan',
       'CV_EmailKH',
       // S7-M3 lát d
       'ZaloLog',
       'TraoDoi',
     ];
     expect(Object.keys(COT_GIU_NGUYEN).sort()).toEqual(s7m2.sort());
+  });
+
+  it('tài khoản nộp tiền: thay số và tên, bỏ hình dạng lạ', () => {
+    const tk = (TaiKhoan: string) =>
+      an_danh(
+        new Map([['KH_CoQuan', { ten: 'KH_CoQuan', cot: ['TaiKhoan'], dong: [{ TaiKhoan }] }]]),
+        KHOA,
+        'Mat-khau-thu-1',
+        new SoIssue('anonymize'),
+      ).get('KH_CoQuan')!.dong[0]!.TaiKhoan!;
+    const ra = tk('[{"so":"0123456789","nh":"Kho bạc","ten":"Công ty Bí Mật"},"999888777"]');
+    expect(ra).not.toMatch(/0123456789|999888777|Bí Mật/);
+    expect(ra).toContain('Kho bạc');
+    expect(tk('{"so":"0123456789"}')).toBe('[]');
   });
 
   it('giữ mã trong văn bản, số hiệu tài khoản, thời điểm gửi và số dòng link', () => {

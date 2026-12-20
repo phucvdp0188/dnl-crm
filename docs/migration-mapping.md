@@ -107,6 +107,7 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `TT_LH` | `chua_lien_he` ← Chưa liên hệ · `da_gui_email` ← Đã gửi email · `da_nhan_zalo` ← Đã nhắn Zalo · `da_goi` ← Đã gọi · `khach_hen` ← Khách hẹn · `da_gia_han` ← Đã gia hạn · `khong_gia_han` ← Không gia hạn |
 | `TT_DVCH` | `dang_dung` ← Đang dùng · `da_gia_han` ← Đã gia hạn · `ngung` ← Ngừng |
 | `TT_SD_CKS` | `dang_dung` ← Đang dùng · `da_thay_the` ← Đã thay thế · `ngung_su_dung` ← Ngừng sử dụng |
+| `TT_GOI_HDDT` | `dang_dung` ← Đang dùng · `ngung_dung` ← Ngừng dùng |
 | `GOI_CKS` | `nam_1` ← 1 năm · `nam_2` ← 2 năm · `nam_3` ← 3 năm · `nam_4` ← 4 năm |
 | `KY_THU_KH` | `thang` ← Tháng · `quy` ← Quý |
 | `GD_CH` | `moi` ← Mới · `tu_van` ← Tư vấn · `bao_gia` ← Báo giá · `dam_phan` ← Đàm phán · `thang` ← Thắng · `thua` ← Thua |
@@ -464,6 +465,51 @@ Gia hạn dịch vụ, chữ ký số (S18, việc 2.2 của `ke-hoach-hoan-thie
 | `LanNhacCuoi` | `lan_nhac_cuoi` | timestamptz | `thoi_diem` |
 | `KenhNhacCuoi` | `kenh_nhac_cuoi` | text | `giu` |
 | `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
+### 4.8c HoaDonDienTu → crm.goi_hddt
+
+Gói hóa đơn điện tử của khách (K08). Số đã dùng, còn lại và mức cảnh báo không lưu: API tính từ Hóa đơn tháng. `SoDaDungDauKy` trống → 0, `TrangThai` trống hoặc lạ → `Đang dùng` (mặc định của cột). Thiếu `GoiSoLuong` → bỏ dòng. `FileHopDong` chỉ là link Drive dạng chữ (ADR-003).
+
+<!-- sinh:bang:HoaDonDienTu -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `NhaCungCap` | `nha_cung_cap` | text | `danh_muc:NhaCungCap` |
+| `KyHieu` | `ky_hieu` | text | `giu` |
+| `GoiSoLuong` | `goi_so_luong` | integer | `so!` |
+| `NgayMua` | `ngay_mua` | date | `ngay` |
+| `SoDaDungDauKy` | `so_da_dung_dau_ky` | integer | `so` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_GOI_HDDT` |
+| `FileHopDong` | `file_hop_dong` | text | `giu` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+| `MaDon` | `don_hang_id` | uuid | `fk:sales.don_hang` |
+<!-- /sinh -->
+
+### 4.8d KH_CoQuan → crm.co_quan_quan_ly
+
+Cơ quan thuế, BHXH… quản lý khách và tài khoản nộp tiền (K08). `TaiKhoan` là JSON `[{so, nh, ten}]`; `ThuTu` trống → 0. `NguoiCapNhat` → `updated_by`; `CapNhat` bỏ (`updated_at` là giờ nạp). Ẩn danh thay số và tên tài khoản, cán bộ, điện thoại, email, địa chỉ, cú pháp và ghi chú; giữ tên và mã cơ quan.
+
+<!-- sinh:bang:KH_CoQuan -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `Loai` | `loai` | text | `giu` |
+| `TenCoQuan` | `ten_co_quan` | text | `giu` |
+| `MaCoQuan` | `ma_co_quan` | text | `giu` |
+| `MaDonVi` | `ma_don_vi` | text | `giu` |
+| `CuPhapNop` | `cu_phap_nop` | text | `giu` |
+| `TaiKhoan` | `tai_khoan` | jsonb | `json` |
+| `CanBo` | `can_bo` | text | `giu` |
+| `SDT` | `sdt` | text | `giu` |
+| `Email` | `email` | text | `giu` |
+| `DiaChi` | `dia_chi` | text | `giu` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+| `ThuTu` | `thu_tu` | integer | `so` |
+| `NguoiCapNhat` | `updated_by` | uuid | `fk:sys.users` |
+| `CapNhat` | — | — | `bo` |
 <!-- /sinh -->
 
 ### 4.9 CoHoi → crm.co_hoi

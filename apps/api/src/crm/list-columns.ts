@@ -4,7 +4,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { UserActor } from '../auth/actor.js';
 import { danhMucDichVu, mangCuaActor } from '../common/chung.js';
 import type { DbOrTx } from '../db/client.js';
-import { congNo, khDichVu } from '../db/schema/index.js';
+import { congNo, noBaoHiem, noThue, khDichVu } from '../db/schema/index.js';
 import { mangCongNo } from '../scope/mang-sql.js';
 
 export async function dichVuDangDung(
@@ -55,5 +55,23 @@ export async function congNoConLai(
       ),
     )
     .groupBy(congNo.khachHangId);
+  return new Map(rows.map((r) => [r.kh!, Number(r.tong)]));
+}
+
+/** Tổng nợ thuế hoặc nợ BHXH/KPCĐ còn lại theo khách (chỉ cộng dòng còn dương). */
+export async function noCoQuanConLai(
+  tx: DbOrTx,
+  bang: typeof noThue | typeof noBaoHiem,
+  khachHangIds: string[],
+): Promise<Map<string, number>> {
+  if (!khachHangIds.length) return new Map();
+  const rows = await tx
+    .select({
+      kh: bang.khachHangId,
+      tong: sql<string>`coalesce(sum(greatest(${bang.conNo}, 0)), 0)`,
+    })
+    .from(bang)
+    .where(and(inArray(bang.khachHangId, khachHangIds), isNull(bang.deletedAt)))
+    .groupBy(bang.khachHangId);
   return new Map(rows.map((r) => [r.kh!, Number(r.tong)]));
 }
