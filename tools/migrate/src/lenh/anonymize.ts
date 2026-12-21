@@ -62,6 +62,8 @@ export type LoaiGiaTri =
   | 'json_ca_nhan'
   | 'json_lich_su'
   | 'json_chi_tiet'
+  /** `KH_CoQuan.TaiKhoan` `[{so, nh, ten}]`: thay số và tên tài khoản, giữ ngân hàng. */
+  | 'json_tai_khoan'
   /** JSON dạng bất kỳ: thay mọi chuỗi tự do, giữ số, ngày, kỳ và mã. */
   | 'json_van_ban';
 
@@ -108,6 +110,17 @@ export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGi
     LichSu: 'json_van_ban',
   },
   DichVuCoHan: { SoSerial: 'chuoi_cung_dang', GhiChu: 'van_ban' },
+  HoaDonDienTu: { FileHopDong: 'ds_link', GhiChu: 'van_ban' },
+  KH_CoQuan: {
+    MaDonVi: 'chuoi_cung_dang',
+    CuPhapNop: 'van_ban',
+    TaiKhoan: 'json_tai_khoan',
+    CanBo: 'ten_nguoi',
+    SDT: 'sdt',
+    Email: 'email',
+    DiaChi: 'dia_chi',
+    GhiChu: 'van_ban',
+  },
   CoHoi: { TenCH: 'van_ban', TenDNMoi: 'ten_dn', LyDoThua: 'van_ban', GhiChu: 'van_ban' },
   CoHoi_HoatDong: { NoiDung: 'van_ban' },
   BaoGia: {
@@ -290,6 +303,19 @@ export const COT_GIU_NGUYEN: Readonly<Record<string, readonly string[]>> = {
     'TaiKhoan',
     'TKDoiChieu',
   ],
+  HoaDonDienTu: [
+    'ID',
+    'MaKH',
+    'NhaCungCap',
+    'KyHieu',
+    'GoiSoLuong',
+    'NgayMua',
+    'SoDaDungDauKy',
+    'TrangThai',
+    'MaDon',
+  ],
+  // Tên và mã cơ quan nhà nước không phải dữ liệu cá nhân.
+  KH_CoQuan: ['ID', 'MaKH', 'Loai', 'TenCoQuan', 'MaCoQuan', 'ThuTu', 'NguoiCapNhat', 'CapNhat'],
   NoThue: [
     'ID',
     'MaKH',
@@ -604,6 +630,20 @@ function an_json(
     return JSON.stringify(v);
   }
   if (loai === 'json_van_ban') return JSON.stringify(an_json_van_ban(bo, v));
+  if (loai === 'json_tai_khoan') {
+    // Chỉ giữ mảng object; hình dạng khác bị bỏ, để số tài khoản không lọt qua.
+    const ds = Array.isArray(v) ? v : [];
+    return JSON.stringify(
+      ds.flatMap((x: unknown) => {
+        if (!x || typeof x !== 'object') return [];
+        const o = x as Record<string, unknown>;
+        const so = typeof o.so === 'string' || typeof o.so === 'number' ? String(o.so) : '';
+        const nh = typeof o.nh === 'string' ? o.nh : '';
+        const ten = typeof o.ten === 'string' && o.ten ? bo.thay('ten_dn', o.ten) : '';
+        return [{ so: so && bo.thay('chuoi_cung_dang', so), nh, ten }];
+      }),
+    );
+  }
   if (loai === 'json_chi_tiet' && Array.isArray(v)) {
     for (const x of v as Array<Record<string, unknown>>) {
       if (x && typeof x.GhiChu === 'string') x.GhiChu = bo.thay('van_ban', x.GhiChu);

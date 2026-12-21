@@ -367,3 +367,55 @@ export const traoDoi = crm.table(
     check('trao_doi_kenh_chk', sql`${t.kenh} in ('zalo','cong_khach','email')`),
   ],
 );
+
+/** HoaDonDienTu – gói hóa đơn điện tử của khách (K08). Số đã dùng tính từ `fin.hoa_don_thang`, không lưu. */
+export const goiHddt = crm.table(
+  'goi_hddt',
+  {
+    ...cotChuan(),
+    khachHangId: uuid('khach_hang_id')
+      .notNull()
+      .references((): AnyPgColumn => khachHang.id),
+    nhaCungCap: text('nha_cung_cap'),
+    /** Mẫu số / ký hiệu. */
+    kyHieu: text('ky_hieu'),
+    goiSoLuong: integer('goi_so_luong').notNull(),
+    ngayMua: date('ngay_mua'),
+    soDaDungDauKy: integer('so_da_dung_dau_ky').notNull().default(0),
+    trangThai: enumText('trang_thai').notNull().default('dang_dung'),
+    /** Link Drive dạng chữ khi chuyển từ hệ cũ, hoặc `tep:<id>` (ADR-003). */
+    fileHopDong: text('file_hop_dong'),
+    ghiChu: text('ghi_chu'),
+    donHangId: uuid('don_hang_id').references((): AnyPgColumn => donHang.id),
+  },
+  (t) => [
+    kiemEnum('goi_hddt', t.trangThai, 'TT_GOI_HDDT'),
+    index('goi_hddt_khach_hang_idx').on(t.khachHangId),
+  ],
+);
+
+/** KH_CoQuan – cơ quan thuế, BHXH… quản lý khách và tài khoản nộp tiền (K08). */
+export const coQuanQuanLy = crm.table(
+  'co_quan_quan_ly',
+  {
+    ...cotChuan(),
+    khachHangId: uuid('khach_hang_id')
+      .notNull()
+      .references((): AnyPgColumn => khachHang.id),
+    loai: text('loai'),
+    tenCoQuan: text('ten_co_quan'),
+    maCoQuan: text('ma_co_quan'),
+    /** Mã đơn vị tham gia BHXH. */
+    maDonVi: text('ma_don_vi'),
+    cuPhapNop: text('cu_phap_nop'),
+    /** `[{so, nh, ten}]`. */
+    taiKhoan: jsonb('tai_khoan'),
+    canBo: text('can_bo'),
+    sdt: text('sdt'),
+    email: text('email'),
+    diaChi: text('dia_chi'),
+    ghiChu: text('ghi_chu'),
+    thuTu: integer('thu_tu').notNull().default(0),
+  },
+  (t) => [index('co_quan_quan_ly_khach_hang_idx').on(t.khachHangId)],
+);

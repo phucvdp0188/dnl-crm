@@ -19,6 +19,7 @@ import { BaoCaoModule } from './bao-cao/bao-cao.module.js';
 import { TepModule } from './tep/tep.module.js';
 import { CaiDatModule } from './cai-dat/cai-dat.module.js';
 import { TichHopModule } from './tich-hop/tich-hop.module.js';
+import { HoSoModule } from './ho-so/ho-so.module.js';
 
 @Module({})
 export class AppModule {
@@ -42,6 +43,7 @@ export class AppModule {
         TepModule,
         CaiDatModule,
         TichHopModule,
+        HoSoModule,
         ...extra,
       ],
       controllers: [HealthController],

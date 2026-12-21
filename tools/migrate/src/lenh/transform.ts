@@ -343,6 +343,13 @@ function tach_phan_tu(con: BangConSpec, raw: string, ctx: NguCanh): Array<Record
   }
 }
 
+/** Cột `not null` mà ô nguồn hay để trống: lấy mặc định của schema. */
+const MAC_DINH_COT: Record<string, number | string> = {
+  'crm.goi_hddt.so_da_dung_dau_ky': 0,
+  'crm.goi_hddt.trang_thai': 'dang_dung',
+  'crm.co_quan_quan_ly.thu_tu': 0,
+};
+
 function chuyen_con(con: BangConSpec, dong: Dong, id_cha: string, ctx: NguCanh): BanGhi[] {
   const kq: BanGhi[] = [];
   const co_khoa = new Set(con.cot.map((c) => c[0]));
@@ -529,7 +536,7 @@ export function transform(
           bo = r.bo_dong;
           break;
         }
-        ban_ghi[dich] = r.gia_tri;
+        ban_ghi[dich] = r.gia_tri ?? MAC_DINH_COT[`${spec.dich}.${dich}`] ?? null;
       }
       if (!bo && spec.sheet === 'NguoiDung') bo = chuyen_nguoi_dung(dong, ban_ghi, ctx);
       if (!bo && spec.sheet === 'NguoiDung' && !ban_ghi.ho_ten) {

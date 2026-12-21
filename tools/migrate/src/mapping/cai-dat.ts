@@ -63,6 +63,7 @@ export const CAI_DAT_DUOC_CHUYEN: readonly string[] = [
   'KyHieuDNTU',
   'LeTrangIn',
   'HanNopChungTu',
+  'BH_HanNop',
   'ThoiGianThucHienDKKD',
   'HD_XetRang',
   'MauSoBaoGia',
@@ -109,7 +110,13 @@ const CONG_TAC_JSON: Record<string, (gia_tri: string) => { bat: boolean }> = {
 };
 
 /** Công tắc job chỉ có ở hệ mới (giá trị bật/tắt, `caiDatBat` của API). */
-const CONG_TAC_CHUOI = ['LapPhiTuDong', 'SinhViecTuDong', 'NhacBaoCaoTuDong', 'NhacGiaHanTuDong'];
+const CONG_TAC_CHUOI = [
+  'LapPhiTuDong',
+  'SinhViecTuDong',
+  'NhacBaoCaoTuDong',
+  'NhacGiaHanTuDong',
+  'NhacHddtTuDong',
+];
 
 export const CONG_TAC_JOB: readonly string[] = [...Object.keys(CONG_TAC_JSON), ...CONG_TAC_CHUOI];
 

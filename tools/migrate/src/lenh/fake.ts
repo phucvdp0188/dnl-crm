@@ -15,6 +15,7 @@ import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
 import { BANG } from '../mapping/spec.js';
 import { trang_thai_tu_so } from './cong-no.js';
 import { sinh_zalo } from './fake-zalo.js';
+import { sinh_ho_so } from './fake-ho-so.js';
 import { gay_loi_viec_dinh_ky, sinh_viec_dinh_ky } from './fake-viec-dinh-ky.js';
 import { ghi_xlsx } from '../xlsx.js';
 
@@ -1273,12 +1274,14 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   });
   // Zalo (S7-M3 lát d): Faker riêng, dãy ngẫu nhiên phía trên không đổi.
   sinh_zalo({ seed: tc.seed, sheet, nv: NV });
+  // Gói HĐĐT, cơ quan quản lý (K08): Faker riêng.
+  sinh_ho_so({ seed: tc.seed, sheet, nv: NV });
 
   // ── Bộ đếm seq_*: một số bảng đã cấp mã vượt quá dòng hiện có (dòng đã xóa) ────────
   const seq = new Map<string, number>();
   for (const b of BANG) {
     // Sheet Zalo sinh bằng Faker riêng; không rút số ở đây để dãy ngẫu nhiên phía sau không đổi.
-    if (b.sheet === 'ZaloLog' || b.sheet === 'TraoDoi') continue;
+    if (['ZaloLog', 'TraoDoi', 'HoaDonDienTu', 'KH_CoQuan'].includes(b.sheet)) continue;
     const lt = SHEET_LUU_TRU[b.sheet];
     const ds = [...(sheet.get(b.sheet) ?? []), ...(lt ? (sheet.get(lt) ?? []) : [])];
     seq.set(b.sheet, ds.length + (co(0.3) ? so(1, 5) : 0));
