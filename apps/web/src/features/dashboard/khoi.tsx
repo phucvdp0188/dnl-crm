@@ -3,14 +3,12 @@
 /** Các khối của trang tổng quan; mỗi khối tự tải và tự báo lỗi, chỉ hiện khi có quyền. */
 import { useQueries, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useState } from 'react';
-import { Bang, Nhan, Tai, The } from '../../components/ui';
+import { Tai, The } from '../../components/ui';
 import { api, lay } from '../../lib/api';
-import { homNay, ngay, nhan, tien } from '../../lib/dinh-dang';
+import { homNay, nhan, tien } from '../../lib/dinh-dang';
 import { useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
-import { BangViec } from '../tasks/bang';
-import { cac_thang_gan_nhat, GIAI_DOAN_DA_DONG, khoi_luong, phan_tram, tien_gon } from './quy-tac';
+import { cac_thang_gan_nhat, GIAI_DOAN_DA_DONG, phan_tram, tien_gon } from './quy-tac';
 
 const congNo = (query: {
   tu_thang?: string;
@@ -177,130 +175,12 @@ export function KhoiPheu({
   );
 }
 
-const SO_DONG_NHAN_VIEN = 8;
-
-export function KhoiKhoiLuong() {
-  const coQuyen = useQuyen();
-  const caCongTy = coQuyen('BV_XEMCTY');
-  const q = useQuery({
-    queryKey: ['work-board', 'tong-quan', caCongTy ? 'company' : 'team'],
-    queryFn: async () =>
-      caCongTy
-        ? (await lay(api.GET('/v1/work-board/company', { params: { query: {} } }))).doi.flatMap(
-            (d) => d.thanh_vien,
-          )
-        : (await lay(api.GET('/v1/work-board/team', { params: { query: {} } }))).hang,
-  });
-  return (
-    <The
-      ten="Khối lượng theo nhân viên"
-      hanhDong={
-        <Link href={caCongTy ? '/work-board/company' : '/work-board/team'}>Xem đầy đủ</Link>
-      }
-    >
-      <Tai q={q}>
-        {(dong) => {
-          const ds = khoi_luong(dong);
-          if (!ds.length) return <p className="mo">Tháng này chưa có đầu việc.</p>;
-          return (
-            <ul className="khoi-luong">
-              {ds.slice(0, SO_DONG_NHAN_VIEN).map((k) => (
-                <li key={k.id}>
-                  <span>{k.ho_ten}</span>
-                  <span className="vach" aria-hidden="true">
-                    <i style={{ width: `${phan_tram(k.xong, k.tong)}%` }} />
-                  </span>
-                  <small>{k.tong ? `${k.xong}/${k.tong} xong` : 'Kỳ này chưa có'}</small>
-                  {k.qua_han ? <Nhan mau="xau">{k.qua_han} quá hạn</Nhan> : <span />}
-                </li>
-              ))}
-            </ul>
-          );
-        }}
-      </Tai>
-    </The>
-  );
-}
-
-type TabViec = 'qua_han' | 'hom_nay' | 'cho_duyet';
-
-/** Việc của tôi và việc đang chờ tôi duyệt, một khung ba tab. */
-export function KhoiViec({ viec }: { viec: S['TaskListItem'][] | undefined }) {
-  const coQuyen = useQuyen();
-  const [tab, setTab] = useState<TabViec>('qua_han');
-  const duyet = useQuery({
-    queryKey: ['work-board', 'review-queue'],
-    queryFn: () => lay(api.GET('/v1/work-board/review-queue')),
-    enabled: coQuyen('BV_DUYET'),
-  });
-  const quaHan = viec?.filter((v) => v.qua_han);
-  const nay = viec?.filter((v) => !v.qua_han && v.han_xu_ly?.slice(0, 10) === homNay());
-  const tabs: { ma: TabViec; ten: string; so: number | undefined }[] = [
-    ...(coQuyen('KH_XEM')
-      ? [
-          { ma: 'qua_han' as const, ten: 'Quá hạn', so: quaHan?.length },
-          { ma: 'hom_nay' as const, ten: 'Hôm nay', so: nay?.length },
-        ]
-      : []),
-    ...(coQuyen('BV_DUYET')
-      ? [{ ma: 'cho_duyet' as const, ten: 'Chờ duyệt', so: duyet.data?.rows.length }]
-      : []),
-  ];
-  if (!tabs.length) return null;
-  const chon = tabs.some((t) => t.ma === tab) ? tab : tabs[0]!.ma;
-  return (
-    <The ten="Việc cần làm">
-      <div className="tab" role="group" aria-label="Lọc việc cần làm">
-        {tabs.map((t) => (
-          <button
-            key={t.ma}
-            type="button"
-            aria-pressed={chon === t.ma}
-            onClick={() => setTab(t.ma)}
-          >
-            {t.ten}
-            <em>{t.so ?? '…'}</em>
-          </button>
-        ))}
-      </div>
-      {chon === 'cho_duyet' ? (
-        <Tai q={duyet}>
-          {(d) => (
-            <>
-              <Bang
-                moTa="Việc chờ bạn duyệt"
-                rong="Không có việc nào đang chờ bạn duyệt."
-                rows={d.rows.slice(0, 10)}
-                cot={[
-                  {
-                    ten: 'Việc',
-                    o: (v) => <Link href={`/tasks/${v.id}`}>{v.tieu_de ?? v.code}</Link>,
-                  },
-                  { ten: 'Khách', o: (v) => v.ten_khach_hang ?? '—' },
-                  { ten: 'Người làm', o: (v) => v.ten_nguoi_thuc_hien ?? '—' },
-                  { ten: 'Hạn duyệt', o: (v) => ngay(v.han_duyet) },
-                ]}
-              />
-              {d.rows.length ? <Link href="/work-board/review">Mở hàng chờ duyệt</Link> : null}
-            </>
-          )}
-        </Tai>
-      ) : viec ? (
-        <BangViec rows={(chon === 'qua_han' ? quaHan! : nay!).slice(0, 10)} />
-      ) : (
-        <p className="mo" role="status">
-          Đang tải…
-        </p>
-      )}
-    </The>
-  );
-}
-
 const THAO_TAC = [
   { href: '/receivables', ten: 'Thu phí, lập phí', quyen: 'CN_XEM' },
   { href: '/dunning', ten: 'Nhắc nợ khách', quyen: 'CN_XEM' },
   { href: '/quotes/new', ten: 'Soạn báo giá mới', quyen: 'HD_SUA' },
   { href: '/work-board', ten: 'Mở bảng việc tháng', quyen: 'KH_XEM' },
+  { href: '/work-board/review', ten: 'Việc chờ tôi duyệt', quyen: 'BV_DUYET' },
 ] as const;
 
 export function KhoiThaoTac() {

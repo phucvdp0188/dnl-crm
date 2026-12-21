@@ -1,5 +1,4 @@
-/** Tính toán thuần của trang tổng quan: kỳ cho biểu đồ, số gọn, khối lượng theo nhân viên. */
-import type { S } from '../../lib/kieu';
+/** Tính toán thuần của trang tổng quan: kỳ cho biểu đồ, số gọn. */
 
 /** `so` tháng gần nhất tính cả tháng của `hom_nay` (`yyyy-MM-dd`), cũ trước, dạng `YYYY-MM`. */
 export function cac_thang_gan_nhat(hom_nay: string, so = 6): string[] {
@@ -23,31 +22,5 @@ export function tien_gon(v: number): string {
 
 export const phan_tram = (v: number, tong: number) =>
   tong > 0 ? Math.min(100, Math.max(0, (v / tong) * 100)) : 0;
-
-export interface KhoiLuong {
-  id: string;
-  ho_ten: string;
-  xong: number;
-  tong: number;
-  qua_han: number;
-}
-
-/** Mỗi nhân viên một dòng (cộng mọi nhóm việc); người nhiều việc quá hạn đứng đầu. */
-export function khoi_luong(dong: S['DongNhanVienBangViec'][]): KhoiLuong[] {
-  const theo = new Map<string, KhoiLuong>();
-  for (const d of dong) {
-    const nhom = Object.values(d.nhom);
-    theo.set(d.nhan_vien_id, {
-      id: d.nhan_vien_id,
-      ho_ten: d.ho_ten,
-      xong: nhom.reduce((t, n) => t + n.xong, 0),
-      tong: nhom.reduce((t, n) => t + n.tong, 0),
-      qua_han: d.qua_han,
-    });
-  }
-  return [...theo.values()]
-    .filter((k) => k.tong > 0 || k.qua_han > 0)
-    .sort((a, b) => b.qua_han - a.qua_han || b.tong - a.tong);
-}
 
 export const GIAI_DOAN_DA_DONG: readonly string[] = ['thang', 'thua'];

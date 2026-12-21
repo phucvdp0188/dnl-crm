@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { Api, dangNhap, hop, khop, LOAI_DU_AN, nut, taoDon, taoHopDongNhap } from './ho-tro';
 
 const TRANG: [ten: string, duong: string, tieuDe: string][] = [
+  ['tổng quan', '/', 'Tổng quan'],
   ['cơ hội', '/leads', 'Cơ hội'],
   ['khách hàng', '/customers', 'Khách hàng'],
   ['báo giá', '/quotes', 'Báo giá'],

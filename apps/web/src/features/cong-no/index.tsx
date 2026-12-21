@@ -85,9 +85,16 @@ export function DanhSachCongNo() {
     den_thang: '',
     trang_thai: sp.get('trang_thai') ?? '',
     tuoi_no: '',
-    con_no: '',
+    con_no: sp.get('con_no') === 'true' ? 'true' : '',
   });
   const khach = sp.get('khach_hang_id') ?? undefined;
+  // Thẻ Tổng quan truyền thêm `khach_tt` và `qua_han`; chỉ đọc từ URL, không có ô lọc riêng.
+  const khachTtUrl = sp.get('khach_tt');
+  const khachTt =
+    khachTtUrl === 'dang_hop_tac' || khachTtUrl === 'tam_dung' || khachTtUrl === 'tat_ca'
+      ? khachTtUrl
+      : undefined;
+  const quaHan = sp.get('qua_han') === 'true' ? 'true' : undefined;
   const dat = (k: keyof typeof loc) => (e: { target: { value: string } }) =>
     setLoc((x) => ({ ...x, [k]: e.target.value }));
   // Màn hình và nút xuất Excel dùng chung lệnh gọi này nên cùng bộ lọc, cùng quyền.
@@ -103,13 +110,15 @@ export function DanhSachCongNo() {
             tuoi_no: (loc.tuoi_no || undefined) as NonNullable<Dong['tuoi_no']> | undefined,
             con_no: (loc.con_no || undefined) as 'true' | 'false' | undefined,
             khach_hang_id: khach,
+            khach_tt: khachTt,
+            qua_han: quaHan,
             cursor,
           },
         },
       }),
     );
   const ds = useInfiniteQuery({
-    queryKey: ['receivables', qTre, loc, khach],
+    queryKey: ['receivables', qTre, loc, khach, khachTt, quaHan],
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (t: S['ReceivablePage']) => t.next_cursor ?? undefined,
     queryFn: ({ pageParam }) => tai(pageParam),

@@ -5,8 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, lay } from '../lib/api';
-import { useMe, useQuyen, useTre } from '../lib/hooks';
+import { useMe, useTre } from '../lib/hooks';
 import { BieuTuong } from './bieu-tuong';
+import { MAN_TIM } from '../features/dashboard/bo-loc';
 import { menuTheoQuyen } from './menu';
 import { mangRieng } from '../features/viec-dinh-ky/quy-tac';
 import { khong_dau } from './tim-nhanh-loc';
@@ -38,34 +39,39 @@ export function TimNhanh() {
   );
 }
 
-function KetQua({ dong }: { dong: () => void }) {
+/** Ô tìm và kết quả: tên màn hình, và (từ 2 ký tự) mọi nhóm bản ghi của `GET /v1/search`. */
+export function KetQua({ dong, tuFocus = true }: { dong: () => void; tuFocus?: boolean }) {
   const me = useMe();
-  const coQuyen = useQuyen();
   const router = useRouter();
   const [q, setQ] = useState('');
   const qTre = useTre(q.trim());
   const o = useRef<HTMLInputElement>(null);
   // Chờ hộp thoại mở xong (showModal) rồi mới đưa con trỏ vào ô tìm.
   useEffect(() => {
+    if (!tuFocus) return;
     const khung = requestAnimationFrame(() => o.current?.focus());
     return () => cancelAnimationFrame(khung);
-  }, []);
+  }, [tuFocus]);
   const khach = useQuery({
-    queryKey: ['customers', 'tim-nhanh', qTre],
-    queryFn: () => lay(api.GET('/v1/customers', { params: { query: { q: qTre, limit: 8 } } })),
-    enabled: coQuyen('KH_XEM') && qTre.length >= 2,
+    queryKey: ['search', qTre],
+    queryFn: () => lay(api.GET('/v1/search', { params: { query: { q: qTre, toi_da: 6 } } })),
+    enabled: me.actor_type === 'staff' && qTre.length >= 2,
   });
   const man = menuTheoQuyen(me.permissions, mangRieng(me) === 'phap_ly').filter((m) =>
     khong_dau(m.ten).includes(khong_dau(q)),
   );
+  const nhom = qTre.length >= 2 ? (khach.data?.nhom ?? []) : [];
   const ds = [
     ...man.map((m) => ({ href: m.href, ten: m.ten, phu: 'Màn hình' })),
-    ...(qTre.length >= 2 ? (khach.data?.rows ?? []) : []).map((k) => ({
-      href: `/customers/${k.id}`,
-      ten: k.ten_dn ?? k.code ?? '',
-      phu: k.code ?? '',
-    })),
+    ...nhom.flatMap((n) =>
+      n.muc.map((m) => ({
+        href: `${MAN_TIM[n.ma]?.duong ?? '/customers'}/${m.id}`,
+        ten: m.tieu_de,
+        phu: [n.ten, m.code, m.phu_de].filter(Boolean).join(' · '),
+      })),
+    ),
   ];
+  const conNua = nhom.filter((n) => n.con_nua).map((n) => n.ten);
   const di = (href: string) => {
     dong();
     router.push(href);
@@ -81,8 +87,8 @@ function KetQua({ dong }: { dong: () => void }) {
       <input
         ref={o}
         type="search"
-        aria-label="Tên màn hình, mã, tên hoặc MST khách"
-        placeholder="Tên màn hình, mã, tên hoặc MST khách"
+        aria-label="Tên màn hình, mã, tên, MST khách, SĐT…"
+        placeholder="Tên màn hình, mã, tên, MST khách, SĐT…"
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
@@ -97,6 +103,9 @@ function KetQua({ dong }: { dong: () => void }) {
           </li>
         ))}
       </ul>
+      {conNua.length ? (
+        <p className="mo">Còn kết quả ở: {conNua.join(', ')}. Gõ thêm để thu hẹp.</p>
+      ) : null}
       {!ds.length && !khach.isFetching ? <p className="mo">Không có kết quả.</p> : null}
     </form>
   );

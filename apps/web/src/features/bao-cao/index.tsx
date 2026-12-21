@@ -2,7 +2,7 @@
 
 /** Danh sách báo cáo thuế và lập phiếu. */
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useId, useState } from 'react';
 import { ChonKhach, ChonNhanVien } from '../../components/chon';
 import {
@@ -27,12 +27,19 @@ import { loiKy, loiLink, tachDong, type TrangThaiBc } from './quy-tac';
 
 export function DanhSachBaoCao() {
   const coQuyen = useQuyen();
+  const sp = useSearchParams();
+  // Thẻ Tổng quan truyền thêm `khach_tt`; chỉ đọc từ URL, không có ô lọc riêng.
+  const khachTtUrl = sp.get('khach_tt');
+  const khachTt: S['KhachTt'] | undefined =
+    khachTtUrl === 'dang_hop_tac' || khachTtUrl === 'tam_dung' || khachTtUrl === 'tat_ca'
+      ? khachTtUrl
+      : undefined;
   const [q, setQ] = useState('');
-  const [tt, setTt] = useState('');
+  const [tt, setTt] = useState(sp.get('trang_thai') ?? '');
   const [ky, setKy] = useState('');
   const [loai, setLoai] = useState('');
   const [khach, setKhach] = useState('');
-  const [nguoiLap, setNguoiLap] = useState('');
+  const [nguoiLap, setNguoiLap] = useState(sp.get('nguoi_lap') ?? '');
   const loc = {
     q: useTre(q.trim()) || undefined,
     trang_thai: (tt || undefined) as TrangThaiBc | undefined,
@@ -40,6 +47,7 @@ export function DanhSachBaoCao() {
     loai_bc: useTre(loai.trim()) || undefined,
     khach_hang_id: khach || undefined,
     nguoi_lap: nguoiLap || undefined,
+    khach_tt: khachTt,
   };
   const ds = useDanhSach(['reports', loc], (cursor) =>
     lay(api.GET('/v1/reports', { params: { query: { ...loc, cursor } } })),

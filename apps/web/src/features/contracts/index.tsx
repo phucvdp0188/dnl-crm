@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ChonKhach } from '../../components/chon';
 import { DsTep, PhienBan } from '../../components/tep';
@@ -33,11 +34,18 @@ type TtHd = NonNullable<S['Contract']['trang_thai']>;
 
 /** Danh sách hợp đồng (HD_XEM). Hợp đồng tạo từ báo giá hoặc đơn, nên không có nút thêm. */
 export function DanhSachHopDong() {
+  const sp = useSearchParams();
+  // Thẻ Tổng quan truyền thêm `khach_tt`; chỉ đọc từ URL, không có ô lọc riêng.
+  const khachTtUrl = sp.get('khach_tt');
+  const khachTt =
+    khachTtUrl === 'dang_hop_tac' || khachTtUrl === 'tam_dung' || khachTtUrl === 'tat_ca'
+      ? khachTtUrl
+      : undefined;
   const [tim, setTim] = useState('');
   const q = useTre(tim.trim());
-  const [tt, setTt] = useState('');
+  const [tt, setTt] = useState(sp.get('trang_thai') ?? '');
   const [khach, setKhach] = useState('');
-  const ds = useDanhSach(['contracts', q, tt, khach], (cursor) =>
+  const ds = useDanhSach(['contracts', q, tt, khach, khachTt], (cursor) =>
     lay(
       api.GET('/v1/contracts', {
         params: {
@@ -45,6 +53,7 @@ export function DanhSachHopDong() {
             q: q || undefined,
             trang_thai: (tt || undefined) as TtHd | undefined,
             khach_hang_id: khach || undefined,
+            khach_tt: khachTt,
             cursor,
           },
         },
