@@ -5,6 +5,7 @@ import {
   docMatKhauTam,
   gocFormSua,
   gocFormTao,
+  kiemLienKet,
   suaDuocDayDu,
   thanhBodySua,
   thanhBodyTao,
@@ -103,5 +104,55 @@ describe('docMatKhauTam', () => {
       mat_khau: 'abc',
     });
     expect(docMatKhauTam({ user: tk(), mat_khau_tam: null })).toEqual({ loai: 'gui_lai' });
+  });
+});
+
+describe('liên kết tài khoản khách, nhà cung cấp (S54)', () => {
+  const DN = '22222222-2222-4222-8222-222222222222';
+  const goc = gocFormTao('ke_toan');
+  it('khách phải gắn doanh nghiệp, nhà cung cấp phải có mã uuid', () => {
+    expect(kiemLienKet({ ...goc, vai_tro: 'KH' })).toMatch(/doanh nghiệp/);
+    expect(kiemLienKet({ ...goc, vai_tro: 'KH', khach_hang_id: DN })).toBeNull();
+    expect(kiemLienKet({ ...goc, vai_tro: 'NCC' })).toMatch(/đối tác/);
+    expect(kiemLienKet({ ...goc, vai_tro: 'NCC', doi_tac_id: 'abc' })).toMatch(/uuid/);
+    expect(kiemLienKet({ ...goc, vai_tro: 'NCC', doi_tac_id: DN })).toBeNull();
+    expect(kiemLienKet({ ...goc, vai_tro: 'NV' })).toBeNull();
+  });
+  it('body tạo khách không có mảng, quản lý trực tiếp', () => {
+    const b = thanhBodyTao({
+      ...goc,
+      username: 'k1',
+      ho_ten: 'K',
+      vai_tro: 'KH',
+      khach_hang_id: DN,
+      quan_ly: 'x',
+    });
+    expect(b).toEqual({
+      username: 'k1',
+      ho_ten: 'K',
+      sdt: null,
+      email: null,
+      vai_tro: 'KH',
+      khach_hang_id: DN,
+    });
+    const n = thanhBodyTao({
+      ...goc,
+      username: 'n1',
+      ho_ten: 'N',
+      vai_tro: 'NCC',
+      doi_tac_id: ' ' + DN + ' ',
+    });
+    expect(n).toMatchObject({ vai_tro: 'NCC', doi_tac_id: DN });
+    expect(n).not.toHaveProperty('mang');
+  });
+  it('sửa: chỉ gửi liên kết khi đổi', () => {
+    const u = tk({ vai_tro: 'KH', khach_hang_id: DN });
+    const g = gocFormSua(u);
+    expect(thanhBodySua(g, g)).toEqual({});
+    expect(
+      thanhBodySua({ ...g, khach_hang_id: '33333333-3333-4333-8333-333333333333' }, g),
+    ).toEqual({
+      khach_hang_id: '33333333-3333-4333-8333-333333333333',
+    });
   });
 });

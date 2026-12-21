@@ -54,9 +54,26 @@ export interface FormTao {
   ho_ten: string;
   sdt: string;
   email: string;
-  vai_tro: S['VaiTroNhanVien'];
+  vai_tro: VaiTro;
   mang: Mang;
   quan_ly: string;
+  /** Chỉ vai trò KH: doanh nghiệp mà tài khoản được thấy. */
+  khach_hang_id: string;
+  /** Chỉ vai trò NCC: mã (uuid) đối tác; chưa có bảng đối tác nên API chưa kiểm tồn tại. */
+  doi_tac_id: string;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const laUuid = (s: string) => UUID.test(s.trim());
+
+/** Lỗi chắc chắn bị API từ chối (liên kết thiếu hoặc sai dạng); null là hợp lệ. */
+export function kiemLienKet(v: Pick<FormTao, 'vai_tro' | 'khach_hang_id' | 'doi_tac_id'>) {
+  if (v.vai_tro === 'KH' && !v.khach_hang_id) return 'Tài khoản khách phải gắn một doanh nghiệp.';
+  if (v.vai_tro === 'NCC') {
+    if (!v.doi_tac_id.trim()) return 'Tài khoản nhà cung cấp phải gắn một đối tác.';
+    if (!laUuid(v.doi_tac_id)) return 'Mã đối tác phải có dạng uuid.';
+  }
+  return null;
 }
 
 /** Mảng mặc định: đúng mảng của người tạo (người chỉ có một mảng bị chặn nếu chọn khác). */
@@ -68,14 +85,22 @@ export const gocFormTao = (mangCuaToi: Mang): FormTao => ({
   vai_tro: 'NV',
   mang: mangCuaToi,
   quan_ly: '',
+  khach_hang_id: '',
+  doi_tac_id: '',
 });
 
 export function thanhBodyTao(v: FormTao): S['UserAccountCreate'] {
-  return {
+  const chung = {
     username: v.username.trim(),
     ho_ten: v.ho_ten.trim(),
     sdt: hoacNull(v.sdt),
     email: hoacNull(v.email),
+  };
+  // Khách và nhà cung cấp không có mảng, quản lý trực tiếp (API từ chối nếu gửi).
+  if (v.vai_tro === 'KH') return { ...chung, vai_tro: 'KH', khach_hang_id: v.khach_hang_id };
+  if (v.vai_tro === 'NCC') return { ...chung, vai_tro: 'NCC', doi_tac_id: v.doi_tac_id.trim() };
+  return {
+    ...chung,
     vai_tro: v.vai_tro,
     // Admin luôn mảng tất cả.
     mang: v.vai_tro === 'AD' ? 'tat_ca' : v.mang,
@@ -90,6 +115,8 @@ export interface FormSua {
   vai_tro: VaiTro;
   mang: Mang;
   quan_ly: string;
+  khach_hang_id: string;
+  doi_tac_id: string;
 }
 
 export const gocFormSua = (u: S['UserAccount']): FormSua => ({
@@ -99,9 +126,11 @@ export const gocFormSua = (u: S['UserAccount']): FormSua => ({
   vai_tro: u.vai_tro,
   mang: u.mang,
   quan_ly: u.quan_ly_truc_tiep ?? '',
+  khach_hang_id: u.khach_hang_id ?? '',
+  doi_tac_id: u.doi_tac_id ?? '',
 });
 
-/** Body PATCH chỉ chứa trường đã đổi; KH, NCC chỉ có họ tên, SĐT, email. */
+/** Body PATCH chỉ chứa trường đã đổi; KH, NCC chỉ có họ tên, SĐT, email và liên kết (chỉ Admin gửi được). */
 export function thanhBodySua(moi: FormSua, goc: FormSua): S['UserAccountUpdate'] {
   const day = suaDuocDayDu(goc.vai_tro);
   const chuan = (v: FormSua): Record<string, unknown> => ({
@@ -115,6 +144,8 @@ export function thanhBodySua(moi: FormSua, goc: FormSua): S['UserAccountUpdate']
           quan_ly_truc_tiep: v.quan_ly || null,
         }
       : {}),
+    ...(goc.vai_tro === 'KH' && v.khach_hang_id ? { khach_hang_id: v.khach_hang_id } : {}),
+    ...(goc.vai_tro === 'NCC' && v.doi_tac_id.trim() ? { doi_tac_id: v.doi_tac_id.trim() } : {}),
   });
   const a = chuan(moi);
   const b = chuan(goc);
