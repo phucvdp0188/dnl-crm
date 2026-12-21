@@ -731,7 +731,7 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ## 8. Lộ trình hoàn thiện và tiến độ
 
-Cập nhật ngày 2026-12-17, đến PR #94. Cập nhật lại mục này mỗi khi một phiên được merge.
+Cập nhật ngày 2026-12-21, đến PR #101 (PR #102, K11, đã mở nhưng chưa merge nên chưa tính). Cập nhật lại mục này mỗi khi một phiên được merge.
 Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
 [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
@@ -742,32 +742,32 @@ và không tính vào bảng dưới.
 
 | Thước đo | Đã xong | Tổng | Tỷ lệ |
 | --- | ---: | ---: | ---: |
-| Hạng mục kế hoạch **trước chuyển hẳn** | 11 | 26 | **42%** |
-| Toàn bộ hạng mục kế hoạch | 11 | 43 | 26% |
-| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 113 | 216 dòng | khoảng 53% |
+| Hạng mục kế hoạch **trước chuyển hẳn** | 15 | 26 | **58%** |
+| Toàn bộ hạng mục kế hoạch | 15 | 43 | 35% |
+| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 123 | 226 dòng | khoảng 54% |
 
 "Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
-ước tính thời gian. Đang làm hoặc làm một phần (lát e, lát g) chưa tính là xong.
+ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần (K11, lát g) chưa tính là xong. Phiên S52 (API Tổng quan bổ sung) là việc thêm ngoài kế hoạch gốc, không tính vào bảng.
 
 ### 8.2 Lộ trình
 
 | Chặng | Nội dung | Đã xong | Còn lại | Trước chuyển hẳn? |
 | --- | --- | --- | --- | --- |
-| 1. Đợt A: dùng hằng ngày | Khách, công việc, bảng việc, chứng từ, hồ sơ, Tổng quan | 7/11: K01–K07 | **4:** K08, K09 (hồ sơ và dữ liệu), K10, K11 (Tổng quan) | Có |
+| 1. Đợt A: dùng hằng ngày | Khách, công việc, bảng việc, chứng từ, hồ sơ, Tổng quan | 10/11: K01–K10 | **1:** K11 (web Tổng quan, PR #102 chờ merge); phiên S52 bổ sung API Tổng quan đang làm | Có |
 | 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 0/6 | **6:** K12, K13 (cài đặt, người dùng), K14, K15 (bán hàng), K16, K17 (công nợ, gia hạn) | Có (menu 11 làm sau) |
-| 3. Tích hợp | Email, website, Zalo | 4/9: lát x, a, b, d | **5:** e (đang làm), g (mới xong phần đầu), c (website), f (email theo công việc), h (chuyển hẳn) | Có |
+| 3. Tích hợp | Email, website, Zalo | 5/9: lát x, a, b, d, e | **4:** g (xong hai phần web; còn Cài đặt Email và gửi lại Zalo, cần API trước), c (website), f (email theo công việc), h (chuyển hẳn) | Có |
 | 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 0/4 | **4:** K18–K21 | Không, tạm làm tay |
 | 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 0/13 | **13:** K22–K31, K33–K35 | Không (K32 đã bỏ) |
 
-Thứ tự phiên API đã chốt: lát e, rồi K08. Phiên web đi sau API tương ứng.
+Thứ tự tiếp theo: S52 (API), rồi K12 (API cài đặt). Từ K14 trở đi chạy theo cặp: phiên API N+1 song song với phiên web N (K14 với K13, K16 với K15). Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API.
 
 ### 8.3 Việc ngoài các phiên (chưa xong, đều cần trước chuyển hẳn)
 
 | Việc | Ai làm |
 | --- | --- |
-| Dùng thử trên staging và nghiệm thu (UAT) | Chủ dự án và nhóm pilot |
+| Dùng thử trên staging và nghiệm thu (UAT) | Chủ dự án và nhóm pilot (đã có K01–K10 để dùng thử, staging cần `migrate` lên 0023 và `seed`) |
 | Dựng production, sao lưu và thử khôi phục | Chủ dự án cùng phiên triển khai |
 | Diễn tập chuyển dữ liệu và quay lui (`runbook-cutover.md`) | Chủ dự án cùng phiên triển khai |
 | Thử gửi email thật và Zalo thật | Chủ dự án cấp tài khoản |
 | Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
-| Trả lời câu hỏi còn mở: mẫu báo giá và hợp đồng (C8), Q22–Q24 của tích hợp, C1–C12 của runbook cutover | Chủ dự án |
+| Trả lời câu hỏi còn mở: mẫu báo giá và hợp đồng cần gom cho K14 (C8), Q22–Q24 của tích hợp, C1–C12 của runbook cutover | Chủ dự án |
