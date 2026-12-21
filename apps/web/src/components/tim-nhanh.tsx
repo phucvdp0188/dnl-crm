@@ -8,6 +8,7 @@ import { api, lay } from '../lib/api';
 import { useMe, useQuyen, useTre } from '../lib/hooks';
 import { BieuTuong } from './bieu-tuong';
 import { menuTheoQuyen } from './menu';
+import { mangRieng } from '../features/viec-dinh-ky/quy-tac';
 import { khong_dau } from './tim-nhanh-loc';
 import { HopThoai, LoiHop } from './ui';
 
@@ -54,7 +55,9 @@ function KetQua({ dong }: { dong: () => void }) {
     queryFn: () => lay(api.GET('/v1/customers', { params: { query: { q: qTre, limit: 8 } } })),
     enabled: coQuyen('KH_XEM') && qTre.length >= 2,
   });
-  const man = menuTheoQuyen(me.permissions).filter((m) => khong_dau(m.ten).includes(khong_dau(q)));
+  const man = menuTheoQuyen(me.permissions, mangRieng(me) === 'phap_ly').filter((m) =>
+    khong_dau(m.ten).includes(khong_dau(q)),
+  );
   const ds = [
     ...man.map((m) => ({ href: m.href, ten: m.ten, phu: 'Màn hình' })),
     ...(qTre.length >= 2 ? (khach.data?.rows ?? []) : []).map((k) => ({

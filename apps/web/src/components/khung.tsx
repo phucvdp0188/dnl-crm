@@ -10,6 +10,7 @@ import { usePhien } from '../lib/hooks';
 import { BieuTuong } from './bieu-tuong';
 import { Chuong } from './chuong';
 import { MENU_DAY, menuTheoQuyen } from './menu';
+import { mangRieng } from '../features/viec-dinh-ky/quy-tac';
 import { TimNhanh } from './tim-nhanh';
 import { TRANG_BANG_VIEC } from '../features/bang-viec/quy-tac';
 import { TRANG_CONG_NO } from '../features/cong-no/chung';
@@ -81,7 +82,7 @@ export function Khung({ children }: { children: ReactNode }) {
     );
   }
 
-  const muc = menuTheoQuyen(me.permissions);
+  const muc = menuTheoQuyen(me.permissions, mangRieng(me) === 'phap_ly');
   const soQuaHan =
     giaoDien === 'a' && quaHan.data?.rows.length
       ? `${quaHan.data.rows.length}${quaHan.data.next_cursor ? '+' : ''}`

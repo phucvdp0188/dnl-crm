@@ -186,7 +186,7 @@ Sau merge (chủ dự án):
 - [x] Gói HĐĐT còn dưới 50 số và hết được cảnh báo một lần.
 
 **K09 – Web Hồ sơ & dữ liệu**
-- [ ] 6 tab đúng trường đặc tả; nhập trùng được báo; khách ngừng, người ngoài phạm vi đúng.
+- [x] 6 tab đúng trường đặc tả; nhập trùng được báo; khách ngừng, người ngoài phạm vi đúng. (S49; tab Chứng từ chỉ dẫn tới màn có sẵn, chưa nhập/xuất chứng từ và bảng kê hóa đơn tháng)
 
 **K10 – API Tổng quan**
 - [ ] Mỗi chỉ số có định nghĩa (nguồn, ngày ghi nhận, VAT, loại đơn hủy) ghi trong handover.

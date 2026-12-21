@@ -325,14 +325,14 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Tab | TT | Bằng chứng · còn thiếu |
 |---|---|---|
 | Chứng từ cần lấy (tìm/lọc, 4 trạng thái) | ✅ | `W/viec-dinh-ky/chung-tu.tsx` |
-| Chứng từ: nhập/xuất | ❌ | |
+| Chứng từ: nhập/xuất | ❌ | K09: tab chỉ dẫn tới màn có sẵn; API chưa có nhập hàng loạt chứng từ |
 | Hóa đơn phát sinh tháng: thêm/sửa, không phát sinh, số HĐ, tiền, VAT, tờ khai XNK | ✅ | `W/cong-no/hoa-don-thang.tsx`, `/v1/monthly-invoices` |
-| HĐ tháng: danh sách khách chưa nhập, đánh dấu hàng loạt, nhập bảng kê, nhập/xuất | 🟡 | K08: API `missing`, `:mark-none`; web, bảng kê, nhập/xuất K09 |
-| Nợ thuế (loại, kỳ, phải/đã nộp, còn nợ, hạn, phạt, trạng thái, ghi chú) | 🟡 | K08: `/v1/tax-debts`; web K09 |
+| HĐ tháng: danh sách khách chưa nhập, đánh dấu hàng loạt, nhập bảng kê, nhập/xuất | 🟡 | `W/ho-so/hoa-don.tsx` (`/records?tab=hoa-don`): danh sách chưa nhập, chọn nhiều, "Không phát sinh" hàng loạt, xuất; còn thiếu nhập bảng kê CSV |
+| Nợ thuế (loại, kỳ, phải/đã nộp, còn nợ, hạn, phạt, trạng thái, ghi chú) | ✅ | `W/ho-so/no-thue.tsx`, `/v1/tax-debts`; thêm/sửa/xóa, lọc, tổng còn nợ, nhập CSV (báo trùng), xuất; nợ thuế hiện trong danh sách khách |
 | Đọc tờ khai XML; Thông báo nộp & tạo việc | ❌ | |
-| Nợ BHXH & KPCĐ (đủ trường đặc tả) | 🟡 | K08: `/v1/insurance-debts`; web K09 |
-| Nhập C12 PDF; chuyển kỳ sau | 🟡 | K08: API chuyển kỳ; C12 PDF K33 |
-| Gói hóa đơn điện tử (NCC, mẫu số, số HĐ/gói, ngày, đã dùng, trạng thái, tệp) + cảnh báo | 🟡 | K08: `/v1/einvoice-packages`, nhắc trong `jobs:daily`, ETL; web K09 |
+| Nợ BHXH & KPCĐ (đủ trường đặc tả) | ✅ | `W/ho-so/no-bao-hiem.tsx`, `/v1/insurance-debts`; đủ trường, chuyển kỳ sau, nhập CSV, xuất; nợ BHXH/KPCĐ hiện trong danh sách khách |
+| Nhập C12 PDF; chuyển kỳ sau | 🟡 | Chuyển kỳ sau: nút ở tab Nợ BHXH (`:carry-forward`, không tự cộng tiền); C12 PDF K33 |
+| Gói hóa đơn điện tử (NCC, mẫu số, số HĐ/gói, ngày, đã dùng, trạng thái, tệp) + cảnh báo | ✅ | `W/ho-so/goi-hddt.tsx`, `/v1/einvoice-packages`; mức cảnh báo, tệp hợp đồng, nhập CSV, xuất; nhắc trong `jobs:daily` (K08) |
 | Chữ ký số: khách, NCC, tên, serial, gói, hiệu lực, người giữ token, ghi chú | ✅ | `W/gia-han-dich-vu/chu-ky-so.tsx` |
 | Chữ ký số: tải file chứng thư/hợp đồng | 🟡 | ô chữ, chưa tải file |
 | Tài khoản đăng nhập (loại, NCC, tên, mật khẩu mã hóa, link), Phiếu bàn giao, xuất | ❌ | `TaiKhoanKH` chưa chuyển; chỉ mã quyền `TK_XEM`. **Đã chốt 2026-12-16: không đưa vào app** (C15) |
