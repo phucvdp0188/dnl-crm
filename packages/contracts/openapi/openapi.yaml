@@ -1272,10 +1272,22 @@ paths:
   /v1/services:
     get:
       operationId: listServices
-      summary: Danh mục dịch vụ (HD_XEM)
+      summary: Danh mục dịch vụ (HD_XEM); quan_ly=true là màn quản lý (CAIDAT)
+      description: >-
+        Mặc định: dòng giá chung đang kích hoạt cho form báo giá. `quan_ly=true`: mọi dòng (cả giá riêng khách, cả ngừng),
+        cần CAIDAT; dòng giá riêng của khách chỉ hiện cho người có KH_PHI.
       tags:
         - catalog
       parameters:
+        - { name: quan_ly, in: query, required: false, schema: { type: boolean } }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: kich_hoat, in: query, required: false, schema: { type: boolean } }
+        - {
+            name: khach_hang_id,
+            in: query,
+            required: false,
+            schema: { type: string, format: uuid },
+          }
         - name: nhom_dv
           in: query
           required: false
@@ -1300,6 +1312,93 @@ paths:
         '401':
           $ref: '#/components/responses/Problem'
         '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createService
+      summary: Thêm dòng dịch vụ và giá (CAIDAT; giá riêng khách cần thêm KH_PHI)
+      description: >-
+        Trùng (ma_dv, khách, lĩnh vực) trả 409 `trung_dich_vu`. Giá mới chỉ áp cho lần lập sau.
+      tags: [settings]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceCreate' }
+      responses:
+        '201':
+          description: Đã thêm
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceAdmin' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/services/{id}:
+    patch:
+      operationId: updateService
+      summary: Sửa dòng dịch vụ và giá (CAIDAT; giá riêng khách cần thêm KH_PHI)
+      description: Mã dịch vụ, khách và lĩnh vực không đổi được; ngừng dịch vụ bằng `kich_hoat=false`.
+      tags: [settings]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceUpdate' }
+      responses:
+        '200':
+          description: Đã sửa
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceAdmin' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteService
+      summary: Xóa mềm dòng dịch vụ (CAIDAT; giá riêng khách cần thêm KH_PHI)
+      tags: [settings]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Đã xóa
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
           $ref: '#/components/responses/Problem'
   /v1/users:
     get:
@@ -1340,6 +1439,15 @@ paths:
           schema:
             type: string
             enum: [NV, TN, QL, AD, KH, NCC]
+        - name: mang
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/MangNguoiDung'
+        - name: khach_hang_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -1357,7 +1465,7 @@ paths:
           $ref: '#/components/responses/Problem'
     post:
       operationId: createUserAccount
-      summary: Tạo tài khoản nhân viên với mật khẩu tạm (ND_QL)
+      summary: Tạo tài khoản (nhân viên, khách gắn một DN, nhà cung cấp gắn một đối tác) với mật khẩu tạm (ND_QL)
       description: |
         Mật khẩu tạm do máy chủ sinh, bắt đổi ở lần đăng nhập đầu. Chỉ trả ở response đầu tiên: gửi lại
         cùng `Idempotency-Key` thì `mat_khau_tam` là null, cần thì đặt lại mật khẩu.
@@ -1419,7 +1527,8 @@ paths:
       operationId: updateUserAccount
       summary: Sửa hồ sơ, vai trò, mảng, quản lý trực tiếp (ND_QL)
       description: |
-        Tài khoản khách và nhà cung cấp chỉ sửa được họ tên, SĐT, email. Vai trò Admin thì mảng luôn
+        Tài khoản khách và nhà cung cấp chỉ sửa được họ tên, SĐT, email và liên kết (`khach_hang_id`, `doi_tac_id`).
+        Đổi liên kết làm mọi phiên đăng nhập của tài khoản đó mất hiệu lực. Vai trò Admin thì mảng luôn
         là `tat_ca`.
       tags: [user-accounts]
       parameters:
@@ -1613,7 +1722,106 @@ paths:
           $ref: '#/components/responses/Problem'
         '422':
           $ref: '#/components/responses/Problem'
+  /v1/project-templates/all:
+    get:
+      operationId: listProjectTemplatesAll
+      summary: Mọi bước mẫu dự án kể cả mẫu đang ngừng (CAIDAT)
+      tags: [settings]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectTemplateAdminList' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/project-templates/{id}:
+    patch:
+      operationId: updateProjectTemplate
+      summary: Sửa bước mẫu dự án (CAIDAT)
+      description: >-
+        Không đổi dự án đã tạo. `sau_buoc` chỉ được tham chiếu bước có thật cùng loại dự án, không tạo vòng.
+      tags: [settings]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectTemplateUpdate' }
+      responses:
+        '200':
+          description: Đã sửa
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectTemplateAdmin' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteProjectTemplate
+      summary: Xóa mềm bước mẫu (CAIDAT); bước khác đang chờ thì 409
+      tags: [settings]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Đã xóa
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
   /v1/project-templates:
+    post:
+      operationId: createProjectTemplate
+      summary: Thêm bước mẫu dự án (CAIDAT)
+      tags: [settings]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectTemplateCreate' }
+      responses:
+        '201':
+          description: Đã thêm
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectTemplateAdmin' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
     get:
       operationId: listProjectTemplates
       summary: Bước mẫu theo loại dự án (DA_XEM)
@@ -7265,10 +7473,130 @@ paths:
           $ref: '#/components/responses/Problem'
         '428':
           $ref: '#/components/responses/Problem'
+  /v1/permission-matrix/{ma}/{vai_tro}:
+    put:
+      operationId: setPermissionCell
+      summary: Đặt một ô ma trận quyền (chỉ Admin)
+      description: >-
+        Hiệu lực ngay ở request kế tiếp. Luật cứng: chỉ Admin sửa (403); ND_QL và CAIDAT chỉ thuộc Admin; Admin không bị thu
+        hai quyền đó; nhà cung cấp luôn trống; khách chỉ nhận mã đang có ở ma trận mặc định của khách (400
+        `ma_tran_khong_hop_le`). Mỗi thay đổi ghi nhật ký `role.quyen`.
+      tags: [settings]
+      parameters:
+        - { name: ma, in: path, required: true, schema: { type: string } }
+        - {
+            name: vai_tro,
+            in: path,
+            required: true,
+            schema: { type: string, enum: [NV, TN, QL, AD, KH, NCC] },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PermissionCellBody' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PermissionCell' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/business-areas:
+    get:
+      operationId: listBusinessAreas
+      summary: Phân mảng Kế toán / Pháp lý (CAIDAT)
+      description: Chưa tùy chỉnh thì `nguon=mac_dinh` (bảng mặc định trong mã).
+      tags: [settings]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BusinessAreaList' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/business-areas/{loai}:
+    put:
+      operationId: saveBusinessArea
+      summary: Đặt giá trị thuộc mỗi mảng cho một loại dữ liệu (CAIDAT)
+      description: >-
+        Có hiệu lực ngay cho phạm vi dữ liệu. Lần ghi đầu chép mặc định vào bảng. NhomDV và LoaiHD chỉ nhận mã
+        enum hợp lệ (400 `gia_tri_khong_hop_le`). LoaiBC, LoaiTK, Bang chỉ lưu (chưa có mã đọc).
+      tags: [settings]
+      parameters:
+        - {
+            name: loai,
+            in: path,
+            required: true,
+            schema: { $ref: '#/components/schemas/LoaiDuLieuMang' },
+          }
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BusinessAreaUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BusinessArea' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+  /v1/audit-log:
+    get:
+      operationId: listAuditLog
+      summary: Xem nhật ký thay đổi, mới nhất trước (chỉ Admin)
+      tags: [settings]
+      parameters:
+        - { name: entity, in: query, required: false, schema: { type: string } }
+        - { name: entity_id, in: query, required: false, schema: { type: string } }
+        - { name: action, in: query, required: false, schema: { type: string } }
+        - { name: actor, in: query, required: false, schema: { type: string } }
+        - { name: tu, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: den, in: query, required: false, schema: { type: string, format: date-time } }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditLogPage' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
   /v1/permission-matrix:
     get:
       operationId: getPermissionMatrix
-      summary: Ma trận vai trò và quyền, chỉ xem (CAIDAT)
+      summary: Ma trận vai trò và quyền (CAIDAT); sửa từng ô ở PUT /permission-matrix/{ma}/{vai_tro}
       tags: [settings]
       responses:
         '200':
@@ -11204,6 +11532,278 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ServiceItem'
+    ServiceAdmin:
+      type: object
+      description: Một dòng của sales.dich_vu (cột giá nhập, hoa hồng ẩn nếu thiếu GIA_NHAP).
+      required: [id, code, version, ma_dv]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        ma_dv: { type: string }
+        khach_hang_id: { type: [string, 'null'], format: uuid }
+        linh_vuc: { type: [string, 'null'] }
+        ten_dv: { type: string, maxLength: 300 }
+        nhom_dv: { type: [string, 'null'] }
+        cach_tinh_phi: { type: [string, 'null'] }
+        don_gia: { type: [integer, 'null'], minimum: 0 }
+        chu_ky_thu: { type: [string, 'null'] }
+        kich_hoat: { type: boolean }
+        don_gia_nhap: { type: [integer, 'null'], minimum: 0 }
+        doi_tac_code: { type: [string, 'null'] }
+        thue_vat_ban: { type: [string, 'null'] }
+        loai_sp: { type: [string, 'null'] }
+        thoi_han_thang: { type: [integer, 'null'] }
+        goi_so_luong: { type: [integer, 'null'] }
+        nha_cung_cap: { type: [string, 'null'] }
+        ho_so_can_chuan_bi: { type: [string, 'null'] }
+        dvt: { type: [string, 'null'] }
+        mo_ta: { type: [string, 'null'] }
+        tv_de_xuat: { type: [string, 'null'] }
+        tv_luu_y: { type: [string, 'null'] }
+        tv_cong_viec: { type: [string, 'null'] }
+        tv_noi_nop: { type: [string, 'null'] }
+        tv_cam_ket_hoan: { type: [string, 'null'] }
+        hd_xet_rang: { type: [string, 'null'] }
+        tg_tu: { type: [integer, 'null'] }
+        tg_den: { type: [integer, 'null'] }
+        tg_don_vi: { type: [string, 'null'] }
+        tg_hien_ngay: { type: [boolean, 'null'] }
+        tg_ghi_chu: { type: [string, 'null'] }
+        cach_ban: { type: [string, 'null'] }
+        hh_gioi_thieu: { type: [string, 'null'] }
+        hoa_hong_nv: { type: [integer, 'null'], minimum: 0 }
+        gioi_thieu_bg: { type: [string, 'null'] }
+        thu_tu: { type: [integer, 'null'] }
+    ServiceCreate:
+      type: object
+      additionalProperties: false
+      required: [ma_dv, ten_dv]
+      properties:
+        ma_dv: { type: string, maxLength: 50 }
+        khach_hang_id:
+          {
+            type: [string, 'null'],
+            format: uuid,
+            description: 'Có giá trị là giá riêng của khách, cần KH_PHI.',
+          }
+        linh_vuc: { type: [string, 'null'] }
+        ten_dv: { type: string, maxLength: 300 }
+        nhom_dv: { type: [string, 'null'] }
+        cach_tinh_phi: { type: [string, 'null'] }
+        don_gia: { type: [integer, 'null'], minimum: 0 }
+        chu_ky_thu: { type: [string, 'null'] }
+        kich_hoat: { type: boolean }
+        don_gia_nhap: { type: [integer, 'null'], minimum: 0 }
+        doi_tac_code: { type: [string, 'null'] }
+        thue_vat_ban: { type: [string, 'null'] }
+        loai_sp: { type: [string, 'null'] }
+        thoi_han_thang: { type: [integer, 'null'] }
+        goi_so_luong: { type: [integer, 'null'] }
+        nha_cung_cap: { type: [string, 'null'] }
+        ho_so_can_chuan_bi: { type: [string, 'null'] }
+        dvt: { type: [string, 'null'] }
+        mo_ta: { type: [string, 'null'] }
+        tv_de_xuat: { type: [string, 'null'] }
+        tv_luu_y: { type: [string, 'null'] }
+        tv_cong_viec: { type: [string, 'null'] }
+        tv_noi_nop: { type: [string, 'null'] }
+        tv_cam_ket_hoan: { type: [string, 'null'] }
+        hd_xet_rang: { type: [string, 'null'] }
+        tg_tu: { type: [integer, 'null'] }
+        tg_den: { type: [integer, 'null'] }
+        tg_don_vi: { type: [string, 'null'] }
+        tg_hien_ngay: { type: [boolean, 'null'] }
+        tg_ghi_chu: { type: [string, 'null'] }
+        cach_ban: { type: [string, 'null'] }
+        hh_gioi_thieu: { type: [string, 'null'] }
+        hoa_hong_nv: { type: [integer, 'null'], minimum: 0 }
+        gioi_thieu_bg: { type: [string, 'null'] }
+        thu_tu: { type: [integer, 'null'] }
+    ServiceUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        ten_dv: { type: string, maxLength: 300 }
+        nhom_dv: { type: [string, 'null'] }
+        cach_tinh_phi: { type: [string, 'null'] }
+        don_gia: { type: [integer, 'null'], minimum: 0 }
+        chu_ky_thu: { type: [string, 'null'] }
+        kich_hoat: { type: boolean }
+        don_gia_nhap: { type: [integer, 'null'], minimum: 0 }
+        doi_tac_code: { type: [string, 'null'] }
+        thue_vat_ban: { type: [string, 'null'] }
+        loai_sp: { type: [string, 'null'] }
+        thoi_han_thang: { type: [integer, 'null'] }
+        goi_so_luong: { type: [integer, 'null'] }
+        nha_cung_cap: { type: [string, 'null'] }
+        ho_so_can_chuan_bi: { type: [string, 'null'] }
+        dvt: { type: [string, 'null'] }
+        mo_ta: { type: [string, 'null'] }
+        tv_de_xuat: { type: [string, 'null'] }
+        tv_luu_y: { type: [string, 'null'] }
+        tv_cong_viec: { type: [string, 'null'] }
+        tv_noi_nop: { type: [string, 'null'] }
+        tv_cam_ket_hoan: { type: [string, 'null'] }
+        hd_xet_rang: { type: [string, 'null'] }
+        tg_tu: { type: [integer, 'null'] }
+        tg_den: { type: [integer, 'null'] }
+        tg_don_vi: { type: [string, 'null'] }
+        tg_hien_ngay: { type: [boolean, 'null'] }
+        tg_ghi_chu: { type: [string, 'null'] }
+        cach_ban: { type: [string, 'null'] }
+        hh_gioi_thieu: { type: [string, 'null'] }
+        hoa_hong_nv: { type: [integer, 'null'], minimum: 0 }
+        gioi_thieu_bg: { type: [string, 'null'] }
+        thu_tu: { type: [integer, 'null'] }
+    ProjectTemplateAdmin:
+      type: object
+      required: [id, code, version, loai_da, thu_tu, ten_viec]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        loai_da: { type: string }
+        thu_tu: { type: integer }
+        ten_viec: { type: string, maxLength: 300 }
+        danh_muc: { type: [string, 'null'] }
+        bat_dau_sau: { type: [integer, 'null'], minimum: 0 }
+        so_ngay: { type: [integer, 'null'], minimum: 1 }
+        sau_buoc: { type: [string, 'null'] }
+        cong_doan_kpi: { type: [string, 'null'] }
+        giao_cho: { type: [string, 'null'] }
+        loai_bc: { type: [string, 'null'] }
+        checklist: { type: [array, 'null'], items: { type: string } }
+        kich_hoat: { type: boolean }
+    ProjectTemplateAdminList:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectTemplateAdmin' }
+    ProjectTemplateCreate:
+      type: object
+      additionalProperties: false
+      required: [loai_da, thu_tu, ten_viec]
+      properties:
+        loai_da: { type: string, maxLength: 200 }
+        thu_tu: { type: integer, minimum: 1 }
+        ten_viec: { type: string, maxLength: 300 }
+        danh_muc: { type: [string, 'null'] }
+        bat_dau_sau: { type: [integer, 'null'], minimum: 0 }
+        so_ngay: { type: [integer, 'null'], minimum: 1 }
+        sau_buoc: { type: [string, 'null'] }
+        cong_doan_kpi: { type: [string, 'null'] }
+        giao_cho: { type: [string, 'null'] }
+        loai_bc: { type: [string, 'null'] }
+        checklist: { type: [array, 'null'], items: { type: string } }
+        kich_hoat: { type: boolean }
+    ProjectTemplateUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        thu_tu: { type: integer, minimum: 1 }
+        ten_viec: { type: string, maxLength: 300 }
+        danh_muc: { type: [string, 'null'] }
+        bat_dau_sau: { type: [integer, 'null'], minimum: 0 }
+        so_ngay: { type: [integer, 'null'], minimum: 1 }
+        sau_buoc: { type: [string, 'null'] }
+        cong_doan_kpi: { type: [string, 'null'] }
+        giao_cho: { type: [string, 'null'] }
+        loai_bc: { type: [string, 'null'] }
+        checklist: { type: [array, 'null'], items: { type: string } }
+        kich_hoat: { type: boolean }
+    PermissionCellBody:
+      type: object
+      additionalProperties: false
+      required: [co]
+      properties:
+        co: { type: boolean }
+    PermissionCell:
+      type: object
+      additionalProperties: false
+      required: [ma, vai_tro, co]
+      properties:
+        ma: { type: string }
+        vai_tro: { type: string, enum: [NV, TN, QL, AD, KH, NCC] }
+        co: { type: boolean }
+    LoaiDuLieuMang:
+      type: string
+      enum: [DanhMucCV, NhomDV, LoaiHD, LoaiDA, LoaiBC, LoaiTK, Bang]
+    BusinessArea:
+      type: object
+      additionalProperties: false
+      required: [loai, ke_toan, phap_ly, ghi_chu, version, dang_ap_dung]
+      properties:
+        loai: { $ref: '#/components/schemas/LoaiDuLieuMang' }
+        ke_toan: { type: array, items: { type: string } }
+        phap_ly: { type: array, items: { type: string } }
+        ghi_chu: { type: [string, 'null'] }
+        version: { type: integer }
+        dang_ap_dung: { type: boolean, description: 'false: chỉ lưu, chưa có mã nào đọc loại này.' }
+    BusinessAreaList:
+      type: object
+      additionalProperties: false
+      required: [nguon, rows]
+      properties:
+        nguon: { type: string, enum: [mac_dinh, tuy_chinh] }
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/BusinessArea' }
+    BusinessAreaUpdate:
+      type: object
+      additionalProperties: false
+      required: [ke_toan, phap_ly]
+      properties:
+        ke_toan: { type: array, maxItems: 100, items: { type: string, maxLength: 200 } }
+        phap_ly: { type: array, maxItems: 100, items: { type: string, maxLength: 200 } }
+        ghi_chu: { type: [string, 'null'], maxLength: 1000 }
+    AuditLogEntry:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          at,
+          actor_type,
+          actor_id,
+          actor_name,
+          action,
+          entity,
+          entity_id,
+          before,
+          after,
+          ip,
+          request_id,
+        ]
+      properties:
+        id: { type: integer }
+        at: { type: string, format: date-time }
+        actor_type: { type: string }
+        actor_id: { type: [string, 'null'], format: uuid }
+        actor_name: { type: string }
+        action: { type: string }
+        entity: { type: [string, 'null'] }
+        entity_id: { type: [string, 'null'] }
+        before: { type: [object, 'null'], additionalProperties: {} }
+        after: { type: [object, 'null'], additionalProperties: {} }
+        ip: { type: [string, 'null'], description: 'Chỉ phần mạng (a.b.c.0/24).' }
+        request_id: { type: [string, 'null'] }
+    AuditLogPage:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor]
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/AuditLogEntry' }
+        next_cursor: { type: [string, 'null'] }
     UserStatus:
       type: string
       enum: [hoat_dong, khoa]
@@ -11233,7 +11833,17 @@ components:
         - last_login_at
         - created_at
         - updated_at
+        - khach_hang_id
+        - doi_tac_id
       properties:
+        khach_hang_id:
+          type: [string, 'null']
+          format: uuid
+          description: Doanh nghiệp của tài khoản khách (chỉ vai trò KH).
+        doi_tac_id:
+          type: [string, 'null']
+          format: uuid
+          description: Đối tác của tài khoản nhà cung cấp (chỉ vai trò NCC; chưa có bảng đối tác nên chưa kiểm tồn tại).
         id:
           type: string
           format: uuid
@@ -11338,7 +11948,8 @@ components:
             - 'null'
           maxLength: 300
         vai_tro:
-          $ref: '#/components/schemas/VaiTroNhanVien'
+          type: string
+          enum: [NV, TN, QL, AD, KH, NCC]
         mang:
           $ref: '#/components/schemas/MangNguoiDung'
         quan_ly_truc_tiep:
@@ -11346,10 +11957,20 @@ components:
             - string
             - 'null'
           format: uuid
+        khach_hang_id:
+          type: [string, 'null']
+          format: uuid
+          description: Bắt buộc với vai trò KH, cấm với vai trò khác.
+        doi_tac_id:
+          type: [string, 'null']
+          format: uuid
+          description: Bắt buộc với vai trò NCC, cấm với vai trò khác.
     UserAccountUpdate:
       type: object
       additionalProperties: false
       properties:
+        khach_hang_id: { type: string, format: uuid }
+        doi_tac_id: { type: string, format: uuid }
         ho_ten:
           type: string
           maxLength: 200
@@ -19164,10 +19785,18 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [ma, mo_ta, vai_tro]
+            required: [ma, mo_ta, vai_tro, khoa, mac_dinh]
             properties:
               ma: { type: string }
               mo_ta: { type: string }
+              khoa:
+                type: array
+                description: Vai trò mà ô này không đổi được (Admin giữ ND_QL/CAIDAT, nhà cung cấp, mã ngoài danh sách của khách).
+                items: { type: string }
+              mac_dinh:
+                type: array
+                description: Vai trò có quyền này ở ma trận mặc định.
+                items: { type: string }
               vai_tro:
                 type: array
                 description: Mã các vai trò có quyền này.

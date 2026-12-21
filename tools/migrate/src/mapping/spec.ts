@@ -1025,6 +1025,20 @@ export const BANG: readonly BangSpec[] = [
     ],
   },
   {
+    sheet: 'CH_MangNghiepVu',
+    dich: 'sys.mang_nghiep_vu',
+    khoa: 'ID',
+    tien_to: 'MNV',
+    do_dem: 3,
+    cot: [
+      ['ID', 'code', 'text', 'giu!'],
+      ['Mang', 'mang', 'text', 'giu'],
+      ['LoaiDuLieu', 'loai_du_lieu', 'text', 'giu'],
+      ['GiaTri', 'gia_tri', 'text[]', 'ds_chuoi'],
+      ['GhiChu', 'ghi_chu', 'text', 'giu'],
+    ],
+  },
+  {
     sheet: 'CH_QuyTrinhDuyet',
     dich: 'sys.quy_trinh_duyet',
     khoa: 'ID',

@@ -45,6 +45,13 @@ describe('OpenAPI khớp API', () => {
     expect(Object.keys(spec.paths).sort()).toEqual(
       [
         '/v1/services',
+        '/v1/services/{id}',
+        '/v1/audit-log',
+        '/v1/business-areas',
+        '/v1/business-areas/{loai}',
+        '/v1/permission-matrix/{ma}/{vai_tro}',
+        '/v1/project-templates/all',
+        '/v1/project-templates/{id}',
         '/v1/users',
         '/v1/user-accounts',
         '/v1/outbox',

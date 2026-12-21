@@ -102,3 +102,31 @@ export const cauHinhBangViec = sys.table(
   },
   (t) => [check('cau_hinh_bang_viec_ky_chk', sql`${t.tuKy} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`)],
 );
+
+/**
+ * CH_MangNghiepVu – giá trị dữ liệu thuộc riêng mảng Kế toán / Pháp lý (S53, `Auth.js:mang_map_`).
+ * Mỗi dòng một (mảng, loại dữ liệu). Bảng trống thì dùng bảng mặc định trong `@dnl/domain`.
+ */
+export const mangNghiepVu = sys.table(
+  'mang_nghiep_vu',
+  {
+    ...cotChuan(),
+    mang: text('mang').notNull(),
+    loaiDuLieu: text('loai_du_lieu').notNull(),
+    giaTri: text('gia_tri')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    ghiChu: text('ghi_chu'),
+  },
+  (t) => [
+    check('mang_nghiep_vu_mang_chk', sql`${t.mang} in ('ke_toan', 'phap_ly')`),
+    check(
+      'mang_nghiep_vu_loai_chk',
+      sql`${t.loaiDuLieu} in ('DanhMucCV', 'NhomDV', 'LoaiHD', 'LoaiDA', 'LoaiBC', 'LoaiTK', 'Bang')`,
+    ),
+    uniqueIndex('mang_nghiep_vu_uq')
+      .on(t.mang, t.loaiDuLieu)
+      .where(sql`${t.deletedAt} is null`),
+  ],
+);

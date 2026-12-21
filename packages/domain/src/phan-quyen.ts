@@ -3,6 +3,7 @@
  * Nguồn: `Config.js:ROLES`, `Config.js:PERMISSIONS` (hệ cũ, bản 3.16.26).
  * Ma trận thật trong sheet CH_PhanQuyen trùng hoàn toàn với mặc định (V6, legacy-map mục 4).
  */
+import { LoiNghiepVu } from './loi.js';
 
 export const VAI_TRO = {
   NV: 'Nhân viên',
@@ -346,3 +347,65 @@ export const TABLE_ACL = {
   RuiRoNo: { read: 'CN_XEM', write: null, scope: 'kh' },
   NhatKy: { read: 'CAIDAT', write: null, scope: 'all' },
 } as const satisfies Record<string, QuyenBang>;
+
+/**
+ * S53 (C7): sửa ma trận vai trò × mã quyền. Chỉ vai trò Admin sửa; luật cứng chống leo thang:
+ * - `ND_QL`, `CAIDAT` chỉ thuộc Admin, không gán được cho vai trò khác;
+ * - Admin không bị thu `ND_QL`, `CAIDAT` (không tự khóa mình);
+ * - Nhà cung cấp luôn không có mã nào;
+ * - Khách hàng chỉ được mã đang có sẵn ở ma trận mặc định của khách (thu hồi thì được).
+ * Mã quyền riêng theo tài khoản (`MA_QUYEN_CAP_RIENG`) vẫn không bao giờ gồm hai mã quản trị.
+ */
+export const MA_QUYEN_CHI_ADMIN = ['ND_QL', 'CAIDAT'] as const satisfies readonly MaQuyen[];
+
+export function la_ma_chi_admin(ma: string): boolean {
+  return (MA_QUYEN_CHI_ADMIN as readonly string[]).includes(ma);
+}
+
+/** Mã được phép gán cho vai trò khách: đúng tập mặc định của khách. */
+export function ma_cho_phep_vai_tro(vai_tro: MaVaiTro, ma: MaQuyen): boolean {
+  if (vai_tro === 'AD') return true;
+  if (la_ma_chi_admin(ma)) return false;
+  if (vai_tro === 'NCC') return false;
+  if (vai_tro === 'KH') return MA_TRAN_MAC_DINH.KH.has(ma);
+  return true;
+}
+
+/** Ô (vai trò, mã) không sửa được ở mọi trường hợp: Admin giữ mã cốt lõi, nhà cung cấp luôn trống. */
+export function o_ma_tran_khoa(vai_tro: MaVaiTro, ma: MaQuyen): boolean {
+  if (vai_tro === 'NCC') return true;
+  if (vai_tro === 'AD' && la_ma_chi_admin(ma)) return true;
+  return false;
+}
+
+/**
+ * Kiểm một thay đổi ô ma trận. Ném `LoiNghiepVu` mã `chi_admin` (403) hoặc `ma_tran_khong_hop_le` (400).
+ * `co` là giá trị mới; `ma` đã qua `la_ma_quyen`.
+ */
+export function kiem_sua_ma_tran(p: {
+  nguoi_lam: MaVaiTro;
+  vai_tro: MaVaiTro;
+  ma: MaQuyen;
+  co: boolean;
+}): void {
+  if (p.nguoi_lam !== 'AD') {
+    throw new LoiNghiepVu('chi_admin', 'Chỉ Admin sửa ma trận phân quyền.');
+  }
+  if (p.vai_tro === 'NCC') {
+    throw new LoiNghiepVu('ma_tran_khong_hop_le', 'Vai trò nhà cung cấp không có quyền nào.');
+  }
+  if (p.vai_tro === 'AD' && !p.co && la_ma_chi_admin(p.ma)) {
+    throw new LoiNghiepVu(
+      'ma_tran_khong_hop_le',
+      `Admin phải giữ quyền ${p.ma}, nếu không sẽ tự khóa mình.`,
+    );
+  }
+  if (p.co && !ma_cho_phep_vai_tro(p.vai_tro, p.ma)) {
+    throw new LoiNghiepVu(
+      'ma_tran_khong_hop_le',
+      la_ma_chi_admin(p.ma)
+        ? `Quyền ${p.ma} chỉ thuộc Admin, không gán cho vai trò khác.`
+        : `Vai trò ${VAI_TRO[p.vai_tro]} không được gán quyền ${p.ma}.`,
+    );
+  }
+}

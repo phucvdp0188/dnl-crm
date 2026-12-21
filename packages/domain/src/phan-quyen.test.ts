@@ -132,3 +132,55 @@ describe('thuộc tính vai trò', () => {
     expect(THUOC_TINH_VAI_TRO.NCC).toEqual({ loai: 'supplier', pham_vi: 'khong' });
   });
 });
+
+import {
+  kiem_sua_ma_tran,
+  la_ma_chi_admin,
+  ma_cho_phep_vai_tro,
+  o_ma_tran_khoa,
+} from './phan-quyen.js';
+
+describe('sửa ma trận (S53)', () => {
+  const sua = (nguoi_lam: MaVaiTro, vai_tro: MaVaiTro, ma: MaQuyen, co: boolean) =>
+    kiem_sua_ma_tran({ nguoi_lam, vai_tro, ma, co });
+
+  it('chỉ Admin sửa', () => {
+    for (const v of ['NV', 'TN', 'QL', 'KH', 'NCC'] as const) {
+      expect(() => sua(v, 'NV', 'KH_XEM', true)).toThrow(/Chỉ Admin/);
+    }
+    expect(() => sua('AD', 'NV', 'KH_SUA', true)).not.toThrow();
+  });
+  it('ND_QL, CAIDAT không gán cho vai trò khác Admin', () => {
+    for (const v of ['NV', 'TN', 'QL', 'KH'] as const) {
+      for (const m of ['ND_QL', 'CAIDAT'] as const) expect(() => sua('AD', v, m, true)).toThrow();
+    }
+  });
+  it('Admin không bị thu ND_QL, CAIDAT nhưng thu mã khác được', () => {
+    expect(() => sua('AD', 'AD', 'ND_QL', false)).toThrow(/tự khóa/);
+    expect(() => sua('AD', 'AD', 'CAIDAT', false)).toThrow(/tự khóa/);
+    expect(() => sua('AD', 'AD', 'KH_SUA', false)).not.toThrow();
+  });
+  it('khách chỉ nhận mã mặc định của khách; nhà cung cấp không đổi', () => {
+    expect(() => sua('AD', 'KH', 'CN_THU', true)).toThrow();
+    expect(() => sua('AD', 'KH', 'KH_SUA', true)).toThrow();
+    expect(() => sua('AD', 'KH', 'GIA_NHAP', true)).toThrow();
+    expect(() => sua('AD', 'KH', 'TD_GUI', true)).not.toThrow();
+    expect(() => sua('AD', 'KH', 'TD_GUI', false)).not.toThrow();
+    expect(() => sua('AD', 'NCC', 'KH_XEM', true)).toThrow();
+    expect(() => sua('AD', 'NCC', 'KH_XEM', false)).toThrow();
+  });
+  it('mọi mã quản trị chỉ gán cho Admin; ô khóa', () => {
+    expect(la_ma_chi_admin('ND_QL')).toBe(true);
+    for (const v of MA_VAI_TRO.filter((x) => x !== 'AD')) {
+      expect(ma_cho_phep_vai_tro(v, 'CAIDAT')).toBe(false);
+    }
+    expect(o_ma_tran_khoa('AD', 'ND_QL')).toBe(true);
+    expect(o_ma_tran_khoa('NCC', 'KH_XEM')).toBe(true);
+    expect(o_ma_tran_khoa('QL', 'KH_XEM')).toBe(false);
+  });
+  it('mặc định hợp lệ: mọi ô có trong ma trận mặc định đều được phép', () => {
+    for (const v of MA_VAI_TRO) {
+      for (const m of MA_TRAN_MAC_DINH[v]) expect(ma_cho_phep_vai_tro(v, m)).toBe(true);
+    }
+  });
+});

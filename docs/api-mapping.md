@@ -220,4 +220,4 @@ Enum trả mã không dấu (`Tư vấn` → `tu_van`); nhãn lấy từ `nhan_e
 | Giao người liên hệ | không kiểm | chỉ trong nhóm của mình; người được gán phải là nhân viên |
 | Bỏ trống NV phụ trách khi sửa | cho phép | từ chối (khách, người liên hệ, cơ hội) |
 | Hình thức chăm sóc nhập tay | mọi giá trị trong danh sách | không nhận "Đổi giai đoạn", "Báo giá" |
-| Chọn mảng nghiệp vụ | sheet `CH_MangNghiepVu` | bảng mặc định `mang_macDinh_` trong `@dnl/domain` |
+| Chọn mảng nghiệp vụ | sheet `CH_MangNghiepVu` | `GET/PUT /v1/business-areas` (bảng `sys.mang_nghiep_vu`; trống thì dùng bảng mặc định `mang_macDinh_` trong `@dnl/domain`) |

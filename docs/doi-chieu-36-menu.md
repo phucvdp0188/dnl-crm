@@ -425,8 +425,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 |---|---|---|
 | Tìm, lọc vai trò/trạng thái, thêm, sửa, khóa/mở, đặt lại mật khẩu, đăng nhập cuối | ✅ | `W/users/index.tsx`, `/v1/user-accounts` |
 | Trường: tên đăng nhập, họ tên, vai trò, mảng, quản lý trực tiếp, SĐT, email (mật khẩu tạm do hệ sinh, giữ cách mới) | ✅ | như trên |
-| Lọc theo mảng | ❌ | |
-| Liên kết DN (tài khoản khách), nhà cung cấp (tài khoản NCC) | ❌ | cột `khach_hang_id`, `doi_tac_id` có, API không nhận |
+| Lọc theo mảng | 🟡 | API `GET /v1/user-accounts?mang=` (S53); chờ web K13 |
+| Liên kết DN (tài khoản khách), nhà cung cấp (tài khoản NCC) | 🟡 | API `POST/PATCH /v1/user-accounts` nhận `khach_hang_id`, `doi_tac_id` (S53); đối tác chưa có bảng nên chưa kiểm tồn tại; chờ web K13 |
 
 ### 33. Sao lưu dữ liệu
 
@@ -441,19 +441,19 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Cấu hình | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Dịch vụ & bảng giá (toàn bộ trường) | ❌ | `sales.dich_vu` đủ cột; chỉ `GET /v1/services` |
+| Dịch vụ & bảng giá (toàn bộ trường) | 🟡 | API `GET (quan_ly=true)/POST/PATCH/DELETE /v1/services` (S53, `CAIDAT`, giá riêng khách cần `KH_PHI`); chờ web K13 |
 | Biểu phí bậc thang | ✅ | `/v1/fee-tiers` |
 | Mẫu công việc | ✅ | `/v1/task-templates` |
 | Mẫu công việc: phần email khách (gửi, ngày, tiêu đề, nội dung) | ❌ | cột `email_kh_*` chỉ DB; S7-M3 lát f |
 | Email nhắc khách (mẫu) | ❌ | `CH_MauEmail` chưa chuyển |
-| Kỳ báo cáo (từ/đến năm, theo lần) | ❌ | |
+| Kỳ báo cáo (từ/đến năm, theo lần) | ❌ | S53 không làm: không xác định được nghĩa trong mã cũ (`NamTu/NamDen` thuộc lịch nghĩa vụ đã có); chờ chủ dự án chỉ rõ |
 | Quy trình duyệt | ✅ | `settings/approval-workflows` |
-| Phân quyền | 🟡 | xem ma trận, không sửa (`GET /v1/permission-matrix`) |
-| Phân mảng | ❌ | bảng mặc định trong mã `D/mang.ts`; `CH_MangNghiepVu` chưa chuyển |
-| Quy trình mẫu dự án | 🟡 | chỉ đọc (`GET /v1/project-templates`) |
+| Phân quyền | 🟡 | API sửa từng ô `PUT /v1/permission-matrix/{ma}/{vai_tro}`, chỉ Admin (S53, ADR-004); chờ web K13 |
+| Phân mảng | 🟡 | API `GET/PUT /v1/business-areas`, ETL `CH_MangNghiepVu` (S53); chờ web K13 |
+| Quy trình mẫu dự án | 🟡 | API ghi `POST/PATCH/DELETE /v1/project-templates`, `GET /project-templates/all` (S53); chờ web K13 |
 | Zalo/Email: trạng thái, ngân sách, giới hạn, bảng kênh, lịch, người nhận | ❌ | S7-M3 lát d, e, g |
 | Ngày lễ, cột Bảng việc, mốc gia hạn | ✅ | `settings/` |
-| Nhật ký ai đổi cấu hình, lúc nào (xem trên giao diện) | 🟡 | `sys.audit_log` ghi, không có màn xem |
+| Nhật ký ai đổi cấu hình, lúc nào (xem trên giao diện) | 🟡 | API `GET /v1/audit-log` chỉ Admin (S53); chờ web K13 |
 | Phiên bản phí/mẫu/quy trình áp cho dữ liệu cũ | 🟡 | cột Bảng việc có `tu_ky`; quy trình duyệt chốt cờ lúc gửi; phí/mẫu chưa có phiên bản |
 
 ### 35. Hướng dẫn

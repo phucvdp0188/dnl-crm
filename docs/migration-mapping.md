@@ -1469,6 +1469,20 @@ Trao đổi với khách (9 dòng). Dẫn xuất: `ben_gui` (`Khách` → `khach
 | `GuiQua` | — | — | `bo` |
 <!-- /sinh -->
 
+### 4.40 CH_MangNghiepVu → sys.mang_nghiep_vu
+
+Gán giá trị dữ liệu cho mảng Kế toán / Pháp lý (`Auth.js:mang_map_`, S53). `Mang` đổi nhãn sang `ke_toan` / `phap_ly`; `GiaTri` tách theo dấu phẩy, chấm phẩy, xuống dòng. Với `NhomDV` và `LoaiHD`, nhãn đổi sang mã enum (giá trị không thuộc enum bị bỏ, cảnh báo `gia_tri_la`); các loại còn lại giữ nguyên chuỗi. Dòng có mảng lạ hoặc loại dữ liệu ngoài danh sách bị bỏ (`bo_dong`). Trùng (`mang`, `loai_du_lieu`) gộp giá trị vào dòng mã nhỏ nhất. Chỉ bốn loại `DanhMucCV`, `NhomDV`, `LoaiHD`, `LoaiDA` đang có mã đọc; `LoaiBC`, `LoaiTK`, `Bang` chỉ lưu. **Bảng có dòng thì dùng đúng các dòng đó** (loại không có dòng là dùng chung); bảng trống thì dùng mặc định trong `@dnl/domain`.
+
+<!-- sinh:bang:CH_MangNghiepVu -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `Mang` | `mang` | text | `giu` |
+| `LoaiDuLieu` | `loai_du_lieu` | text | `giu` |
+| `GiaTri` | `gia_tri` | text[] | `ds_chuoi` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
 ## 5. Bảng con tách từ JSON
 
 Cột khóa ngoại về cha và `stt` không ghi trong bảng. Phần tử bị bỏ (tham chiếu bắt buộc mồ côi) ghi `loi` `bo_phan_tu`.

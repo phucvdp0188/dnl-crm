@@ -1,6 +1,7 @@
 import { MA_QUYEN, MA_TRAN_MAC_DINH, type MaQuyen } from '@dnl/domain';
 import path from 'node:path';
 import { chuan_mat_khau, chuan_mot_la_true, salt_hop_le, tach_danh_sach } from '../chuan-hoa.js';
+import { chuyen_mang_nghiep_vu, hau_mang_nghiep_vu } from './mang-nghiep-vu.js';
 import {
   doc_jsonl,
   doc_manifest,
@@ -543,6 +544,7 @@ export function transform(
         ban_ghi.ho_ten = ban_ghi.username ?? code;
       }
       if (!bo && spec.sheet === 'ZaloLog') bo = chuyen_zalo_log(ban_ghi, dong, ctx);
+      if (!bo && spec.sheet === 'CH_MangNghiepVu') bo = chuyen_mang_nghiep_vu(ban_ghi, dong, ctx);
       if (!bo && spec.sheet === 'TraoDoi') bo = chuyen_trao_doi(ban_ghi, dong, ctx);
       if (bo) {
         tk.so_bo++;
@@ -668,6 +670,7 @@ export function transform(
     so_ma.dat('fin.hoa_don_thang', new Set(hdt.giu.map((b) => String(b.code))));
   }
 
+  hau_mang_nghiep_vu({ bang, thong_ke, issues });
   hau_viec_dinh_ky({
     bang,
     thong_ke,
