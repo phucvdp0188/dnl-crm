@@ -3,7 +3,7 @@ import { kiem_tep, THAM_CHIEU_TEP } from '@dnl/domain';
 import { api, lay, LoiApi } from './api';
 import type { MaQuyen, S } from './kieu';
 
-export type LoaiTep = S['FileTarget'];
+export type LoaiTep = S['FileOwner'];
 
 /** Quyền ghi theo loại bản ghi; API kiểm lại và còn kiểm phạm vi. */
 export const QUYEN_TAI: Record<LoaiTep, MaQuyen> = {
@@ -13,6 +13,7 @@ export const QUYEN_TAI: Record<LoaiTep, MaQuyen> = {
   cong_viec: 'CV_SUA',
   // Ai mở được dự án đều đính file vào trao đổi.
   du_an: 'DA_XEM',
+  goi_hddt: 'HS_SUA',
 };
 
 export const laTep = (dong: string): boolean => THAM_CHIEU_TEP.test(dong.trim());
