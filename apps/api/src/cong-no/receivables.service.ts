@@ -6,6 +6,7 @@ import { ENUM_NGHIEP_VU, ngay_viet_nam } from '@dnl/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
+import { KhachTtQuery, locKhachTt } from '../common/khach-tt.js';
 import type { UserActor } from '../auth/actor.js';
 import { like, mangCuaActor, notFound, tenNguoiDung } from '../common/chung.js';
 import { moiNhatTruoc, truocCursor } from '../common/cursor-ma.js';
@@ -43,6 +44,10 @@ export const ReceivableQuery = z.object({
   con_no: boolStr,
   /** Mặc định ẩn dòng lưu trữ. */
   luu_tru: boolStr,
+  /** `true`: còn phải thu và quá hạn thanh toán (`han_tt` trước hôm nay). */
+  qua_han: boolStr,
+  /** Chỉ dòng của khách có trạng thái đang tính (như Tổng quan). */
+  khach_tt: KhachTtQuery.optional(),
   ...pageQuery,
 });
 
@@ -161,6 +166,10 @@ export class ReceivablesService {
       query.ma_dv ? eq(congNo.maDv, query.ma_dv) : undefined,
       query.con_no === 'true' ? sql`${congNo.conLai} > 0` : undefined,
       query.con_no === 'false' ? sql`${congNo.conLai} <= 0` : undefined,
+      query.qua_han === 'true'
+        ? sql`${congNo.conLai} > 0 and ${congNo.hanTt} < ${homNay}::date`
+        : undefined,
+      locKhachTt(congNo.khachHangId, query.khach_tt),
       eq(congNo.luuTru, query.luu_tru === 'true'),
     );
     const rows = await this.db

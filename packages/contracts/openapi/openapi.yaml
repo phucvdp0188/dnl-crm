@@ -2012,6 +2012,14 @@ paths:
       tags:
         - contracts
       parameters:
+        - name: khach_tt
+          in: query
+          required: false
+          description: >-
+            Chỉ dòng của khách có trạng thái đang tính như Tổng quan: dang_hop_tac (kèm hoan_thanh_dich_vu),
+            tam_dung (thêm khách tạm dừng) hoặc tat_ca. Không gửi thì không lọc.
+          schema:
+            $ref: '#/components/schemas/KhachTt'
         - name: q
           in: query
           required: false
@@ -2411,6 +2419,28 @@ paths:
       tags:
         - tasks
       parameters:
+        - name: khach_tt
+          in: query
+          required: false
+          description: >-
+            Chỉ dòng của khách có trạng thái đang tính như Tổng quan: dang_hop_tac (kèm hoan_thanh_dich_vu),
+            tam_dung (thêm khách tạm dừng) hoặc tat_ca. Không gửi thì không lọc.
+          schema:
+            $ref: '#/components/schemas/KhachTt'
+        - name: han_tu
+          in: query
+          required: false
+          description: Hạn xử lý từ ngày (gồm), chỉ việc chưa đóng.
+          schema:
+            type: string
+            format: date
+        - name: han_den
+          in: query
+          required: false
+          description: Hạn xử lý đến ngày (gồm), chỉ việc chưa đóng.
+          schema:
+            type: string
+            format: date
         - name: q
           in: query
           required: false
@@ -3396,6 +3426,23 @@ paths:
       tags:
         - receivables
       parameters:
+        - name: khach_tt
+          in: query
+          required: false
+          description: >-
+            Chỉ dòng của khách có trạng thái đang tính như Tổng quan: dang_hop_tac (kèm hoan_thanh_dich_vu),
+            tam_dung (thêm khách tạm dừng) hoặc tat_ca. Không gửi thì không lọc.
+          schema:
+            $ref: '#/components/schemas/KhachTt'
+        - name: qua_han
+          in: query
+          required: false
+          description: 'true: còn phải thu và quá hạn thanh toán (han_tt trước hôm nay, giờ Việt Nam).'
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
         - name: q
           in: query
           required: false
@@ -5822,6 +5869,14 @@ paths:
         Theo phạm vi khách (scope `kh`); không gồm phiếu lưu trữ. Mới nhất trước, phân trang theo mã.
       tags: [reports]
       parameters:
+        - name: khach_tt
+          in: query
+          required: false
+          description: >-
+            Chỉ dòng của khách có trạng thái đang tính như Tổng quan: dang_hop_tac (kèm hoan_thanh_dich_vu),
+            tam_dung (thêm khách tạm dừng) hoặc tat_ca. Không gửi thì không lọc.
+          schema:
+            $ref: '#/components/schemas/KhachTt'
         - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
         - {
             name: khach_hang_id,
@@ -8035,6 +8090,156 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
+  /v1/overview:
+    get:
+      operationId: getOverview
+      summary: Tổng quan (chỉ nhân viên)
+      description: |
+        Chỉ số theo phạm vi dữ liệu của người gọi. Nhân viên (phạm vi bản thân) luôn xem "của tôi"; quản lý chọn
+        `nv` trong cây của mình (ngoài phạm vi: 403 `out_of_scope`). Khối hay thẻ thiếu quyền xem thì vắng mặt
+        (`the` không có khóa đó, `tien_thu` … là null). Định nghĩa từng chỉ số: docs/handover/S50.md.
+        Mỗi thẻ kèm `duong_dan` + `query` của API danh sách; `khop_danh_sach` = true khi danh sách đó trả đúng số dòng.
+      tags: [overview]
+      parameters:
+        - name: nv
+          in: query
+          required: false
+          description: Nhân viên cần xem (quản lý); bỏ qua với nhân viên.
+          schema:
+            type: string
+            format: uuid
+        - name: mang
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ke_toan, phap_ly]
+        - name: khach_tt
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/KhachTt'
+        - name: ky
+          in: query
+          required: false
+          description: d0 hôm nay, w0/w1 tuần này/trước (thứ Hai–Chủ nhật), m0/m1 tháng, q0/q1 quý, y0/y1 năm, tuy tùy chọn. Mặc định m0.
+          schema:
+            type: string
+            enum: [d0, w0, w1, m0, m1, q0, q1, y0, y1, tuy]
+        - name: tu
+          in: query
+          required: false
+          description: Chỉ với ky=tuy; thiếu thì đầu tháng.
+          schema:
+            type: string
+            format: date
+        - name: den
+          in: query
+          required: false
+          description: Chỉ với ky=tuy; thiếu thì hôm nay.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Tổng quan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/overview/service-completion-proposals:
+    get:
+      operationId: listServiceCompletionProposals
+      summary: Khách đề xuất chuyển "Hoàn thành dịch vụ" (KH_SUA)
+      description: |
+        Khách đang hợp tác, không còn dịch vụ định kỳ, dự án hay đơn đang làm, đã từng làm xong và xong cách đây
+        ít nhất `so_ngay` ngày (cài đặt KhGiayPhep_SoNgay, mặc định 30). Theo phạm vi khách của người gọi.
+      tags: [overview]
+      responses:
+        '200':
+          description: Danh sách đề xuất
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceCompletionProposals'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/overview/service-completion-proposals:apply:
+    post:
+      operationId: applyServiceCompletionProposals
+      summary: Duyệt hàng loạt chuyển "Hoàn thành dịch vụ" (KH_SUA)
+      description: |
+        Tối đa 500 khách. Tính lại điều kiện lúc duyệt; khách không còn đủ điều kiện hoặc ngoài phạm vi
+        không đổi và nằm trong `bo_qua`. Ghi nhật ký từng khách.
+      tags: [overview]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceCompletionApply'
+      responses:
+        '200':
+          description: Kết quả duyệt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceCompletionApplyResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /v1/search:
+    get:
+      operationId: searchAll
+      summary: Tìm toàn hệ thống (chỉ nhân viên)
+      description: |
+        Khách, đơn, báo giá, hợp đồng, báo cáo, công việc, dự án, cơ hội, người liên hệ. Chỉ nhóm người gọi có quyền
+        xem, chỉ bản ghi trong phạm vi. Không phân biệt dấu; mọi từ phải khớp; số điện thoại cần từ 6 chữ số.
+        Dưới 2 ký tự trả danh sách rỗng.
+      tags: [overview]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+        - name: toi_da
+          in: query
+          required: false
+          description: Số mục tối đa mỗi nhóm (mặc định 6).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+      responses:
+        '200':
+          description: Kết quả theo nhóm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     bearerAuth:
@@ -8121,6 +8326,352 @@ components:
             $ref: '#/components/schemas/Problem'
 
   schemas:
+    KhachTt:
+      type: string
+      enum: [dang_hop_tac, tam_dung, tat_ca]
+    OverviewCard:
+      type: object
+      required: [so, duong_dan, query, khop_danh_sach]
+      properties:
+        so:
+          type: number
+          description: Số dòng, hoặc số tiền VND với thẻ tiền.
+        so_dong:
+          type: integer
+          description: Số dòng danh sách của thẻ tiền hoặc thẻ có số dòng riêng.
+        duong_dan:
+          type: [string, 'null']
+          description: API danh sách mở từ thẻ; null khi chưa có danh sách riêng.
+        query:
+          type: [object, 'null']
+          additionalProperties:
+            type: string
+        khop_danh_sach:
+          type: boolean
+    OverviewLoc:
+      type: object
+      required: [nv, ten_nv, mang, khach_tt, ky, tu, den, truoc_tu, truoc_den, hom_nay]
+      properties:
+        nv:
+          type: [string, 'null']
+          format: uuid
+        ten_nv:
+          type: [string, 'null']
+        mang:
+          type: [string, 'null']
+          enum: [ke_toan, phap_ly, null]
+        khach_tt:
+          $ref: '#/components/schemas/KhachTt'
+        ky:
+          type: string
+        tu:
+          type: string
+          format: date
+        den:
+          type: string
+          format: date
+        truoc_tu:
+          type: string
+          format: date
+        truoc_den:
+          type: string
+          format: date
+        hom_nay:
+          type: string
+          format: date
+    OverviewKetQuaKy:
+      type: object
+      required:
+        [
+          tu,
+          den,
+          viec_xong,
+          viec_dung_han,
+          bc_nop,
+          bc_dung_han,
+          kh_moi,
+          tien_thu,
+          don_moi,
+          gia_tri_don,
+          doanh_thu,
+        ]
+      properties:
+        tu: { type: string, format: date }
+        den: { type: string, format: date }
+        viec_xong: { type: integer }
+        viec_dung_han: { type: integer }
+        bc_nop: { type: integer }
+        bc_dung_han: { type: integer }
+        kh_moi: { type: integer }
+        tien_thu: { type: [number, 'null'], description: Cần CN_XEM. }
+        don_moi: { type: [integer, 'null'], description: Cần CN_XEM và DH_XEM. }
+        gia_tri_don: { type: [number, 'null'], description: Chưa VAT; cần CN_XEM và DH_XEM. }
+        doanh_thu: { type: [number, 'null'], description: Chưa VAT; cần CN_XEM. }
+    OverviewKetQua:
+      allOf:
+        - $ref: '#/components/schemas/OverviewKetQuaKy'
+        - type: object
+          required: [truoc, so_voi_ky_truoc]
+          properties:
+            truoc:
+              $ref: '#/components/schemas/OverviewKetQuaKy'
+            so_voi_ky_truoc:
+              type: object
+              description: Phần trăm đổi so với kỳ trước; null khi kỳ trước bằng 0 hoặc không có quyền xem.
+              additionalProperties:
+                type: [integer, 'null']
+    OverviewKhachQuanLy:
+      type: object
+      required:
+        [
+          tong,
+          dang_hop_tac,
+          tam_dung,
+          hoan_thanh,
+          thanh_ly,
+          theo_tinh_trang,
+          theo_nv,
+          de_xuat_hoan_thanh,
+          so_ngay_hoan_thanh,
+        ]
+      properties:
+        tong: { type: integer }
+        dang_hop_tac: { type: integer }
+        tam_dung: { type: integer }
+        hoan_thanh: { type: integer }
+        thanh_ly: { type: integer }
+        theo_tinh_trang:
+          type: object
+          additionalProperties:
+            type: integer
+        theo_nv:
+          type: array
+          items:
+            type: object
+            required:
+              [
+                nguoi_dung_id,
+                ho_ten,
+                chua_phan_cong,
+                chon,
+                tong,
+                dang_hop_tac,
+                tam_dung,
+                hoan_thanh,
+                thanh_ly,
+              ]
+            properties:
+              nguoi_dung_id: { type: [string, 'null'], format: uuid }
+              ho_ten: { type: [string, 'null'] }
+              chua_phan_cong: { type: boolean }
+              chon: { type: boolean }
+              tong: { type: integer }
+              dang_hop_tac: { type: integer }
+              tam_dung: { type: integer }
+              hoan_thanh: { type: integer }
+              thanh_ly: { type: integer }
+        de_xuat_hoan_thanh:
+          type: [integer, 'null']
+          description: Số khách đề xuất; null khi không có KH_SUA.
+        so_ngay_hoan_thanh: { type: integer }
+    OverviewCanhBao:
+      type: object
+      required: [so, dong]
+      properties:
+        so: { type: integer }
+        dong:
+          type: array
+          description: Tối đa 10 dòng đầu; các trường thêm tùy loại cảnh báo.
+          items:
+            type: object
+            required: [khach_hang_id, ma_khach_hang, ten_khach_hang]
+            properties:
+              khach_hang_id: { type: string, format: uuid }
+              ma_khach_hang: { type: [string, 'null'] }
+              ten_khach_hang: { type: [string, 'null'] }
+            additionalProperties: true
+    Overview:
+      type: object
+      required:
+        [
+          loc,
+          the,
+          viec_gap,
+          theo_nhan_vien,
+          canh_bao_ho_so,
+          hop_dong_sap_het_han,
+          khach_quan_ly,
+          ket_qua,
+        ]
+      properties:
+        loc:
+          $ref: '#/components/schemas/OverviewLoc'
+        the:
+          type: object
+          description: >-
+            Thẻ chỉ số theo khóa: viec_qua_han, viec_hom_nay, viec_7_ngay, bc_cho_toi_duyet, bc_tra_ve, bc_cho_khach,
+            bc_cho_chap_nhan, bc_cho_chap_nhan_tre, bc_cho_xac_nhan, cong_no_con_lai, cong_no_qua_han, cong_no_cho_so_lieu,
+            no_thue, no_bao_hiem, hd_sap_het_han, hddt_sap_het, hddt_het_so, hddt_duoi_10, cks_sap_het, cks_het_han,
+            chung_tu_thieu, du_an_tre_cam_ket, du_an_sap_cam_ket. Thiếu quyền thì không có khóa.
+          additionalProperties:
+            $ref: '#/components/schemas/OverviewCard'
+        viec_gap:
+          type: array
+          description: Tối đa 15 việc chưa đóng đã quá hạn hoặc đến hạn trong 7 ngày, hạn sớm trước.
+          items:
+            type: object
+            required:
+              [
+                id,
+                code,
+                tieu_de,
+                han_xu_ly,
+                trang_thai,
+                khach_hang_id,
+                ten_khach_hang,
+                nguoi_thuc_hien,
+                ten_nguoi_thuc_hien,
+                qua_han,
+              ]
+            properties:
+              id: { type: string, format: uuid }
+              code: { type: string }
+              tieu_de: { type: [string, 'null'] }
+              han_xu_ly: { type: [string, 'null'], format: date }
+              trang_thai: { type: [string, 'null'] }
+              khach_hang_id: { type: [string, 'null'], format: uuid }
+              ten_khach_hang: { type: [string, 'null'] }
+              nguoi_thuc_hien: { type: [string, 'null'], format: uuid }
+              ten_nguoi_thuc_hien: { type: [string, 'null'] }
+              qua_han: { type: boolean }
+        theo_nhan_vien:
+          type: array
+          description: Việc mở theo người thực hiện; rỗng với nhân viên (phạm vi bản thân).
+          items:
+            type: object
+            required: [nguoi_dung_id, ho_ten, mo, qua_han]
+            properties:
+              nguoi_dung_id: { type: [string, 'null'], format: uuid }
+              ho_ten: { type: [string, 'null'] }
+              mo: { type: integer }
+              qua_han: { type: integer }
+        canh_bao_ho_so:
+          type: object
+          description: hddt, chu_ky_so_sap_het, chu_ky_so_het_han, chung_tu_thieu (thiếu quyền KH_XEM thì rỗng).
+          additionalProperties:
+            $ref: '#/components/schemas/OverviewCanhBao'
+        hop_dong_sap_het_han:
+          type: array
+          items:
+            type: object
+            required: [id, code, so_hd, den_ngay, khach_hang_id, ten_khach_hang]
+            properties:
+              id: { type: string, format: uuid }
+              code: { type: string }
+              so_hd: { type: [string, 'null'] }
+              den_ngay: { type: [string, 'null'], format: date }
+              khach_hang_id: { type: [string, 'null'], format: uuid }
+              ten_khach_hang: { type: [string, 'null'] }
+        khach_quan_ly:
+          $ref: '#/components/schemas/OverviewKhachQuanLy'
+        ket_qua:
+          $ref: '#/components/schemas/OverviewKetQua'
+    ServiceCompletionProposals:
+      type: object
+      required: [so_ngay, rows]
+      properties:
+        so_ngay: { type: integer }
+        rows:
+          type: array
+          items:
+            type: object
+            required:
+              [
+                khach_hang_id,
+                ma_khach_hang,
+                ten_khach_hang,
+                mst,
+                nhan_vien_id,
+                ten_nhan_vien,
+                loai,
+                xong_ngay,
+                con_no,
+                viec_mo,
+              ]
+            properties:
+              khach_hang_id: { type: string, format: uuid }
+              ma_khach_hang: { type: string }
+              ten_khach_hang: { type: [string, 'null'] }
+              mst: { type: [string, 'null'] }
+              nhan_vien_id: { type: [string, 'null'], format: uuid }
+              ten_nhan_vien: { type: [string, 'null'] }
+              loai: { type: string, enum: [giay_phep, vu_viec_khac] }
+              xong_ngay: { type: string, format: date }
+              con_no: { type: number }
+              viec_mo: { type: integer }
+    ServiceCompletionApply:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_ids]
+      properties:
+        khach_hang_ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { type: string, format: uuid }
+        ghi_chu: { type: string, maxLength: 150 }
+    ServiceCompletionApplyResult:
+      type: object
+      required: [da_duyet, bo_qua]
+      properties:
+        da_duyet:
+          type: array
+          items: { type: string, format: uuid }
+        bo_qua:
+          type: array
+          items:
+            type: object
+            required: [khach_hang_id, ly_do]
+            properties:
+              khach_hang_id: { type: string, format: uuid }
+              ly_do: { type: string }
+    SearchResult:
+      type: object
+      required: [q, nhom]
+      properties:
+        q: { type: string }
+        nhom:
+          type: array
+          items:
+            type: object
+            required: [ma, ten, con_nua, muc]
+            properties:
+              ma:
+                type: string
+                enum:
+                  [
+                    khach_hang,
+                    don_hang,
+                    bao_gia,
+                    hop_dong,
+                    bao_cao,
+                    cong_viec,
+                    du_an,
+                    co_hoi,
+                    lien_he,
+                  ]
+              ten: { type: string }
+              con_nua: { type: boolean }
+              muc:
+                type: array
+                items:
+                  type: object
+                  required: [id, code, tieu_de, phu_de]
+                  properties:
+                    id: { type: string, format: uuid }
+                    code: { type: string }
+                    tieu_de: { type: string }
+                    phu_de: { type: string }
     CustomerContacts:
       type: object
       additionalProperties: false

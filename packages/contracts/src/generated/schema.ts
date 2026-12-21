@@ -3793,10 +3793,289 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tổng quan (chỉ nhân viên)
+         * @description Chỉ số theo phạm vi dữ liệu của người gọi. Nhân viên (phạm vi bản thân) luôn xem "của tôi"; quản lý chọn
+         *     `nv` trong cây của mình (ngoài phạm vi: 403 `out_of_scope`). Khối hay thẻ thiếu quyền xem thì vắng mặt
+         *     (`the` không có khóa đó, `tien_thu` … là null). Định nghĩa từng chỉ số: docs/handover/S50.md.
+         *     Mỗi thẻ kèm `duong_dan` + `query` của API danh sách; `khop_danh_sach` = true khi danh sách đó trả đúng số dòng.
+         */
+        get: operations["getOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/overview/service-completion-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Khách đề xuất chuyển "Hoàn thành dịch vụ" (KH_SUA)
+         * @description Khách đang hợp tác, không còn dịch vụ định kỳ, dự án hay đơn đang làm, đã từng làm xong và xong cách đây
+         *     ít nhất `so_ngay` ngày (cài đặt KhGiayPhep_SoNgay, mặc định 30). Theo phạm vi khách của người gọi.
+         */
+        get: operations["listServiceCompletionProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/overview/service-completion-proposals:apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duyệt hàng loạt chuyển "Hoàn thành dịch vụ" (KH_SUA)
+         * @description Tối đa 500 khách. Tính lại điều kiện lúc duyệt; khách không còn đủ điều kiện hoặc ngoài phạm vi
+         *     không đổi và nằm trong `bo_qua`. Ghi nhật ký từng khách.
+         */
+        post: operations["applyServiceCompletionProposals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tìm toàn hệ thống (chỉ nhân viên)
+         * @description Khách, đơn, báo giá, hợp đồng, báo cáo, công việc, dự án, cơ hội, người liên hệ. Chỉ nhóm người gọi có quyền
+         *     xem, chỉ bản ghi trong phạm vi. Không phân biệt dấu; mọi từ phải khớp; số điện thoại cần từ 6 chữ số.
+         *     Dưới 2 ký tự trả danh sách rỗng.
+         */
+        get: operations["searchAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        KhachTt: "dang_hop_tac" | "tam_dung" | "tat_ca";
+        OverviewCard: {
+            /** @description Số dòng, hoặc số tiền VND với thẻ tiền. */
+            so: number;
+            /** @description Số dòng danh sách của thẻ tiền hoặc thẻ có số dòng riêng. */
+            so_dong?: number;
+            /** @description API danh sách mở từ thẻ; null khi chưa có danh sách riêng. */
+            duong_dan: string | null;
+            query: {
+                [key: string]: string;
+            } | null;
+            khop_danh_sach: boolean;
+        };
+        OverviewLoc: {
+            /** Format: uuid */
+            nv: string | null;
+            ten_nv: string | null;
+            /** @enum {string|null} */
+            mang: "ke_toan" | "phap_ly" | null;
+            khach_tt: components["schemas"]["KhachTt"];
+            ky: string;
+            /** Format: date */
+            tu: string;
+            /** Format: date */
+            den: string;
+            /** Format: date */
+            truoc_tu: string;
+            /** Format: date */
+            truoc_den: string;
+            /** Format: date */
+            hom_nay: string;
+        };
+        OverviewKetQuaKy: {
+            /** Format: date */
+            tu: string;
+            /** Format: date */
+            den: string;
+            viec_xong: number;
+            viec_dung_han: number;
+            bc_nop: number;
+            bc_dung_han: number;
+            kh_moi: number;
+            /** @description Cần CN_XEM. */
+            tien_thu: number | null;
+            /** @description Cần CN_XEM và DH_XEM. */
+            don_moi: number | null;
+            /** @description Chưa VAT; cần CN_XEM và DH_XEM. */
+            gia_tri_don: number | null;
+            /** @description Chưa VAT; cần CN_XEM. */
+            doanh_thu: number | null;
+        };
+        OverviewKetQua: components["schemas"]["OverviewKetQuaKy"] & {
+            truoc: components["schemas"]["OverviewKetQuaKy"];
+            /** @description Phần trăm đổi so với kỳ trước; null khi kỳ trước bằng 0 hoặc không có quyền xem. */
+            so_voi_ky_truoc: {
+                [key: string]: number | null;
+            };
+        };
+        OverviewKhachQuanLy: {
+            tong: number;
+            dang_hop_tac: number;
+            tam_dung: number;
+            hoan_thanh: number;
+            thanh_ly: number;
+            theo_tinh_trang: {
+                [key: string]: number;
+            };
+            theo_nv: {
+                /** Format: uuid */
+                nguoi_dung_id: string | null;
+                ho_ten: string | null;
+                chua_phan_cong: boolean;
+                chon: boolean;
+                tong: number;
+                dang_hop_tac: number;
+                tam_dung: number;
+                hoan_thanh: number;
+                thanh_ly: number;
+            }[];
+            /** @description Số khách đề xuất; null khi không có KH_SUA. */
+            de_xuat_hoan_thanh: number | null;
+            so_ngay_hoan_thanh: number;
+        };
+        OverviewCanhBao: {
+            so: number;
+            /** @description Tối đa 10 dòng đầu; các trường thêm tùy loại cảnh báo. */
+            dong: ({
+                /** Format: uuid */
+                khach_hang_id: string;
+                ma_khach_hang: string | null;
+                ten_khach_hang: string | null;
+            } & {
+                [key: string]: unknown;
+            })[];
+        };
+        Overview: {
+            loc: components["schemas"]["OverviewLoc"];
+            /** @description Thẻ chỉ số theo khóa: viec_qua_han, viec_hom_nay, viec_7_ngay, bc_cho_toi_duyet, bc_tra_ve, bc_cho_khach, bc_cho_chap_nhan, bc_cho_chap_nhan_tre, bc_cho_xac_nhan, cong_no_con_lai, cong_no_qua_han, cong_no_cho_so_lieu, no_thue, no_bao_hiem, hd_sap_het_han, hddt_sap_het, hddt_het_so, hddt_duoi_10, cks_sap_het, cks_het_han, chung_tu_thieu, du_an_tre_cam_ket, du_an_sap_cam_ket. Thiếu quyền thì không có khóa. */
+            the: {
+                [key: string]: components["schemas"]["OverviewCard"];
+            };
+            /** @description Tối đa 15 việc chưa đóng đã quá hạn hoặc đến hạn trong 7 ngày, hạn sớm trước. */
+            viec_gap: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                tieu_de: string | null;
+                /** Format: date */
+                han_xu_ly: string | null;
+                trang_thai: string | null;
+                /** Format: uuid */
+                khach_hang_id: string | null;
+                ten_khach_hang: string | null;
+                /** Format: uuid */
+                nguoi_thuc_hien: string | null;
+                ten_nguoi_thuc_hien: string | null;
+                qua_han: boolean;
+            }[];
+            /** @description Việc mở theo người thực hiện; rỗng với nhân viên (phạm vi bản thân). */
+            theo_nhan_vien: {
+                /** Format: uuid */
+                nguoi_dung_id: string | null;
+                ho_ten: string | null;
+                mo: number;
+                qua_han: number;
+            }[];
+            /** @description hddt, chu_ky_so_sap_het, chu_ky_so_het_han, chung_tu_thieu (thiếu quyền KH_XEM thì rỗng). */
+            canh_bao_ho_so: {
+                [key: string]: components["schemas"]["OverviewCanhBao"];
+            };
+            hop_dong_sap_het_han: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                so_hd: string | null;
+                /** Format: date */
+                den_ngay: string | null;
+                /** Format: uuid */
+                khach_hang_id: string | null;
+                ten_khach_hang: string | null;
+            }[];
+            khach_quan_ly: components["schemas"]["OverviewKhachQuanLy"];
+            ket_qua: components["schemas"]["OverviewKetQua"];
+        };
+        ServiceCompletionProposals: {
+            so_ngay: number;
+            rows: {
+                /** Format: uuid */
+                khach_hang_id: string;
+                ma_khach_hang: string;
+                ten_khach_hang: string | null;
+                mst: string | null;
+                /** Format: uuid */
+                nhan_vien_id: string | null;
+                ten_nhan_vien: string | null;
+                /** @enum {string} */
+                loai: "giay_phep" | "vu_viec_khac";
+                /** Format: date */
+                xong_ngay: string;
+                con_no: number;
+                viec_mo: number;
+            }[];
+        };
+        ServiceCompletionApply: {
+            khach_hang_ids: string[];
+            ghi_chu?: string;
+        };
+        ServiceCompletionApplyResult: {
+            da_duyet: string[];
+            bo_qua: {
+                /** Format: uuid */
+                khach_hang_id: string;
+                ly_do: string;
+            }[];
+        };
+        SearchResult: {
+            q: string;
+            nhom: {
+                /** @enum {string} */
+                ma: "khach_hang" | "don_hang" | "bao_gia" | "hop_dong" | "bao_cao" | "cong_viec" | "du_an" | "co_hoi" | "lien_he";
+                ten: string;
+                con_nua: boolean;
+                muc: {
+                    /** Format: uuid */
+                    id: string;
+                    code: string;
+                    tieu_de: string;
+                    phu_de: string;
+                }[];
+            }[];
+        };
         CustomerContacts: {
             rows: {
                 /** Format: uuid */
@@ -10777,6 +11056,8 @@ export interface operations {
     listContracts: {
         parameters: {
             query?: {
+                /** @description Chỉ dòng của khách có trạng thái đang tính như Tổng quan: dang_hop_tac (kèm hoan_thanh_dich_vu), tam_dung (thêm khách tạm dừng) hoặc tat_ca. Không gửi thì không lọc. */
+                khach_tt?: components["schemas"]["KhachTt"];
                 q?: string;
                 trang_thai?: "nhap" | "hieu_luc" | "sap_het_han" | "het_han" | "thanh_ly";
                 khach_hang_id?: string;
@@ -11142,6 +11423,12 @@ export interface operations {
     listTasks: {
         parameters: {
             query?: {
+                /** @description Chỉ dòng của khách có trạng thái đang tính như Tổng quan: dang_hop_tac (kèm hoan_thanh_dich_vu), tam_dung (thêm khách tạm dừng) hoặc tat_ca. Không gửi thì không lọc. */
+                khach_tt?: components["schemas"]["KhachTt"];
+                /** @description Hạn xử lý từ ngày (gồm), chỉ việc chưa đóng. */
+                han_tu?: string;
+                /** @description Hạn xử lý đến ngày (gồm), chỉ việc chưa đóng. */
+                han_den?: string;
                 q?: string;
                 trang_thai?: "chua_bat_dau" | "dang_lam" | "cho_khach_bo_sung" | "cho_duyet" | "hoan_thanh" | "huy";
                 mo?: "true" | "false";
@@ -12054,6 +12341,10 @@ export interface operations {
     listReceivables: {
         parameters: {
             query?: {
+                /** @description Chỉ dòng của khách có trạng thái đang tính như Tổng quan: dang_hop_tac (kèm hoan_thanh_dich_vu), tam_dung (thêm khách tạm dừng) hoặc tat_ca. Không gửi thì không lọc. */
+                khach_tt?: components["schemas"]["KhachTt"];
+                /** @description true: còn phải thu và quá hạn thanh toán (han_tt trước hôm nay, giờ Việt Nam). */
+                qua_han?: "true" | "false";
                 /** @description Mã công nợ, mã dịch vụ, diễn giải, mã/tên/MST khách. */
                 q?: string;
                 ky?: components["schemas"]["KyThu"];
@@ -14349,6 +14640,8 @@ export interface operations {
     listReports: {
         parameters: {
             query?: {
+                /** @description Chỉ dòng của khách có trạng thái đang tính như Tổng quan: dang_hop_tac (kèm hoan_thanh_dich_vu), tam_dung (thêm khách tạm dừng) hoặc tat_ca. Không gửi thì không lọc. */
+                khach_tt?: components["schemas"]["KhachTt"];
                 q?: string;
                 khach_hang_id?: string;
                 trang_thai?: components["schemas"]["ReportStatus"];
@@ -16797,6 +17090,120 @@ export interface operations {
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    getOverview: {
+        parameters: {
+            query?: {
+                /** @description Nhân viên cần xem (quản lý); bỏ qua với nhân viên. */
+                nv?: string;
+                mang?: "ke_toan" | "phap_ly";
+                khach_tt?: components["schemas"]["KhachTt"];
+                /** @description d0 hôm nay, w0/w1 tuần này/trước (thứ Hai–Chủ nhật), m0/m1 tháng, q0/q1 quý, y0/y1 năm, tuy tùy chọn. Mặc định m0. */
+                ky?: "d0" | "w0" | "w1" | "m0" | "m1" | "q0" | "q1" | "y0" | "y1" | "tuy";
+                /** @description Chỉ với ky=tuy; thiếu thì đầu tháng. */
+                tu?: string;
+                /** @description Chỉ với ky=tuy; thiếu thì hôm nay. */
+                den?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tổng quan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listServiceCompletionProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách đề xuất */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceCompletionProposals"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    applyServiceCompletionProposals: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceCompletionApply"];
+            };
+        };
+        responses: {
+            /** @description Kết quả duyệt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceCompletionApplyResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    searchAll: {
+        parameters: {
+            query: {
+                q: string;
+                /** @description Số mục tối đa mỗi nhóm (mặc định 6). */
+                toi_da?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả theo nhóm */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
 }

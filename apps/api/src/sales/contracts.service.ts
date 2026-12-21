@@ -6,6 +6,7 @@ import { ENUM_NGHIEP_VU, kiem_kich_hoat_hop_dong, ngay_viet_nam } from '@dnl/dom
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { KhachTtQuery, locKhachTt } from '../common/khach-tt.js';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import type { UserActor } from '../auth/actor.js';
 import {
@@ -59,6 +60,8 @@ export const ContractQuery = z.object({
   q: z.string().trim().max(100).optional(),
   trang_thai: z.enum(E.TT_HD.ma as [string, ...string[]]).optional(),
   khach_hang_id: z.uuid().optional(),
+  /** Chỉ hợp đồng của khách có trạng thái đang tính (như Tổng quan). */
+  khach_tt: KhachTtQuery.optional(),
   ...pageQuery,
 });
 
@@ -139,6 +142,7 @@ export class ContractsService {
             : undefined,
           query.trang_thai ? eq(hopDong.trangThai, query.trang_thai) : undefined,
           query.khach_hang_id ? eq(hopDong.khachHangId, query.khach_hang_id) : undefined,
+          locKhachTt(hopDong.khachHangId, query.khach_tt),
           truocCursor(hopDong.code, query.cursor),
         ),
       )
