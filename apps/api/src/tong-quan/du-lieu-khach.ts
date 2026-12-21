@@ -2,9 +2,22 @@
  * Dữ kiện phục vụ của khách (`Business.js:kh_vdMaps_`): dịch vụ đang dùng, dự án, đơn, nợ, việc mở.
  * SQL chỉ gom số liệu theo khách; quy tắc phân loại ở `@dnl/domain` `tong-quan.ts`.
  */
-import { MANG_MAC_DINH, type DuLieuPhucVu } from '@dnl/domain';
+import {
+  doc_so_ngay_hoan_thanh,
+  khach_thuoc_mang,
+  MANG_MAC_DINH,
+  nhom_khach,
+  phuc_vu_khach,
+  type DuLieuPhucVu,
+  type MangTongQuan,
+  type NhomKhach,
+} from '@dnl/domain';
 import { sql, type SQL } from 'drizzle-orm';
+import type { UserActor } from '../auth/actor.js';
+import { khachTrongPhamVi } from '../common/chung.js';
+import { caiDatChu } from '../common/du-lieu.js';
 import type { DbOrTx } from '../db/client.js';
+import type { ScopeService } from '../scope/scope.service.js';
 
 export interface KhachPhucVu {
   id: string;
@@ -201,4 +214,52 @@ export async function docKhachPhucVu(
     con_no: Number(r.con_no ?? 0),
     viec_mo: r.viec_mo ?? 0,
   }));
+}
+
+/** Nhóm của khối "Khách hàng tôi quản lý"; `dang_va_tam_dung` = hai nhóm cộng lại (số theo tình trạng DN). */
+export const NHOM_QL = [
+  'dang_hop_tac',
+  'tam_dung',
+  'hoan_thanh',
+  'thanh_ly',
+  'dang_va_tam_dung',
+] as const;
+export type NhomQl = (typeof NHOM_QL)[number];
+
+/** Phân loại một khách cho khối quản lý (dùng chung Tổng quan và danh sách khách để số bằng nhau). */
+export function phanLoaiKhach(
+  k: KhachPhucVu,
+  mang: MangTongQuan | null,
+  homNay: string,
+  soNgay: number,
+) {
+  const pv = phuc_vu_khach(k.facts, homNay, soNgay);
+  return {
+    pv,
+    trongMang: khach_thuoc_mang(mang, pv, !!k.nv_phap_ly),
+    nhom: nhom_khach(k.trang_thai, mang, pv) as NhomKhach,
+  };
+}
+
+export function thuocNhomQl(nhom: NhomKhach, loc: NhomQl): boolean {
+  return loc === 'dang_va_tam_dung' ? nhom === 'dang_hop_tac' || nhom === 'tam_dung' : nhom === loc;
+}
+
+/** Id khách của khối quản lý theo nv, mảng, nhóm (danh sách khách mở từ Tổng quan). */
+export async function idKhachQuanLy(
+  db: DbOrTx,
+  scope: ScopeService,
+  actor: UserActor,
+  loc: { nv?: string; mang?: MangTongQuan; nhom?: NhomQl },
+  homNay: string,
+): Promise<string[]> {
+  const soNgay = doc_so_ngay_hoan_thanh(await caiDatChu(db, 'KhGiayPhep_SoNgay'));
+  const tatCa = await docKhachPhucVu(db, khachTrongPhamVi(scope, actor), homNay);
+  return tatCa
+    .filter((k) => {
+      if (loc.nv && k.nv_phu_trach !== loc.nv && k.nv_phap_ly !== loc.nv) return false;
+      const x = phanLoaiKhach(k, loc.mang ?? null, homNay, soNgay);
+      return x.trongMang && (!loc.nhom || thuocNhomQl(x.nhom, loc.nhom));
+    })
+    .map((k) => k.id);
 }

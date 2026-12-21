@@ -353,6 +353,8 @@ export const traoDoi = crm.table(
     /** Tin nhân viên gửi từ app: nhóm tin trong `sys.tin_di`, để xem trạng thái gửi. */
     nhomTinId: uuid('nhom_tin_id'),
     luc: timestamp('luc', { withTimezone: true }).notNull(),
+    /** Nhân viên đã mở luồng (`NV_DaXem` hệ cũ): một người mở là đã xem cho cả công ty. Trống = chưa đọc. */
+    nvDaXemLuc: timestamp('nv_da_xem_luc', { withTimezone: true }),
     xoaNoiDungLuc: timestamp('xoa_noi_dung_luc', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     /** Cột chung để @dnl/migrate nạp lại không đổi gì (xóa mềm dòng đã chuyển mà nguồn không còn). */
@@ -363,6 +365,9 @@ export const traoDoi = crm.table(
   (t) => [
     uniqueIndex('trao_doi_ma_ngoai_uq').on(t.maNgoai),
     index('trao_doi_khach_hang_idx').on(t.khachHangId, t.luc),
+    index('trao_doi_chua_doc_idx')
+      .on(t.khachHangId)
+      .where(sql`${t.benGui} = 'khach' and ${t.nvDaXemLuc} is null and ${t.deletedAt} is null`),
     check('trao_doi_ben_gui_chk', sql`${t.benGui} in ('khach','nhan_vien')`),
     check('trao_doi_kenh_chk', sql`${t.kenh} in ('zalo','cong_khach','email')`),
   ],

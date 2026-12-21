@@ -6,7 +6,7 @@ import { ENUM_NGHIEP_VU, ngay_viet_nam } from '@dnl/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import { KhachTtQuery, locKhachTt } from '../common/khach-tt.js';
+import { KhachTtQuery, kiemNv, locKhachTt, locNv, MangQuery, NvQuery } from '../common/khach-tt.js';
 import type { UserActor } from '../auth/actor.js';
 import { like, mangCuaActor, notFound, tenNguoiDung } from '../common/chung.js';
 import { moiNhatTruoc, truocCursor } from '../common/cursor-ma.js';
@@ -48,6 +48,10 @@ export const ReceivableQuery = z.object({
   qua_han: boolStr,
   /** Chỉ dòng của khách có trạng thái đang tính (như Tổng quan). */
   khach_tt: KhachTtQuery.optional(),
+  /** Chỉ dòng của khách do nhân viên này phụ trách (kế toán hoặc pháp lý); trong cây của người gọi. */
+  nv: NvQuery.optional(),
+  /** Cộng thêm bộ lọc mảng (như Tổng quan). */
+  mang: MangQuery.optional(),
   ...pageQuery,
 });
 
@@ -144,8 +148,11 @@ export class ReceivablesService {
   async list(actor: UserActor, query: z.infer<typeof ReceivableQuery>) {
     const q = query.q ? like(query.q) : undefined;
     const homNay = ngay_viet_nam();
+    await kiemNv(this.scope, this.db, actor, query.nv);
     const where = and(
       this.trongPhamVi(actor),
+      query.mang ? mangCongNo(query.mang) : undefined,
+      locNv(congNo.khachHangId, query.nv),
       q
         ? or(
             ilike(congNo.code, q),

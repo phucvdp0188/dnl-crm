@@ -9,11 +9,8 @@ import {
   cong_ngay,
   doc_so_ngay_hoan_thanh,
   de_xuat_hoan_thanh,
-  khach_thuoc_mang,
-  nhom_khach,
   phan_bo_doanh_thu,
   phan_tram_so_ky_truoc,
-  phuc_vu_khach,
   tinh_trang_cks,
   type MangRieng,
   type NhomKhach,
@@ -56,7 +53,8 @@ import { suDungTheoKhach } from '../ho-so/hddt-du-lieu.js';
 import { mangCongNo, mangCongViec, mangDonHang, mangDuAn, mangHopDong } from '../scope/mang-sql.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { dungBoiCanh, type BoiCanh, type OverviewQueryT } from './bo-loc.js';
-import { docKhachPhucVu } from './du-lieu-khach.js';
+import { docKhachPhucVu, phanLoaiKhach } from './du-lieu-khach.js';
+import { KhoiBoSungService } from './khoi-bo-sung.service.js';
 
 const CON_MO = or(
   isNull(congViec.trangThai),
@@ -94,6 +92,7 @@ export class TongQuanService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly scope: ScopeService,
+    private readonly bs: KhoiBoSungService,
   ) {}
 
   /** Điều kiện mảng: mảng của người gọi và mảng chọn thêm ở bộ lọc (cả hai cùng áp). */
@@ -106,6 +105,11 @@ export class TongQuanService {
     return !b.mang || b.mang === b.mangActor;
   }
 
+  /** Tham số `nv`, `mang` của API danh sách (công nợ, hợp đồng, khách) để danh sách khớp số của thẻ. */
+  private queryNvMang(b: BoiCanh): Record<string, string> {
+    return { ...(b.who ? { nv: b.who } : {}), ...(b.mang ? { mang: b.mang } : {}) };
+  }
+
   /** Khách của dòng: có người xem cụ thể thì theo khách của người đó, không thì chỉ theo trạng thái. */
   private khachDong(b: BoiCanh, col: SQL): SQL | undefined {
     return b.who ? sql`${col} in ${b.khTinh}` : locKhachTt(col, b.khachTt);
@@ -113,18 +117,26 @@ export class TongQuanService {
 
   async lay(actor: UserActor, q: OverviewQueryT) {
     const b = await dungBoiCanh(this.scope, this.db, actor, q);
-    const [viec, bc, cn, no, hd, hs, kq, kqTruoc, khachQL, ck] = await Promise.all([
-      this.viec(b),
-      this.baoCao(b),
-      this.congNo(b),
-      this.noThueBh(b),
-      this.hopDongSapHet(b),
-      this.canhBaoHoSo(b),
-      this.ketQua(b, b.khoang.tu, b.khoang.den),
-      this.ketQua(b, b.khoang.truoc_tu, b.khoang.truoc_den),
-      this.khachQuanLy(b),
-      this.duAnCamKet(b),
-    ]);
+    const [viec, bc, cn, no, hd, hs, kq, kqTruoc, khachQL, ck, phi, tuoi, coHoi, tin, pm, dv, don] =
+      await Promise.all([
+        this.viec(b),
+        this.baoCao(b),
+        this.congNo(b),
+        this.noThueBh(b),
+        this.hopDongSapHet(b),
+        this.canhBaoHoSo(b),
+        this.ketQua(b, b.khoang.tu, b.khoang.den),
+        this.ketQua(b, b.khoang.truoc_tu, b.khoang.truoc_den),
+        this.khachQuanLy(b),
+        this.duAnCamKet(b),
+        this.bs.phiTheoKy(b),
+        this.bs.tuoiNo(b),
+        this.bs.coHoi(b),
+        this.bs.tinChuaDoc(b),
+        this.bs.pmkt(b),
+        this.bs.dichVuCoHan(b),
+        this.bs.donPhapLyChuaDuAn(b),
+      ]);
     const tenNv = b.who
       ? ((await this.db.select({ ten: users.hoTen }).from(users).where(eq(users.id, b.who)))[0]
           ?.ten ?? null)
@@ -158,7 +170,20 @@ export class TongQuanService {
         truoc_den: b.khoang.truoc_den,
         hom_nay: b.homNay,
       },
-      the: { ...viec.the, ...bc.the, ...cn, ...no, ...hd.the, ...hs.the, ...ck },
+      the: {
+        ...viec.the,
+        ...bc.the,
+        ...cn,
+        ...no,
+        ...hd.the,
+        ...hs.the,
+        ...ck,
+        ...tin,
+        ...pm,
+        ...dv,
+        ...don,
+      },
+      bieu_do: { phi_theo_ky: phi, tuoi_no: tuoi, co_hoi_theo_giai_doan: coHoi },
       viec_gap: viec.gap,
       theo_nhan_vien: viec.theo_nv,
       canh_bao_ho_so: hs.canh_bao,
@@ -358,8 +383,8 @@ export class TongQuanService {
       })
       .from(congNo)
       .where(dk);
-    const khop = !b.who && this.khopMang(b);
-    const base = { khach_tt: b.khachTt };
+    const khop = true;
+    const base = { khach_tt: b.khachTt, ...this.queryNvMang(b) };
     return {
       cong_no_con_lai: the(
         Number(r!.tien),
@@ -455,8 +480,8 @@ export class TongQuanService {
         hd_sap_het_han: the(
           Number(r!.so),
           '/v1/contracts',
-          { trang_thai: 'sap_het_han', khach_tt: b.khachTt },
-          !b.who && this.khopMang(b),
+          { trang_thai: 'sap_het_han', khach_tt: b.khachTt, ...this.queryNvMang(b) },
+          true,
         ),
       } as Record<string, TheChiSo>,
       dong,
@@ -781,13 +806,8 @@ export class TongQuanService {
       b.homNay,
     );
     const tinh = tatCa.map((k) => {
-      const pv = phuc_vu_khach(k.facts, b.homNay, soNgay);
-      return {
-        k,
-        pv,
-        trongMang: khach_thuoc_mang(b.mang, pv, !!k.nv_phap_ly),
-        nhom: nom(nhom_khach(k.trang_thai, b.mang, pv)),
-      };
+      const x = phanLoaiKhach(k, b.mang, b.homNay, soNgay);
+      return { k, pv: x.pv, trongMang: x.trongMang, nhom: nom(x.nhom) };
     });
     const dem = (ds: typeof tinh) => {
       const o = { tong: ds.length, dang_hop_tac: 0, tam_dung: 0, hoan_thanh: 0, thanh_ly: 0 };
@@ -829,6 +849,7 @@ export class TongQuanService {
           ho_ten: id ? (ten.get(id) ?? null) : null,
           chua_phan_cong: !id,
           chon: !!id && id === b.who,
+          query: { [truong]: id ?? '_trong', ...(b.mang ? { mang: b.mang } : {}) },
           ...dem(ds),
         }))
         .sort((x, y) => y.tong - x.tong);
@@ -841,6 +862,10 @@ export class TongQuanService {
     return {
       ...khach,
       theo_tinh_trang: theoTinhTrang,
+      danh_sach: {
+        duong_dan: '/v1/customers',
+        query: { ...(b.who ? { nv: b.who } : {}), ...(b.mang ? { mang: b.mang } : {}) },
+      },
       theo_nv: theoNv,
       de_xuat_hoan_thanh: deXuat,
       so_ngay_hoan_thanh: soNgay,
