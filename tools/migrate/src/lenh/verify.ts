@@ -947,6 +947,8 @@ export function giong_nhau(db: unknown, tf: unknown, kieu: string): boolean {
 
 /** Cột spec ghi `giu` nhưng ETL còn dẫn xuất tiếp (`viec-dinh-ky.ts`): không so với chuỗi gốc. */
 const DAN_XUAT = new Set([
+  'sys.mang_nghiep_vu.mang',
+  'sys.mang_nghiep_vu.loai_du_lieu',
   'ops.cong_viec.ky',
   'ops.lich_nghia_vu.thang',
   'ops.lich_nghia_vu.ngay',
