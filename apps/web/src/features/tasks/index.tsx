@@ -40,6 +40,10 @@ import { FormViec } from './form';
 import { FormSuaViec } from './form-sua';
 import { bangXuatViec } from './xuat';
 
+/** Trạng thái khách do Tổng quan truyền sang; giá trị lạ bỏ qua. */
+const docKhachTt = (v: string | null) =>
+  v === 'dang_hop_tac' || v === 'tam_dung' || v === 'tat_ca' ? v : undefined;
+
 type TtCv = S['TaskStatus']['trang_thai'];
 const TT_THEO_LOC: Record<string, TtCv | undefined> = {
   cho_duyet: 'cho_duyet',
@@ -51,12 +55,19 @@ export function DanhSachViec() {
   const sp = useSearchParams();
   const coQuyen = useQuyen();
   const [cuaToi, setCuaToi] = useState(sp.get('cua_toi') !== 'false');
-  const [loc, setLoc] = useState(sp.get('loc') ?? 'mo');
+  // Thẻ Tổng quan mở màn này kèm bộ lọc của API (`khach_tt`, `han_tu`, `han_den`, `qua_han`, `nguoi_thuc_hien`).
+  const khachTt = docKhachTt(sp.get('khach_tt'));
+  const hanTu = sp.get('han_tu') ?? undefined;
+  const hanDen = sp.get('han_den') ?? undefined;
+  const [loc, setLoc] = useState(
+    sp.get('loc') ??
+      (sp.get('qua_han') === 'true' ? 'qua_han' : hanTu || hanDen ? 'han_khoang' : 'mo'),
+  );
   const [xem, setXem] = useState(sp.get('xem') === 'kanban' ? 'kanban' : 'ds');
   const [tt, setTt] = useState('');
   const [tim, setTim] = useState('');
   const q = useTre(tim.trim());
-  const [nguoi, setNguoi] = useState('');
+  const [nguoi, setNguoi] = useState(sp.get('nguoi_thuc_hien') ?? '');
   const [khach, setKhach] = useState('');
   // Màn hình và nút xuất Excel dùng chung lệnh gọi này nên cùng bộ lọc, cùng quyền.
   const tai = (cursor?: string) =>
@@ -69,6 +80,9 @@ export function DanhSachViec() {
             mo: tt ? undefined : loc === 'mo' ? 'true' : loc === 'tat_ca' ? 'false' : undefined,
             qua_han: loc === 'qua_han' ? 'true' : undefined,
             han: loc === 'hom_nay' || loc === '7_ngay' ? loc : undefined,
+            han_tu: loc === 'han_khoang' ? hanTu : undefined,
+            han_den: loc === 'han_khoang' ? hanDen : undefined,
+            khach_tt: khachTt,
             q: q || undefined,
             nguoi_thuc_hien: nguoi || undefined,
             khach_hang_id: khach || undefined,
@@ -79,7 +93,10 @@ export function DanhSachViec() {
         },
       }),
     );
-  const ds = useDanhSach(['tasks', cuaToi, loc, tt, q, nguoi, khach, xem], tai);
+  const ds = useDanhSach(
+    ['tasks', cuaToi, loc, tt, q, nguoi, khach, xem, khachTt, hanTu, hanDen],
+    tai,
+  );
   return (
     <>
       <TieuDe ten="Công việc">
@@ -128,6 +145,7 @@ export function DanhSachViec() {
           { ma: 'hom_nay', nhan: 'Hạn hôm nay' },
           { ma: '7_ngay', nhan: 'Hạn 7 ngày tới' },
           { ma: 'qua_han', nhan: 'Quá hạn' },
+          ...(hanTu || hanDen ? [{ ma: 'han_khoang', nhan: 'Hạn trong khoảng' }] : []),
           { ma: 'cho_duyet', nhan: 'Chờ duyệt' },
           { ma: 'xong', nhan: 'Đã xong' },
           { ma: 'tat_ca', nhan: 'Tất cả' },

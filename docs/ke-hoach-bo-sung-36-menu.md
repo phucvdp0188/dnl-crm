@@ -194,7 +194,7 @@ Sau merge (chủ dự án):
 - [ ] Kỳ trước bằng 0, hạn trống, hôm nay/7 ngày theo giờ Việt Nam.
 
 **K11 – Web Tổng quan**
-- [ ] 4 bộ lọc; bấm tên NV lọc, bấm lại bỏ lọc; NV chỉ thấy phạm vi của mình.
+- [x] 4 bộ lọc; bấm tên NV lọc, bấm lại bỏ lọc; NV chỉ thấy phạm vi của mình.
 
 ### Đợt B
 
