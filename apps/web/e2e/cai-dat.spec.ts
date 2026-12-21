@@ -161,14 +161,18 @@ test.describe.serial('cài đặt', () => {
     await expect(daLuu).toBeVisible();
   });
 
-  test('ma trận quyền chỉ xem; nhân viên không thấy tab và nút của CAIDAT', async ({ page }) => {
+  test('ma trận quyền: Admin thấy ô sửa; nhân viên không thấy tab và nút của CAIDAT', async ({
+    page,
+  }) => {
     await dangNhap(page);
     await page.goto('/settings/permissions');
     const bang = page.getByRole('table', { name: 'Quyền của từng vai trò' });
     await expect(bang).toBeVisible();
     await page.getByRole('searchbox', { name: 'Tìm quyền' }).fill('CAIDAT');
     await expect(bang.getByRole('rowheader')).toHaveCount(1);
-    await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
+    // Admin sửa được: mỗi ô là một hộp chọn; ô khóa cứng bị vô hiệu.
+    await expect(bang.getByRole('checkbox', { name: /^CAIDAT cho Admin/ })).toBeDisabled();
+    await expect(bang.getByRole('checkbox', { name: /^CAIDAT cho Nhà cung cấp/ })).toBeDisabled();
 
     await nut(page, 'Đăng xuất').click();
     await dangNhapBang(page, UNG_VIEN.NV[0]!);
@@ -180,7 +184,15 @@ test.describe.serial('cài đặt', () => {
     await tab.getByRole('link', { name: 'Quy trình duyệt' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Quy trình duyệt' })).toBeVisible();
     await expect(nut(page, 'Thêm quy trình')).toHaveCount(0);
-    for (const duong of ['/settings/work-board', '/settings/permissions', '/settings/renewals']) {
+    for (const duong of [
+      '/settings/work-board',
+      '/settings/permissions',
+      '/settings/renewals',
+      '/settings/services',
+      '/settings/project-templates',
+      '/settings/business-areas',
+      '/settings/audit-log',
+    ]) {
       await page.goto(duong);
       await expect(page.getByRole('main').getByRole('alert')).toContainText('không có quyền');
     }

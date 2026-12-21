@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ChonNhanVien } from '../../components/chon';
+import { ChonKhach, ChonNhanVien } from '../../components/chon';
 import {
   Bang,
   CacTruong,
@@ -30,6 +30,7 @@ import {
   docMatKhauTam,
   gocFormSua,
   gocFormTao,
+  kiemLienKet,
   MANG,
   nhanMang,
   nhanVaiTro,
@@ -154,9 +155,10 @@ export function DanhSachNguoiDung() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
   const [vaiTro, setVaiTro] = useState('');
+  const [mang, setMang] = useState('');
   const [mk, setMk] = useState<MkHien | null>(null);
   const tre = useTre(q.trim());
-  const ds = useDanhSach(['user-accounts', tre, status, vaiTro], (cursor) =>
+  const ds = useDanhSach(['user-accounts', tre, status, vaiTro, mang], (cursor) =>
     lay(
       api.GET('/v1/user-accounts', {
         params: {
@@ -164,6 +166,7 @@ export function DanhSachNguoiDung() {
             q: tre || undefined,
             status: (status || undefined) as S['UserStatus'] | undefined,
             vai_tro: (vaiTro || undefined) as VaiTro | undefined,
+            mang: (mang || undefined) as Mang | undefined,
             cursor,
           },
         },
@@ -190,7 +193,7 @@ export function DanhSachNguoiDung() {
         </NutHop>
       </TieuDe>
       <ThanhLoc
-        dang={[status, vaiTro].filter(Boolean).length}
+        dang={[status, vaiTro, mang].filter(Boolean).length}
         tim={<O ten="Tìm" type="search" value={q} onChange={(e) => setQ(e.target.value)} />}
       >
         <OChon
@@ -206,6 +209,13 @@ export function DanhSachNguoiDung() {
           luaChon={VAI_TRO_LOC}
           value={vaiTro}
           onChange={(e) => setVaiTro(e.target.value)}
+        />
+        <OChon
+          ten="Mảng"
+          trong="Tất cả"
+          luaChon={MANG}
+          value={mang}
+          onChange={(e) => setMang(e.target.value)}
         />
       </ThanhLoc>
       <The>
@@ -257,12 +267,20 @@ function FormTaoNguoiDung({ xong }: { xong: (kq: S['UserAccountSecret']) => void
     { khongGiu: true },
   );
   const laAdmin = v.vai_tro === 'AD';
+  const laNhanVien = suaDuocDayDu(v.vai_tro);
+  const [loiLk, setLoiLk] = useState<string | null>(null);
+  // Gắn khách, nhà cung cấp quyết định họ thấy dữ liệu của ai: chỉ Admin (API cũng chặn).
+  const vaiTroTao = me.vai_tro.code === 'AD' ? VAI_TRO_LOC : VAI_TRO_TAO;
   return (
     <Form
       nut="Tạo tài khoản"
       dangGui={m.isPending}
-      loi={viLoi(m.error)}
-      onGui={() => m.mutate(thanhBodyTao(v))}
+      loi={loiLk ? new Error(loiLk) : viLoi(m.error)}
+      onGui={() => {
+        const l = kiemLienKet(v);
+        setLoiLk(l);
+        if (!l) m.mutate(thanhBodyTao(v));
+      }}
     >
       <O
         ten="Tên đăng nhập"
@@ -277,30 +295,59 @@ function FormTaoNguoiDung({ xong }: { xong: (kq: S['UserAccountSecret']) => void
       <OChon
         ten="Vai trò"
         required
-        luaChon={VAI_TRO_TAO}
+        luaChon={vaiTroTao}
         value={v.vai_tro}
         onChange={dat('vai_tro')}
       />
-      <OChon
-        ten="Mảng"
-        required
-        luaChon={MANG}
-        value={laAdmin ? 'tat_ca' : v.mang}
-        disabled={laAdmin}
-        goiY={laAdmin ? 'Admin luôn thuộc mọi mảng.' : undefined}
-        onChange={dat('mang')}
-      />
-      <ChonNhanVien
-        ten="Quản lý trực tiếp"
-        trong="— Không có —"
-        giaTri={v.quan_ly}
-        doi={(id) => setV((x) => ({ ...x, quan_ly: id }))}
-      />
+      {laNhanVien ? (
+        <>
+          <OChon
+            ten="Mảng"
+            required
+            luaChon={MANG}
+            value={laAdmin ? 'tat_ca' : v.mang}
+            disabled={laAdmin}
+            goiY={laAdmin ? 'Admin luôn thuộc mọi mảng.' : undefined}
+            onChange={dat('mang')}
+          />
+          <ChonNhanVien
+            ten="Quản lý trực tiếp"
+            trong="— Không có —"
+            giaTri={v.quan_ly}
+            doi={(id) => setV((x) => ({ ...x, quan_ly: id }))}
+          />
+        </>
+      ) : null}
+      {v.vai_tro === 'KH' ? (
+        <ChonKhach
+          ten="Doanh nghiệp được thấy"
+          required
+          giaTri={v.khach_hang_id}
+          doi={(id) => setV((x) => ({ ...x, khach_hang_id: id }))}
+        />
+      ) : null}
+      {v.vai_tro === 'NCC' ? (
+        <O
+          ten="Mã đối tác (uuid)"
+          required
+          autoComplete="off"
+          goiY="Chưa có bảng đối tác nên hệ thống chưa kiểm mã này có thật không."
+          value={v.doi_tac_id}
+          onChange={dat('doi_tac_id')}
+        />
+      ) : null}
+      {!laNhanVien ? (
+        <p className="rong mo">
+          Tài khoản này chỉ thấy dữ liệu của {v.vai_tro === 'KH' ? 'doanh nghiệp' : 'đối tác'} được
+          gắn, không có mảng hay quản lý trực tiếp.
+        </p>
+      ) : null}
     </Form>
   );
 }
 
 function FormSuaNguoiDung({ u, xong }: { u: S['UserAccount']; xong: () => void }) {
+  const me = useMe();
   const [goc] = useState<FormSua>(() => gocFormSua(u));
   const [version] = useState(u.version);
   const [v, setV] = useState<FormSua>(goc);
@@ -351,6 +398,32 @@ function FormSuaNguoiDung({ u, xong }: { u: S['UserAccount']; xong: () => void }
             giaTri={v.quan_ly}
             doi={(id) => setV((x) => ({ ...x, quan_ly: id }))}
           />
+        </>
+      ) : null}
+      {u.vai_tro === 'KH' && me.vai_tro.code === 'AD' ? (
+        <>
+          <ChonKhach
+            ten="Doanh nghiệp được thấy"
+            giaTri={v.khach_hang_id}
+            doi={(id) => setV((x) => ({ ...x, khach_hang_id: id }))}
+          />
+          <p className="rong mo">
+            Đổi doanh nghiệp là đổi dữ liệu tài khoản này được thấy: mọi phiên đang mở của họ bị
+            đăng xuất.
+          </p>
+        </>
+      ) : null}
+      {u.vai_tro === 'NCC' && me.vai_tro.code === 'AD' ? (
+        <>
+          <O
+            ten="Mã đối tác (uuid)"
+            autoComplete="off"
+            value={v.doi_tac_id}
+            onChange={dat('doi_tac_id')}
+          />
+          <p className="rong mo">
+            Đổi đối tác làm mọi phiên đang mở của tài khoản này bị đăng xuất.
+          </p>
         </>
       ) : null}
     </Form>
@@ -502,6 +575,12 @@ export function ChiTietNguoiDung({ id }: { id: string }) {
                   <Truong ten="Vai trò">{nhanVaiTro(u.vai_tro)}</Truong>
                   <Truong ten="Mảng">{nhanMang(u.mang as Mang)}</Truong>
                   <Truong ten="Quản lý trực tiếp">{u.ten_quan_ly}</Truong>
+                  {u.khach_hang_id ? (
+                    <Truong ten="Doanh nghiệp được thấy">
+                      <Link href={`/customers/${u.khach_hang_id}`}>Mở hồ sơ khách</Link>
+                    </Truong>
+                  ) : null}
+                  {u.doi_tac_id ? <Truong ten="Đối tác">{u.doi_tac_id}</Truong> : null}
                   <Truong ten="Số điện thoại">{u.sdt}</Truong>
                   <Truong ten="Email">{u.email}</Truong>
                   <Truong ten="Phải đổi mật khẩu">{u.must_change_password ? 'Có' : 'Không'}</Truong>
