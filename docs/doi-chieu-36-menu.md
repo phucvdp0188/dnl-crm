@@ -26,7 +26,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
-| 01 | Tổng quan | 4 | 2 | 9 | Một phần |
+| 01 | Tổng quan | 10 | 4 | 1 | Một phần |
 | 02 | Bảng việc tháng | 8 | 1 | 0 | Phần lớn đã có |
 | 03 | Lịch công việc năm | 6 | 1 | 0 | Phần lớn đã có |
 | 04 | Theo dõi nhập liệu PMKT | 7 | 0 | 0 | Phần lớn đã có |
@@ -69,19 +69,19 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Bộ lọc phạm vi NV (được phép / của tôi / từng người) | ❌ | `W/dashboard/index.tsx` không có bộ lọc; việc cố định "của tôi" |
-| Bộ lọc mảng, trạng thái khách, kỳ (hôm nay…khoảng tùy chọn) | ❌ | như trên |
-| Khối Khách hàng tôi quản lý (tổng, đang hợp tác, tạm dừng, ngừng, hoàn thành; bảng theo NV, chưa phân công; liên kết theo tình trạng DN) | ❌ | không có trong `W/dashboard/` |
-| Khối Đề xuất hoàn thành DV + nút Xem & duyệt | ❌ | không có trong OAS |
-| Kết quả theo kỳ (doanh thu chưa VAT, tiền thu, đơn mới, khách mới, việc đúng hạn, báo cáo đúng hạn, % so kỳ trước) | ❌ | chỉ có biểu đồ phí phát sinh/đã thu theo kỳ (`W/dashboard/khoi.tsx`) |
-| Công việc & báo cáo (quá hạn, hôm nay, 7 ngày, dự án trễ, đơn pháp lý chưa mở dự án, PMKT quá hạn, phiếu chờ, chứng từ chưa nhận, tin chưa đọc, BC nhân viên) | 🟡 | có việc quá hạn/hôm nay/chờ duyệt, báo giá chờ, đơn chưa thu (`W/dashboard/`); còn lại chưa |
+| Bộ lọc phạm vi NV (được phép / của tôi / từng người) | ✅ | `W/dashboard/thanh-bo-loc.tsx` (S51): quản lý chọn NV trong cây, bấm tên NV ở bảng lọc, bấm lại bỏ lọc; nhân viên luôn "của tôi"; e2e `tong-quan.spec.ts` |
+| Bộ lọc mảng, trạng thái khách, kỳ (hôm nay…khoảng tùy chọn) | ✅ | như trên; bộ lọc nằm trên URL (`bo-loc.ts`); thẻ mở màn đích kèm đúng bộ lọc (`/tasks`, `/receivables`, `/reports`, `/contracts` đọc `khach_tt`, `han_tu`, `han_den`, `qua_han`, `nguoi_thuc_hien`) |
+| Khối Khách hàng tôi quản lý (tổng, đang hợp tác, tạm dừng, ngừng, hoàn thành; bảng theo NV, chưa phân công; liên kết theo tình trạng DN) | 🟡 | `W/dashboard/khach-quan-ly.tsx`; số theo tình trạng DN hiện chữ, chưa bấm mở danh sách khách (danh sách khách chưa lọc theo tình trạng DN) |
+| Khối Đề xuất hoàn thành DV + nút Xem & duyệt | ✅ | `W/dashboard/de-xuat.tsx`: hộp thoại chọn nhiều, duyệt hàng loạt (tối đa 500), kết quả bỏ qua kèm lý do |
+| Kết quả theo kỳ (doanh thu chưa VAT, tiền thu, đơn mới, khách mới, việc đúng hạn, báo cáo đúng hạn, % so kỳ trước) | ✅ | `W/dashboard/ket-qua.tsx`; kỳ trước bằng 0 hiện "—" |
+| Công việc & báo cáo (quá hạn, hôm nay, 7 ngày, dự án trễ, đơn pháp lý chưa mở dự án, PMKT quá hạn, phiếu chờ, chứng từ chưa nhận, tin chưa đọc, BC nhân viên) | 🟡 | thẻ việc quá hạn/hôm nay/7 ngày, phiếu báo cáo các trạng thái, chứng từ thiếu, dự án trễ cam kết (`the-chi-so.tsx`); còn thiếu PMKT, đơn pháp lý chưa mở dự án, tin chưa đọc, BC nhân viên (API chưa có) |
 | Tài chính: phải thu, quá hạn, tuổi nợ | ✅ | `W/dashboard/khoi.tsx`, `A/cong-no/` |
-| Tài chính: chờ số liệu hóa đơn; nợ thuế, BHXH/KPCĐ | ❌ | `fin.no_thue`, `fin.no_bao_hiem` chỉ DB (`DB/fin.ts`) |
-| Cảnh báo hồ sơ khách (HĐĐT hết/dưới 50 số, CKS <30 ngày, HĐ sắp hết) | ❌ | CKS/dịch vụ có hạn xem ở `/renewals`, chưa đưa lên Tổng quan; chưa có gói HĐĐT |
+| Tài chính: chờ số liệu hóa đơn; nợ thuế, BHXH/KPCĐ | ✅ | thẻ `cong_no_cho_so_lieu`, `no_thue`, `no_bao_hiem`; thẻ nợ thuế/BH mở `/records` (màn của K09, chỉ chạy khi PR #101 đã merge) |
+| Cảnh báo hồ sơ khách (HĐĐT hết/dưới 50 số, CKS <30 ngày, HĐ sắp hết) | 🟡 | `W/dashboard/canh-bao.tsx`: HĐĐT, CKS, hợp đồng, chứng từ; dịch vụ có hạn khác ngoài CKS chưa có trong API (xem `/renewals`) |
 | Bảng Việc cần xử lý | ✅ | `W/dashboard/khoi.tsx` (KhoiViec) |
-| Bảng Báo cáo chờ tôi duyệt/xác nhận | ❌ | chỉ có việc chờ duyệt, chưa có hàng đợi phiếu báo cáo |
+| Bảng Báo cáo chờ tôi duyệt/xác nhận | 🟡 | có thẻ số (bấm mở `/reports`); chưa có bảng danh sách phiếu chờ riêng |
 | Bảng khối lượng việc theo NV | ✅ | `KhoiKhoiLuong` (quản lý) |
-| Tìm toàn hệ thống | 🟡 | `apps/web/src/components/tim-nhanh.tsx`: chỉ khách và tên màn hình |
+| Tìm toàn hệ thống | ✅ | `components/tim-nhanh.tsx` (Ctrl+K) và ô tìm trên Tổng quan dùng `GET /v1/search` (khách, đơn, báo giá, hợp đồng, báo cáo, việc, dự án, cơ hội, liên hệ) |
 | Chuông thông báo | ✅ | `apps/web/src/components/chuong.tsx` |
 | Trợ giúp theo ngữ cảnh (nút ?) | ❌ | xem menu 35 |
 

@@ -1746,3 +1746,34 @@ fieldset.dong-cau-hinh {
 .dtg-thanh.bo {
   background: var(--line);
 }
+
+/* Tổng quan: thanh bộ lọc, nút tên nhân viên, mũi tên so với kỳ trước. */
+.loc-tong-quan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: var(--s-sm) var(--s-md);
+  align-items: end;
+}
+
+.nut-chu {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  color: var(--pri);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.nut-chu[aria-pressed='true'] {
+  font-weight: 700;
+}
+
+.doi-len {
+  color: var(--ok);
+}
+
+.doi-xuong {
+  color: var(--bad);
+}
