@@ -28,7 +28,7 @@ import { TheDvKhach } from '../gia-han-dich-vu/dich-vu';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useDichVu, useMe, useNhanVien, useQuyen, useTre } from '../../lib/hooks';
-import { tabViecDinhKy } from '../viec-dinh-ky/quy-tac';
+import { mangRieng, tabViecDinhKy } from '../viec-dinh-ky/quy-tac';
 import type { S } from '../../lib/kieu';
 import { TheDichVuKhach } from './dich-vu';
 import { FormKhach } from './form';
@@ -67,6 +67,8 @@ const LOC_NHAN_VIEN = [
 export function DanhSachKhach() {
   const router = useRouter();
   const coQuyen = useQuyen();
+  // Mảng Pháp lý không có nợ thuế, BHXH (API trả null): bỏ cột thay vì hiện cột trống.
+  const coNoHoSo = mangRieng(useMe()) !== 'phap_ly';
   const dichVu = useDichVu();
   const nhanVien = useNhanVien();
   const [q, setQ] = useState('');
@@ -198,13 +200,25 @@ export function DanhSachKhach() {
                     '—'
                   ),
               },
-              ...(coQuyen('CN_XEM')
+              // Nợ thuế, nợ BHXH nằm chung ô với công nợ để bảng vừa khung ở 1280px.
+              ...(coQuyen('CN_XEM') || coNoHoSo
                 ? [
                     {
-                      ten: 'Công nợ',
+                      ten: coQuyen('CN_XEM') ? 'Công nợ' : 'Nợ thuế, BHXH',
                       so: true,
-                      o: (r: S['CustomerRow']) =>
-                        r.cong_no_con_lai ? <strong>{tien(r.cong_no_con_lai)}</strong> : '—',
+                      o: (r: S['CustomerRow']) => {
+                        const cn = coQuyen('CN_XEM') ? r.cong_no_con_lai : 0;
+                        const thue = coNoHoSo ? r.no_thue : 0;
+                        const bh = coNoHoSo ? r.no_bao_hiem : 0;
+                        if (!cn && !thue && !bh) return '—';
+                        return (
+                          <>
+                            {cn ? <strong>{tien(cn)}</strong> : null}
+                            {thue ? <div className="mo">Thuế {tien(thue)}</div> : null}
+                            {bh ? <div className="mo">BHXH, KPCĐ {tien(bh)}</div> : null}
+                          </>
+                        );
+                      },
                     },
                   ]
                 : []),

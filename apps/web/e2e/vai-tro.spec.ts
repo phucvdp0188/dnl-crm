@@ -28,6 +28,7 @@ const MENU: [string, string | null][] = [
   ['Bảng việc', 'KH_XEM'],
   ['Nhập liệu PMKT', 'KH_XEM'],
   ['Báo cáo & duyệt', 'KH_XEM'],
+  ['Hồ sơ & dữ liệu', 'KH_XEM'],
   ['Công nợ', 'CN_XEM'],
   ['Người dùng', 'ND_QL'],
   ['Cài đặt', null],
@@ -69,7 +70,11 @@ for (const vai of VAI) {
     const api = await Api.dangNhap(playwright, ten);
     expect([...api.me.permissions].sort()).toEqual([...MA_TRAN_MAC_DINH[vai as MaVaiTro]].sort());
     await dangNhapBang(page, ten);
-    const mong = MENU.filter(([, q]) => !q || coQuyen(vai, q)).map(([t]) => t);
+    // Hồ sơ & dữ liệu ẩn với mảng Pháp lý (API chặn nợ thuế, BHXH).
+    const phapLy = (api.me as { mang?: string }).mang === 'phap_ly';
+    const mong = MENU.filter(
+      ([t, q]) => (!q || coQuyen(vai, q)) && !(phapLy && t === 'Hồ sơ & dữ liệu'),
+    ).map(([t]) => t);
     // So tên truy cập, không so chữ: huy hiệu việc quá hạn (aria-hidden) nằm trong link "Bảng việc"
     // và tải xong lúc nào tùy máy.
     const muc = menuChinh(page).getByRole('link');

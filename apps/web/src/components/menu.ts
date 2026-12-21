@@ -8,6 +8,8 @@ export interface MucMenu {
   icon: TenBieuTuong;
   nhom: '' | 'Bán hàng' | 'Triển khai' | 'Tài chính' | 'Hệ thống';
   quyen?: MaQuyen;
+  /** Ẩn với tài khoản mảng Pháp lý (API chặn hoặc không có dữ liệu cho mảng này). */
+  khongPhapLy?: boolean;
 }
 
 export const MENU: MucMenu[] = [
@@ -44,6 +46,14 @@ export const MENU: MucMenu[] = [
     nhom: 'Triển khai',
     quyen: 'KH_XEM',
   },
+  {
+    href: '/records',
+    ten: 'Hồ sơ & dữ liệu',
+    icon: 'phieu',
+    nhom: 'Triển khai',
+    quyen: 'KH_XEM',
+    khongPhapLy: true,
+  },
   { href: '/receivables', ten: 'Công nợ', icon: 'tien', nhom: 'Tài chính', quyen: 'CN_XEM' },
   { href: '/users', ten: 'Người dùng', icon: 'khien', nhom: 'Hệ thống', quyen: 'ND_QL' },
   { href: '/settings', ten: 'Cài đặt', icon: 'banh_rang', nhom: 'Hệ thống' },
@@ -52,5 +62,5 @@ export const MENU: MucMenu[] = [
 /** Thanh đáy trên điện thoại: năm màn dùng nhiều nhất, theo thứ tự này. */
 export const MENU_DAY = ['/', '/customers', '/work-board', '/receivables', '/leads'];
 
-export const menuTheoQuyen = (quyen: readonly string[]) =>
-  MENU.filter((m) => !m.quyen || quyen.includes(m.quyen));
+export const menuTheoQuyen = (quyen: readonly string[], phapLy = false) =>
+  MENU.filter((m) => (!m.quyen || quyen.includes(m.quyen)) && !(phapLy && m.khongPhapLy));

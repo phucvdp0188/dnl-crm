@@ -9,6 +9,7 @@ import { useMe, useTre } from '../lib/hooks';
 import { BieuTuong } from './bieu-tuong';
 import { MAN_TIM } from '../features/dashboard/bo-loc';
 import { menuTheoQuyen } from './menu';
+import { mangRieng } from '../features/viec-dinh-ky/quy-tac';
 import { khong_dau } from './tim-nhanh-loc';
 import { HopThoai, LoiHop } from './ui';
 
@@ -56,7 +57,9 @@ export function KetQua({ dong, tuFocus = true }: { dong: () => void; tuFocus?: b
     queryFn: () => lay(api.GET('/v1/search', { params: { query: { q: qTre, toi_da: 6 } } })),
     enabled: me.actor_type === 'staff' && qTre.length >= 2,
   });
-  const man = menuTheoQuyen(me.permissions).filter((m) => khong_dau(m.ten).includes(khong_dau(q)));
+  const man = menuTheoQuyen(me.permissions, mangRieng(me) === 'phap_ly').filter((m) =>
+    khong_dau(m.ten).includes(khong_dau(q)),
+  );
   const nhom = qTre.length >= 2 ? (khach.data?.nhom ?? []) : [];
   const ds = [
     ...man.map((m) => ({ href: m.href, ten: m.ten, phu: 'Màn hình' })),
