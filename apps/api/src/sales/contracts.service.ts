@@ -6,7 +6,7 @@ import { ENUM_NGHIEP_VU, kiem_kich_hoat_hop_dong, ngay_viet_nam } from '@dnl/dom
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { KhachTtQuery, locKhachTt } from '../common/khach-tt.js';
+import { KhachTtQuery, kiemNv, locKhachTt, locNv, MangQuery, NvQuery } from '../common/khach-tt.js';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import type { UserActor } from '../auth/actor.js';
 import {
@@ -62,6 +62,10 @@ export const ContractQuery = z.object({
   khach_hang_id: z.uuid().optional(),
   /** Chỉ hợp đồng của khách có trạng thái đang tính (như Tổng quan). */
   khach_tt: KhachTtQuery.optional(),
+  /** Chỉ hợp đồng của khách do nhân viên này phụ trách (kế toán hoặc pháp lý); trong cây của người gọi. */
+  nv: NvQuery.optional(),
+  /** Cộng thêm bộ lọc mảng (như Tổng quan). */
+  mang: MangQuery.optional(),
   ...pageQuery,
 });
 
@@ -130,6 +134,7 @@ export class ContractsService {
 
   async list(actor: UserActor, query: z.infer<typeof ContractQuery>) {
     const q = query.q ? like(query.q) : undefined;
+    await kiemNv(this.scope, this.db, actor, query.nv);
     const rows = await this.db
       .select({ hd: hopDong, maKh: khachHang.code, tenKh: khachHang.tenDn })
       .from(hopDong)
@@ -137,6 +142,8 @@ export class ContractsService {
       .where(
         and(
           this.trongPhamVi(actor),
+          query.mang ? mangHopDong(query.mang) : undefined,
+          locNv(hopDong.khachHangId, query.nv),
           q
             ? or(ilike(hopDong.code, q), ilike(hopDong.soHd, q), ilike(khachHang.tenDn, q))
             : undefined,

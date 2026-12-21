@@ -100,7 +100,8 @@ export class AccountingSoftwareService {
       cheDo ? new Set(ds.filter((d) => d.cheDo === heThongCua(cheDo)).map((d) => d.so)) : null;
   }
 
-  private async views(tx: DbOrTx, khach: readonly KhachPmkt[]) {
+  /** Dòng phần mềm của khách (dùng cả ở Tổng quan để đếm cảnh báo). */
+  async views(tx: DbOrTx, khach: readonly KhachPmkt[]) {
     const ids = khach.map((k) => k.id);
     const info = ids.length
       ? await tx

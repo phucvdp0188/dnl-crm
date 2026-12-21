@@ -302,6 +302,20 @@ export class ZaloLienKetService {
         ),
       );
     if (!k) throw khongTimThay();
+    // Mở luồng (trang đầu) là đã xem các tin khách gửi (`chat_get_` hệ cũ); số "tin chưa đọc" của Tổng quan.
+    if (!cursor) {
+      await this.db
+        .update(traoDoi)
+        .set({ nvDaXemLuc: new Date() })
+        .where(
+          and(
+            eq(traoDoi.khachHangId, k.id),
+            eq(traoDoi.benGui, 'khach'),
+            isNull(traoDoi.nvDaXemLuc),
+            isNull(traoDoi.deletedAt),
+          ),
+        );
+    }
     // Con trỏ theo (thời điểm, id): tin gán tay hoặc chuyển từ hệ cũ có mã mới nhưng thời điểm cũ.
     const truoc = cursor ? docConTro(cursor) : null;
     const rows = await this.db

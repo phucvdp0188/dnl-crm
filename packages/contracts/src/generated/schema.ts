@@ -3963,10 +3963,21 @@ export interface components {
                 tam_dung: number;
                 hoan_thanh: number;
                 thanh_ly: number;
+                /** @description Tham số `/v1/customers` mở đúng khách của dòng; thêm `nhom_ql` để chọn nhóm. */
+                query: {
+                    [key: string]: string;
+                };
             }[];
             /** @description Số khách đề xuất; null khi không có KH_SUA. */
             de_xuat_hoan_thanh: number | null;
             so_ngay_hoan_thanh: number;
+            /** @description API danh sách khách mở từ khối này; cộng thêm `tinh_trang` (một tình trạng DN) và `nhom_ql` (dang_va_tam_dung cho số theo tình trạng) vào query. */
+            danh_sach?: {
+                duong_dan: string;
+                query: {
+                    [key: string]: string;
+                };
+            };
         };
         OverviewCanhBao: {
             so: number;
@@ -3982,7 +3993,26 @@ export interface components {
         };
         Overview: {
             loc: components["schemas"]["OverviewLoc"];
-            /** @description Thẻ chỉ số theo khóa: viec_qua_han, viec_hom_nay, viec_7_ngay, bc_cho_toi_duyet, bc_tra_ve, bc_cho_khach, bc_cho_chap_nhan, bc_cho_chap_nhan_tre, bc_cho_xac_nhan, cong_no_con_lai, cong_no_qua_han, cong_no_cho_so_lieu, no_thue, no_bao_hiem, hd_sap_het_han, hddt_sap_het, hddt_het_so, hddt_duoi_10, cks_sap_het, cks_het_han, chung_tu_thieu, du_an_tre_cam_ket, du_an_sap_cam_ket. Thiếu quyền thì không có khóa. */
+            /** @description Biểu đồ theo đúng bộ lọc nv, mảng, trạng thái khách. Khối thiếu quyền là null. Phí theo kỳ: 6 tháng kết thúc ở tháng của `den` (tối đa tháng này), theo ngày đầu kỳ của công nợ. Tuổi nợ: còn phải thu tại hôm nay. Cơ hội: như `/v1/leads` (Thắng/Thua trong 30 ngày), chỉ lọc theo nv (không có mảng, trạng thái khách). */
+            bieu_do: {
+                phi_theo_ky: {
+                    ky: string;
+                    phat_sinh: number;
+                    da_thu: number;
+                }[] | null;
+                tuoi_no: {
+                    /** @enum {string} */
+                    ma: "trong_han" | "1_30_ngay" | "31_60_ngay" | "tren_60_ngay";
+                    so_dong: number;
+                    con_lai: number;
+                }[] | null;
+                co_hoi_theo_giai_doan: {
+                    giai_doan: string;
+                    so: number;
+                    gia_tri: number;
+                }[] | null;
+            };
+            /** @description Thẻ chỉ số theo khóa: viec_qua_han, viec_hom_nay, viec_7_ngay, bc_cho_toi_duyet, bc_tra_ve, bc_cho_khach, bc_cho_chap_nhan, bc_cho_chap_nhan_tre, bc_cho_xac_nhan, cong_no_con_lai, cong_no_qua_han, cong_no_cho_so_lieu, no_thue, no_bao_hiem, hd_sap_het_han, hddt_sap_het, hddt_het_so, hddt_duoi_10, cks_sap_het, cks_het_han, chung_tu_thieu, du_an_tre_cam_ket, du_an_sap_cam_ket, tin_chua_doc (TD_GUI), pmkt_tre, pmkt_cho_khoa, pmkt_phan_mem (KH_XEM, chỉ mảng Kế toán, 12 tháng gần nhất), dich_vu_sap_het, dich_vu_het_han (KH_XEM, dịch vụ có hạn ngoài chữ ký số), don_phap_ly_chua_du_an (DH_XEM, chỉ mảng Pháp lý). Thiếu quyền thì không có khóa. */
             the: {
                 [key: string]: components["schemas"]["OverviewCard"];
             };
@@ -10194,6 +10224,14 @@ export interface operations {
     listCustomers: {
         parameters: {
             query?: {
+                /** @description Chỉ khách do nhân viên này phụ trách (kế toán hoặc pháp lý). Phải trong cây của người gọi, ngoài cây là 403 out_of_scope. */
+                nv?: string;
+                /** @description Cộng thêm bộ lọc mảng nghiệp vụ (như Tổng quan), ngoài mảng của tài khoản. */
+                mang?: "ke_toan" | "phap_ly";
+                /** @description Trạng thái khách đang tính như Tổng quan (dang_hop_tac kèm hoan_thanh_dich_vu, tam_dung, tat_ca). */
+                khach_tt?: components["schemas"]["KhachTt"];
+                /** @description Nhóm của khối "Khách tôi quản lý" theo `mang` (phục vụ ở mảng, đề xuất, ...). Số trên Tổng quan bằng số dòng ở đây; dang_va_tam_dung là hai nhóm cộng lại (số theo tình trạng DN). */
+                nhom_ql?: "dang_hop_tac" | "tam_dung" | "hoan_thanh" | "thanh_ly" | "dang_va_tam_dung";
                 q?: string;
                 /** @description Mã enum hoặc id; `_trong` = đang trống. */
                 tinh_trang?: string;
@@ -11058,6 +11096,10 @@ export interface operations {
             query?: {
                 /** @description Chỉ dòng của khách có trạng thái đang tính như Tổng quan: dang_hop_tac (kèm hoan_thanh_dich_vu), tam_dung (thêm khách tạm dừng) hoặc tat_ca. Không gửi thì không lọc. */
                 khach_tt?: components["schemas"]["KhachTt"];
+                /** @description Chỉ khách do nhân viên này phụ trách (kế toán hoặc pháp lý). Phải trong cây của người gọi, ngoài cây là 403 out_of_scope. */
+                nv?: string;
+                /** @description Cộng thêm bộ lọc mảng nghiệp vụ (như Tổng quan), ngoài mảng của tài khoản. */
+                mang?: "ke_toan" | "phap_ly";
                 q?: string;
                 trang_thai?: "nhap" | "hieu_luc" | "sap_het_han" | "het_han" | "thanh_ly";
                 khach_hang_id?: string;
@@ -12343,6 +12385,10 @@ export interface operations {
             query?: {
                 /** @description Chỉ dòng của khách có trạng thái đang tính như Tổng quan: dang_hop_tac (kèm hoan_thanh_dich_vu), tam_dung (thêm khách tạm dừng) hoặc tat_ca. Không gửi thì không lọc. */
                 khach_tt?: components["schemas"]["KhachTt"];
+                /** @description Chỉ khách do nhân viên này phụ trách (kế toán hoặc pháp lý). Phải trong cây của người gọi, ngoài cây là 403 out_of_scope. */
+                nv?: string;
+                /** @description Cộng thêm bộ lọc mảng nghiệp vụ (như Tổng quan), ngoài mảng của tài khoản. */
+                mang?: "ke_toan" | "phap_ly";
                 /** @description true: còn phải thu và quá hạn thanh toán (han_tt trước hôm nay, giờ Việt Nam). */
                 qua_han?: "true" | "false";
                 /** @description Mã công nợ, mã dịch vụ, diễn giải, mã/tên/MST khách. */

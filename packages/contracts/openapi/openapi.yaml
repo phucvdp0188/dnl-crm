@@ -1099,6 +1099,33 @@ paths:
       tags:
         - customers
       parameters:
+        - name: nv
+          in: query
+          required: false
+          description: >-
+            Chỉ khách do nhân viên này phụ trách (kế toán hoặc pháp lý). Phải trong cây của người gọi, ngoài cây là 403
+            out_of_scope.
+          schema: { type: string, format: uuid }
+        - name: mang
+          in: query
+          required: false
+          description: Cộng thêm bộ lọc mảng nghiệp vụ (như Tổng quan), ngoài mảng của tài khoản.
+          schema: { type: string, enum: [ke_toan, phap_ly] }
+        - name: khach_tt
+          in: query
+          required: false
+          description: Trạng thái khách đang tính như Tổng quan (dang_hop_tac kèm hoan_thanh_dich_vu, tam_dung, tat_ca).
+          schema:
+            $ref: '#/components/schemas/KhachTt'
+        - name: nhom_ql
+          in: query
+          required: false
+          description: >-
+            Nhóm của khối "Khách tôi quản lý" theo `mang` (phục vụ ở mảng, đề xuất, ...). Số trên Tổng quan bằng số dòng ở
+            đây; dang_va_tam_dung là hai nhóm cộng lại (số theo tình trạng DN).
+          schema:
+            type: string
+            enum: [dang_hop_tac, tam_dung, hoan_thanh, thanh_ly, dang_va_tam_dung]
         - name: q
           in: query
           required: false
@@ -2020,6 +2047,18 @@ paths:
             tam_dung (thêm khách tạm dừng) hoặc tat_ca. Không gửi thì không lọc.
           schema:
             $ref: '#/components/schemas/KhachTt'
+        - name: nv
+          in: query
+          required: false
+          description: >-
+            Chỉ khách do nhân viên này phụ trách (kế toán hoặc pháp lý). Phải trong cây của người gọi, ngoài cây là 403
+            out_of_scope.
+          schema: { type: string, format: uuid }
+        - name: mang
+          in: query
+          required: false
+          description: Cộng thêm bộ lọc mảng nghiệp vụ (như Tổng quan), ngoài mảng của tài khoản.
+          schema: { type: string, enum: [ke_toan, phap_ly] }
         - name: q
           in: query
           required: false
@@ -3434,6 +3473,18 @@ paths:
             tam_dung (thêm khách tạm dừng) hoặc tat_ca. Không gửi thì không lọc.
           schema:
             $ref: '#/components/schemas/KhachTt'
+        - name: nv
+          in: query
+          required: false
+          description: >-
+            Chỉ khách do nhân viên này phụ trách (kế toán hoặc pháp lý). Phải trong cây của người gọi, ngoài cây là 403
+            out_of_scope.
+          schema: { type: string, format: uuid }
+        - name: mang
+          in: query
+          required: false
+          description: Cộng thêm bộ lọc mảng nghiệp vụ (như Tổng quan), ngoài mảng của tài khoản.
+          schema: { type: string, enum: [ke_toan, phap_ly] }
         - name: qua_han
           in: query
           required: false
@@ -8459,6 +8510,7 @@ components:
                 tam_dung,
                 hoan_thanh,
                 thanh_ly,
+                query,
               ]
             properties:
               nguoi_dung_id: { type: [string, 'null'], format: uuid }
@@ -8470,10 +8522,25 @@ components:
               tam_dung: { type: integer }
               hoan_thanh: { type: integer }
               thanh_ly: { type: integer }
+              query:
+                type: object
+                description: Tham số `/v1/customers` mở đúng khách của dòng; thêm `nhom_ql` để chọn nhóm.
+                additionalProperties: { type: string }
         de_xuat_hoan_thanh:
           type: [integer, 'null']
           description: Số khách đề xuất; null khi không có KH_SUA.
         so_ngay_hoan_thanh: { type: integer }
+        danh_sach:
+          type: object
+          description: >-
+            API danh sách khách mở từ khối này; cộng thêm `tinh_trang` (một tình trạng DN) và `nhom_ql`
+            (dang_va_tam_dung cho số theo tình trạng) vào query.
+          required: [duong_dan, query]
+          properties:
+            duong_dan: { type: string }
+            query:
+              type: object
+              additionalProperties: { type: string }
     OverviewCanhBao:
       type: object
       required: [so, dong]
@@ -8502,17 +8569,55 @@ components:
           hop_dong_sap_het_han,
           khach_quan_ly,
           ket_qua,
+          bieu_do,
         ]
       properties:
         loc:
           $ref: '#/components/schemas/OverviewLoc'
+        bieu_do:
+          type: object
+          description: >-
+            Biểu đồ theo đúng bộ lọc nv, mảng, trạng thái khách. Khối thiếu quyền là null. Phí theo kỳ: 6 tháng kết thúc ở
+            tháng của `den` (tối đa tháng này), theo ngày đầu kỳ của công nợ. Tuổi nợ: còn phải thu tại hôm nay. Cơ hội: như
+            `/v1/leads` (Thắng/Thua trong 30 ngày), chỉ lọc theo nv (không có mảng, trạng thái khách).
+          required: [phi_theo_ky, tuoi_no, co_hoi_theo_giai_doan]
+          properties:
+            phi_theo_ky:
+              type: [array, 'null']
+              items:
+                type: object
+                required: [ky, phat_sinh, da_thu]
+                properties:
+                  ky: { type: string }
+                  phat_sinh: { type: number }
+                  da_thu: { type: number }
+            tuoi_no:
+              type: [array, 'null']
+              items:
+                type: object
+                required: [ma, so_dong, con_lai]
+                properties:
+                  ma: { type: string, enum: [trong_han, 1_30_ngay, 31_60_ngay, tren_60_ngay] }
+                  so_dong: { type: integer }
+                  con_lai: { type: number }
+            co_hoi_theo_giai_doan:
+              type: [array, 'null']
+              items:
+                type: object
+                required: [giai_doan, so, gia_tri]
+                properties:
+                  giai_doan: { type: string }
+                  so: { type: integer }
+                  gia_tri: { type: number }
         the:
           type: object
           description: >-
             Thẻ chỉ số theo khóa: viec_qua_han, viec_hom_nay, viec_7_ngay, bc_cho_toi_duyet, bc_tra_ve, bc_cho_khach,
             bc_cho_chap_nhan, bc_cho_chap_nhan_tre, bc_cho_xac_nhan, cong_no_con_lai, cong_no_qua_han, cong_no_cho_so_lieu,
             no_thue, no_bao_hiem, hd_sap_het_han, hddt_sap_het, hddt_het_so, hddt_duoi_10, cks_sap_het, cks_het_han,
-            chung_tu_thieu, du_an_tre_cam_ket, du_an_sap_cam_ket. Thiếu quyền thì không có khóa.
+            chung_tu_thieu, du_an_tre_cam_ket, du_an_sap_cam_ket, tin_chua_doc (TD_GUI), pmkt_tre, pmkt_cho_khoa, pmkt_phan_mem (KH_XEM,
+            chỉ mảng Kế toán, 12 tháng gần nhất), dich_vu_sap_het, dich_vu_het_han (KH_XEM, dịch vụ có hạn ngoài chữ ký số),
+            don_phap_ly_chua_du_an (DH_XEM, chỉ mảng Pháp lý). Thiếu quyền thì không có khóa.
           additionalProperties:
             $ref: '#/components/schemas/OverviewCard'
         viec_gap:

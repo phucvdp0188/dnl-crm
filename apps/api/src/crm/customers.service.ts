@@ -16,11 +16,13 @@ import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import { can, type UserActor } from '../auth/actor.js';
 import { nextCode } from '../common/code-sequence.js';
 import { decodeCursor, pageQuery, paginate } from '../common/cursor.js';
+import { KhachTtQuery, kiemNv, MangQuery, NvQuery, trangThaiKhachSql } from '../common/khach-tt.js';
 import { ProblemError } from '../common/problem.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
 import { caiDat, khachHang, lienHe, noBaoHiem, noThue } from '../db/schema/index.js';
 import { ScopeService } from '../scope/scope.service.js';
+import { idKhachQuanLy, NHOM_QL } from '../tong-quan/du-lieu-khach.js';
 import { sanitize } from '../serialize/sanitize.js';
 import {
   daGui,
@@ -108,6 +110,14 @@ export const CustomerQuery = z.object({
   nv_phu_trach: locId,
   truong_nhom: locId,
   nv_phap_ly: locId,
+  /** Trạng thái khách đang tính như Tổng quan (gồm Hoàn thành dịch vụ). */
+  khach_tt: KhachTtQuery.optional(),
+  /** Khách do nhân viên này phụ trách (kế toán hoặc pháp lý); trong cây của người gọi. */
+  nv: NvQuery.optional(),
+  /** Khách thuộc mảng (đã từng được phục vụ ở mảng, như khối "Khách tôi quản lý"). */
+  mang: MangQuery.optional(),
+  /** Nhóm của khối "Khách tôi quản lý" (theo `mang`): số trên Tổng quan = số dòng ở đây. */
+  nhom_ql: z.enum(NHOM_QL).optional(),
   ...pageQuery,
 });
 
@@ -235,12 +245,28 @@ export class CustomersService {
     const q = query.q;
     const eqOrBlank = (col: AnyPgColumn, v: string | undefined): SQL | undefined =>
       v === undefined ? undefined : v === '_trong' ? isNull(col) : eq(col, v);
+    await kiemNv(this.scope, this.db, actor, query.nv);
+    const idQl =
+      query.mang || query.nhom_ql
+        ? await idKhachQuanLy(
+            this.db,
+            this.scope,
+            actor,
+            { nv: query.nv, mang: query.mang, nhom: query.nhom_ql },
+            ngay_viet_nam(),
+          )
+        : null;
     const rows = await this.db
       .select()
       .from(khachHang)
       .where(
         and(
           khachTrongPhamVi(this.scope, actor),
+          idQl ? inArray(khachHang.id, idQl) : undefined,
+          query.nv && !idQl
+            ? sql`(${khachHang.nvPhuTrach} = ${query.nv}::uuid or ${khachHang.nvPhapLy} = ${query.nv}::uuid)`
+            : undefined,
+          trangThaiKhachSql(query.khach_tt),
           q
             ? or(
                 ...[
@@ -252,7 +278,10 @@ export class CustomersService {
                 ].map((c) => ilike(c, like(q))),
               )
             : undefined,
-          eqOrBlank(khachHang.tinhTrang, query.tinh_trang),
+          // Tổng quan đếm khách chưa nhập tình trạng là "đang hoạt động": danh sách khớp số đó.
+          query.tinh_trang === 'dang_hoat_dong'
+            ? or(eq(khachHang.tinhTrang, 'dang_hoat_dong'), isNull(khachHang.tinhTrang))
+            : eqOrBlank(khachHang.tinhTrang, query.tinh_trang),
           // "Đã thanh lý" gồm cả giá trị cũ "Ngừng" (`kh_list_`).
           query.trang_thai === 'da_thanh_ly'
             ? inArray(khachHang.trangThai, ['da_thanh_ly', 'ngung'])
