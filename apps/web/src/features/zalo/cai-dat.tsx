@@ -18,6 +18,7 @@ import { api, lay } from '../../lib/api';
 import { useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { TabCaiDat } from '../cai-dat/chung';
+import { CauHinhZalo } from './cau-hinh';
 import { CHE_DO, hanToken } from './quy-tac';
 
 function Han({ han, loai }: { han: string | null; loai: 'access' | 'refresh' }) {
@@ -104,6 +105,7 @@ function NoiDung() {
           </The>
         )}
       </Tai>
+      {q.data?.cau_hinh ? <CauHinhZalo cau={q.data.cau_hinh} /> : null}
     </>
   );
 }
