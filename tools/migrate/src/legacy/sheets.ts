@@ -731,6 +731,7 @@ export const TIEU_DE_SHEET: Readonly<Record<string, readonly string[]>> = {
     'GhiChuXuLy',
     'NgayXuLy',
   ],
+  CH_MangNghiepVu: ['ID', 'Mang', 'LoaiDuLieu', 'GiaTri', 'GhiChu'],
   CH_QuyTrinhDuyet: [
     'ID',
     'LoaiBC',

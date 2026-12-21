@@ -52,6 +52,8 @@ import { khachHang, roles, userPermissions, users } from '../db/schema/index.js'
 
 const MANG = ['tat_ca', 'ke_toan', 'phap_ly'] as const;
 const MOI_VAI_TRO = ['NV', 'TN', 'QL', 'AD', 'KH', 'NCC'] as const;
+/** Vai trò tạo được qua API: nhân viên, và tài khoản khách (gắn một DN) hoặc nhà cung cấp (gắn một đối tác). */
+const VAI_TRO_TAO = [...VAI_TRO_NHAN_VIEN, 'KH', 'NCC'] as const;
 
 const lienLac = (max: number) =>
   z
@@ -71,13 +73,34 @@ const editable = {
   quan_ly_truc_tiep: z.uuid().nullable().optional(),
 };
 
-export const CreateBody = z.strictObject({
+export const CreateBody = z
+  .strictObject({
+    ...editable,
+    username: z.string().max(200),
+    ho_ten: z.string().trim().min(1).max(200),
+    vai_tro: z.enum(VAI_TRO_TAO),
+    khach_hang_id: z.uuid().nullable().optional(),
+    doi_tac_id: z.uuid().nullable().optional(),
+  })
+  .superRefine((b, ctx) => {
+    const loi = (path: string, message: string) =>
+      ctx.addIssue({ code: 'custom', path: [path], message });
+    if (b.vai_tro === 'KH') {
+      if (!b.khach_hang_id) loi('khach_hang_id', 'Tài khoản khách phải gắn một doanh nghiệp.');
+      if (b.doi_tac_id) loi('doi_tac_id', 'Tài khoản khách không gắn đối tác.');
+    } else if (b.vai_tro === 'NCC') {
+      if (!b.doi_tac_id) loi('doi_tac_id', 'Tài khoản nhà cung cấp phải gắn một đối tác.');
+      if (b.khach_hang_id) loi('khach_hang_id', 'Tài khoản nhà cung cấp không gắn doanh nghiệp.');
+    } else {
+      if (b.khach_hang_id) loi('khach_hang_id', 'Chỉ tài khoản khách mới gắn doanh nghiệp.');
+      if (b.doi_tac_id) loi('doi_tac_id', 'Chỉ tài khoản nhà cung cấp mới gắn đối tác.');
+    }
+  });
+export const UpdateBody = z.strictObject({
   ...editable,
-  username: z.string().max(200),
-  ho_ten: z.string().trim().min(1).max(200),
-  vai_tro: z.enum(VAI_TRO_NHAN_VIEN),
+  khach_hang_id: z.uuid().optional(),
+  doi_tac_id: z.uuid().optional(),
 });
-export const UpdateBody = z.strictObject(editable);
 export const PermissionBody = z.strictObject({
   /** `null`: bỏ ghi đè, trở về quyền theo vai trò. */
   hieu_luc: z.enum(['cap', 'thu_hoi']).nullable(),
@@ -87,6 +110,8 @@ export const AccountQuery = z.object({
   q: z.string().trim().max(100).optional(),
   status: z.enum(['hoat_dong', 'khoa']).optional(),
   vai_tro: z.enum(MOI_VAI_TRO).optional(),
+  mang: z.enum(MANG).optional(),
+  khach_hang_id: z.uuid().optional(),
   ...pageQuery,
 });
 
@@ -102,6 +127,8 @@ const cot = {
   roleId: users.roleId,
   actorType: roles.actorType,
   mang: users.mang,
+  khachHangId: users.khachHangId,
+  doiTacId: users.doiTacId,
   quanLy: users.quanLyTrucTiep,
   status: users.status,
   mustChange: users.mustChangePassword,
@@ -127,6 +154,8 @@ function toAccount(r: Dong, ten: (id: string | null) => string | null) {
     email: r.email,
     vai_tro: r.vaiTro as MaVaiTro,
     mang: r.mang,
+    khach_hang_id: r.khachHangId,
+    doi_tac_id: r.doiTacId,
     quan_ly_truc_tiep: r.quanLy,
     ten_quan_ly: ten(r.quanLy),
     status: r.status,
@@ -235,6 +264,8 @@ export class UserAccountsService {
           isNull(users.deletedAt),
           query.status ? eq(users.status, query.status) : undefined,
           query.vai_tro ? eq(roles.code, query.vai_tro) : undefined,
+          query.mang ? eq(users.mang, query.mang) : undefined,
+          query.khach_hang_id ? eq(users.khachHangId, query.khach_hang_id) : undefined,
           q
             ? or(
                 ...[users.code, users.username, users.hoTen, users.email, users.sdt].map((c) =>
@@ -293,6 +324,24 @@ export class UserAccountsService {
         ),
       );
     return r?.n ?? 0;
+  }
+
+  /**
+   * Gắn tài khoản với doanh nghiệp (khách) hay đối tác (nhà cung cấp) quyết định tài khoản đó thấy dữ liệu của ai,
+   * nên chỉ Admin làm được (phạm vi tất cả), dù ma trận có cấp `ND_QL` cho vai trò khác. Doanh nghiệp phải còn tồn tại.
+   */
+  private kiemQuyenLienKet(nl: NguoiLam): void {
+    if (nl.vaiTro !== 'AD') {
+      throw new ProblemError(403, 'chi_admin', 'Chỉ Admin gắn tài khoản khách hay nhà cung cấp.');
+    }
+  }
+
+  private async kiemKhach(tx: DbOrTx, id: string): Promise<void> {
+    const [k] = await tx
+      .select({ id: khachHang.id })
+      .from(khachHang)
+      .where(and(eq(khachHang.id, id), isNull(khachHang.deletedAt)));
+    if (!k) throw invalid('khach_khong_ton_tai', 'Không tìm thấy doanh nghiệp để gắn tài khoản.');
   }
 
   /** Quản lý trực tiếp phải là nhân viên đang hoạt động, và không tạo vòng. */
@@ -375,8 +424,19 @@ export class UserAccountsService {
     const nl = await this.nguoiLam(tx, actor);
     const roleId = await this.roleId(tx, input.vai_tro);
     await this.kiemVaiTroDich(tx, nl, null, { code: input.vai_tro, roleId });
-    const mangMoi = mang_theo_vai_tro(input.vai_tro, input.mang ?? 'tat_ca');
+    const laNhanVien = (VAI_TRO_NHAN_VIEN as readonly string[]).includes(input.vai_tro);
+    if (!laNhanVien && (input.mang || input.quan_ly_truc_tiep)) {
+      throw invalid(
+        'chi_sua_lien_lac',
+        'Tài khoản khách và nhà cung cấp không có mảng hay quản lý trực tiếp.',
+      );
+    }
+    const mangMoi = laNhanVien
+      ? mang_theo_vai_tro(input.vai_tro, input.mang ?? 'tat_ca')
+      : 'tat_ca';
     this.kiemMang(nl, null, mangMoi);
+    if (!laNhanVien) this.kiemQuyenLienKet(nl);
+    if (input.khach_hang_id) await this.kiemKhach(tx, input.khach_hang_id);
     const [trung] = await tx
       .select({ id: users.id })
       .from(users)
@@ -396,6 +456,8 @@ export class UserAccountsService {
         roleId,
         mang: mangMoi,
         quanLyTrucTiep: input.quan_ly_truc_tiep ?? null,
+        khachHangId: input.khach_hang_id ?? null,
+        doiTacId: input.doi_tac_id ?? null,
         passwordHash: await this.passwords.hashNew(matKhau),
         passwordAlgo: 'argon2id',
         mustChangePassword: true,
@@ -433,10 +495,23 @@ export class UserAccountsService {
         if (khong.length) {
           throw invalid(
             'chi_sua_lien_lac',
-            'Tài khoản khách hàng và nhà cung cấp chỉ sửa được họ tên, SĐT, email.',
+            'Tài khoản khách hàng và nhà cung cấp chỉ sửa được họ tên, SĐT, email và liên kết.',
           );
         }
       }
+      if (input.khach_hang_id !== undefined && vaiTroCu !== 'KH') {
+        throw invalid('chi_sua_lien_lac', 'Chỉ tài khoản khách mới gắn doanh nghiệp.');
+      }
+      if (input.doi_tac_id !== undefined && vaiTroCu !== 'NCC') {
+        throw invalid('chi_sua_lien_lac', 'Chỉ tài khoản nhà cung cấp mới gắn đối tác.');
+      }
+      const doiLienKet =
+        (input.khach_hang_id !== undefined && input.khach_hang_id !== cur.khachHangId) ||
+        (input.doi_tac_id !== undefined && input.doi_tac_id !== cur.doiTacId);
+      if (input.khach_hang_id !== undefined || input.doi_tac_id !== undefined) {
+        this.kiemQuyenLienKet(nl);
+      }
+      if (input.khach_hang_id) await this.kiemKhach(tx, input.khach_hang_id);
 
       const vaiTroMoi = input.vai_tro ?? vaiTroCu;
       const roleIdMoi = vaiTroMoi === vaiTroCu ? cur.roleId : await this.roleId(tx, vaiTroMoi);
@@ -466,11 +541,16 @@ export class UserAccountsService {
             ? { quanLyTrucTiep: input.quan_ly_truc_tiep }
             : {}),
           mang: mangMoi,
+          ...(input.khach_hang_id ? { khachHangId: input.khach_hang_id } : {}),
+          ...(input.doi_tac_id ? { doiTacId: input.doi_tac_id } : {}),
+          // Đổi liên kết là đổi dữ liệu tài khoản được thấy: mọi phiên cũ mất hiệu lực.
+          ...(doiLienKet ? { sessionVersion: sql`${users.sessionVersion} + 1` } : {}),
           version: cur.version + 1,
           updatedAt: new Date(),
           updatedBy: actor.id,
         })
         .where(eq(users.id, id));
+      if (doiLienKet) await this.tokens.revokeAllForUser(tx, id, 'doi_lien_ket');
       const after = await this.get(id, tx);
       await this.audit.record(
         { actor, action: 'user.update', entity: 'sys.users', entityId: id, before, after, ctx },

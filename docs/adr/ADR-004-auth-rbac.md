@@ -129,3 +129,14 @@ Chủ dự án chốt (C2 của `ke-hoach-bo-sung-36-menu.md`): giá dịch vụ
 - **Danh sách cho phép** `MA_QUYEN_CAP_RIENG` (hiện chỉ `KH_PHI`): mã ngoài danh sách không cấp được, dòng lạ trong bảng bị bỏ qua. Thêm mã vào danh sách là một quyết định phân quyền mới, phải ghi vào đây và xét lại `kiem_khong_vuot_quyen` (hiện so theo quyền vai trò, không tính quyền riêng).
 - Chỉ vai trò Admin đọc và đổi (`GET`, `PUT /v1/user-accounts/{id}/permissions`), không chỉ dựa vào `ND_QL`. Mỗi thay đổi ghi `audit_log` (`user.quyen_rieng`).
 - Phạm vi dữ liệu (mục 4) không đổi.
+
+## Bổ sung S53 (2026-12-21): sửa ma trận quyền (C7)
+
+Chủ dự án chốt: chỉ Admin sửa ma trận vai trò × mã quyền, không ai cấp lẻ được `ND_QL`, `CAIDAT`, Admin không tự khóa mình.
+
+- `PUT /v1/permission-matrix/{ma}/{vai_tro}` (`{co: boolean}`), cổng `CAIDAT` **và** kiểm `roleCode === 'AD'` ngay trong transaction (đọc lại người làm dưới khóa `nguoi_dung`, như S35). Hiệu lực ngay: `ActorLoader` nạp quyền theo vai trò ở mỗi request, không cần đăng nhập lại. Mỗi ô đổi ghi `audit_log` `role.quyen` (`entity_id = "<vai_tro>:<mã>"`, trước/sau). Đặt lại đúng giá trị cũ không ghi gì.
+- Luật cứng (`@dnl/domain` `kiem_sua_ma_tran`): `ND_QL`, `CAIDAT` chỉ thuộc Admin; Admin không bị thu hai mã đó; nhà cung cấp luôn không có mã nào; khách chỉ được các mã đang có ở ma trận mặc định của khách (thu hồi thì được), nên không thể cấp `KH_SUA`, `CN_THU`, `GIA_NHAP`… cho tài khoản khách. `MA_QUYEN_CAP_RIENG` vẫn chỉ `['KH_PHI']`. Với nhân viên (NV, TN, QL), Admin cấp mọi mã khác theo ý (kể cả mã nhạy cảm như `GIA_NHAP`, `CN_GIAMTRU`); thay đổi nằm trong nhật ký.
+- `db:seed` không ghi đè ma trận đã sửa (chỉ thêm mặc định cho vai trò hoặc mã quyền **mới**).
+- `kiem_khong_vuot_quyen` (quản lý người dùng) so theo quyền vai trò sau khi sửa ma trận. Vì `ND_QL` khóa cho Admin nên chưa có đường nào cho người khác Admin quản lý tài khoản; nếu ma trận lệch trong DB, **gắn tài khoản khách/nhà cung cấp với doanh nghiệp/đối tác vẫn chỉ Admin** (`kiemQuyenLienKet`).
+- Tài khoản khách: `khach_hang_id` bắt buộc khi tạo vai trò KH; đổi liên kết tăng `session_version` và thu hồi mọi refresh token. Tài khoản nhà cung cấp: `doi_tac_id` bắt buộc nhưng chưa kiểm tồn tại vì chưa có bảng đối tác.
+- Xem nhật ký (`GET /v1/audit-log`) chỉ Admin; `before`/`after` đã bỏ khóa bí mật, IP chỉ giữ phần mạng.

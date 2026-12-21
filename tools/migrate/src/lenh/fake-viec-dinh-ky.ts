@@ -227,6 +227,26 @@ export function sinh_viec_dinh_ky(vao: DauVaoViecDinhKy): void {
   }
   sheet.set('CH_LichNam', lich);
 
+  // ── Phân mảng: như `mang_macDinh_`, cố ý có một giá trị lạ (cảnh báo) ─
+  const mnv = (ID: string, Mang: string, LoaiDuLieu: string, GiaTri: string, GhiChu = '') =>
+    dong('CH_MangNghiepVu', { ID, Mang, LoaiDuLieu, GiaTri, GhiChu });
+  sheet.set('CH_MangNghiepVu', [
+    mnv('MNV001', 'Kế toán', 'DanhMucCV', 'Thuế, Kế toán, Hóa đơn, Bảo hiểm'),
+    mnv(
+      'MNV002',
+      'Pháp lý',
+      'DanhMucCV',
+      'Pháp lý – ĐKKD',
+      'Chữ ký số, Hành chính, Khác: dùng chung',
+    ),
+    mnv('MNV003', 'Kế toán', 'NhomDV', 'Kế toán, Thuế, Bảo hiểm'),
+    mnv('MNV004', 'Pháp lý', 'NhomDV', 'Pháp lý'),
+    mnv('MNV005', 'Kế toán', 'LoaiBC', 'Tờ khai thuế GTGT, Báo cáo tài chính năm'),
+    mnv('MNV006', 'Kế toán', 'LoaiHD', 'Dịch vụ kế toán'),
+    mnv('MNV007', 'Pháp lý', 'LoaiHD', 'Dịch vụ pháp lý - ĐKKD, Không có loại này'),
+    mnv('MNV008', 'Kế toán', 'Bang', 'HoSoChungTu, HoaDonThang, NoThue, NoBaoHiem'),
+  ]);
+
   // ── Quy trình duyệt: cố ý thiếu "Quyết toán TNCN", "Báo cáo BHXH" (chạy theo mặc định ngầm) ─
   const qt = (ID: string, v: Dong) => dong('CH_QuyTrinhDuyet', { ID, DuyetTN: 'Có', ...v });
   sheet.set('CH_QuyTrinhDuyet', [

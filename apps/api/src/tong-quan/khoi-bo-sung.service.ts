@@ -7,7 +7,7 @@
 import {
   cong_ngay,
   ky_nhap_lieu_mac_dinh,
-  MANG_MAC_DINH,
+  cau_hinh_mang,
   o_pmkt,
   type MangRieng,
 } from '@dnl/domain';
@@ -20,7 +20,7 @@ import { congNo, donHang, traoDoi } from '../db/schema/index.js';
 import { tuoiNoSql } from '../cong-no/cong-no-view.js';
 import { AccountingSoftwareService } from '../pmkt/accounting-software.service.js';
 import { banGhiKhoa, khachKeToan, khoaO, khoaTheoO, viecPmkt } from '../pmkt/pmkt-du-lieu.js';
-import { mangCongNo, mangDichVuCoHan, mangDonHang } from '../scope/mang-sql.js';
+import { danhSachSql, mangCongNo, mangDichVuCoHan, mangDonHang } from '../scope/mang-sql.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { docCauHinhGiaHan } from '../gia-han-dich-vu/cau-hinh.js';
 import type { BoiCanh } from './bo-loc.js';
@@ -244,10 +244,7 @@ export class KhoiBoSungService {
   /** `dash_donChuaDA_`: đơn chưa đóng, đăng ký quá 3 ngày, còn dòng pháp lý chưa thuộc dự án nào. */
   async donPhapLyChuaDuAn(b: BoiCanh): Promise<Record<string, TheKhoi>> {
     if (!can(b.actor, 'DH_XEM') || b.mangActor === 'ke_toan' || b.mang === 'ke_toan') return {};
-    const phapLy = sql.join(
-      MANG_MAC_DINH.NhomDV.phap_ly.map((x) => sql`${x}`),
-      sql`, `,
-    );
+    const phapLy = danhSachSql(cau_hinh_mang().NhomDV.phap_ly);
     const [r] = await this.db
       .select({ so: sql<number>`count(*)::int` })
       .from(donHang)
@@ -265,7 +262,7 @@ export class KhoiBoSungService {
               and coalesce((select v.nhom_dv from sales.dich_vu v
                 where v.ma_dv = l.ma_dv and v.deleted_at is null
                 order by (v.khach_hang_id is null and v.linh_vuc is null) desc, length(v.code), v.code
-                limit 1), '') in (${phapLy})
+                limit 1), '') in ${phapLy}
               and not exists (select 1 from ops.du_an_dong_don x
                 join ops.du_an a on a.id = x.du_an_id
                 where x.chi_tiet_don_id = l.id and a.deleted_at is null

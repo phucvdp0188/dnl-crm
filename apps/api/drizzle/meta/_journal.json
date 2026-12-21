@@ -176,6 +176,13 @@
       "when": 1797862515656,
       "tag": "0024_trao_doi_nv_da_xem",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797865304550,
+      "tag": "0025_mang_nghiep_vu",
+      "breakpoints": true
     }
   ]
 }

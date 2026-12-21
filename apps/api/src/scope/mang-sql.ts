@@ -3,19 +3,26 @@
  * mảng nào thì dùng chung, nên điều kiện là "không thuộc riêng mảng kia".
  * `mang = null` (Admin, tài khoản không giới hạn) thì không lọc.
  */
-import { MANG_MAC_DINH, type LoaiDuLieuMang, type MangRieng } from '@dnl/domain';
+import { cau_hinh_mang, type LoaiDuLieuMang, type MangRieng } from '@dnl/domain';
 import { sql, type SQL } from 'drizzle-orm';
 
 const MANG_KIA: Record<MangRieng, MangRieng> = { ke_toan: 'phap_ly', phap_ly: 'ke_toan' };
 
-/** Giá trị thuộc riêng mảng kia. */
-function loaiTru(mang: MangRieng, loai: LoaiDuLieuMang): SQL {
-  const kia = MANG_MAC_DINH[loai][MANG_KIA[mang]];
-  const minh = MANG_MAC_DINH[loai][mang];
+/** Danh sách cho `in (...)`: rỗng thì dùng giá trị không thể trùng (`in ()` là lỗi cú pháp). */
+export function danhSachSql(ds: readonly string[]): SQL {
+  const v = ds.length ? ds : ['__khong_co_gia_tri__'];
   return sql`(${sql.join(
-    kia.filter((v) => !minh.includes(v)).map((v) => sql`${v}`),
+    v.map((x) => sql`${x}`),
     sql`, `,
   )})`;
+}
+
+/** Giá trị thuộc riêng mảng kia. */
+function loaiTru(mang: MangRieng, loai: LoaiDuLieuMang): SQL {
+  const cau_hinh = cau_hinh_mang();
+  const kia = cau_hinh[loai][MANG_KIA[mang]];
+  const minh = cau_hinh[loai][mang];
+  return danhSachSql(kia.filter((v) => !minh.includes(v)));
 }
 
 /** Báo giá: chưa có dòng, hoặc có ít nhất một dòng dịch vụ thuộc mảng. */

@@ -21,6 +21,8 @@ const tk = (p: Partial<S['UserAccount']> = {}): S['UserAccount'] => ({
   email: null,
   vai_tro: 'NV',
   mang: 'ke_toan',
+  khach_hang_id: null,
+  doi_tac_id: null,
   quan_ly_truc_tiep: null,
   ten_quan_ly: null,
   status: 'hoat_dong',

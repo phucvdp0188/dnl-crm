@@ -3,12 +3,20 @@ import { AuthModule } from '../auth/auth.module.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
 import {
   ApprovalWorkflowsController,
+  AuditLogController,
+  BusinessAreasController,
+  ProjectTemplatesController,
+  ServicesController,
   HolidaysController,
   PermissionMatrixController,
   WorkBoardConfigController,
 } from './cai-dat.controller.js';
 import { CotBangViecService } from './cot-bang-viec.service.js';
 import { MaTranQuyenService } from './ma-tran-quyen.service.js';
+import { NhatKyService } from './nhat-ky.service.js';
+import { DichVuService } from './dich-vu.service.js';
+import { MauDuAnService } from './mau-du-an.service.js';
+import { MangCauHinhService, PhanMangService } from './phan-mang.service.js';
 import { NgayLeService } from './ngay-le.service.js';
 import { QuyTrinhDuyetService } from './quy-trinh-duyet.service.js';
 
@@ -20,12 +28,21 @@ import { QuyTrinhDuyetService } from './quy-trinh-duyet.service.js';
     WorkBoardConfigController,
     ApprovalWorkflowsController,
     PermissionMatrixController,
+    BusinessAreasController,
+    ServicesController,
+    ProjectTemplatesController,
+    AuditLogController,
   ],
   providers: [
     NgayLeService,
     CotBangViecService,
     QuyTrinhDuyetService,
     MaTranQuyenService,
+    PhanMangService,
+    DichVuService,
+    NhatKyService,
+    MauDuAnService,
+    MangCauHinhService,
     IdempotencyService,
   ],
 })

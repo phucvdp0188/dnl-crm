@@ -2,6 +2,7 @@ import { hash } from '@node-rs/argon2';
 import { z } from 'zod';
 import { createDb, createPool } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
+import { napCauHinhMang } from './cai-dat/phan-mang.service.js';
 import { seedHeThongTk } from './db/he-thong-tk.js';
 import { roleIdByCode, seedRbac } from './db/seed.js';
 import { auditLog, users } from './db/schema/index.js';
@@ -152,7 +153,9 @@ async function main(argv: string[]): Promise<void> {
     case 'jobs:daily': {
       const pool = createPool(databaseUrl());
       try {
-        const r = await chayJobHangNgay(createDb(pool));
+        const db = createDb(pool);
+        await napCauHinhMang(db);
+        const r = await chayJobHangNgay(db);
         process.stdout.write(`Job hằng ngày xong: ${JSON.stringify(r)}\n`);
       } finally {
         await pool.end();

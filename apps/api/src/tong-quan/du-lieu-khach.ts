@@ -5,7 +5,7 @@
 import {
   doc_so_ngay_hoan_thanh,
   khach_thuoc_mang,
-  MANG_MAC_DINH,
+  cau_hinh_mang,
   nhom_khach,
   phuc_vu_khach,
   type DuLieuPhucVu,
@@ -17,6 +17,7 @@ import type { UserActor } from '../auth/actor.js';
 import { khachTrongPhamVi } from '../common/chung.js';
 import { caiDatChu } from '../common/du-lieu.js';
 import type { DbOrTx } from '../db/client.js';
+import { danhSachSql } from '../scope/mang-sql.js';
 import type { ScopeService } from '../scope/scope.service.js';
 
 export interface KhachPhucVu {
@@ -33,14 +34,9 @@ export interface KhachPhucVu {
   viec_mo: number;
 }
 
-const ds = (v: readonly string[]) =>
-  sql.join(
-    v.map((x) => sql`${x}`),
-    sql`, `,
-  );
-const NHOM_KE_TOAN = ds(MANG_MAC_DINH.NhomDV.ke_toan);
-const DA_KE_TOAN = ds(MANG_MAC_DINH.LoaiDA.ke_toan);
-const DA_PHAP_LY = ds(MANG_MAC_DINH.LoaiDA.phap_ly);
+const NHOM_KE_TOAN = () => danhSachSql(cau_hinh_mang().NhomDV.ke_toan);
+const DA_KE_TOAN = () => danhSachSql(cau_hinh_mang().LoaiDA.ke_toan);
+const DA_PHAP_LY = () => danhSachSql(cau_hinh_mang().LoaiDA.phap_ly);
 
 /** Dịch vụ danh mục của một mã: ưu tiên dòng chung (không khách, không lĩnh vực), như `dv_catalog_`. */
 const DANH_MUC = (maDv: string) =>
@@ -93,11 +89,11 @@ export async function docKhachPhucVu(
     ),
     dv as (
       select s.khach_hang_id as kid,
-        bool_or(c.nhom_dv in (${NHOM_KE_TOAN})) as kt_tung,
-        bool_or(s.dang and c.nhom_dv in (${NHOM_KE_TOAN})) as kt_dang,
+        bool_or(c.nhom_dv in ${NHOM_KE_TOAN()}) as kt_tung,
+        bool_or(s.dang and c.nhom_dv in ${NHOM_KE_TOAN()}) as kt_dang,
         bool_or(s.dang and (
           (c.chu_ky_thu in ('thang', 'quy', 'nam') and c.loai_sp is null)
-          or c.nhom_dv in (${NHOM_KE_TOAN}))) as dk_dang
+          or c.nhom_dv in ${NHOM_KE_TOAN()})) as dk_dang
       from (
         select x.khach_hang_id, x.ma_dv,
           (x.trang_thai is distinct from 'ket_thuc'
@@ -120,8 +116,8 @@ export async function docKhachPhucVu(
       from (
         select x.khach_hang_id, x.trang_thai,
           case
-            when x.loai_da in (${DA_KE_TOAN}) then false
-            when x.loai_da in (${DA_PHAP_LY}) then true
+            when x.loai_da in ${DA_KE_TOAN()} then false
+            when x.loai_da in ${DA_PHAP_LY()} then true
             else coalesce(x.loai_da, '') ~* '(thành lập|thay đổi|giải thể|tạm ngừng|đăng ký|giấy phép|ĐKKD|GPKD)'
           end as pl,
           case when x.trang_thai = 'hoan_thanh'

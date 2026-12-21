@@ -81,6 +81,9 @@ export type TenKhoa =
   | 'jobs.daily'
   | 'tin_di.han_muc'
   | 'nguoi_dung'
+  | 'cai_dat.phan_mang'
+  | 'cai_dat.dich_vu'
+  | 'cai_dat.mau_du_an'
   /** Lập phí tháng (thủ công và job): một lệnh lập một lúc. */
   | 'cong_no.lap'
   | 'jobs.daily.lap_cong_no'

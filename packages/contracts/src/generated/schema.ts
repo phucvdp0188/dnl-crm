@@ -552,14 +552,42 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Danh mục dịch vụ (HD_XEM) */
+        /**
+         * Danh mục dịch vụ (HD_XEM); quan_ly=true là màn quản lý (CAIDAT)
+         * @description Mặc định: dòng giá chung đang kích hoạt cho form báo giá. `quan_ly=true`: mọi dòng (cả giá riêng khách, cả ngừng), cần CAIDAT; dòng giá riêng của khách chỉ hiện cho người có KH_PHI.
+         */
         get: operations["listServices"];
         put?: never;
-        post?: never;
+        /**
+         * Thêm dòng dịch vụ và giá (CAIDAT; giá riêng khách cần thêm KH_PHI)
+         * @description Trùng (ma_dv, khách, lĩnh vực) trả 409 `trung_dich_vu`. Giá mới chỉ áp cho lần lập sau.
+         */
+        post: operations["createService"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/services/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa mềm dòng dịch vụ (CAIDAT; giá riêng khách cần thêm KH_PHI) */
+        delete: operations["deleteService"];
+        options?: never;
+        head?: never;
+        /**
+         * Sửa dòng dịch vụ và giá (CAIDAT; giá riêng khách cần thêm KH_PHI)
+         * @description Mã dịch vụ, khách và lĩnh vực không đổi được; ngừng dịch vụ bằng `kich_hoat=false`.
+         */
+        patch: operations["updateService"];
         trace?: never;
     };
     "/v1/users": {
@@ -590,7 +618,7 @@ export interface paths {
         get: operations["listUserAccounts"];
         put?: never;
         /**
-         * Tạo tài khoản nhân viên với mật khẩu tạm (ND_QL)
+         * Tạo tài khoản (nhân viên, khách gắn một DN, nhà cung cấp gắn một đối tác) với mật khẩu tạm (ND_QL)
          * @description Mật khẩu tạm do máy chủ sinh, bắt đổi ở lần đăng nhập đầu. Chỉ trả ở response đầu tiên: gửi lại
          *     cùng `Idempotency-Key` thì `mat_khau_tam` là null, cần thì đặt lại mật khẩu.
          */
@@ -617,7 +645,8 @@ export interface paths {
         head?: never;
         /**
          * Sửa hồ sơ, vai trò, mảng, quản lý trực tiếp (ND_QL)
-         * @description Tài khoản khách và nhà cung cấp chỉ sửa được họ tên, SĐT, email. Vai trò Admin thì mảng luôn
+         * @description Tài khoản khách và nhà cung cấp chỉ sửa được họ tên, SĐT, email và liên kết (`khach_hang_id`, `doi_tac_id`).
+         *     Đổi liên kết làm mọi phiên đăng nhập của tài khoản đó mất hiệu lực. Vai trò Admin thì mảng luôn
          *     là `tat_ca`.
          */
         patch: operations["updateUserAccount"];
@@ -721,6 +750,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/project-templates/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mọi bước mẫu dự án kể cả mẫu đang ngừng (CAIDAT) */
+        get: operations["listProjectTemplatesAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/project-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa mềm bước mẫu (CAIDAT); bước khác đang chờ thì 409 */
+        delete: operations["deleteProjectTemplate"];
+        options?: never;
+        head?: never;
+        /**
+         * Sửa bước mẫu dự án (CAIDAT)
+         * @description Không đổi dự án đã tạo. `sau_buoc` chỉ được tham chiếu bước có thật cùng loại dự án, không tạo vòng.
+         */
+        patch: operations["updateProjectTemplate"];
+        trace?: never;
+    };
     "/v1/project-templates": {
         parameters: {
             query?: never;
@@ -731,7 +798,8 @@ export interface paths {
         /** Bước mẫu theo loại dự án (DA_XEM) */
         get: operations["listProjectTemplates"];
         put?: never;
-        post?: never;
+        /** Thêm bước mẫu dự án (CAIDAT) */
+        post: operations["createProjectTemplate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3373,6 +3441,83 @@ export interface paths {
         patch: operations["updateApprovalWorkflow"];
         trace?: never;
     };
+    "/v1/permission-matrix/{ma}/{vai_tro}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Đặt một ô ma trận quyền (chỉ Admin)
+         * @description Hiệu lực ngay ở request kế tiếp. Luật cứng: chỉ Admin sửa (403); ND_QL và CAIDAT chỉ thuộc Admin; Admin không bị thu hai quyền đó; nhà cung cấp luôn trống; khách chỉ nhận mã đang có ở ma trận mặc định của khách (400 `ma_tran_khong_hop_le`). Mỗi thay đổi ghi nhật ký `role.quyen`.
+         */
+        put: operations["setPermissionCell"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/business-areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Phân mảng Kế toán / Pháp lý (CAIDAT)
+         * @description Chưa tùy chỉnh thì `nguon=mac_dinh` (bảng mặc định trong mã).
+         */
+        get: operations["listBusinessAreas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/business-areas/{loai}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Đặt giá trị thuộc mỗi mảng cho một loại dữ liệu (CAIDAT)
+         * @description Có hiệu lực ngay cho phạm vi dữ liệu. Lần ghi đầu chép mặc định vào bảng. NhomDV và LoaiHD chỉ nhận mã enum hợp lệ (400 `gia_tri_khong_hop_le`). LoaiBC, LoaiTK, Bang chỉ lưu (chưa có mã đọc).
+         */
+        put: operations["saveBusinessArea"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xem nhật ký thay đổi, mới nhất trước (chỉ Admin) */
+        get: operations["listAuditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/permission-matrix": {
         parameters: {
             query?: never;
@@ -3380,7 +3525,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ma trận vai trò và quyền, chỉ xem (CAIDAT) */
+        /** Ma trận vai trò và quyền (CAIDAT); sửa từng ô ở PUT /permission-matrix/{ma}/{vai_tro} */
         get: operations["getPermissionMatrix"];
         put?: never;
         post?: never;
@@ -5175,6 +5320,235 @@ export interface components {
         ServiceList: {
             rows: components["schemas"]["ServiceItem"][];
         };
+        /** @description Một dòng của sales.dich_vu (cột giá nhập, hoa hồng ẩn nếu thiếu GIA_NHAP). */
+        ServiceAdmin: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+            ma_dv: string;
+            /** Format: uuid */
+            khach_hang_id?: string | null;
+            linh_vuc?: string | null;
+            ten_dv?: string;
+            nhom_dv?: string | null;
+            cach_tinh_phi?: string | null;
+            don_gia?: number | null;
+            chu_ky_thu?: string | null;
+            kich_hoat?: boolean;
+            don_gia_nhap?: number | null;
+            doi_tac_code?: string | null;
+            thue_vat_ban?: string | null;
+            loai_sp?: string | null;
+            thoi_han_thang?: number | null;
+            goi_so_luong?: number | null;
+            nha_cung_cap?: string | null;
+            ho_so_can_chuan_bi?: string | null;
+            dvt?: string | null;
+            mo_ta?: string | null;
+            tv_de_xuat?: string | null;
+            tv_luu_y?: string | null;
+            tv_cong_viec?: string | null;
+            tv_noi_nop?: string | null;
+            tv_cam_ket_hoan?: string | null;
+            hd_xet_rang?: string | null;
+            tg_tu?: number | null;
+            tg_den?: number | null;
+            tg_don_vi?: string | null;
+            tg_hien_ngay?: boolean | null;
+            tg_ghi_chu?: string | null;
+            cach_ban?: string | null;
+            hh_gioi_thieu?: string | null;
+            hoa_hong_nv?: number | null;
+            gioi_thieu_bg?: string | null;
+            thu_tu?: number | null;
+        };
+        ServiceCreate: {
+            ma_dv: string;
+            /**
+             * Format: uuid
+             * @description Có giá trị là giá riêng của khách, cần KH_PHI.
+             */
+            khach_hang_id?: string | null;
+            linh_vuc?: string | null;
+            ten_dv: string;
+            nhom_dv?: string | null;
+            cach_tinh_phi?: string | null;
+            don_gia?: number | null;
+            chu_ky_thu?: string | null;
+            kich_hoat?: boolean;
+            don_gia_nhap?: number | null;
+            doi_tac_code?: string | null;
+            thue_vat_ban?: string | null;
+            loai_sp?: string | null;
+            thoi_han_thang?: number | null;
+            goi_so_luong?: number | null;
+            nha_cung_cap?: string | null;
+            ho_so_can_chuan_bi?: string | null;
+            dvt?: string | null;
+            mo_ta?: string | null;
+            tv_de_xuat?: string | null;
+            tv_luu_y?: string | null;
+            tv_cong_viec?: string | null;
+            tv_noi_nop?: string | null;
+            tv_cam_ket_hoan?: string | null;
+            hd_xet_rang?: string | null;
+            tg_tu?: number | null;
+            tg_den?: number | null;
+            tg_don_vi?: string | null;
+            tg_hien_ngay?: boolean | null;
+            tg_ghi_chu?: string | null;
+            cach_ban?: string | null;
+            hh_gioi_thieu?: string | null;
+            hoa_hong_nv?: number | null;
+            gioi_thieu_bg?: string | null;
+            thu_tu?: number | null;
+        };
+        ServiceUpdate: {
+            ten_dv?: string;
+            nhom_dv?: string | null;
+            cach_tinh_phi?: string | null;
+            don_gia?: number | null;
+            chu_ky_thu?: string | null;
+            kich_hoat?: boolean;
+            don_gia_nhap?: number | null;
+            doi_tac_code?: string | null;
+            thue_vat_ban?: string | null;
+            loai_sp?: string | null;
+            thoi_han_thang?: number | null;
+            goi_so_luong?: number | null;
+            nha_cung_cap?: string | null;
+            ho_so_can_chuan_bi?: string | null;
+            dvt?: string | null;
+            mo_ta?: string | null;
+            tv_de_xuat?: string | null;
+            tv_luu_y?: string | null;
+            tv_cong_viec?: string | null;
+            tv_noi_nop?: string | null;
+            tv_cam_ket_hoan?: string | null;
+            hd_xet_rang?: string | null;
+            tg_tu?: number | null;
+            tg_den?: number | null;
+            tg_don_vi?: string | null;
+            tg_hien_ngay?: boolean | null;
+            tg_ghi_chu?: string | null;
+            cach_ban?: string | null;
+            hh_gioi_thieu?: string | null;
+            hoa_hong_nv?: number | null;
+            gioi_thieu_bg?: string | null;
+            thu_tu?: number | null;
+        };
+        ProjectTemplateAdmin: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+            loai_da: string;
+            thu_tu: number;
+            ten_viec: string;
+            danh_muc?: string | null;
+            bat_dau_sau?: number | null;
+            so_ngay?: number | null;
+            sau_buoc?: string | null;
+            cong_doan_kpi?: string | null;
+            giao_cho?: string | null;
+            loai_bc?: string | null;
+            checklist?: string[] | null;
+            kich_hoat?: boolean;
+        };
+        ProjectTemplateAdminList: {
+            rows: components["schemas"]["ProjectTemplateAdmin"][];
+        };
+        ProjectTemplateCreate: {
+            loai_da: string;
+            thu_tu: number;
+            ten_viec: string;
+            danh_muc?: string | null;
+            bat_dau_sau?: number | null;
+            so_ngay?: number | null;
+            sau_buoc?: string | null;
+            cong_doan_kpi?: string | null;
+            giao_cho?: string | null;
+            loai_bc?: string | null;
+            checklist?: string[] | null;
+            kich_hoat?: boolean;
+        };
+        ProjectTemplateUpdate: {
+            thu_tu?: number;
+            ten_viec?: string;
+            danh_muc?: string | null;
+            bat_dau_sau?: number | null;
+            so_ngay?: number | null;
+            sau_buoc?: string | null;
+            cong_doan_kpi?: string | null;
+            giao_cho?: string | null;
+            loai_bc?: string | null;
+            checklist?: string[] | null;
+            kich_hoat?: boolean;
+        };
+        PermissionCellBody: {
+            co: boolean;
+        };
+        PermissionCell: {
+            ma: string;
+            /** @enum {string} */
+            vai_tro: "NV" | "TN" | "QL" | "AD" | "KH" | "NCC";
+            co: boolean;
+        };
+        /** @enum {string} */
+        LoaiDuLieuMang: "DanhMucCV" | "NhomDV" | "LoaiHD" | "LoaiDA" | "LoaiBC" | "LoaiTK" | "Bang";
+        BusinessArea: {
+            loai: components["schemas"]["LoaiDuLieuMang"];
+            ke_toan: string[];
+            phap_ly: string[];
+            ghi_chu: string | null;
+            version: number;
+            /** @description false: chỉ lưu, chưa có mã nào đọc loại này. */
+            dang_ap_dung: boolean;
+        };
+        BusinessAreaList: {
+            /** @enum {string} */
+            nguon: "mac_dinh" | "tuy_chinh";
+            rows: components["schemas"]["BusinessArea"][];
+        };
+        BusinessAreaUpdate: {
+            ke_toan: string[];
+            phap_ly: string[];
+            ghi_chu?: string | null;
+        };
+        AuditLogEntry: {
+            id: number;
+            /** Format: date-time */
+            at: string;
+            actor_type: string;
+            /** Format: uuid */
+            actor_id: string | null;
+            actor_name: string;
+            action: string;
+            entity: string | null;
+            entity_id: string | null;
+            before: {
+                [key: string]: unknown;
+            } | null;
+            after: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Chỉ phần mạng (a.b.c.0/24). */
+            ip: string | null;
+            request_id: string | null;
+        };
+        AuditLogPage: {
+            rows: components["schemas"]["AuditLogEntry"][];
+            next_cursor: string | null;
+        };
         /** @enum {string} */
         UserStatus: "hoat_dong" | "khoa";
         /** @enum {string} */
@@ -5182,6 +5556,16 @@ export interface components {
         /** @enum {string} */
         VaiTroNhanVien: "NV" | "TN" | "QL" | "AD";
         UserAccount: {
+            /**
+             * Format: uuid
+             * @description Doanh nghiệp của tài khoản khách (chỉ vai trò KH).
+             */
+            khach_hang_id: string | null;
+            /**
+             * Format: uuid
+             * @description Đối tác của tài khoản nhà cung cấp (chỉ vai trò NCC; chưa có bảng đối tác nên chưa kiểm tồn tại).
+             */
+            doi_tac_id: string | null;
             /** Format: uuid */
             id: string;
             code: string;
@@ -5218,12 +5602,27 @@ export interface components {
             ho_ten: string;
             sdt?: string | null;
             email?: string | null;
-            vai_tro: components["schemas"]["VaiTroNhanVien"];
+            /** @enum {string} */
+            vai_tro: "NV" | "TN" | "QL" | "AD" | "KH" | "NCC";
             mang?: components["schemas"]["MangNguoiDung"];
             /** Format: uuid */
             quan_ly_truc_tiep?: string | null;
+            /**
+             * Format: uuid
+             * @description Bắt buộc với vai trò KH, cấm với vai trò khác.
+             */
+            khach_hang_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Bắt buộc với vai trò NCC, cấm với vai trò khác.
+             */
+            doi_tac_id?: string | null;
         };
         UserAccountUpdate: {
+            /** Format: uuid */
+            khach_hang_id?: string;
+            /** Format: uuid */
+            doi_tac_id?: string;
             ho_ten?: string;
             sdt?: string | null;
             email?: string | null;
@@ -8693,6 +9092,10 @@ export interface components {
             quyen: {
                 ma: string;
                 mo_ta: string;
+                /** @description Vai trò mà ô này không đổi được (Admin giữ ND_QL/CAIDAT, nhà cung cấp, mã ngoài danh sách của khách). */
+                khoa: string[];
+                /** @description Vai trò có quyền này ở ma trận mặc định. */
+                mac_dinh: string[];
                 /** @description Mã các vai trò có quyền này. */
                 vai_tro: string[];
             }[];
@@ -10374,6 +10777,10 @@ export interface operations {
     listServices: {
         parameters: {
             query?: {
+                quan_ly?: boolean;
+                q?: string;
+                kich_hoat?: boolean;
+                khach_hang_id?: string;
                 nhom_dv?: "ke_toan" | "thue" | "bao_hiem" | "phap_ly" | "san_pham_so" | "khac";
             };
             header?: never;
@@ -10394,6 +10801,103 @@ export interface operations {
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    createService: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceCreate"];
+            };
+        };
+        responses: {
+            /** @description Đã thêm */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceAdmin"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    deleteService: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xóa */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateService: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Đã sửa */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceAdmin"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
         };
     };
     listStaffUsers: {
@@ -10424,6 +10928,8 @@ export interface operations {
                 q?: string;
                 status?: components["schemas"]["UserStatus"];
                 vai_tro?: "NV" | "TN" | "QL" | "AD" | "KH" | "NCC";
+                mang?: components["schemas"]["MangNguoiDung"];
+                khach_hang_id?: string;
                 limit?: components["parameters"]["Limit"];
                 /** @description `next_cursor` của trang trước. */
                 cursor?: components["parameters"]["Cursor"];
@@ -10700,6 +11206,92 @@ export interface operations {
             422: components["responses"]["Problem"];
         };
     };
+    listProjectTemplatesAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectTemplateAdminList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    deleteProjectTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xóa */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateProjectTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectTemplateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Đã sửa */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectTemplateAdmin"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
     listProjectTemplates: {
         parameters: {
             query?: never;
@@ -10720,6 +11312,38 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    createProjectTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectTemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Đã thêm */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectTemplateAdmin"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     listQuotes: {
@@ -16089,6 +16713,128 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             428: components["responses"]["Problem"];
+        };
+    };
+    setPermissionCell: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ma: string;
+                vai_tro: "NV" | "TN" | "QL" | "AD" | "KH" | "NCC";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionCellBody"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionCell"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listBusinessAreas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessAreaList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    saveBusinessArea: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                loai: components["schemas"]["LoaiDuLieuMang"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessAreaUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessArea"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listAuditLog: {
+        parameters: {
+            query?: {
+                entity?: string;
+                entity_id?: string;
+                action?: string;
+                actor?: string;
+                tu?: string;
+                den?: string;
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     getPermissionMatrix: {

@@ -1,65 +1,16 @@
-/** Danh mục cho form: dịch vụ (soạn báo giá), nhân viên (chọn người phụ trách), mẫu dự án. */
-import { ENUM_NGHIEP_VU } from '@dnl/domain';
-import { Controller, Get, Inject, Query } from '@nestjs/common';
+/** Danh mục cho form: nhân viên (chọn người phụ trách), mẫu dự án. */
+import { Controller, Get, Inject } from '@nestjs/common';
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { z } from 'zod';
 import type { UserActor } from '../auth/actor.js';
 import { Authenticated, CurrentActor, RequirePermission } from '../auth/decorators.js';
 import { raApi } from '../common/cot.js';
 import { chiNhanVien } from '../common/du-lieu.js';
-import { parseBody } from '../common/problem.js';
 import { DB, type Db } from '../db/client.js';
-import { dichVu, mauDuAn, roles, users } from '../db/schema/index.js';
-import { sanitize } from '../serialize/sanitize.js';
-
-const ServiceQuery = z.object({
-  nhom_dv: z.enum(ENUM_NGHIEP_VU.NHOM_DV.ma as [string, ...string[]]).optional(),
-});
+import { mauDuAn, roles, users } from '../db/schema/index.js';
 
 @Controller()
 export class CatalogController {
   constructor(@Inject(DB) private readonly db: Db) {}
-
-  /** Dòng giá chung đang kích hoạt; giá riêng theo khách, lĩnh vực lấy qua `quotes:price`. */
-  @Get('services')
-  @RequirePermission('HD_XEM')
-  async services(@CurrentActor() actor: UserActor, @Query() query: unknown) {
-    chiNhanVien(actor);
-    const q = parseBody(ServiceQuery, query);
-    const rows = await this.db
-      .select()
-      .from(dichVu)
-      .where(
-        and(
-          isNull(dichVu.deletedAt),
-          isNull(dichVu.khachHangId),
-          isNull(dichVu.linhVuc),
-          eq(dichVu.kichHoat, true),
-          q.nhom_dv ? eq(dichVu.nhomDv, q.nhom_dv) : undefined,
-        ),
-      )
-      .orderBy(asc(dichVu.maDv));
-    return {
-      rows: sanitize(
-        actor,
-        'dich_vu',
-        rows.map((r) => ({
-          ma_dv: r.maDv,
-          ten_dv: r.tenDv,
-          nhom_dv: r.nhomDv,
-          cach_tinh_phi: r.cachTinhPhi,
-          chu_ky_thu: r.chuKyThu,
-          don_gia: r.donGia === null ? null : Number(r.donGia),
-          thue_vat_ban: r.thueVatBan,
-          dvt: r.dvt,
-          mo_ta: r.moTa,
-          cach_ban: r.cachBan,
-          don_gia_nhap: r.donGiaNhap === null ? null : Number(r.donGiaNhap),
-          doi_tac_code: r.doiTacCode,
-        })),
-      ),
-    };
-  }
 
   /** Nhân viên đang hoạt động: chỉ tên và vai trò, không có thông tin liên lạc. */
   @Get('users')

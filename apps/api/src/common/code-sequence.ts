@@ -45,6 +45,9 @@ const BANG = {
   'sys.he_thong_tk': { tienTo: 'HT', doDem: 5 },
   'sys.danh_muc': { tienTo: 'DM', doDem: 4 },
   'sys.quy_trinh_duyet': { tienTo: 'QT', doDem: 3 },
+  'sales.dich_vu': { tienTo: 'G', doDem: 4 },
+  'ops.mau_du_an': { tienTo: 'MDA', doDem: 4 },
+  'sys.mang_nghiep_vu': { tienTo: 'MNV', doDem: 3 },
 } as const;
 
 export type BangCoMa = keyof typeof BANG;

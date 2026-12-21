@@ -60,6 +60,7 @@ export const BANG_CHA = [
   'ops.lich_nghia_vu',
   'ops.mau_cong_viec',
   'sys.quy_trinh_duyet',
+  'sys.mang_nghiep_vu',
   'sys.he_thong_tk',
   'sys.mau_tk',
   'ops.ho_so_chung_tu',
