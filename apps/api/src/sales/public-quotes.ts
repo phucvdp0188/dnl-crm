@@ -136,6 +136,13 @@ export class PublicQuotesService {
       await moLink(tx, MUC_DICH_BAO_GIA, token, ngay_viet_nam());
       const qd = quyet_dinh_khach(input);
       const tt = this.trangThai(row, link.hetHan);
+      if (row.trangThai === 'thay_the') {
+        throw new ProblemError(
+          409,
+          'bao_gia_co_ban_moi',
+          'Báo giá này đã được thay bằng phiên bản mới. Vui lòng dùng link mới công ty gửi.',
+        );
+      }
       if (!tt.cho_phep_phan_hoi) {
         // Gửi lại đúng quyết định đã ghi (mạng chập chờn, bấm hai lần): không đổi gì.
         if (row.khLuc && row.trangThai === qd.trang_thai) return this.xem(tx, row, link.hetHan);

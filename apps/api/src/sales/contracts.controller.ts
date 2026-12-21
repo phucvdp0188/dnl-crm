@@ -8,6 +8,7 @@ import { IdempotencyService } from '../common/idempotency.service.js';
 import { parseBody } from '../common/problem.js';
 import { requireIfMatch, setETag } from '../common/version.js';
 import {
+  ContractCreateBody,
   ContractPatchBody,
   ContractQuery,
   ContractsService,
@@ -25,6 +26,27 @@ export class ContractsController {
   @RequirePermission('HD_XEM')
   list(@CurrentActor() actor: UserActor, @Query() query: unknown) {
     return this.contracts.list(actor, parseBody(ContractQuery, query));
+  }
+
+  /** Tạo hợp đồng Nháp trực tiếp (không qua đơn hay báo giá). */
+  @Post()
+  @RequirePermission('HD_SUA')
+  async create(
+    @CurrentActor() actor: UserActor,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const input = parseBody(ContractCreateBody, body);
+    const out = await this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 201,
+      run: (tx) => this.contracts.create(tx, actor, input, requestContext(req)),
+    });
+    setETag(reply, out.version);
+    return out;
   }
 
   @Get(':id')

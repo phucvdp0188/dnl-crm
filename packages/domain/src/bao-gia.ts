@@ -215,3 +215,17 @@ export function bao_gia_qua_han(
 ): boolean {
   return thuoc(['nhap', 'da_gui'], trang_thai) && !!hieu_luc_den && hieu_luc_den < hom_nay;
 }
+
+/**
+ * Phiên bản báo giá (S55, quyết định C8): báo giá đã gửi (hoặc khách yêu cầu sửa) không sửa đè mà tạo
+ * phiên bản mới; bản cũ thành `thay_the` và chỉ đọc. Nháp sửa tại chỗ.
+ */
+export const bao_gia_tao_phien_ban_duoc = (tt: string | null) =>
+  thuoc(['da_gui', 'yeu_cau_sua'], tt);
+
+/** Báo giá ở phiên bản nào cũng chấp nhận được trừ bản đã bị thay. */
+export const bao_gia_da_bi_thay = (tt: string | null) => tt === 'thay_the';
+
+/** Mã phiên bản: bản 1 giữ mã gốc, bản n ≥ 2 thêm hậu tố `-vN`. */
+export const ma_phien_ban_bao_gia = (ma_goc: string, phien_ban: number) =>
+  phien_ban <= 1 ? ma_goc : `${ma_goc}-v${phien_ban}`;

@@ -24,6 +24,10 @@ export async function taoHopDongNhap(
     denNgay: string;
     giaTri: number;
     ghiChu?: string;
+    /** Tạo trực tiếp (S55). */
+    mauVb?: string | null;
+    xetRang?: string | null;
+    cachTinhGia?: 'tron_goi' | 'theo_thang';
   },
 ) {
   // Hai lệnh cùng lúc không lấy trùng số.
@@ -58,6 +62,9 @@ export async function taoHopDongNhap(
       giaTri: String(p.giaTri),
       trangThai: 'nhap',
       ghiChu: p.ghiChu ?? null,
+      mauVb: p.mauVb ?? null,
+      xetRang: p.xetRang ?? null,
+      cachTinhGia: p.cachTinhGia ?? 'tron_goi',
       createdBy: p.actor.id,
       updatedBy: p.actor.id,
     })

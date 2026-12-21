@@ -204,8 +204,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Màn riêng, chọn kỳ, tạo đơn | ❌ | không có trong `components/menu.ts`, OAS |
-| Doanh thu, nhóm DV, khách, nguồn/NV, khách nợ lớn, sắp/hết hạn, đơn giao trễ | ❌ | dữ liệu nguồn đã có (đơn, công nợ, gia hạn), chưa có API tổng hợp |
+| Màn riêng, chọn kỳ, tạo đơn | 🟡 | API xong (S55): `GET /v1/sales/overview`; màn web là K15 |
+| Doanh thu, nhóm DV, khách, nguồn/NV, khách nợ lớn, sắp/hết hạn, đơn giao trễ | 🟡 | API xong (S55, `@dnl/domain` `ban-hang.ts`, golden test hai kỳ); web là K15 |
 
 ### 12. Đơn hàng
 
@@ -214,7 +214,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Danh sách, tìm, lọc trạng thái và thanh toán; 6 trạng thái | ✅ | `W/orders/index.tsx`, `D/enum-nghiep-vu.ts` `TT_DON` |
 | Lọc "Đang mở", "Còn phải thu" | 🟡 | lọc theo trạng thái thanh toán |
 | Excel | ✅ | `W/orders/index.tsx` |
-| CSV, PDF, PDF lưu kho | ❌ | |
+| CSV, PDF, PDF lưu kho | 🟡 | API xong (S55): `/v1/orders:export` (CSV), `GET /v1/orders/{id}/pdf` dựng khi gọi, **không lưu kho**; nút web là K15 |
 | Đầu đơn: khách, ngày, NV, giao/hình thức/vận chuyển/vận đơn, ghi chú | ✅ | `W/orders/form.tsx` |
 | Khách mới ngay trên đơn | ❌ | |
 | Người giới thiệu, % hoa hồng | 🟡 | API có `ty_le_hh`; `ngt_code` chỉ DB; form web không có |
@@ -247,15 +247,15 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
 | Báo giá: tìm, lọc 7 trạng thái, tạo/sửa, dòng DV, gửi link, khách quyết định, chấp nhận/từ chối, PDF | ✅ | `W/quotes/`, `/v1/quotes`, `/v1/public/quotes/{token}` |
-| Xuất danh sách báo giá | ❌ | |
+| Xuất danh sách báo giá | 🟡 | API xong (S55): `/v1/quotes:export`; nút web là K15 |
 | Form: tên/MST/địa chỉ, liên hệ, SĐT, email, VAT, hiệu lực, lời mở đầu, dòng DV, ghi chú | ✅ | `W/quotes/form.tsx` |
 | Form: kiểu văn bản, loại khách, chức vụ, lĩnh vực, chọn khách, CCCD, tên DN dự kiến, thư đề xuất, thời gian thực hiện | 🟡 | API có, form web thiếu |
-| Phiên bản báo giá khi khách yêu cầu sửa | ❌ | sửa đè trên bản ghi (`version` chỉ để chống ghi đè) |
+| Phiên bản báo giá khi khách yêu cầu sửa | 🟡 | API xong (S55, C8): `POST /v1/quotes/{id}:revise`, `GET /v1/quotes/{id}/versions`, bản cũ `thay_the` chỉ đọc; web là K15 |
 | Hợp đồng: danh sách, lọc trạng thái, sửa số/loại/mẫu/ngày/giá trị/file/bản ký/"Xét rằng", kích hoạt, thanh lý | ✅ | `W/contracts/`, `/v1/contracts/{id}` |
-| Tạo hợp đồng trực tiếp (không qua đơn/báo giá) | ❌ | OAS không có `POST /v1/contracts` |
-| Lọc loại, khách; giá trị theo tháng/trọn gói | 🟡 | API lọc khách; chưa có cờ tháng/trọn gói |
-| Sinh văn bản HĐ từ mẫu (DN, hộ KD dự kiến), PDF | ❌ | `CH_MauVanBan` chưa chuyển; chỉ có PDF báo giá `A/sales/bao-gia-pdf.ts` |
-| Phụ lục, nhiều bản ký | ❌ | `HopDong_PhuLuc` chưa chuyển |
+| Tạo hợp đồng trực tiếp (không qua đơn/báo giá) | 🟡 | API xong (S55): `POST /v1/contracts`; web là K15 |
+| Lọc loại, khách; giá trị theo tháng/trọn gói | 🟡 | API xong (S55): lọc `loai_hd`, `cach_tinh_gia`, cột `cach_tinh_gia`, `/v1/contracts:export`; web là K15 |
+| Sinh văn bản HĐ từ mẫu (DN, hộ KD dự kiến), PDF | 🟡 | API xong (S55): `/v1/document-templates`, `/v1/documents` (+ `:send`, `:revise`, `:sign`, `/pdf`), ETL `CH_MauVanBan`. **Chưa có mẫu thật**, mới kiểm bằng mẫu giả; web là K15 |
+| Phụ lục, nhiều bản ký | 🟡 | API xong (S55): `/v1/contracts/{id}/addenda`, `/v1/addenda/{id}:sign`; văn bản đã ký bị khóa, đổi bằng phụ lục. `HopDong_PhuLuc` cũ chưa chuyển (xem handover S55) |
 
 ## Nghiệp vụ (16–26)
 

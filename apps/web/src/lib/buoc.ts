@@ -13,7 +13,7 @@ export const LUONG = {
   },
   bao_gia: {
     chinh: ['nhap', 'da_gui', 'khach_dong_y', 'chap_nhan'],
-    re: { yeu_cau_sua: 'da_gui', tu_choi: 'da_gui', het_hieu_luc: 'da_gui' },
+    re: { yeu_cau_sua: 'da_gui', tu_choi: 'da_gui', het_hieu_luc: 'da_gui', thay_the: 'da_gui' },
   },
   hop_dong: {
     chinh: ['nhap', 'hieu_luc', 'thanh_ly'],

@@ -77,4 +77,69 @@ export function sinh_ho_so(vao: DauVaoHoSo): void {
     });
   }
   sheet.set('KH_CoQuan', co_quan);
+  sheet.set('CH_MauVanBan', mau_van_ban_gia());
+}
+
+/**
+ * Mẫu văn bản giả (S55): đúng cú pháp `Docs.js` nhưng chữ là chữ giả, **không phải điều khoản pháp lý
+ * thật**. Mẫu thật do chủ dự án gom sau, nạp bằng `load` mà không sửa mã. Ba mẫu hợp đồng mô phỏng
+ * ba loại bên (doanh nghiệp, hộ kinh doanh dự kiến, cá nhân) bằng đoạn có điều kiện `?{{Bien}}`.
+ */
+function mau_van_ban_gia(): Dong[] {
+  const hd = [
+    '[QUOC_HIEU]',
+    '# HỢP ĐỒNG DỊCH VỤ',
+    '> Số: **{{SoVB}}**',
+    '> {{DiaDanh}}, {{NgayVBChu}}',
+    '[BEN_A]',
+    '[BEN_B]',
+    '?{{TenDNDuKien}} Bên A là hộ kinh doanh dự kiến chuyển đổi thành **{{TenDNDuKien}}**.',
+    '?{{XetRang}} Xét rằng: {{XetRang}}',
+    '## Điều 1. Dịch vụ',
+    '[BANG_DICH_VU]',
+    'Giá trị hợp đồng {{TongTien}} đồng (bằng chữ: {{TongTienChu}}).',
+    '## Điều 2. Thời hạn',
+    'Từ {{TuNgayHD}} đến {{DenNgayHD}}.',
+    '[KY_TEN: {{NhanBenKhach}} = {{TenKH}} | BÊN B = {{TenCongTy}}]',
+  ].join('\n');
+  const bg = [
+    '[QUOC_HIEU]',
+    '# BÁO GIÁ',
+    '> Số: **{{SoVB}}**',
+    '[BEN_MUA]',
+    '[BANG_DICH_VU]',
+    '[KY_TEN]',
+  ].join('\n');
+  const pl = [
+    '[QUOC_HIEU]',
+    '# PHỤ LỤC',
+    '> Số: **{{SoPL}}**',
+    '- Căn cứ hợp đồng {{SoHDGoc}}',
+    '[NOI_DUNG_PHU_LUC]',
+    '[KY_TEN]',
+  ].join('\n');
+  const dong = (
+    n: number,
+    ten: string,
+    loai: string,
+    mac_dinh: string,
+    ap_dung: string,
+    noi_dung: string,
+  ): Dong => ({
+    ...dong_rong('CH_MauVanBan'),
+    ID: ma('MVB', n, 3),
+    TenMau: ten,
+    LoaiVB: loai,
+    ApDung: ap_dung,
+    MacDinh: mac_dinh,
+    KichHoat: 'Có',
+    NoiDung: noi_dung,
+    CapNhat: '2026-01-01',
+  });
+  return [
+    dong(1, 'Hợp đồng dịch vụ (mẫu giả)', 'Hợp đồng', 'Có', '', hd),
+    dong(2, 'Hợp đồng dịch vụ pháp lý (mẫu giả)', 'Hợp đồng', '', 'Pháp lý', hd),
+    dong(3, 'Báo giá (mẫu giả)', 'Báo giá', 'Có', '', bg),
+    dong(4, 'Phụ lục hợp đồng (mẫu giả)', 'Phụ lục hợp đồng', 'Có', '', pl),
+  ];
 }

@@ -22,6 +22,8 @@ export const NHAN_BO_SUNG = {
   LINH_VUC: ['Thương mại'],
   CHU_KY_THU: ['Gói', '2 lần', '3 lần', '4 lần', '5 lần'],
   LOAI_SP: ['Chứng từ khấu trừ thuế'],
+  /** S55: bản cũ khi báo giá có phiên bản mới (C8). */
+  TT_BG: ['Thay thế'],
 } as const;
 
 export const ENUM_NGHIEP_VU = {
@@ -108,6 +110,7 @@ export const ENUM_NGHIEP_VU = {
     'Chấp nhận',
     'Từ chối',
     'Hết hiệu lực',
+    ...NHAN_BO_SUNG.TT_BG,
   ]),
   TG_CACH: tao_enum(['Song song', 'Lần lượt']),
   TG_HIEN: tao_enum(['Theo từng dịch vụ', 'Hiện ngày cụ thể', 'Chỉ ghi thời gian']),
@@ -199,6 +202,21 @@ export const ENUM_NGHIEP_VU = {
       'Hợp đồng dịch vụ với đối tác (từng vụ)': 'dich_vu_doi_tac_tung_vu',
     },
   ),
+  /** Config.js:E.LOAI_VB (CH_MauVanBan.LoaiVB), S55 */
+  LOAI_VB: tao_enum([
+    'Báo giá',
+    'Xác nhận đơn hàng',
+    'Hợp đồng',
+    'Phụ lục hợp đồng',
+    'Đề nghị thanh toán',
+    'Đề nghị tạm ứng',
+    'Biên bản thanh lý hợp đồng',
+    'Phiếu yêu cầu dịch vụ',
+    'Biên bản đối soát',
+    'Giấy ủy quyền',
+  ]),
+  /** Trạng thái văn bản sinh từ mẫu (S55, mới). */
+  TT_VB: tao_enum(['Nháp', 'Đã gửi', 'Đã ký', 'Thay thế']),
   /** DonHang.BenThanhToan */
   BEN_THANH_TOAN: tao_enum(['', 'Bên A', 'Khách cuối']),
   /** DonHang.CachThanhToan */
