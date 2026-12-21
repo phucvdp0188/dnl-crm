@@ -464,14 +464,17 @@ describe('mảng nghiệp vụ khi ghi (ADR-007 mục 6)', () => {
   const KY11 = '2026-11';
   let hdt: { id: string; version: number };
 
-  it('NV pháp lý lưu hóa đơn tháng: dòng kế toán không bị tính lại, response không lộ số', async () => {
-    const r = await w.call('PL', 'POST', '/v1/monthly-invoices', {
+  it('NV pháp lý không lưu được hóa đơn tháng (403); NV kế toán lưu', async () => {
+    const pl = await w.call('PL', 'POST', '/v1/monthly-invoices', {
+      body: { khach_hang_id: w.kh.K1, ky: KY11, so_hd_dau_vao: 10 },
+    });
+    expect(pl.status, JSON.stringify(pl.body)).toBe(403);
+    expect((await dongCua(dv.K1_KT02!, KY11)).trangThai).toBe('cho_so_lieu');
+    const r = await w.call('NV1', 'POST', '/v1/monthly-invoices', {
       body: { khach_hang_id: w.kh.K1, ky: KY11, so_hd_dau_vao: 10 },
     });
     expectSchema('MonthlyInvoiceResult', r, 201);
     hdt = r.body.hoa_don_thang;
-    expect(r.body.tinh_lai.dong.map((d: { ma_dv: string }) => d.ma_dv)).toEqual([]);
-    expect((await dongCua(dv.K1_KT02!, KY11)).trangThai).toBe('cho_so_lieu');
   });
 
   it('NV pháp lý lập phí, tính lại: chỉ dịch vụ thuộc mảng của mình', async () => {
@@ -501,7 +504,8 @@ describe('mảng nghiệp vụ khi ghi (ADR-007 mục 6)', () => {
         }),
       );
       expect(tl.dong).toEqual([]);
-      expect((await dongCua(dv.K1_KT02!, KY11)).trangThai).toBe('cho_so_lieu');
+      // Dòng kế toán (do NV kế toán lưu hóa đơn) không bị mảng Pháp lý đụng tới.
+      expect(await dongCua(dv.K1_KT02!, KY11)).toMatchObject({ soLuongHd: 10, trangThai: 'chua_thu' }); // prettier-ignore
     } finally {
       await grant(false);
     }

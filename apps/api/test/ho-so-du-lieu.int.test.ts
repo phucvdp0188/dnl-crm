@@ -282,3 +282,40 @@ describe('khách chưa nhập hóa đơn tháng', () => {
     expect(rows[0]).toMatchObject({ khongPhatSinh: true, soHdDauRa: 0 });
   });
 });
+
+describe('hóa đơn tháng chỉ mảng Kế toán (`Auth.js:433`)', () => {
+  const KY = '2025-03';
+  const dem = async () =>
+    (await w.tdb.db.select().from(hoaDonThang).where(eq(hoaDonThang.ky, KY))).length;
+
+  it('mảng Pháp lý nhận 403 ở mọi route và không ghi gì; Kế toán và Admin vẫn qua', async () => {
+    const body = { khach_hang_id: w.kh.K1, ky: KY, so_hd_dau_vao: 3 };
+    const hd = ok(await w.call('NV1', 'POST', '/v1/monthly-invoices', { body }), 201).hoa_don_thang;
+    const truoc = await dem();
+
+    const cacLenh: Array<['GET' | 'POST' | 'PATCH' | 'DELETE', string, object?]> = [
+      ['GET', `/v1/monthly-invoices?ky=${KY}`],
+      ['GET', `/v1/monthly-invoices/missing?ky=${KY}`],
+      ['POST', '/v1/monthly-invoices', { body: { ...body, ky: '2025-04' } }],
+      ['POST', '/v1/monthly-invoices:mark-none', { body: { ky: KY, khach_hang_ids: [w.kh.K1] } }],
+      [
+        'PATCH',
+        `/v1/monthly-invoices/${hd.id}`,
+        { body: { so_hd_dau_vao: 9 }, version: hd.version },
+      ],
+      ['DELETE', `/v1/monthly-invoices/${hd.id}`, { version: hd.version }],
+    ];
+    for (const [m, url, opt] of cacLenh) {
+      const r = await w.call('PL', m, url, opt);
+      expect(r.status, `${m} ${url}: ${JSON.stringify(r.body)}`).toBe(403);
+      expect(r.body.code).toBe('forbidden');
+    }
+    expect(await dem()).toBe(truoc);
+    const [dong] = await w.tdb.db.select().from(hoaDonThang).where(eq(hoaDonThang.id, hd.id));
+    expect(dong).toMatchObject({ soHdDauVao: 3, version: hd.version, deletedAt: null });
+
+    ok(await w.call('KE', 'GET', `/v1/monthly-invoices?ky=${KY}`));
+    ok(await w.call('AD', 'GET', `/v1/monthly-invoices?ky=${KY}`));
+    ok(await w.call('AD', 'GET', `/v1/monthly-invoices/missing?ky=${KY}`));
+  });
+});

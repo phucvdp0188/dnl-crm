@@ -11,10 +11,10 @@ import type { DbOrTx } from '../db/client.js';
 import { khachHang } from '../db/schema/index.js';
 import type { ScopeService } from '../scope/scope.service.js';
 
-export function chiKeToan(actor: UserActor): void {
+export function chiKeToan(actor: UserActor, doiTuong = 'Nợ thuế, nợ bảo hiểm'): void {
   chiNhanVien(actor);
   if (mangCuaActor(actor) === 'phap_ly') {
-    throw new ProblemError(403, 'forbidden', 'Nợ thuế, nợ bảo hiểm thuộc mảng Kế toán.');
+    throw new ProblemError(403, 'forbidden', `${doiTuong} thuộc mảng Kế toán.`);
   }
 }
 
