@@ -39,3 +39,4 @@ export * from './hddt.js';
 export * from './kenh-gui.js';
 export * from './web-lead.js';
 export * from './mau-email-cong-viec.js';
+export * from './tong-quan.js';

@@ -40,6 +40,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, ilike, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
+import { KhachTtQuery, locKhachTt } from '../common/khach-tt.js';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import { can, type Actor, type UserActor } from '../auth/actor.js';
 import { DuyetViecService } from '../bang-viec/duyet-viec.service.js';
@@ -92,6 +93,8 @@ export const ReportQuery = z.object({
   ky: z.string().trim().max(10).optional(),
   loai_bc: z.string().trim().max(200).optional(),
   nguoi_lap: z.uuid().optional(),
+  /** Chỉ phiếu của khách có trạng thái đang tính (như Tổng quan). */
+  khach_tt: KhachTtQuery.optional(),
   ...pageQuery,
 });
 export const ReportCreateBody = z.strictObject({
@@ -212,6 +215,7 @@ export class BaoCaoService {
           query.ky ? eq(baoCao.ky, query.ky) : undefined,
           query.loai_bc ? eq(baoCao.loaiBc, query.loai_bc) : undefined,
           query.nguoi_lap ? eq(baoCao.nguoiLap, query.nguoi_lap) : undefined,
+          locKhachTt(baoCao.khachHangId, query.khach_tt),
           truocCursor(baoCao.code, query.cursor),
         ),
       )

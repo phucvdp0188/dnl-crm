@@ -35,15 +35,18 @@ import {
   asc,
   between,
   eq,
+  gte,
   ilike,
   inArray,
   isNull,
   lt,
+  lte,
   notInArray,
   or,
   sql,
 } from 'drizzle-orm';
 import { z } from 'zod';
+import { KhachTtQuery, locKhachTt } from '../common/khach-tt.js';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import {
   ConfirmBody,
@@ -146,6 +149,11 @@ export const TaskQuery = z.object({
   nguoi_thuc_hien: z.uuid().optional(),
   khach_hang_id: z.uuid().optional(),
   du_an_id: z.uuid().optional(),
+  /** Hạn xử lý từ ngày … đến ngày …, tính cả hai đầu, chỉ việc chưa đóng (thẻ Tổng quan). */
+  han_tu: z.iso.date().optional(),
+  han_den: z.iso.date().optional(),
+  /** Chỉ việc của khách có trạng thái đang tính (như Tổng quan); không gửi thì không lọc. */
+  khach_tt: KhachTtQuery.optional(),
   ...pageQuery,
 });
 
@@ -261,7 +269,12 @@ export class TasksService {
           eq(congViec.luuTru, false),
           q ? or(ilike(congViec.code, q), ilike(congViec.tieuDe, q)) : undefined,
           query.trang_thai ? eq(congViec.trangThai, query.trang_thai) : undefined,
-          chiMo || query.qua_han === 'true' || han ? CON_MO : undefined,
+          chiMo || query.qua_han === 'true' || han || query.han_tu || query.han_den
+            ? CON_MO
+            : undefined,
+          query.han_tu ? gte(congViec.hanXuLy, query.han_tu) : undefined,
+          query.han_den ? lte(congViec.hanXuLy, query.han_den) : undefined,
+          locKhachTt(congViec.khachHangId, query.khach_tt),
           han ? between(congViec.hanXuLy, han.tu, han.den) : undefined,
           query.qua_han === 'true' ? lt(congViec.hanXuLy, ngay_viet_nam()) : undefined,
           query.cua_toi === 'true' ? eq(congViec.nguoiThucHien, actor.id) : undefined,
