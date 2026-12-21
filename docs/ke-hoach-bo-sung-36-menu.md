@@ -51,7 +51,7 @@ K12–K17 bắt buộc trước chuyển hẳn (riêng phần menu 11 làm sau).
 | Mã | Số gợi ý | Phạm vi (menu) | Sửa | Phụ thuộc | Model |
 |---|---|---|---|---|---|
 | K12 | S46 | **API cấu hình** (32, 34): CRUD dịch vụ & giá, mẫu dự án, phân mảng + etl `CH_MangNghiepVu`, sửa ma trận quyền, liên kết tài khoản khách/NCC, kỳ báo cáo, xem nhật ký | api, dom, etl | C7 | Opus, high + `/security-review` |
-| K13 | S47 | **Web Cài đặt & Người dùng** (32, 34) | web | K12 | Sonnet, medium |
+| K13 | S47 (làm ở S54) | **Web Cài đặt & Người dùng** (32, 34) | web | K12 | Sonnet, medium |
 | K14 | S48 | **API bán hàng** (11, 12, 15): tổng quan bán hàng; tạo HĐ trực tiếp; phiên bản báo giá; mẫu văn bản + PDF HĐ + etl `CH_MauVanBan`; xuất | api, dom, etl | C8 | Opus, high |
 | K15 | S49 | **Web bán hàng** (09, 11, 12, 15): màn tổng quan bán hàng, form đơn/báo giá đủ trường, nhập/xuất, hợp đồng | web | K14 | Sonnet, medium |
 | K16 | S50 | **API công nợ còn thiếu** (27, 13): danh sách phiếu thu, lập nhiều tháng, QR/đề nghị thanh toán, nhập nợ cũ, hóa đơn đầu ra, đối chiếu hàng loạt; email gia hạn hàng loạt; lỗi nhắc ở S24 | api, dom | email thật cần Q22 của S7-M3 | Opus, high |
