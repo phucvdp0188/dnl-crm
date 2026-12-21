@@ -467,7 +467,8 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
       TongTruocThue: String(truoc),
       TienVAT: String(vat),
       TongTien: String(truoc + vat),
-      TrangThai: chon(nhan('TT_BG')),
+      // 'Thay thế' chỉ có ở hệ mới (S55, bản cũ khi có phiên bản mới): sheet cũ không có, và thêm nhãn làm lệch dãy ngẫu nhiên.
+      TrangThai: chon(nhan('TT_BG').filter((x) => x !== 'Thay thế')),
       NguoiLap: ai(),
       GhiChu: co(0.3) ? cau() : '',
       KH_Token: co(0.5) ? f.string.alphanumeric(32) : '',
