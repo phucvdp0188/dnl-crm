@@ -76,7 +76,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Kết quả theo kỳ (doanh thu chưa VAT, tiền thu, đơn mới, khách mới, việc đúng hạn, báo cáo đúng hạn, % so kỳ trước) | ✅ | `W/dashboard/ket-qua.tsx`; kỳ trước bằng 0 hiện "—" |
 | Công việc & báo cáo (quá hạn, hôm nay, 7 ngày, dự án trễ, đơn pháp lý chưa mở dự án, PMKT quá hạn, phiếu chờ, chứng từ chưa nhận, tin chưa đọc, BC nhân viên) | 🟡 | thẻ việc quá hạn/hôm nay/7 ngày, phiếu báo cáo các trạng thái, chứng từ thiếu, dự án trễ cam kết (`the-chi-so.tsx`); còn thiếu PMKT, đơn pháp lý chưa mở dự án, tin chưa đọc, BC nhân viên (API chưa có) |
 | Tài chính: phải thu, quá hạn, tuổi nợ | ✅ | `W/dashboard/khoi.tsx`, `A/cong-no/` |
-| Tài chính: chờ số liệu hóa đơn; nợ thuế, BHXH/KPCĐ | ✅ | thẻ `cong_no_cho_so_lieu`, `no_thue`, `no_bao_hiem`; thẻ nợ thuế/BH mở `/records` (màn của K09, chỉ chạy khi PR #101 đã merge) |
+| Tài chính: chờ số liệu hóa đơn; nợ thuế, BHXH/KPCĐ | ✅ | thẻ `cong_no_cho_so_lieu`, `no_thue`, `no_bao_hiem`; thẻ nợ thuế/BH mở `/records` (K09) |
 | Cảnh báo hồ sơ khách (HĐĐT hết/dưới 50 số, CKS <30 ngày, HĐ sắp hết) | 🟡 | `W/dashboard/canh-bao.tsx`: HĐĐT, CKS, hợp đồng, chứng từ; dịch vụ có hạn khác ngoài CKS chưa có trong API (xem `/renewals`) |
 | Bảng Việc cần xử lý | ✅ | `W/dashboard/khoi.tsx` (KhoiViec) |
 | Bảng Báo cáo chờ tôi duyệt/xác nhận | 🟡 | có thẻ số (bấm mở `/reports`); chưa có bảng danh sách phiếu chờ riêng |
