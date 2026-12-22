@@ -22,6 +22,7 @@ import { homNay, luaChon, nhan } from '../../lib/dinh-dang';
 import { useDichVu, useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
+import { OEmailMau } from '../email-khach/o-mau';
 import { ChonNhieu, ChonNhieuKhach, OTick, TabViecDinhKy } from './chung';
 import { bodyMau, moTaHan, ngayThang, tuMau, type FormMauViec } from './quy-tac';
 
@@ -212,6 +213,7 @@ function FormMau({ m: mau, xong }: { m?: Mau; xong: () => void }) {
         value={v.checklist}
         onChange={dat('checklist')}
       />
+      <OEmailMau v={v} doi={(x) => setV((cu) => ({ ...cu, ...x }))} />
     </Form>
   );
 }
