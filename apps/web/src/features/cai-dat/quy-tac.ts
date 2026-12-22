@@ -33,6 +33,7 @@ export const TRANG_CAI_DAT = [
   { href: '/settings/email', ten: 'Email', canQuyen: true },
   { href: '/settings/task-emails', ten: 'Email khách', canQuyen: true },
   { href: '/settings/zalo', ten: 'Zalo', canQuyen: true },
+  { href: '/settings/website', ten: 'Website', canQuyen: true },
   { href: '/settings/outbox', ten: 'Tin đi', canQuyen: true },
   { href: '/settings/audit-log', ten: 'Nhật ký', canQuyen: true, chiAdmin: true },
 ] as const satisfies readonly {

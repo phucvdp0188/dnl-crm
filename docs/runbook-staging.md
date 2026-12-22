@@ -1265,7 +1265,7 @@ Staging **không** nhận website thật. Thử bằng lệnh ký thử hoặc m
 1. Sinh khóa trên VPS: `openssl rand -hex 32`, điền `WEB_KET_NOI_KHOA` trong `.env.staging`, rồi `docker compose -f compose.staging.yaml up -d api`.
 2. Đã chạy `db:migrate` (bảng `crm.web_lead`).
 3. Thử: trong container `api`, `node dist/cli.js web:ky-thu ping --url https://<hostname>/v1/integrations/wordpress` → `{"ok":true,…}`. Sau đó `lead`, `woo` (tạo cơ hội giả, người nhận thấy thông báo), `track --ma <mã hồ sơ giả> --sdt <số của khách đó>`.
-4. Cấu hình: `GET`/`PATCH /v1/integrations/wordpress` (`CAIDAT`): bật tắt, người nhận, lần gọi cuối, số lead.
+4. Cấu hình: `GET`/`PATCH /v1/integrations/wordpress` (`CAIDAT`): bật tắt, người nhận, lần gọi cuối, số lead. Trên web: Cài đặt → Website.
 5. Xoay khóa: khóa mới vào `WEB_KET_NOI_KHOA`, khóa đang dùng vào `WEB_KET_NOI_KHOA_CU`, khởi động lại `api`, đổi khóa trong plugin, rồi bỏ `_CU`.
 
 **Chuyển hẳn (production, chủ dự án làm):** nạp dữ liệu cũ **trước** (để `ref` cũ chặn trùng) → đặt khóa mới → trong plugin "DNL Connector" đổi **cùng lúc** "Địa chỉ app" thành `https://<hostname>/v1/integrations/wordpress` và "Khoá kết nối" → bấm kiểm tra kết nối → gửi một form và một đơn WooCommerce thử, thử trang "Tra cứu tiến độ hồ sơ" bằng một hồ sơ nội bộ. Rollback: trả URL và khóa cũ trong plugin.
