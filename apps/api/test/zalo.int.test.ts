@@ -9,6 +9,7 @@ import { createDb, createPool } from '../src/db/client.js';
 import {
   auditLog,
   biMatTichHop,
+  khachHang,
   khLienHe,
   lienHe,
   thongBao,
@@ -29,6 +30,7 @@ import { ZALO_CTX, type ZaloCtx } from '../src/tich-hop/zalo/zalo-ctx.js';
 import { ZaloGia } from '../src/tich-hop/zalo/zalo-gia.js';
 import { ZaloTokenService } from '../src/tich-hop/zalo/zalo-token.js';
 import { createCrmWorld, type CrmWorld } from './support/crm.js';
+import { createKhachHang } from './support/factory.js';
 
 const APP_ID = '360846524940903967';
 const OA_SECRET = 'oa-secret-gia-chi-de-test';
@@ -561,6 +563,106 @@ describe('hộp chưa liên kết và gán tay', () => {
       body: { lien_he_id: lh.C, xac_nhan: true },
     });
     expect(c2.status).toBe(200);
+  });
+});
+
+describe('người liên hệ dùng chung với khách ngoài phạm vi (S67)', () => {
+  /** Người liên hệ của K1 (NV1) và thêm một khách của NV2, nối theo một trong hai đường. */
+  const chung = async (code: string, duong: 'kh_lien_he' | 'khach_hang') => {
+    const db = w.tdb.db;
+    const [r] = await db
+      .insert(lienHe)
+      .values({ code, hoTen: `Người ${code}` })
+      .returning({ id: lienHe.id });
+    await db
+      .insert(khLienHe)
+      .values({ code: `K1-${code}`, khachHangId: w.kh.K1!, lienHeId: r!.id });
+    const khac = await createKhachHang(db, { code: `KH-${code}`, nvPhuTrach: w.id.NV2 });
+    if (duong === 'kh_lien_he') {
+      await db.insert(khLienHe).values({ code: `K2-${code}`, khachHangId: khac, lienHeId: r!.id });
+    } else {
+      await db.update(khachHang).set({ lienHeId: r!.id }).where(eq(khachHang.id, khac));
+    }
+    return { id: r!.id, khac };
+  };
+  const docLienHe = async (id: string) =>
+    (await w.tdb.db.select().from(lienHe).where(eq(lienHe.id, id)))[0]!;
+  const nhanVaoHop = async (noiDung: string) => {
+    const uid = uidMoi();
+    await webhook({ uid, text: noiDung });
+    await xuLyChoXuLy(ctx);
+    return uid;
+  };
+
+  it.each(['kh_lien_he', 'khach_hang'] as const)(
+    'nối qua %s: nhân viên không gán, không xem hay đổi mã, không gỡ được (409)',
+    async (duong) => {
+      const code = duong === 'kh_lien_he' ? 'LH9601' : 'LH9602';
+      const dich = await chung(code, duong);
+      const uid = await nhanVaoHop(`tin chờ ${code}`);
+      const cu = uidMoi();
+      await w.tdb.db.update(lienHe).set({ zaloUid: cu }).where(eq(lienHe.id, dich.id));
+      const truoc = await docLienHe(dich.id);
+
+      const goi = [
+        w.call('NV1', 'GET', `/v1/contacts/${dich.id}/zalo`),
+        w.call('NV1', 'POST', `/v1/contacts/${dich.id}/zalo:reset-code`),
+        w.call('NV1', 'POST', `/v1/contacts/${dich.id}/zalo:unlink`),
+        w.call('NV1', 'POST', `/v1/zalo/unlinked/${uid}:assign`, { body: { lien_he_id: dich.id } }),
+        w.call('NV1', 'POST', `/v1/zalo/unlinked/${uid}:assign`, {
+          body: { lien_he_id: dich.id, xac_nhan: true },
+        }),
+      ];
+      for (const r of await Promise.all(goi)) {
+        expect([r.status, r.body.code], JSON.stringify(r.body)).toEqual([
+          409,
+          'lien_he_ngoai_pham_vi',
+        ]);
+        // Không lộ khách ngoài phạm vi, không trả mã liên kết.
+        expect(JSON.stringify(r.body)).not.toMatch(new RegExp(`KH-${code}|Khách thử|${dich.khac}`));
+        expect(r.body.ma).toBeUndefined();
+      }
+      const sau = await docLienHe(dich.id);
+      expect([sau.zaloUid, sau.zaloMaMoi]).toEqual([cu, truoc.zaloMaMoi]);
+      expect((await suKienCua(uid))[0]).toMatchObject({
+        trangThai: 'chua_lien_ket',
+        lienHeId: null,
+      });
+    },
+  );
+
+  it('người thấy mọi khách của người liên hệ thì gán được, tin vào trao đổi của cả hai', async () => {
+    const dich = await chung('LH9603', 'kh_lien_he');
+    const uid = await nhanVaoHop('tin của người đại diện hai công ty');
+    const r = await w.call('TN1', 'POST', `/v1/zalo/unlinked/${uid}:assign`, {
+      body: { lien_he_id: dich.id },
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body).toMatchObject({ so_tin_chuyen: 1, so_khach: 2 });
+    const td = await w.tdb.db.select().from(traoDoi).where(eq(traoDoi.khachHangId, dich.khac));
+    expect(td.map((t) => t.noiDung)).toEqual(['tin của người đại diện hai công ty']);
+    expect((await w.call('TN1', 'GET', `/v1/contacts/${dich.id}/zalo`)).status).toBe(200);
+  });
+
+  it('dòng liên hệ hoặc khách ngoài phạm vi đã xóa thì không còn chặn', async () => {
+    const quaDong = await chung('LH9604', 'kh_lien_he');
+    await w.tdb.db
+      .update(khLienHe)
+      .set({ deletedAt: new Date() })
+      .where(eq(khLienHe.code, 'K2-LH9604'));
+    const quaKhach = await chung('LH9605', 'khach_hang');
+    await w.tdb.db
+      .update(khachHang)
+      .set({ deletedAt: new Date() })
+      .where(eq(khachHang.id, quaKhach.khac));
+    for (const id of [quaDong.id, quaKhach.id]) {
+      const uid = await nhanVaoHop('xin gán');
+      const r = await w.call('NV1', 'POST', `/v1/zalo/unlinked/${uid}:assign`, {
+        body: { lien_he_id: id },
+      });
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      expect(r.body.so_khach).toBe(1);
+    }
   });
 });
 

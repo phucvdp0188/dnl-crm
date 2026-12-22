@@ -236,6 +236,14 @@ này cần.
 - API mới: `POST /v1/customers/{id}/conversations` (`TD_GUI`), `PATCH /v1/integrations/zalo` (`CAIDAT`).
 - Chưa làm: Zalo cho "Báo khách" chứng từ (C5), để phiên sau.
 
+**Đã làm (S67, 2026-12-22).** Siết thêm Z63 trước khi nối OA thật:
+
+- Xem mã, đổi mã, gỡ liên kết và gán tay đều đòi người gọi thấy **mọi** khách (chưa xóa) của người liên hệ, nối qua
+  `khach_hang.lien_he_id` hoặc `kh_lien_he`; thiếu một khách thì 409 `lien_he_ngoai_pham_vi`, thông điệp không nêu tên.
+  Chỉ thấy người liên hệ là chưa đủ, vì Zalo của họ nhận tin của tất cả các khách đó (lấy mã rồi tự nhắn vào OA cũng
+  là liên kết được). Khách chưa ai phụ trách tính là ngoài phạm vi.
+- Kiểm lúc thao tác, không kiểm lúc gắn khách: liên kết hoặc mã đã lấy từ trước vẫn còn hiệu lực.
+
 ### 5. Website WordPress – giữ nguyên giao thức `Web.js`
 
 - Endpoint `POST /v1/integrations/wordpress` (`@Public`). **Plugin chỉ đổi URL đích** trong phần cài đặt (Q7, phải xác minh plugin cho đổi).

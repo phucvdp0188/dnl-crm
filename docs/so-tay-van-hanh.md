@@ -797,5 +797,4 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 **Đã quyết để sau**
 
 - Q22 (email khách nước ngoài): chỉ xem lại khi bật gửi email thật; giữ `EMAIL_CHE_DO=tat`.
-- Gán tay khi liên kết Zalo (liên hệ dùng chung với khách ngoài phạm vi): phải siết trước khi nối Zalo OA thật.
 - Chưa tách quyền "ký" khỏi `HD_SUA`; văn bản đã ký không ai mở khóa (C8).

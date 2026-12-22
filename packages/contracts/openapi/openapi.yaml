@@ -7545,7 +7545,9 @@ paths:
     get:
       operationId: getContactZalo
       summary: Mã liên kết Zalo và trạng thái của người liên hệ (TD_GUI, trong phạm vi)
-      description: 404 khi người liên hệ ngoài phạm vi.
+      description: >-
+        404 khi người liên hệ ngoài phạm vi. 409 `lien_he_ngoai_pham_vi` khi người liên hệ còn thuộc khách ngoài phạm
+        vi người gọi.
       tags: [zalo]
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -7560,6 +7562,8 @@ paths:
         '403':
           $ref: '#/components/responses/Problem'
         '404':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/Problem'
@@ -7567,6 +7571,8 @@ paths:
     post:
       operationId: resetContactZaloCode
       summary: Cấp mã liên kết Zalo mới, mã cũ hết dùng (TD_GUI, trong phạm vi)
+      description: >-
+        409 `lien_he_ngoai_pham_vi` khi người liên hệ còn thuộc khách ngoài phạm vi người gọi.
       tags: [zalo]
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -7581,6 +7587,8 @@ paths:
         '403':
           $ref: '#/components/responses/Problem'
         '404':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/Problem'
@@ -7588,6 +7596,8 @@ paths:
     post:
       operationId: unlinkContactZalo
       summary: Gỡ liên kết Zalo của người liên hệ (TD_GUI, trong phạm vi)
+      description: >-
+        409 `lien_he_ngoai_pham_vi` khi người liên hệ còn thuộc khách ngoài phạm vi người gọi.
       tags: [zalo]
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -7602,6 +7612,8 @@ paths:
         '403':
           $ref: '#/components/responses/Problem'
         '404':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/Problem'
@@ -7635,7 +7647,9 @@ paths:
       summary: Gán một Zalo trong hộp cho người liên hệ (TD_GUI, trong phạm vi)
       description: >-
         404 khi người liên hệ ngoài phạm vi hoặc uid chưa từng nhắn vào OA. 409 `uid_da_lien_ket` khi Zalo đã gắn
-        người liên hệ khác và chưa `xac_nhan`. Chuyển các tin chưa liên kết của uid vào trao đổi của khách.
+        người liên hệ khác và chưa `xac_nhan`. 409
+        `lien_he_ngoai_pham_vi` khi người liên hệ còn thuộc khách ngoài phạm vi người gọi; 409 `uid_ngoai_pham_vi` khi
+        Zalo đang thuộc khách ngoài phạm vi. Chuyển các tin chưa liên kết của uid vào trao đổi của khách.
       tags: [zalo]
       parameters:
         - {

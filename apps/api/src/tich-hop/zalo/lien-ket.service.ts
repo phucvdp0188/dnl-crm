@@ -65,6 +65,11 @@ export class ZaloLienKetService {
     }
   }
 
+  /**
+   * Người liên hệ mà người gọi được thao tác Zalo (xem mã, đổi mã, gỡ, gán). S67: thấy người liên hệ chưa đủ,
+   * phải thấy **mọi** khách của họ, vì Zalo của họ nhận tin của tất cả các khách đó. Hai đường nối khách giống
+   * `khachCuaUid`. Thông điệp không nêu tên để không lộ khách ngoài phạm vi.
+   */
   private async lienHeTrongPhamVi(tx: DbOrTx, actor: UserActor, id: string) {
     ZaloLienKetService.nhanVien(actor);
     const [lh] = await tx
@@ -72,6 +77,29 @@ export class ZaloLienKetService {
       .from(lienHe)
       .where(and(eq(lienHe.id, id), isNull(lienHe.deletedAt), this.scope.contactCondition(actor)));
     if (!lh) throw khongTimThay();
+    const [ngoai] = await tx
+      .select({ id: khachHang.id })
+      .from(khachHang)
+      .where(
+        and(
+          isNull(khachHang.deletedAt),
+          or(
+            eq(khachHang.lienHeId, lh.id),
+            sql`exists (select 1 from crm.kh_lien_he r where r.khach_hang_id = crm.khach_hang.id
+              and r.lien_he_id = ${lh.id} and r.deleted_at is null)`,
+          ),
+          // Khách chưa ai phụ trách cho điều kiện NULL: tính là ngoài phạm vi.
+          sql`not coalesce(${this.scope.customerCondition(actor, KH_COLS)}, false)`,
+        ),
+      )
+      .limit(1);
+    if (ngoai) {
+      throw new ProblemError(
+        409,
+        'lien_he_ngoai_pham_vi',
+        'Người liên hệ này còn thuộc khách ngoài phạm vi của bạn. Nhờ quản lý xử lý.',
+      );
+    }
     return lh;
   }
 
