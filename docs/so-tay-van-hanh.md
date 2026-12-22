@@ -731,7 +731,7 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ## 8. Lộ trình hoàn thiện và tiến độ
 
-Cập nhật ngày 2026-12-22, đến PR #111 (đã có K01–K16 và S52 trên `main`; migration mới nhất `0027`). Cập nhật lại mục này mỗi khi một phiên được merge.
+Cập nhật ngày 2026-12-22, đến S62 (trên `main` đã có K01–K17, S52 và S61 tới PR #114; S62 là PR web của lát g; migration mới nhất `0027`). Cập nhật lại mục này mỗi khi một phiên được merge.
 Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
 [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
@@ -755,11 +755,11 @@ và không tính vào bảng dưới.
 | --- | --- | --- | --- | --- |
 | 1. Đợt A: dùng hằng ngày | Khách, công việc, bảng việc, chứng từ, hồ sơ, Tổng quan | 11/11: K01–K11 | Hết (xem việc nối web còn lại ở 8.4) | Có |
 | 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 6/6: K12–K17 | Hết (xem việc còn treo ở 8.4) | Có (menu 11 đã làm ở K14, K15) |
-| 3. Tích hợp | Email, website, Zalo | 5/9: lát x, a, b, d, e | **4:** g (xong hai phần web; còn web của Cài đặt Email và gửi lại Zalo, API có ở S61), c (website), f (email theo công việc), h (chuyển hẳn) | Có |
+| 3. Tích hợp | Email, website, Zalo | 5/9: lát x, a, b, d, e | **4:** g (đã có web Zalo, Tin đi, Cài đặt Email; còn web Website và Email trong màn việc, chờ c và f), c (website), f (email theo công việc), h (chuyển hẳn) | Có |
 | 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 0/4 | **4:** K18–K21 | Không, tạm làm tay |
 | 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 0/13 | **13:** K22–K31, K33–K35 | Không (K32 đã bỏ) |
 
-Thứ tự tiếp theo: một phiên web cho phần còn lại của lát g, song song được với một phiên API (K18, c hoặc f). Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
+Thứ tự tiếp theo: một phiên API (K18, c hoặc f); web còn lại của lát g làm sau c và f. Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
 ### 8.3 Việc ngoài các phiên (chưa xong, đều cần trước chuyển hẳn)
 
@@ -783,7 +783,7 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 - Nối web cho phần Tổng quan của S52 (`bieu_do` và các thẻ mới: tin chưa đọc, PMKT, dịch vụ có hạn, đơn pháp lý).
 - Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).
 - Còn lại của K15 (cần API trước): nhập đơn từ file, tạo khách ngay trên đơn, chọn người giới thiệu trên đơn. Xem [`handover/S56.md`](handover/S56.md).
-- Web phần còn lại của lát g (API đã có ở S61): màn Cài đặt → Email, nút gửi lại cho tin Zalo. Xem [`handover/S61.md`](handover/S61.md).
+- Web còn lại của lát g: Cài đặt → Website (chờ API lát c) và Email khách trong màn hình việc (chờ API lát f). Xem [`handover/S62.md`](handover/S62.md).
 
 **Chờ chủ dự án**
 

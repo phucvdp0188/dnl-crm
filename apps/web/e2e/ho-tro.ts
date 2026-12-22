@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
 import {
   expect,
   type APIRequestContext,
@@ -8,6 +9,7 @@ import {
   type Locator,
   type Page,
   type PlaywrightWorkerArgs,
+  type TestInfo,
 } from '@playwright/test';
 import ExcelJS from 'exceljs';
 
@@ -55,6 +57,28 @@ export async function guiKhach(page: Page): Promise<string> {
   const link = o(page, 'Link duyệt báo giá');
   await expect(link).toHaveValue(/\/bao-gia\//);
   return link.inputValue();
+}
+
+/** Đủ rộng cho điện thoại nhỏ: không cuộn ngang, không lỗi a11y nặng; chụp ảnh để xem bằng mắt. */
+export async function kiemDienThoai(page: Page, info: TestInfo, ten: string) {
+  const goc = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByText('Đang tải…')).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    `tràn ngang: ${ten}`,
+  ).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: info.outputPath(`${ten}.png`), fullPage: true });
+  const kq = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    kq.violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`),
+    `a11y ${ten}`,
+  ).toEqual([]);
+  await page.setViewportSize(goc);
 }
 
 // ── Vai trò ───────────────────────────────────────────────────────────────────────────────

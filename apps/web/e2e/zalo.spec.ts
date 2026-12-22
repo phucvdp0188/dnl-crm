@@ -1,28 +1,17 @@
 /** S44: cài đặt Zalo, hộp chờ gán, mã liên kết và theo dõi tin đi, trên Zalo giả và hộp thư giả. */
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { Api, API_URL, chon, dangNhap, hop, nut, o, sqlE2e } from './ho-tro';
+import { expect, test, type Page } from '@playwright/test';
+import { Api, API_URL, chon, dangNhap, hop, kiemDienThoai, nut, o, sqlE2e } from './ho-tro';
 
-/** Đủ rộng cho điện thoại nhỏ: không cuộn ngang, không lỗi a11y nặng; chụp ảnh để xem bằng mắt. */
-async function kiemDienThoai(page: Page, info: TestInfo, ten: string) {
-  const goc = page.viewportSize()!;
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByText('Đang tải…')).toHaveCount(0);
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-    `tràn ngang: ${ten}`,
-  ).toBeLessThanOrEqual(390);
-  await page.screenshot({ path: info.outputPath(`${ten}.png`), fullPage: true });
-  const kq = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  expect(
-    kq.violations
-      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-      .map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`),
-    `a11y ${ten}`,
-  ).toEqual([]);
-  await page.setViewportSize(goc);
+async function giaLapCapQuyen(page: Page) {
+  // Trang cấp quyền của Zalo được thay bằng trang gọi thẳng callback của API.
+  await page.route('https://oauth.zaloapp.com/**', async (route) => {
+    const state = new URL(route.request().url()).searchParams.get('state')!;
+    const dich = `${API_URL}/v1/integrations/zalo/oauth/callback?code=ma-gia&oa_id=1000000000000000001&state=${state}`;
+    await route.fulfill({
+      contentType: 'text/html',
+      body: `<script>location.replace(${JSON.stringify(dich)})</script>`,
+    });
+  });
 }
 
 test('Zalo: kết nối OA giả, gán người nhắn, đổi mã, gỡ liên kết', async ({
@@ -44,15 +33,7 @@ test('Zalo: kết nối OA giả, gán người nhắn, đổi mã, gỡ liên k
 
   await dangNhap(page);
 
-  // Trang cấp quyền của Zalo được thay bằng trang gọi thẳng callback của API.
-  await page.route('https://oauth.zaloapp.com/**', async (route) => {
-    const state = new URL(route.request().url()).searchParams.get('state')!;
-    const dich = `${API_URL}/v1/integrations/zalo/oauth/callback?code=ma-gia&oa_id=1000000000000000001&state=${state}`;
-    await route.fulfill({
-      contentType: 'text/html',
-      body: `<script>location.replace(${JSON.stringify(dich)})</script>`,
-    });
-  });
+  await giaLapCapQuyen(page);
   await page.goto('/settings/zalo');
   await expect(page.getByText('Chưa kết nối', { exact: true })).toBeVisible();
   await nut(page, 'Kết nối Zalo OA').click();
@@ -122,7 +103,7 @@ async function chenTin(tin: [code: string, kenh: string, trangThai: string][]) {
   }
 }
 
-test('Tin đi: lọc và gửi lại thư lỗi, thư không rõ', async ({ page }, info) => {
+test('Tin đi: lọc và gửi lại tin lỗi, tin không rõ', async ({ page }, info) => {
   await chenTin([
     ['TD900001', 'email', 'loi'],
     ['TD900002', 'email', 'khong_ro'],
@@ -137,9 +118,7 @@ test('Tin đi: lọc và gửi lại thư lỗi, thư không rõ', async ({ page
   await nut(loc, 'Lỗi').click();
   await expect(dong('TD900002')).toHaveCount(0);
   await expect(dong('TD900001')).toBeVisible();
-  // API chưa gửi lại được tin Zalo.
-  await expect(dong('TD900003')).toBeVisible();
-  await expect(nut(dong('TD900003'), 'Gửi lại')).toHaveCount(0);
+  await expect(nut(dong('TD900003'), 'Gửi lại')).toBeVisible();
   await chon(page, 'Kênh').selectOption('zalo_tu_van');
   await expect(dong('TD900001')).toHaveCount(0);
   await chon(page, 'Kênh').selectOption('');
@@ -148,9 +127,73 @@ test('Tin đi: lọc và gửi lại thư lỗi, thư không rõ', async ({ page
   await kiemDienThoai(page, info, 'tin-di');
   await nut(dong('TD900002'), 'Gửi lại').click();
   const h = hop(page, 'Gửi lại TD900002');
-  await expect(h.getByText(/hai thư/)).toBeVisible();
+  await expect(h.getByText(/hai tin/)).toBeVisible();
   await nut(h, 'Xác nhận gửi lại').click();
   await expect(dong('TD900002')).toHaveCount(0);
   await nut(loc, 'Tất cả').click();
   await expect(dong('TD900002')).toContainText(/Chờ gửi|Đang gửi|Đã gửi/);
+});
+
+test('Tin đi: gửi lại tin Zalo, người nhận không còn thì bị từ chối', async ({
+  page,
+  playwright,
+}, info) => {
+  const admin = await Api.dangNhap(playwright, 'admin');
+  let dich: { khachId: string; lienHeId: string } | undefined;
+  for (const k of await admin.tatCa('/v1/customers')) {
+    const d = (await admin.goi('GET', `/v1/customers/${k.id}`)).body;
+    if (d.lien_he.length) {
+      dich = { khachId: k.id, lienHeId: d.lien_he[0].lien_he_id };
+      break;
+    }
+  }
+  expect(dich, 'dữ liệu giả cần một khách có người liên hệ').toBeTruthy();
+
+  await dangNhap(page);
+  // Test chạy riêng cũng được: chưa kết nối thì kết nối OA giả.
+  if (!(await admin.goi('GET', '/v1/integrations/zalo')).body.da_ket_noi) {
+    await giaLapCapQuyen(page);
+    await page.goto('/settings/zalo');
+    await nut(page, 'Kết nối Zalo OA').click();
+    await expect(page.getByText('Đã kết nối Zalo OA.')).toBeVisible();
+  }
+  await admin.dong();
+
+  // Người liên hệ đang mở cửa sổ tư vấn.
+  const uid = `77${Date.now()}`;
+  await sqlE2e(
+    `update crm.lien_he set zalo_uid = $1, zalo_tuong_tac_cuoi = now(), zalo_uu_tien_email = false where id = $2`,
+    [uid, dich!.lienHeId],
+  );
+  // Người liên hệ chọn "Chỉ Email" thì không gửi lại được qua Zalo.
+  await sqlE2e(
+    `update crm.kh_lien_he set kenh_tin = null where khach_hang_id = $1 and lien_he_id = $2`,
+    [dich!.khachId, dich!.lienHeId],
+  );
+  for (const [code, den] of [
+    ['TD900011', uid],
+    ['TD900012', `${uid}9`],
+  ]) {
+    await sqlE2e(
+      `insert into sys.tin_di (code, kenh, loai, den, noi_dung, trang_thai, so_lan, lan_cuoi, ket_qua_ma,
+                               khach_hang_id, lien_he_id)
+       values ($1, 'zalo_tu_van', 'chungTu', $2, $3, 'loi', 1, now(), 'zalo_n213', $4, $5)`,
+      [code, den, JSON.stringify({ text: 'Tin giả' }), dich!.khachId, dich!.lienHeId],
+    );
+  }
+
+  await page.goto('/settings/outbox');
+  const dong = (code: string) => page.getByRole('row').filter({ hasText: code });
+
+  await nut(dong('TD900012'), 'Gửi lại').click();
+  const tuChoi = hop(page, 'Gửi lại TD900012');
+  await nut(tuChoi, 'Xác nhận gửi lại').click();
+  await expect(tuChoi.getByRole('alert')).toContainText('Người nhận không còn thuộc khách này');
+  await kiemDienThoai(page, info, 'gui-lai-zalo-tu-choi');
+  await nut(tuChoi, 'Hủy').click();
+  await expect(dong('TD900012')).toContainText('Lỗi');
+
+  await nut(dong('TD900011'), 'Gửi lại').click();
+  await nut(hop(page, 'Gửi lại TD900011'), 'Xác nhận gửi lại').click();
+  await expect(dong('TD900011')).toContainText('Chờ gửi');
 });

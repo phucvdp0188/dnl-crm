@@ -44,7 +44,7 @@ function GuiLai({ t, dong }: { t: Tin; dong: () => void }) {
         Gửi lại {t.code} tới {t.den}?
       </p>
       {t.trang_thai === 'khong_ro' ? (
-        <p>Lần trước có thể thư đã tới nơi: gửi lại thì khách có thể nhận hai thư.</p>
+        <p>Lần trước có thể tin đã tới nơi: gửi lại thì khách có thể nhận hai tin.</p>
       ) : null}
       <LoiHop loi={gui.error} />
       <div className="nhom-nut">
