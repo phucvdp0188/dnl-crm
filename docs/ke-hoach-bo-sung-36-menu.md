@@ -209,7 +209,7 @@ Sau merge (chủ dự án):
 - [ ] Văn bản cho DN, hộ KD dự kiến, cá nhân.
 
 **K15 – Web bán hàng**
-- [ ] Đơn nhiều VAT, có giá vốn; vai trò không có `GIA_NHAP` không thấy giá nhập (cả file xuất).
+- [x] Đơn nhiều VAT, có giá vốn; vai trò không có `GIA_NHAP` không thấy giá nhập (cả file xuất). (S56; e2e `ban-hang-k15.spec.ts`)
 
 **K16 / K17 – Công nợ, gia hạn**
 - [ ] Nhập nợ cũ hai lần không nhân đôi; thu một phần phân bổ hai kỳ.

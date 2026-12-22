@@ -77,3 +77,18 @@ export function cauHienTaiThanhLy(
     ? `Hợp đồng đang Nháp, chưa có hiệu lực. Giá trị ghi trên hợp đồng: ${giaTri}.`
     : `Hợp đồng đang ${nhanTt}. Giá trị: ${giaTri}.`;
 }
+
+/** Văn bản đã ký bị khóa: API không có đường mở lại, kể cả Admin. Sửa bằng phụ lục. */
+export const vanBanKhoa = (vb: { trang_thai: string; khoa?: boolean }) =>
+  vb.khoa === true || vb.trang_thai === 'da_ky';
+
+/** Chỉ văn bản Nháp mới sửa tại chỗ; đã gửi phải tạo bản mới (409 `van_ban_da_gui`). */
+export const vanBanSuaDuoc = (vb: { trang_thai: string; khoa?: boolean }) =>
+  vb.trang_thai === 'nhap' && !vanBanKhoa(vb);
+
+export const CACH_TINH_GIA = [
+  { ma: 'tron_goi', nhan: 'Trọn gói' },
+  { ma: 'theo_thang', nhan: 'Theo tháng' },
+];
+export const nhanCachTinhGia = (ma: string | null | undefined) =>
+  CACH_TINH_GIA.find((c) => c.ma === ma)?.nhan ?? '—';

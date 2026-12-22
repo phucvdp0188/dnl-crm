@@ -82,3 +82,14 @@ describe('hợp đồng: ô giá trị kiểm chặt', () => {
     expect(cauHienTaiThanhLy('hieu_luc', 'Hiệu lực', '1 ₫')).toContain('đang Hiệu lực');
   });
 });
+
+describe('văn bản hợp đồng (S56)', () => {
+  it('đã ký thì khóa, không sửa được; chỉ Nháp mới sửa tại chỗ', async () => {
+    const { vanBanKhoa, vanBanSuaDuoc } = await import('./quy-tac');
+    expect(vanBanKhoa({ trang_thai: 'da_ky' })).toBe(true);
+    expect(vanBanKhoa({ trang_thai: 'nhap', khoa: true })).toBe(true);
+    expect(vanBanSuaDuoc({ trang_thai: 'nhap' })).toBe(true);
+    expect(vanBanSuaDuoc({ trang_thai: 'da_gui' })).toBe(false);
+    expect(vanBanSuaDuoc({ trang_thai: 'da_ky' })).toBe(false);
+  });
+});

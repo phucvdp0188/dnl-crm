@@ -19,6 +19,7 @@ import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
+import { NutXuatCsv } from '../../components/nut-xuat-csv';
 import { FormBaoGia } from './form';
 
 type TrangThaiBg = NonNullable<S['Quote']['trang_thai']>;
@@ -43,7 +44,15 @@ export function DanhSachBaoGia() {
   );
   return (
     <>
-      <TieuDe ten="Báo giá">
+      <TieuDe
+        ten="Báo giá"
+        phu="Bản cũ khi sửa theo yêu cầu khách ở trạng thái Thay thế (lọc để xem)."
+      >
+        <NutXuatCsv
+          duong="/v1/quotes:export"
+          tep="bao-gia"
+          loc={{ q: q || undefined, trang_thai: tt }}
+        />
         {coQuyen('HD_SUA') ? (
           <Link className="nut chinh" href="/quotes/new">
             Soạn báo giá

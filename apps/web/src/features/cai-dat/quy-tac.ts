@@ -25,6 +25,7 @@ export const TRANG_CAI_DAT = [
   { href: '/settings/work-board', ten: 'Cột Bảng việc', canQuyen: true },
   { href: '/settings/services', ten: 'Dịch vụ và giá', canQuyen: true },
   { href: '/settings/project-templates', ten: 'Mẫu dự án', canQuyen: true },
+  { href: '/settings/document-templates', ten: 'Mẫu văn bản', canQuyen: true },
   { href: '/settings/business-areas', ten: 'Phân mảng', canQuyen: true },
   { href: '/settings/permissions', ten: 'Ma trận quyền', canQuyen: true },
   { href: '/settings/renewals', ten: 'Nhắc gia hạn', canQuyen: true },

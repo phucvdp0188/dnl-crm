@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { NutXuat } from '../../components/nut-xuat';
+import { NutXuatCsv } from '../../components/nut-xuat-csv';
 import {
   Bang,
   CacTruong,
@@ -26,7 +27,8 @@ import {
   SoChinh,
 } from '../../components/ui';
 import { BuocTrangThai } from '../../components/buoc-trang-thai';
-import { api, lay } from '../../lib/api';
+import { api, API_URL, lay, phien } from '../../lib/api';
+import { docPdf, moPdf } from '../../lib/tai-tep';
 import { docTien, homNay, hoacNull, luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
@@ -69,6 +71,11 @@ export function DanhSachDon() {
             tep: tenTepXuat('don-hang'),
             trang: [bangXuatDon(await layHetTrang(tai))],
           })}
+        />
+        <NutXuatCsv
+          duong="/v1/orders:export"
+          tep="don-hang"
+          loc={{ q: q || undefined, trang_thai: tt, trang_thai_tt: thu }}
         />
         {coQuyen('DH_SUA') ? (
           <NutHop nut="Tạo đơn thủ công" ten="Tạo đơn hàng" chinh>
@@ -137,6 +144,28 @@ export function DanhSachDon() {
   );
 }
 
+/** PDF đơn dựng khi gọi (API không lưu kho); cần Bearer nên mở qua `moPdf`. */
+function NutPdfDon({ id, ten }: { id: string; ten: string }) {
+  const [loi, setLoi] = useState<Error | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setLoi(null);
+          void moPdf(
+            () => docPdf(() => phien.fetch(new Request(`${API_URL}/v1/orders/${id}/pdf`))),
+            `${ten}.pdf`,
+          ).catch((e: Error) => setLoi(e));
+        }}
+      >
+        Xem PDF
+      </button>
+      <LoiHop loi={loi} />
+    </>
+  );
+}
+
 export function ChiTietDon({ id }: { id: string }) {
   const coQuyen = useQuyen();
   const router = useRouter();
@@ -166,6 +195,7 @@ export function ChiTietDon({ id }: { id: string }) {
               phu={d.ten_khach_hang ?? undefined}
               ve={{ href: '/orders', nhan: 'Danh sách đơn hàng' }}
             >
+              <NutPdfDon id={d.id} ten={d.code} />
               {coQuyen('DH_SUA') && mo && d.khach_hang_id ? (
                 <NutHop nut="Sửa đơn" ten="Sửa đơn hàng">
                   {(dong) => <FormDon don={d} xong={dong} />}
