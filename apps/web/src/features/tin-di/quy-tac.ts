@@ -35,6 +35,11 @@ export const LOAI: Record<string, string> = {
 
 export const nhanLoai = (loai: string) => LOAI[loai] ?? loai;
 
-/** API chỉ gửi lại được email `loi` hoặc `khong_ro`; kênh Zalo chưa hỗ trợ (lát e). */
-export const guiLaiDuoc = (t: Pick<S['OutboxMessage'], 'kenh' | 'trang_thai' | 'co_noi_dung'>) =>
-  t.kenh === 'email' && (t.trang_thai === 'loi' || t.trang_thai === 'khong_ro') && t.co_noi_dung;
+/**
+ * Tin `loi` hoặc `khong_ro` còn nội dung thì gửi lại được, trừ tin giữ kết nối (job sau xét lại). Điều kiện riêng
+ * của Zalo, ZNS (cửa sổ, người nhận, đã dự phòng) do API kiểm và trả lỗi 409.
+ */
+export const guiLaiDuoc = (t: Pick<S['OutboxMessage'], 'loai' | 'trang_thai' | 'co_noi_dung'>) =>
+  (t.trang_thai === 'loi' || t.trang_thai === 'khong_ro') &&
+  t.co_noi_dung &&
+  t.loai !== 'giu_ket_noi';
