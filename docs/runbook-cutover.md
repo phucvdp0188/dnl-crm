@@ -25,7 +25,7 @@ chưa chốt); chuyển từng module thì ETL chưa làm được (B2).
 | B1 | Chưa có môi trường production (compose, tên miền, timer job, sao lưu vùng khác). `compose.staging.yaml` đặt cứng `MOI_TRUONG=staging` nên không gửi thư thật, không nối OA thật được; staging **cấm dữ liệu thật** | Không có nơi để chuyển tới | C2, rồi một phiên hạ tầng (mục 9) | CDA + Phiên |
 | B2 | `load` luôn nạp **mọi bảng** và ghi đè theo `code` | Nạp lại sẽ đè dữ liệu đã sửa trên hệ mới | C1. Nếu chuyển từng module: thêm tùy chọn chọn module cho `load` | CDA |
 | B3 | Lệnh `export-since` chưa cài đặt | Quay lui phải xuất bằng SQL (mục 7.3) và nhập tay | Làm lệnh, hoặc chấp nhận SQL | CDA |
-| B4 | Email: **mã đã xong** (lát a, b, f), chưa gửi thật lần nào từ hệ mới tới khách; production chưa có khóa SMTP, DNS | Không nhắc nợ, không gửi khách | Mục 9; thư thử trên staging (`runbook-staging.md` mục 17) | CDA |
+| B4 | Email: **mã đã xong** (lát a, b, f), chưa gửi thật lần nào từ hệ mới tới khách. CDA báo đã tạo Resend và DNS (2026-12-23); khóa SMTP, SPF/DKIM/DMARC và thư thử **chưa kiểm** | Không nhắc nợ, không gửi khách | Mục 9; thư thử trên staging (`runbook-staging.md` mục 17) | CDA |
 | B5 | Đã sửa (S14): ETL chỉ chuyển cài đặt trong danh sách cho phép | Database nạp bằng ETL cũ còn bí mật | Staging: `runbook-staging.md` mục 7.5 | VH |
 | B6 | Đã sửa (S14): công tắc job nạp ở trạng thái tắt | Muốn dùng job phải bật tay (mục 4.2) | Xem G1 | VH |
 | B7 | File vẫn trên Drive; V12 chưa xác minh | Người dùng cần giữ quyền Drive | V12 | CDA |
@@ -52,7 +52,7 @@ chưa chốt); chuyển từng module thì ETL chưa làm được (B2).
 | C11 | Link khách đang chờ (báo giá, xác nhận công nợ, duyệt báo cáo) không dùng được trên hệ mới. Ai gửi lại, có báo trước khách không? | Mở | T0 |
 | C12 | Phần chưa chuyển ([`ra-tab-cu.md`](ra-tab-cu.md)): tab nào chặn việc chuyển hẳn? | Một phần: phạm vi menu chốt ở C20 (kế hoạch bổ sung); còn M1 | T0 |
 | Q22 | Email khách qua nhà cung cấp nước ngoài (Luật 91/2025/QH15, NĐ 356/2025) | **Hoãn** 2026-12-22; phải trả lời **trước khi bật gửi email thật** | Đợt Email |
-| Q23 | Hai khối "Dự toán" trên website gọi thẳng Apps Script riêng, ghi vào Sheet nào? Sheet của CRM cũ → phải chọn (a) endpoint mới (cần một phiên) hoặc (c) gộp vào form plugin | Mở | Đợt Website |
+| Q23 | Hai khối "Dự toán" trên website gọi thẳng Apps Script riêng | **Đã chốt 2026-12-23: (c)** gửi qua plugin "DNL Connector", giữ phần tính dự toán. Còn phải làm: T10 | Go |
 | V1, V2, V3, V11, V12, sheet `*_LT` | [`verification-status.md`](verification-status.md). V3: giao diện mới của Script Properties không hiện `seq_*`; không lấy được thì chấp nhận bộ đếm = mã lớn nhất + 1 | Mở | T0 |
 | V9 | Plugin còn gửi lead thật không (số cơ hội `NguonKhach='Website'` 30 ngày) | Mở | Đợt Website |
 | V10 | OA, App Zalo; mẫu ZNS đã được duyệt chưa. Chưa có mẫu thì **để trống `ZaloZNS_Template`** (Q14) | Mở | Đợt Zalo |
@@ -75,7 +75,7 @@ Thiếu một dòng thì **không chuyển**.
 
 Riêng từng đợt tích hợp (không chặn T0; chưa đạt thì hoãn đợt đó):
 
-- [ ] **Website:** Q23 đã xử lý; có người quản trị WordPress trong ngày; biết `https://<hostname>/v1/integrations/wordpress`.
+- [ ] **Website:** T10 đã xong (hai khối "Dự toán" gửi qua plugin); có người quản trị WordPress trong ngày; biết `https://<hostname>/v1/integrations/wordpress`.
 - [ ] **Email:** Q22, M2, M3 đã trả lời; tên miền gửi của production `Verified` (SPF, DKIM, DMARC); gói gửi đủ cho ngày cao điểm.
 - [ ] **Zalo:** hai người giữ quyền quản trị OA và App có mặt; callback và webhook URL đã biết; CDA chấp nhận mã liên kết chưa
   dùng sẽ đổi (Q16).
@@ -91,8 +91,16 @@ Riêng từng đợt tích hợp (không chặn T0; chưa đạt thì hoãn đ�
 | T5 | CDA | C2 | Tài khoản, DNS, khóa theo mục 9 | Mục 9 đủ | — |
 | T6 | VH | B1 | Dựng database production **trắng**: `migrate` (đến `0029`), rồi `seed`. **Không tạo tài khoản hay bản ghi nào trước khi nạp** (trùng mã làm `load` dừng). Env: `EMAIL_CHE_DO=tat`, `ZALO_CHE_DO=tat`, `WEB_KET_NOI_KHOA` trống; timer `jobs:daily` tắt | API healthy; `GET /v1/health/ready` đạt | Xóa database, làm lại |
 | T7 | VH | T6 | Sao lưu production và **khôi phục thử** | Khôi phục được | — |
-| T8 | Phiên | M1, Q23 (nếu chọn a) | Việc mã hoặc tài liệu còn lại theo quyết định ở mục 1 | PR merge, CI xanh, VH build đúng commit | Giữ commit trước |
+| T8 | Phiên | M1, M4 | Việc mã hoặc tài liệu còn lại theo quyết định ở mục 1 | PR merge, CI xanh, VH build đúng commit | Giữ commit trước |
 | T9 | CDA | C11 | Báo nhân viên (và khách nếu cần) giờ ngừng, giờ mở | Đã gửi | Gửi tin hoãn |
+| T10 | CDA + Phiên | Có mã plugin "DNL Connector" (repo không có); quyền sửa UX Block | **Trước Go:** đổi nút "Xác nhận & Gửi" của hai UX Block "Dự toán phí mở công ty" và "Dự toán chi phí thay đổi giấy phép kinh doanh" để gửi qua plugin, giữ phần tính dự toán (chi tiết dưới bảng). Lưu bản mã cũ của hai khối | Gửi thử từng khối: cơ hội có đủ họ tên, SĐT hoặc email và nội dung dự toán. Trước W3 cơ hội vào **hệ cũ** | Dán lại mã cũ của khối |
+
+**Về T10.** Chưa xem mã plugin, nên **chưa chắc** action `dnlc_lead` của `admin-ajax.php` nhận được dữ liệu từ JavaScript riêng của
+khối (có thể cần nonce, hoặc plugin chỉ bắt sự kiện của các plugin form). Phải xem mã rồi mới chọn cách: gọi `dnlc_lead`, thêm
+một đoạn PHP nhận dữ liệu, hoặc đưa kết quả dự toán vào trường ẩn của một form plugin đang hỗ trợ. **Không** đặt khóa kết nối
+vào JavaScript trên trình duyệt: chỉ máy chủ WordPress được ký. API `lead` hiện nhận `ten`, `sdt`, `email` (bắt buộc SĐT hoặc
+email), `congTy`, `dichVu` (tối đa 400 ký tự), `noiDung` (1500), `sanPham` (20 dòng), nên chi tiết dự toán gửi được trong
+`noiDung` hoặc `sanPham`. Sau khi đổi, Sheet mà hai script cũ ghi vào không nhận thêm: báo người đang theo dõi Sheet đó.
 
 ## 4. Ngày chuyển (T0)
 
@@ -117,10 +125,10 @@ Ghi giờ bắt đầu và kết thúc từng bước vào biên bản. Dừng n
 
 | # | Ai | Điều kiện trước | Việc | Đạt khi | Quay lui |
 |---|---|---|---|---|---|
-| W1 | VH | 11; Q23 | `openssl rand -hex 32` → `WEB_KET_NOI_KHOA` trong env production, khởi động lại `api` | `node dist/cli.js web:ky-thu ping` trong container `api` trả `{"ok":true,…}` (production chỉ gọi địa chỉ nội bộ) | Để trống khóa |
+| W1 | VH | 11; T10 | `openssl rand -hex 32` → `WEB_KET_NOI_KHOA` trong env production, khởi động lại `api` | `node dist/cli.js web:ky-thu ping` trong container `api` trả `{"ok":true,…}` (production chỉ gọi địa chỉ nội bộ) | Để trống khóa |
 | W2 | CDA | W1 | Cài đặt → Website: người nhận, công tắc đang **bật** (`WebBat` mặc định bật) | "Đang nhận", đúng người nhận | Tắt công tắc |
 | W3 | CDA | W2 | Ghi lại URL và khóa cũ của plugin vào trình quản lý mật khẩu; đổi **cùng lúc** "Địa chỉ app" và "Khoá kết nối" trong plugin "DNL Connector" | Nút kiểm tra kết nối đạt | Trả URL và khóa cũ |
-| W4 | CDA | W3 | Gửi một form và một đơn WooCommerce thử; thử trang tra cứu tiến độ bằng hồ sơ nội bộ | Cơ hội thử xuất hiện, người nhận có thông báo; xóa bản thử | Trả URL và khóa cũ |
+| W4 | CDA | W3 | Gửi một form, một đơn WooCommerce và một lượt ở mỗi khối "Dự toán"; thử trang tra cứu tiến độ bằng hồ sơ nội bộ | Cơ hội thử xuất hiện, người nhận có thông báo; xóa bản thử | Trả URL và khóa cũ |
 | W5 | CDA | W4 | Nhập tay vào hệ mới khách từ website ghi vào **Sheet cũ sau `T_DB`** (C3(b)), hoặc form bị lỗi trong khoảng đó (C3(a), xem thư báo của WordPress) | Số cơ hội khớp | — |
 
 **Đợt Email:**
@@ -382,9 +390,9 @@ Chỉ ghi **tên** biến. Giá trị do CDA hoặc VH tự điền trên máy c
 | Bí mật riêng của production | `POSTGRES_PASSWORD`, `DATABASE_URL`, `REDIS_PASSWORD`, `REDIS_URL`, `JWT_ACCESS_SECRET`; passphrase sao lưu cất nơi khác bản dump | VH |
 | Sao lưu vùng khác | `BACKUP_RCLONE_REMOTE`, 30 bản ngày + 12 bản tháng (ADR-002); diễn tập khôi phục mỗi tháng | VH |
 | Kho file R2 | Bucket và token riêng, `FILE_S3_*`, CORS cho hostname production. **Chưa đưa file khách thật** khi chưa có ý kiến pháp lý ([`ghi-chu-phap-ly-r2.md`](ghi-chu-phap-ly-r2.md)) | CDA |
-| Email | Tài khoản Resend, gói đủ ngày cao điểm (miễn phí 100 thư/ngày), tên miền gửi `Verified`, TXT `_dmarc`, khóa riêng production; `EMAIL_*`, `SMTP_*`; hộp `EMAIL_REPLY_TO` có người đọc | CDA |
+| Email (CDA báo đã tạo Resend + DNS; khóa SMTP, thư thử **chưa kiểm**) | Tài khoản Resend, gói đủ ngày cao điểm (miễn phí 100 thư/ngày), tên miền gửi `Verified`, TXT `_dmarc`, khóa riêng production; `EMAIL_*`, `SMTP_*`; hộp `EMAIL_REPLY_TO` có người đọc | CDA |
 | Website | Quyền quản trị WordPress; `WEB_KET_NOI_KHOA` (mới, khác staging) | CDA + VH |
-| Zalo | Quyền quản trị OA và App cho ít nhất hai người; `ZALO_APP_ID`, `ZALO_APP_SECRET`, `ZALO_OA_SECRET`, `TICH_HOP_KHOA` (`openssl rand -base64 32`); OA thử nghiệm (tùy chọn) | CDA + VH |
+| Zalo (CDA báo đã có OA; cấu hình ứng dụng Zalo **chưa kiểm**) | Quyền quản trị OA và App cho ít nhất hai người; `ZALO_APP_ID`, `ZALO_APP_SECRET`, `ZALO_OA_SECRET`, `TICH_HOP_KHOA` (`openssl rand -base64 32`); OA thử nghiệm (tùy chọn) | CDA + VH |
 | Theo dõi | `SENTRY_DSN`, uptime monitor gọi `/v1/health/ready` | CDA + VH |
 | Hệ cũ | Xuất bản mã mới để đối chiếu (hiện 3.16.26, app đang chạy 3.16.28/29) | CDA |
 
@@ -416,5 +424,5 @@ Chỉ ghi **tên** biến. Giá trị do CDA hoặc VH tự điền trên máy c
 - Người có `CV_SUA` gõ được người nhận, tiêu đề, nội dung tùy ý và gửi từ tên miền công ty (như hệ cũ).
 - Hệ cũ còn lỗ: form website điền SĐT, email vào người liên hệ đã gắn khách (`Web.js`, S65); hệ mới đã chặn. Dữ liệu chuyển
   sang có thể đã bị điền từ trước.
-- Hai khối "Dự toán" và các Google Form nhúng trên website không đi qua plugin: chuyển hẳn không đổi chúng (Q23; Q24 đã chốt
-  thay Google Form bằng form plugin, chưa làm).
+- Hai khối "Dự toán" (chờ T10) và các Google Form nhúng trên website chưa đi qua plugin: đổi URL plugin không đổi chúng (Q23, Q24
+  đã chốt đưa về plugin, chưa làm).

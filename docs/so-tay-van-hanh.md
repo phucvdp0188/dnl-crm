@@ -770,9 +770,9 @@ Thứ tự tiếp theo: một phiên API (K18). Chỉ chạy một phiên API m�
 | Dùng thử trên staging và nghiệm thu (UAT) | Chủ dự án và nhóm pilot (đã có K01–K17 để dùng thử, staging cần build lại `api`, `web`, `migrate` lên 0029 và `seed`) |
 | Dựng production, sao lưu và thử khôi phục | Chủ dự án cùng phiên triển khai |
 | Diễn tập chuyển dữ liệu và quay lui (`runbook-cutover.md`) | Chủ dự án cùng phiên triển khai |
-| Thử gửi email thật và Zalo thật | Chủ dự án cấp tài khoản |
+| Thử gửi email thật và Zalo thật (đã báo có Resend + DNS và Zalo OA, 2026-12-23; khóa SMTP, thư thử, cấu hình ứng dụng Zalo chưa kiểm) | Chủ dự án cùng phiên triển khai |
 | Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
-| Trả lời câu hỏi còn mở: mẫu hợp đồng và báo giá thật (C8), Q22, Q23, C1–C12 và M1–M4 của runbook cutover (xem 8.4) | Chủ dự án |
+| Trả lời câu hỏi còn mở: mẫu hợp đồng và báo giá thật (C8), Q22, C1–C12 và M1–M4 của runbook cutover (xem 8.4) | Chủ dự án |
 
 ### 8.4 Việc còn treo (tính đến 2026-12-22)
 
@@ -790,10 +790,12 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 
 - Trước chuyển hẳn (S69, [`runbook-cutover.md`](runbook-cutover.md) mục 10): thêm cách bật năm công tắc job (G1); ETL chuyển cài đặt `Zalo*`, `EmailCV_*` hoặc sửa ADR-010 (G2); sửa hàng rào hoặc tài liệu Zalo `gia` trên staging (G8); vẽ các khối PDF mà mẫu thật đang dùng (G10, hiện bị bỏ qua). Xem [`handover/S69.md`](handover/S69.md).
 
+- Q23 (chốt 2026-12-23, phương án c): đổi nút gửi của hai UX Block "Dự toán" sang plugin, giữ phần tính dự toán, **trước Go** ([`runbook-cutover.md`](runbook-cutover.md) bước T10). Chưa chắc action `dnlc_lead` nhận được dữ liệu dự toán, phải xem mã plugin trước.
+
 **Chờ chủ dự án**
 
 - Runbook cutover M1 (K33 có bắt buộc không), M2 (hệ cũ có tự gửi email gia hạn không), M3 (link cổng khách trong thư), M4 (mẫu thật dùng khối PDF nào).
-- Q23: hai địa chỉ của khối "Dự toán" trên website ghi vào Google Sheet nào. Nếu là Sheet của CRM cũ thì phải chọn (a) endpoint mới hoặc (c) gộp vào form của plugin trước lát h; nếu là script riêng thì chọn (b). Chi tiết ở [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md). (Q24 đã chốt (a).)
+- Đưa mã plugin "DNL Connector" (repo không có) để làm việc Q23 ở trên.
 - Gom mẫu hợp đồng và báo giá thật (doanh nghiệp, hộ kinh doanh, cá nhân). Test đang dùng mẫu giả.
 - "Kỳ báo cáo" của K12 nghĩa là gì. Chưa làm vì không thấy cấu hình này trong hệ cũ; làm rõ hoặc bỏ.
 - Quét thử mã VietQR (K16) bằng app ngân hàng với tài khoản thật; mới kiểm bằng test.
