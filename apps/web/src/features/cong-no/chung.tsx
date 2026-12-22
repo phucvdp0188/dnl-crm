@@ -9,6 +9,8 @@ import { useNhanVien } from '../../lib/hooks';
 
 export const TRANG_CONG_NO = [
   { href: '/receivables', ten: 'Phải thu' },
+  { href: '/receipts', ten: 'Phiếu thu' },
+  { href: '/output-invoices', ten: 'Hóa đơn đầu ra' },
   { href: '/reconciliations', ten: 'Đối chiếu' },
   { href: '/dunning', ten: 'Nhắc nợ' },
   { href: '/payment-extensions', ten: 'Gia hạn thanh toán' },

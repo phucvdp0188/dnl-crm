@@ -13,6 +13,7 @@ import {
   tomTatTinhLai,
   tongConLai,
   traThua,
+  khachConNo,
 } from './quy-tac';
 import type { S } from '../../lib/kieu';
 
@@ -128,5 +129,21 @@ describe('khung bậc thang', () => {
   it('mã dịch vụ gộp danh mục để tạo khung đầu tiên; đếm bậc riêng khách', () => {
     expect(maDichVuBac(rows, ['KT03', 'KT01'])).toEqual(['KT01', 'KT02', 'KT03']);
     expect(demBacRiengKhach(rows, 'KT01')).toBe(1);
+  });
+});
+
+describe('khách còn nợ', () => {
+  it('gom theo khách, bỏ lưu trữ và hết nợ, nợ nhiều trước', () => {
+    const d = (khach_hang_id: string, con_lai: number, luu_tru = false) => ({
+      khach_hang_id,
+      ten_khach_hang: `K${khach_hang_id}`,
+      ma_khach_hang: null,
+      con_lai,
+      luu_tru,
+    });
+    expect(khachConNo([d('1', 10), d('2', 50), d('1', 5), d('3', 9, true), d('4', 0)])).toEqual([
+      { id: '2', ten: 'K2', con_lai: 50 },
+      { id: '1', ten: 'K1', con_lai: 15 },
+    ]);
   });
 });

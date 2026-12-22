@@ -257,3 +257,24 @@ export function locKhungBac(
 /** Số bậc riêng theo khách của mã dịch vụ: web chỉ báo, chưa sửa được. */
 export const demBacRiengKhach = (rows: S['FeeTier'][], maDv: string) =>
   rows.filter((r) => r.ma_dv === maDv && r.khach_hang_id !== null).length;
+
+/** Gom các dòng còn nợ theo khách, nợ nhiều đứng trước (chọn khách cho đối chiếu hàng loạt). */
+export function khachConNo(
+  rows: Pick<
+    S['Receivable'],
+    'khach_hang_id' | 'ten_khach_hang' | 'ma_khach_hang' | 'con_lai' | 'luu_tru'
+  >[],
+): { id: string; ten: string; con_lai: number }[] {
+  const m = new Map<string, { id: string; ten: string; con_lai: number }>();
+  for (const r of rows) {
+    if (!r.khach_hang_id || r.luu_tru || r.con_lai <= 0) continue;
+    const k = m.get(r.khach_hang_id) ?? {
+      id: r.khach_hang_id,
+      ten: r.ten_khach_hang ?? r.ma_khach_hang ?? '—',
+      con_lai: 0,
+    };
+    k.con_lai += r.con_lai;
+    m.set(k.id, k);
+  }
+  return [...m.values()].sort((a, b) => b.con_lai - a.con_lai || a.ten.localeCompare(b.ten, 'vi'));
+}

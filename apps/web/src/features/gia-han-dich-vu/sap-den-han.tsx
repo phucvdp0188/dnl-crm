@@ -10,6 +10,7 @@ import {
   Bang,
   LocNhanh,
   LoiHop,
+  NutHop,
   O,
   OChon,
   TaiThem,
@@ -23,6 +24,7 @@ import { useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { layHetTrang, tenTepXuat } from '../../lib/xuat';
 import { NhanConLai, TabGiaHan, useQuyenGiaHan } from './chung';
+import { FormGuiEmail, TOI_DA_GUI } from './gui-email';
 import { NutLienHe } from './lien-he';
 import { LOAI_GIA_HAN, NHOM_HAN } from './quy-tac';
 import { bangXuatGiaHan } from './xuat';
@@ -71,6 +73,20 @@ export function SapDenHan() {
   });
   const dau = ds.data?.pages[0];
   const rows = ds.data?.pages.flatMap((t) => t.rows) ?? [];
+  // Đổi bộ lọc thì bỏ chọn: không gửi cho dòng đang khuất khỏi màn hình.
+  const [chon, setChon] = useState<Map<string, S['RenewalItem']>>(new Map());
+  const khoaLoc = JSON.stringify(loc);
+  const [locChon, setLocChon] = useState(khoaLoc);
+  if (locChon !== khoaLoc) {
+    setLocChon(khoaLoc);
+    setChon(new Map());
+  }
+  const doiChon = (r: S['RenewalItem']) =>
+    setChon((x) => {
+      const y = new Map(x);
+      if (!y.delete(r.id) && y.size < TOI_DA_GUI) y.set(r.id, r);
+      return y;
+    });
   const xuat = () =>
     layHetTrang<S['RenewalItem']>(async (c) => {
       const t = await tai(c === undefined ? undefined : Number(c));
@@ -140,11 +156,54 @@ export function SapDenHan() {
         ) : (
           <>
             <p className="mo">{dau?.tong ?? 0} mục.</p>
+            {quyen.lienHe && (rows.length || chon.size) ? (
+              <div className="nhom-nut">
+                <button
+                  type="button"
+                  onClick={() => setChon(new Map(rows.slice(0, TOI_DA_GUI).map((r) => [r.id, r])))}
+                >
+                  Chọn các dòng đang hiện
+                </button>
+                {chon.size ? (
+                  <>
+                    <button type="button" onClick={() => setChon(new Map())}>
+                      Bỏ chọn
+                    </button>
+                    <NutHop nut={`Gửi email (${chon.size})`} ten="Gửi email nhắc gia hạn" chinh>
+                      {(dong) => (
+                        <FormGuiEmail
+                          muc={[...chon.values()]}
+                          xong={() => {
+                            setChon(new Map());
+                            dong();
+                          }}
+                        />
+                      )}
+                    </NutHop>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
             <Bang
               moTa="Danh sách sắp đến hạn"
               rong="Không có mục nào đến hạn."
               rows={rows}
               cot={[
+                ...(quyen.lienHe
+                  ? [
+                      {
+                        ten: 'Chọn',
+                        o: (r: S['RenewalItem']) => (
+                          <input
+                            type="checkbox"
+                            aria-label={`Chọn ${r.code}`}
+                            checked={chon.has(r.id)}
+                            onChange={() => doiChon(r)}
+                          />
+                        ),
+                      },
+                    ]
+                  : []),
                 {
                   ten: 'Dịch vụ',
                   o: (r) => (

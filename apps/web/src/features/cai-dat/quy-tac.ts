@@ -29,6 +29,7 @@ export const TRANG_CAI_DAT = [
   { href: '/settings/business-areas', ten: 'Phân mảng', canQuyen: true },
   { href: '/settings/permissions', ten: 'Ma trận quyền', canQuyen: true },
   { href: '/settings/renewals', ten: 'Nhắc gia hạn', canQuyen: true },
+  { href: '/settings/payment-account', ten: 'Tài khoản nhận tiền', canQuyen: true },
   { href: '/settings/zalo', ten: 'Zalo', canQuyen: true },
   { href: '/settings/outbox', ten: 'Tin đi', canQuyen: true },
   { href: '/settings/audit-log', ten: 'Nhật ký', canQuyen: true, chiAdmin: true },
