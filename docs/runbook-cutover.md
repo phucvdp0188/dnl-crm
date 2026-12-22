@@ -30,7 +30,7 @@ chưa chốt); chuyển từng module thì ETL chưa làm được (B2).
 | B6 | Đã sửa (S14): công tắc job nạp ở trạng thái tắt | Muốn dùng job phải bật tay (mục 4.2) | Xem G1 | VH |
 | B7 | File vẫn trên Drive; V12 chưa xác minh | Người dùng cần giữ quyền Drive | V12 | CDA |
 | B8 | UAT pilot chưa nghiệm thu | Nhóm chưa dùng được hằng ngày | [`uat-pilot.md`](uat-pilot.md), [`uat-phieu-kiem.md`](uat-phieu-kiem.md) | CDA + nhóm pilot |
-| B9 | **K33** (đọc tờ khai XML, nhập C12 PDF, thông báo nộp) nằm trong phạm vi "bắt buộc trước chuyển hẳn" đã chốt ([`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) mục 2, C20) và **chưa làm** (chờ mẫu file, C16 của kế hoạch đó) | Trái với quyết định phạm vi | M1: làm K33, hoặc rút khỏi danh sách bắt buộc | CDA |
+| B9 | Đã giải quyết (2026-12-23): **K33** (đọc tờ khai XML, nhập C12 PDF, thông báo nộp) **rút khỏi** phạm vi bắt buộc trước chuyển hẳn, làm sau (M1) | Sau chuyển hẳn, ba việc này chưa có trên hệ mới | Không chặn Go | — |
 | B10 | Bộ dựng PDF **bỏ qua** nhiều khối của mẫu hệ cũ (tiến độ, QR thanh toán, phạm vi hợp đồng…), không báo gì trên file PDF (G10) | Báo giá, xác nhận đơn, hợp đồng gửi khách thiếu nội dung | Một phiên mã vẽ các khối mẫu thật đang dùng; hoặc sửa mẫu; hoặc CDA ký chấp nhận (M4) | CDA + Phiên |
 
 ## 1. Câu hỏi còn mở chặn chuyển hẳn
@@ -50,13 +50,13 @@ chưa chốt); chuyển từng module thì ETL chưa làm được (B2).
 | C9 | Số liệu lệch công thức (`lech_cong_thuc_don`, `lech_cong_thuc_cn`) có phải sửa hết trước không? ETL có được sửa `tien_vat` cho khớp tổng không; giữ mã `gui_van_ban` không? | Mở | T0 |
 | C10 | Cài đặt cũ | **Đã chốt (S14):** chỉ chuyển danh sách cho phép (`migration-mapping.md` mục 4.3). Hệ quả: G2 | — |
 | C11 | Link khách đang chờ (báo giá, xác nhận công nợ, duyệt báo cáo) không dùng được trên hệ mới. Ai gửi lại, có báo trước khách không? | Mở | T0 |
-| C12 | Phần chưa chuyển ([`ra-tab-cu.md`](ra-tab-cu.md)): tab nào chặn việc chuyển hẳn? | Một phần: phạm vi menu chốt ở C20 (kế hoạch bổ sung); còn M1 | T0 |
+| C12 | Phần chưa chuyển ([`ra-tab-cu.md`](ra-tab-cu.md)): tab nào chặn việc chuyển hẳn? | Một phần: phạm vi menu chốt ở C20 (kế hoạch bổ sung); M1 đã chốt: K33 làm sau | T0 |
 | Q22 | Email khách qua nhà cung cấp nước ngoài (Luật 91/2025/QH15, NĐ 356/2025) | **Hoãn** 2026-12-22; phải trả lời **trước khi bật gửi email thật** | Đợt Email |
 | Q23 | Hai khối "Dự toán" trên website gọi thẳng Apps Script riêng | **Đã chốt 2026-12-23: (c)** gửi qua plugin "DNL Connector", giữ phần tính dự toán. Còn phải làm: T10 | Go |
 | V1, V2, V3, V11, V12, sheet `*_LT` | [`verification-status.md`](verification-status.md). V3: giao diện mới của Script Properties không hiện `seq_*`; không lấy được thì chấp nhận bộ đếm = mã lớn nhất + 1 | Mở | T0 |
 | V9 | Plugin còn gửi lead thật không (số cơ hội `NguonKhach='Website'` 30 ngày) | Mở | Đợt Website |
 | V10 | OA, App Zalo; mẫu ZNS đã được duyệt chưa. Chưa có mẫu thì **để trống `ZaloZNS_Template`** (Q14) | Mở | Đợt Zalo |
-| M1 | K33: làm trước chuyển hẳn hay rút khỏi phạm vi bắt buộc (B9)? | Mới (S69) | Go |
+| M1 | K33: làm trước chuyển hẳn hay rút khỏi phạm vi bắt buộc (B9)? | **Đã chốt 2026-12-23:** "Rút, làm sau" | — |
 | M2 | Hệ cũ có đang đặt `GH_TuDongGuiKhach='Có'` không? Nếu có, hệ mới **không** tự gửi email gia hạn cho khách (G7); ai gửi tay? | Mới (S69) | Đợt Email |
 | M3 | Link "cổng khách" trong thư trỏ về trang đăng nhập nhân viên (G9). Sửa mẫu thư trước khi bật, hay chờ cổng khách? | Mới (S69) | Đợt Email |
 | M4 | Mẫu văn bản thật đang dùng khối nào? Thiếu khối ở PDF (B10) thì vẽ thêm, sửa mẫu, hay tạm xuất văn bản ngoài hệ? | Mới (S69) | Go |
@@ -91,7 +91,7 @@ Riêng từng đợt tích hợp (không chặn T0; chưa đạt thì hoãn đ�
 | T5 | CDA | C2 | Tài khoản, DNS, khóa theo mục 9 | Mục 9 đủ | — |
 | T6 | VH | B1 | Dựng database production **trắng**: `migrate` (đến `0029`), rồi `seed`. **Không tạo tài khoản hay bản ghi nào trước khi nạp** (trùng mã làm `load` dừng). Env: `EMAIL_CHE_DO=tat`, `ZALO_CHE_DO=tat`, `WEB_KET_NOI_KHOA` trống; timer `jobs:daily` tắt | API healthy; `GET /v1/health/ready` đạt | Xóa database, làm lại |
 | T7 | VH | T6 | Sao lưu production và **khôi phục thử** | Khôi phục được | — |
-| T8 | Phiên | M1, M4 | Việc mã hoặc tài liệu còn lại theo quyết định ở mục 1 | PR merge, CI xanh, VH build đúng commit | Giữ commit trước |
+| T8 | Phiên | M4 | Việc mã hoặc tài liệu còn lại theo quyết định ở mục 1 | PR merge, CI xanh, VH build đúng commit | Giữ commit trước |
 | T9 | CDA | C11 | Báo nhân viên (và khách nếu cần) giờ ngừng, giờ mở | Đã gửi | Gửi tin hoãn |
 | T10 | CDA + Phiên | Có mã plugin "DNL Connector" (repo không có); quyền sửa UX Block | **Trước Go:** đổi nút "Xác nhận & Gửi" của hai UX Block "Dự toán phí mở công ty" và "Dự toán chi phí thay đổi giấy phép kinh doanh" để gửi qua plugin, giữ phần tính dự toán (chi tiết dưới bảng). Lưu bản mã cũ của hai khối | Gửi thử từng khối: cơ hội có đủ họ tên, SĐT hoặc email và nội dung dự toán. Trước W3 cơ hội vào **hệ cũ** | Dán lại mã cũ của khối |
 
@@ -404,7 +404,7 @@ Chỉ ghi **tên** biến. Giá trị do CDA hoặc VH tự điền trên máy c
 | G2 | ETL không chuyển `Zalo*`, `EmailCV_*`, `EmailDuTru`, `KhGiayPhep_SoNgay`, `KPCD_TyLe`. ADR-010 (S43) và `gui-khach/cau-hinh.ts` ghi bảng kênh `ZaloKenhKH` "đã chuyển dữ liệu", không đúng | Hành vi gửi khác hệ cũ mà không ai biết | Nhập tay (mục 4.3) | Thêm khóa vào `cai-dat.ts`, hoặc sửa ADR |
 | G3 | `verify` không kiểm `EmailCV_TuDong`, `ZaloGiuKetNoi`, `ZaloNhacNo`; `migration-mapping.md` mục 4.3 còn ghi "bốn công tắc" | Thấp (ETL không chuyển các khóa này) | Câu SQL xem công tắc | Sửa tài liệu |
 | G4 | Kế hoạch lát h (mục 2.4) không nói khách từ website giữa lúc chụp bản sao và lúc đổi URL | Mất khách | Bước W5 | — |
-| G5 | Kế hoạch bổ sung 36 menu ghi K33 bắt buộc; `so-tay-van-hanh.md` mục 8 không tính | Hiểu sai tiến độ | M1 | Sửa một trong hai |
+| G5 | Đã giải quyết (2026-12-23, M1): K33 rút khỏi phạm vi bắt buộc; kế hoạch bổ sung mục 2 và `so-tay-van-hanh.md` mục 8 đã khớp | — | — | — |
 | G6 | Đối soát Zalo lần đầu **không** nhận mốc `ZALO_LAST_SYNC` như kế hoạch 2.4 mô tả: chạy nền sau 30 phút, lấy chat gần đây. Tin trùng nhận theo uid, nội dung, giờ; tin cũ đã xóa nội dung (quá 90 ngày) có thể vào lại như tin mới | Vài tin cũ hiện như mới | Đọc ở Z5 | Lọc theo thời điểm kết nối |
 | G7 | Hệ cũ có thể tự gửi email gia hạn (`Sales.js:gh_daily_`, `GH_TuDongGuiKhach`); hệ mới chỉ tạo việc và thông báo trong app | Khách không còn nhận thư gia hạn tự động | M2: gửi từ màn Gia hạn | Lát b của S16 |
 | G8 | `ZALO_CHE_DO=gia` bị từ chối khi `NODE_ENV=production` (`config/env.ts:kiemZalo`), mà staging đặt `NODE_ENV=production`. `runbook-staging.md` mục 18 và `.env.staging.example` ghi staging dùng được `gia`: **đặt là API không khởi động** | Không diễn tập Zalo trên staging được | Để `tat`; thử `gia` trên máy dev | Sửa hàng rào hoặc sửa tài liệu |

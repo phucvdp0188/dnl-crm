@@ -759,7 +759,7 @@ và không tính vào bảng dưới.
 | 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 0/4 | **4:** K18–K21 | Không, tạm làm tay |
 | 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 0/13 | **13:** K22–K31, K33–K35 | Không (K32 đã bỏ) |
 
-K33 (trong chặng 5) được chốt là bắt buộc trước chuyển hẳn (C20 của kế hoạch bổ sung) nhưng bảng trên chưa tính; chờ chủ dự án quyết (câu M1, [`runbook-cutover.md`](runbook-cutover.md) mục 1).
+K33 (trong chặng 5) đã rút khỏi phạm vi bắt buộc trước chuyển hẳn, làm sau (chủ dự án chốt 2026-12-23, câu M1 của [`runbook-cutover.md`](runbook-cutover.md)).
 
 Thứ tự tiếp theo: một phiên API (K18). Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
@@ -772,7 +772,7 @@ Thứ tự tiếp theo: một phiên API (K18). Chỉ chạy một phiên API m�
 | Diễn tập chuyển dữ liệu và quay lui (`runbook-cutover.md`) | Chủ dự án cùng phiên triển khai |
 | Thử gửi email thật và Zalo thật (đã báo có Resend + DNS và Zalo OA, 2026-12-23; khóa SMTP, thư thử, cấu hình ứng dụng Zalo chưa kiểm) | Chủ dự án cùng phiên triển khai |
 | Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
-| Trả lời câu hỏi còn mở: mẫu hợp đồng và báo giá thật (C8), Q22, C1–C12 và M1–M4 của runbook cutover (xem 8.4) | Chủ dự án |
+| Trả lời câu hỏi còn mở: mẫu hợp đồng và báo giá thật (C8), Q22, C1–C12 và M2–M4 của runbook cutover (xem 8.4) | Chủ dự án |
 
 ### 8.4 Việc còn treo (tính đến 2026-12-22)
 
@@ -794,7 +794,7 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 
 **Chờ chủ dự án**
 
-- Runbook cutover M1 (K33 có bắt buộc không), M2 (hệ cũ có tự gửi email gia hạn không), M3 (link cổng khách trong thư), M4 (mẫu thật dùng khối PDF nào).
+- Runbook cutover M2 (hệ cũ có tự gửi email gia hạn không), M3 (link cổng khách trong thư), M4 (mẫu thật dùng khối PDF nào).
 - Đưa mã plugin "DNL Connector" (repo không có) để làm việc Q23 ở trên.
 - Gom mẫu hợp đồng và báo giá thật (doanh nghiệp, hộ kinh doanh, cá nhân). Test đang dùng mẫu giả.
 - "Kỳ báo cáo" của K12 nghĩa là gì. Chưa làm vì không thấy cấu hình này trong hệ cũ; làm rõ hoặc bỏ.

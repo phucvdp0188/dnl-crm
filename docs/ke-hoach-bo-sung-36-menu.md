@@ -16,13 +16,13 @@ Quan hệ với tài liệu cũ: [`ke-hoach-hoan-thien.md`](ke-hoach-hoan-thien.
 
 ## 2. Danh sách phiên
 
-### Phạm vi chuyển hẳn (chốt 2026-12-16, C20)
+### Phạm vi chuyển hẳn (chốt 2026-12-16, C20; sửa 2026-12-23: K33 làm sau)
 
 | Nhóm | Menu | Phiên |
 |---|---|---|
-| **Bắt buộc trước chuyển hẳn** | 01–05, 08–10, 12, 13, 15, 16, 17, 22, 23, 27, 32, 34; lead website, email, Zalo gửi khách | K01–K17, K33, lát c–g, rồi lát h |
+| **Bắt buộc trước chuyển hẳn** | 01–05, 08–10, 12, 13, 15, 16, 17, 22, 23, 27, 32, 34; lead website, email, Zalo gửi khách | K01–K17, lát c–g, rồi lát h |
 | **Tạm làm tay (Excel)**, làm sau chuyển hẳn | 18, 19–21, 25, 26, 28, 29, 30, 31 | K18–K27 |
-| **Làm sau** | 06, 07, 11, 14, 24, 33, 35, 36 | K28–K31, K34, K35; phần menu 11 của K14, K15; màn trao đổi (24) của lát g |
+| **Làm sau** | 06, 07, 11, 14, 24, 33, 35, 36 | K28–K31, K34, K35; phần menu 11 của K14, K15; màn trao đổi (24) của lát g; K33 (phần đọc tờ khai, C12, thông báo nộp của menu 22, rút khỏi bắt buộc 2026-12-23) |
 
 K32 đã bỏ. Menu 23 đã gần đủ, không có phiên riêng: hai dòng 🟡 kiểm khi UAT. Lát d vẫn tạo `crm.trao_doi` tối thiểu như kế hoạch S7-M3.
 
@@ -104,7 +104,7 @@ Cổng khách và cổng NCC không có menu riêng trong đặc tả (khảo s�
 - Đợt A: `K01 → K02`, `K03 → K04`, `K06 → K07`, `K08 → K09`, rồi `K10 → K11`. K05 chạy bất cứ lúc nào không có phiên web khác.
 - Hàng đợi `apps/api` (tuần tự): K01 → K03 → K06 → K08 → K10; các lát tích hợp xen vào theo ưu tiên của chủ dự án (C19).
 - Đợt B cần K01 xong. K20 sau K18 vì lãi lỗ cần giá vốn và hoa hồng.
-- Đường găng tới chuyển hẳn: K01–K17, K33, lát c–g, lát h. K18–K31, K34, K35 không nằm trên đường này.
+- Đường găng tới chuyển hẳn: K01–K17, lát c–g, lát h. K18–K31, K33, K34, K35 không nằm trên đường này.
 - Trước ngày chuyển hẳn: chủ dự án xuất bản mã hệ cũ mới (C1) và đối chiếu các dòng ghi "chưa đối chiếu".
 
 ## 3. Checklist chung (mọi phiên)
