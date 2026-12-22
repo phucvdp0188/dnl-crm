@@ -48,6 +48,8 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['nhắc gia hạn', '/settings/renewals', 'Nhắc gia hạn'],
   ['tài khoản nhận tiền', '/settings/payment-account', 'Tài khoản nhận tiền'],
   ['cài đặt Email', '/settings/email', 'Email'],
+  ['gửi email hàng loạt', '/tasks/emails', 'Gửi email hàng loạt'],
+  ['cài đặt Email khách', '/settings/task-emails', 'Email khách'],
   ['cài đặt Zalo', '/settings/zalo', 'Zalo'],
   ['tin đi', '/settings/outbox', 'Tin đi'],
   ['Zalo chờ gán', '/zalo-inbox', 'Zalo chờ gán'],

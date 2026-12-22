@@ -41,7 +41,7 @@ describe('cài đặt', () => {
       'Ngày nghỉ',
       'Quy trình duyệt',
     ]);
-    expect(tabCaiDat({ permissions: ['CAIDAT'] })).toHaveLength(13);
+    expect(tabCaiDat({ permissions: ['CAIDAT'] })).toHaveLength(14);
     // Nhật ký chỉ Admin.
     expect(tabCaiDat({ permissions: ['CAIDAT'] }).map((t) => t.ten)).not.toContain('Nhật ký');
     expect(
