@@ -772,7 +772,7 @@ Thứ tự tiếp theo: một phiên API (K18). Chỉ chạy một phiên API m�
 | Diễn tập chuyển dữ liệu và quay lui (`runbook-cutover.md`) | Chủ dự án cùng phiên triển khai |
 | Thử gửi email thật và Zalo thật | Chủ dự án cấp tài khoản |
 | Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
-| Trả lời câu hỏi còn mở: mẫu hợp đồng và báo giá thật (C8), Q22, Q23, C1–C12 và M1–M3 của runbook cutover (xem 8.4) | Chủ dự án |
+| Trả lời câu hỏi còn mở: mẫu hợp đồng và báo giá thật (C8), Q22, Q23, C1–C12 và M1–M4 của runbook cutover (xem 8.4) | Chủ dự án |
 
 ### 8.4 Việc còn treo (tính đến 2026-12-22)
 
@@ -788,11 +788,11 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 - Sau S64: bấm thử Email khách trên staging (chi tiết công việc, gửi hàng loạt, cài đặt). Xem [`handover/S64.md`](handover/S64.md).
 - Sau S68: đặt `WEB_KET_NOI_KHOA` trên staging, thử bằng `web:ky-thu` (runbook mục 19) rồi xem Cài đặt → Website. Xem [`handover/S68.md`](handover/S68.md).
 
-- Trước chuyển hẳn (S69, [`runbook-cutover.md`](runbook-cutover.md) mục 10): thêm cách bật năm công tắc job (G1); ETL chuyển cài đặt `Zalo*`, `EmailCV_*` hoặc sửa ADR-010 (G2); sửa hàng rào hoặc tài liệu Zalo `gia` trên staging (G8). Xem [`handover/S69.md`](handover/S69.md).
+- Trước chuyển hẳn (S69, [`runbook-cutover.md`](runbook-cutover.md) mục 10): thêm cách bật năm công tắc job (G1); ETL chuyển cài đặt `Zalo*`, `EmailCV_*` hoặc sửa ADR-010 (G2); sửa hàng rào hoặc tài liệu Zalo `gia` trên staging (G8); vẽ các khối PDF mà mẫu thật đang dùng (G10, hiện bị bỏ qua). Xem [`handover/S69.md`](handover/S69.md).
 
 **Chờ chủ dự án**
 
-- Runbook cutover M1 (K33 có bắt buộc không), M2 (hệ cũ có tự gửi email gia hạn không), M3 (link cổng khách trong thư).
+- Runbook cutover M1 (K33 có bắt buộc không), M2 (hệ cũ có tự gửi email gia hạn không), M3 (link cổng khách trong thư), M4 (mẫu thật dùng khối PDF nào).
 - Q23: hai địa chỉ của khối "Dự toán" trên website ghi vào Google Sheet nào. Nếu là Sheet của CRM cũ thì phải chọn (a) endpoint mới hoặc (c) gộp vào form của plugin trước lát h; nếu là script riêng thì chọn (b). Chi tiết ở [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md). (Q24 đã chốt (a).)
 - Gom mẫu hợp đồng và báo giá thật (doanh nghiệp, hộ kinh doanh, cá nhân). Test đang dùng mẫu giả.
 - "Kỳ báo cáo" của K12 nghĩa là gì. Chưa làm vì không thấy cấu hình này trong hệ cũ; làm rõ hoặc bỏ.
