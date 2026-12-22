@@ -3270,9 +3270,53 @@ export interface paths {
         put?: never;
         /**
          * Gửi lại một tin lỗi hoặc không rõ đã gửi (CAIDAT)
-         * @description Đưa tin về hàng chờ, hạn gửi 48 giờ. Tin `khong_ro` có thể đã tới khách: người bấm chịu trách nhiệm việc khách nhận hai thư. 409: `tin_khong_gui_lai_duoc`, `noi_dung_da_xoa`, `email_chua_bat`, `da_co_thu_khac`.
+         * @description Đưa tin về hàng chờ, hạn gửi 48 giờ (email) hoặc 24 giờ (Zalo, ZNS). Tin `khong_ro` có thể đã tới khách: người bấm chịu trách nhiệm việc khách nhận hai lần. 409: `tin_khong_gui_lai_duoc` (trạng thái không phù hợp, tin giữ kết nối), `noi_dung_da_xoa`, `email_chua_bat`, `da_co_thu_khac`; riêng Zalo và ZNS: `zalo_chua_bat`, `zalo_chua_ket_noi`, `nguoi_nhan_khong_con` (uid hoặc số không còn thuộc khách, hoặc người đó chọn email), `het_cua_so_zalo`, `da_gui_kenh_khac` (đã gửi dự phòng bằng ZNS hay email).
          */
         post: operations["retryOutboxMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/integrations/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trạng thái kênh email và hạn mức (CAIDAT)
+         * @description Chế độ, máy chủ và hạn mức ngày lấy từ biến môi trường. Không bao giờ trả tài khoản hay mật khẩu SMTP.
+         */
+        get: operations["getEmailIntegration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Sửa dự trữ hạn mức email (CAIDAT)
+         * @description Chỉ `du_tru` (cài đặt `EmailDuTru`). Ghi nhật ký thay đổi.
+         */
+        patch: operations["updateEmailConfig"];
+        trace?: never;
+    };
+    "/v1/integrations/email:test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi một thư thử (CAIDAT)
+         * @description Nội dung cố định, một người nhận, qua đúng cổng và hàng rào `EMAIL_CHE_DO`, gửi ngay và ghi vào hàng đợi tin đi (tính hạn mức ngày). Không gửi được trả `ok=false` kèm mã ngắn. 409 `email_chua_bat` khi `EMAIL_CHE_DO=tat`. Mỗi người tối đa 5 thư trong 10 phút (429).
+         */
+        post: operations["testEmail"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7935,6 +7979,45 @@ export interface components {
             };
             nhac_no_qua_zalo: boolean;
             bang_kenh: components["schemas"]["ZaloChannelRow"][];
+        };
+        EmailStatus: {
+            /** @enum {string} */
+            che_do: "tat" | "gia" | "danh_sach" | "that";
+            /** @description `host:port` của máy chủ SMTP. */
+            may_chu: string | null;
+            tu_dia_chi: string | null;
+            ten_gui: string | null;
+            reply_to: string | null;
+            cho_phep: string[];
+            chuyen_huong: string | null;
+            gioi_han_ngay: number;
+            /** @description Lượt chừa lại cho tin của khách; tin nội bộ không dùng phần này. */
+            du_tru: number;
+            da_dung_hom_nay: number;
+            /** @description Còn xếp thêm được hôm nay (đã trừ tin đang chờ). */
+            con_lai: number;
+            tin: {
+                cho: number;
+                loi: number;
+                khong_ro: number;
+            };
+        };
+        EmailConfigPatch: {
+            du_tru: number;
+        };
+        EmailTestRequest: {
+            /** @description Một địa chỉ email. */
+            den: string;
+        };
+        EmailTestResult: {
+            ok: boolean;
+            /** @description Mã ngắn khi ok=false. */
+            loi: string | null;
+            chuyen_huong: boolean;
+            /** @description Hộp thư giả */
+            gia: boolean;
+            /** Format: uuid */
+            tin_id: string | null;
         };
         ZaloConfigPatch: {
             so_ngay?: number;
@@ -17539,6 +17622,84 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    getEmailIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailStatus"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateEmailConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailConfigPatch"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailStatus"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    testEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailTestRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTestResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
         };
     };
     getZaloIntegration: {

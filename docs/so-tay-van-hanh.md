@@ -755,7 +755,7 @@ và không tính vào bảng dưới.
 | --- | --- | --- | --- | --- |
 | 1. Đợt A: dùng hằng ngày | Khách, công việc, bảng việc, chứng từ, hồ sơ, Tổng quan | 11/11: K01–K11 | Hết (xem việc nối web còn lại ở 8.4) | Có |
 | 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 5/6: K12–K16 | **1:** K17 (web công nợ, gia hạn) | Có (menu 11 đã làm ở K14, K15) |
-| 3. Tích hợp | Email, website, Zalo | 5/9: lát x, a, b, d, e | **4:** g (xong hai phần web; còn Cài đặt Email và gửi lại Zalo, cần API trước), c (website), f (email theo công việc), h (chuyển hẳn) | Có |
+| 3. Tích hợp | Email, website, Zalo | 5/9: lát x, a, b, d, e | **4:** g (xong hai phần web; còn web của Cài đặt Email và gửi lại Zalo, API có ở S61), c (website), f (email theo công việc), h (chuyển hẳn) | Có |
 | 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 0/4 | **4:** K18–K21 | Không, tạm làm tay |
 | 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 0/13 | **13:** K22–K31, K33–K35 | Không (K32 đã bỏ) |
 
@@ -783,7 +783,7 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 - Nối web cho phần Tổng quan của S52 (`bieu_do` và các thẻ mới: tin chưa đọc, PMKT, dịch vụ có hạn, đơn pháp lý).
 - Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).
 - Còn lại của K15 (cần API trước): nhập đơn từ file, tạo khách ngay trên đơn, chọn người giới thiệu trên đơn. Xem [`handover/S56.md`](handover/S56.md).
-- Lát g cần API trước: Cài đặt → Email (chưa có route), gửi lại tin Zalo (`:retry` đang trả 409 cho tin không phải email).
+- Web phần còn lại của lát g (API đã có ở S61): màn Cài đặt → Email, nút gửi lại cho tin Zalo. Xem [`handover/S61.md`](handover/S61.md).
 
 **Chờ chủ dự án**
 

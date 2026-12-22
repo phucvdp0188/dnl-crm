@@ -1173,6 +1173,10 @@ Mong đợi in `Đã giao cho máy chủ SMTP. Message-ID: …`. Mở thư, ch�
 Thử hàng rào bằng một địa chỉ giả (`email:thu khach-gia@example.com`): phải in `(đã chuyển hướng về EMAIL_CHUYEN_HUONG)`
 và thư tới hộp của bạn.
 
+Thử từ API (quyền `CAIDAT`): `GET /v1/integrations/email` (chế độ, hạn mức đã dùng, số tin lỗi; không trả mật khẩu SMTP),
+`POST /v1/integrations/email:test` với `{"den": "<một địa chỉ>"}` (cùng hàng rào; tối đa 5 thư mỗi người trong 10 phút),
+`PATCH /v1/integrations/email` với `{"du_tru": 30}` (số lượt chừa cho tin của khách). Chế độ, máy chủ và hạn mức ngày vẫn chỉ sửa trong `.env.staging`.
+
 ### 17.4 Bật nhắc nợ
 
 - Bật `NhacNo_CauHinh` bằng `PUT /v1/settings/dunning` (CAIDAT, mục 8). Chạy thử:
@@ -1208,6 +1212,10 @@ Thư nằm ở bảng `sys.tin_di`; tiến trình `api` lấy gửi mỗi 15 gi�
 
 Máy chủ SMTP hỏng hoặc sai khóa: thư nằm yên ở `cho`, không mất lần thử, log ghi mã (`EAUTH`, `ETIMEDOUT`/`ECONNECTION`).
 Sau 90 ngày nội dung thư bị xóa (giữ người nhận, thời điểm, kết quả), khi đó không gửi lại được.
+
+`:retry` cũng gửi lại tin Zalo tư vấn và ZNS `loi` / `khong_ro` (hạn mới 24 giờ). Hệ từ chối (409) khi OA tắt hoặc chưa kết nối,
+uid hay số điện thoại không còn thuộc khách (hoặc người đó chọn nhận email), cửa sổ Zalo đã đóng, nội dung đã đi dự phòng bằng
+ZNS / email, hoặc là tin giữ kết nối.
 
 ## 18. Zalo OA (S7-M3 lát d)
 
