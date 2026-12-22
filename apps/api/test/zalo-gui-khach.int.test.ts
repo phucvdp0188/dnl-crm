@@ -463,3 +463,93 @@ describe('liên kết Zalo: hai điểm chặn', () => {
     expect(sau!.zaloUid).toBeNull();
   });
 });
+
+describe('gửi lại tin Zalo và ZNS (`/v1/outbox/{id}:retry`)', () => {
+  const retry = (id: string) => w.call('AD', 'POST', `/v1/outbox/${id}:retry`);
+  const ma = async (id: string) => {
+    const r = await retry(id);
+    return [r.status, r.body.code];
+  };
+  const hong = (id: string) =>
+    db().update(tinDi).set({ trangThai: 'khong_ro' }).where(eq(tinDi.id, id));
+
+  /** Một tin tư vấn `khong_ro` tới người liên hệ đang mở cửa sổ. */
+  async function tinHong() {
+    const lh = await lienHe('9100000000001', null);
+    await khachNhan('9100000000001');
+    await bao();
+    const [t] = await tin();
+    await hong(t!.id);
+    return { lh, t: t! };
+  }
+
+  it('về hàng chờ 24 giờ, vòng gửi gửi được, ghi audit', async () => {
+    const { t } = await tinHong();
+    const r = await retry(t.id);
+    expect(r.status).toBe(200);
+    expectSchema('OutboxMessage', r, 200);
+    expect(r.body).toMatchObject({ kenh: 'zalo_tu_van', trang_thai: 'cho', so_lan: 0 });
+    const han = new Date(r.body.het_han_luc).getTime() - Date.now();
+    expect(han).toBeGreaterThan(23 * GIO);
+    expect(han).toBeLessThanOrEqual(24 * GIO);
+    expect((await vong()).da_gui).toBe(1);
+    expect(await ma(t.id)).toEqual([409, 'tin_khong_gui_lai_duoc']);
+  });
+
+  it('người nhận đã gỡ liên kết, chọn email hoặc đóng cửa sổ thì không gửi lại', async () => {
+    const { lh, t } = await tinHong();
+    await khachNhan('9100000000001', 8);
+    expect(await ma(t.id)).toEqual([409, 'het_cua_so_zalo']);
+    await khachNhan('9100000000001');
+    await db().update(khLienHe).set({ kenhTin: 'Chỉ Email' });
+    expect(await ma(t.id)).toEqual([409, 'nguoi_nhan_khong_con']);
+    await db().update(khLienHe).set({ kenhTin: null });
+    await db().update(bangLienHe).set({ zaloUid: null }).where(eq(bangLienHe.id, lh.id));
+    expect(await ma(t.id)).toEqual([409, 'nguoi_nhan_khong_con']);
+  });
+
+  it('OA chưa kết nối và tin giữ kết nối thì từ chối', async () => {
+    const { t } = await tinHong();
+    const trangThai = vi
+      .spyOn(ctx.tokens, 'trangThai')
+      .mockResolvedValueOnce({ da_ket_noi: false } as never);
+    expect(await ma(t.id)).toEqual([409, 'zalo_chua_ket_noi']);
+    trangThai.mockRestore();
+    await db().update(tinDi).set({ loai: 'giu_ket_noi' }).where(eq(tinDi.id, t.id));
+    expect(await ma(t.id)).toEqual([409, 'tin_khong_gui_lai_duoc']);
+  });
+
+  it('đã gửi email dự phòng thì không gửi lại; email song song không tính', async () => {
+    await lienHe('9100000000001', 'a@example.net');
+    await khachNhan('9100000000001');
+    // `thanhToan` gửi email song song, xếp cùng transaction với tin Zalo.
+    await bao('thanhToan');
+    const dau = await tin();
+    expect(dau.map((x) => x.kenh).sort()).toEqual(['email', 'zalo_tu_van']);
+    const z = dau.find((x) => x.kenh === 'zalo_tu_van')!;
+    await hong(z.id);
+    expect((await retry(z.id)).status).toBe(200);
+    await db().execute(sql`truncate sys.tin_di, sys.nhom_tin cascade`);
+    await bao('khac');
+    const [t] = await tin();
+    gia.datLoi('guiTuVan', new LoiZalo('tu_choi', 'zalo_n213'));
+    await vong();
+    const sau = await tin();
+    expect(sau.map((x) => x.kenh).sort()).toEqual(['email', 'zalo_tu_van']);
+    await khachNhan('9100000000001');
+    expect(await ma(t!.id)).toEqual([409, 'da_gui_kenh_khac']);
+  });
+
+  it('ZNS: số không còn thuộc khách thì không gửi lại', async () => {
+    await datCaiDat('ZaloZNS_Template', 'mau1');
+    const lh = await lienHe(null, null, { sdt: '0900000001' });
+    await bao('thanhToan');
+    const z = (await tin()).find((t) => t.kenh === 'zns')!;
+    await hong(z.id);
+    expect((await retry(z.id)).status).toBe(200);
+    await hong(z.id);
+    await db().update(bangLienHe).set({ sdt: '0900000002' }).where(eq(bangLienHe.id, lh.id));
+    await db().update(khachHang).set({ sdt: null }).where(eq(khachHang.id, w.kh.K1!));
+    expect(await ma(z.id)).toEqual([409, 'nguoi_nhan_khong_con']);
+  });
+});

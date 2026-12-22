@@ -1,6 +1,7 @@
 /**
  * Theo dõi tin đi (`CAIDAT`, ADR-010 mục 8). Danh sách chỉ trả siêu dữ liệu và tiêu đề, không trả thân thư.
  * Gửi lại là thao tác tay cho tin `loi` hoặc `khong_ro`: người bấm chịu trách nhiệm việc khách có thể nhận hai thư.
+ * Tin Zalo, ZNS có thêm điều kiện ở `gui-lai-zalo.ts`.
  */
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, gt, ne, sql } from 'drizzle-orm';
@@ -14,7 +15,10 @@ import { ProblemError } from '../../common/problem.js';
 import { ENV, type Env } from '../../config/env.js';
 import { DB, type Db, type DbOrTx } from '../../db/client.js';
 import { khachHang, nhacNo, nhomTin, tinDi } from '../../db/schema/index.js';
+import { HAN_ZALO_MS } from '../gui-khach/nhom-tin.js';
+import { ZALO_CTX, type ZaloCtx } from '../zalo/zalo-ctx.js';
 import { baoKetQua, CHUA_GUI, type TinRow } from './doi-tuong.js';
+import { kiemGuiLaiZalo } from './gui-lai-zalo.js';
 import type { NoiDungEmail } from './xep-tin.js';
 
 export const OutboxQuery = z.object({
@@ -35,6 +39,7 @@ export class TinDiService {
     @Inject(DB) private readonly db: Db,
     @Inject(ENV) private readonly env: Env,
     private readonly audit: AuditService,
+    @Inject(ZALO_CTX) private readonly zalo: ZaloCtx | null,
   ) {}
 
   private view(t: TinRow, kh: { code: string; ten: string | null } | null) {
@@ -142,20 +147,22 @@ export class TinDiService {
       throw khongGuiLai('tin_khong_gui_lai_duoc', 'Chỉ gửi lại được tin lỗi hoặc không rõ đã gửi.');
     }
     if (!t.noiDung) throw khongGuiLai('noi_dung_da_xoa', 'Nội dung tin đã bị xóa sau 90 ngày.');
-    if (t.kenh !== 'email' || this.env.EMAIL_CHE_DO === 'tat') {
+    const luc = new Date();
+    if (t.kenh !== 'email') await kiemGuiLaiZalo(tx, this.zalo, t, luc);
+    else if (this.env.EMAIL_CHE_DO === 'tat') {
       throw khongGuiLai('email_chua_bat', 'Kênh gửi của tin này đang tắt.');
     }
     if (await this.coThuKhac(tx, t)) {
       throw khongGuiLai('da_co_thu_khac', 'Khách đã có thư mới hơn cho việc này.');
     }
-    const luc = new Date();
+    const han = t.kenh === 'email' ? HAN_GUI_LAI_MS : HAN_ZALO_MS;
     const [moi] = await tx
       .update(tinDi)
       .set({
         trangThai: 'cho',
         soLan: 0,
         guiSau: luc,
-        hetHanLuc: new Date(luc.getTime() + HAN_GUI_LAI_MS),
+        hetHanLuc: new Date(luc.getTime() + han),
         ketQuaMa: null,
         ketQuaId: null,
       })
