@@ -13,6 +13,7 @@ import {
   useState,
   type FormEvent,
   type InputHTMLAttributes,
+  type MouseEvent,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
@@ -155,6 +156,15 @@ export interface Cot<T> {
   so?: boolean;
 }
 
+/** Cột mã (mã phiếu, số hợp đồng…): liên kết trong cột này vẽ thành nhãn. */
+const laCotMa = (ten: string) => /^(Mã|Số (hợp đồng|hóa đơn|HĐ)$)/.test(ten);
+
+/** Bấm vào chỗ trống của dòng thì mở liên kết đầu tiên của dòng; ô nhập, nút, liên kết giữ nguyên việc của chúng. */
+function moLienKetCuaDong(e: MouseEvent<HTMLTableRowElement>) {
+  if ((e.target as HTMLElement).closest('a,button,input,select,textarea,label,summary')) return;
+  e.currentTarget.querySelector<HTMLAnchorElement>('a[href]')?.click();
+}
+
 /** Bảng trên màn rộng; dưới 760px mỗi dòng thành một thẻ có nhãn cột. */
 export function Bang<T extends { id: string }>({
   moTa,
@@ -198,9 +208,13 @@ export function Bang<T extends { id: string }>({
         </thead>
         <tbody>
           {(toiDa && !het ? rows.slice(0, toiDa) : rows).map((r) => (
-            <tr key={r.id}>
+            <tr key={r.id} onClick={moLienKetCuaDong}>
               {cot.map((c) => (
-                <td key={c.ten} data-cot={c.ten} className={c.so ? 'so' : undefined}>
+                <td
+                  key={c.ten}
+                  data-cot={c.ten}
+                  className={c.so ? 'so' : laCotMa(c.ten) ? 'ma' : undefined}
+                >
                   {c.o(r)}
                 </td>
               ))}

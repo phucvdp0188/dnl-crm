@@ -481,6 +481,47 @@ kbd {
   background: var(--hover);
 }
 
+/* Liên kết trong bảng: không gạch chân. Tên đậm, đổi màu khi rê chuột; mã thành nhãn. */
+.bang td a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.bang td a:hover {
+  color: color-mix(in srgb, var(--pri) 85%, var(--ink));
+}
+
+.bang td.ma a {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--pri) 10%, transparent);
+  color: color-mix(in srgb, var(--pri) 85%, var(--ink));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.bang td.ma a:hover {
+  background: color-mix(in srgb, var(--pri) 18%, transparent);
+}
+
+/* Dòng có liên kết: rê chuột thì nổi lên (nền nhạt, vạch xanh bên trái) và bấm được cả dòng. */
+@media (hover: hover) {
+  .bang tbody tr:has(a[href]) {
+    cursor: pointer;
+  }
+
+  .bang tbody tr:has(a[href]):hover td {
+    background: color-mix(in srgb, var(--pri) 6%, var(--card));
+  }
+
+  .bang tbody tr:has(a[href]):hover td:first-child {
+    box-shadow: inset 3px 0 0 var(--pri);
+  }
+}
+
 .bang .so {
   text-align: right;
   white-space: nowrap;
