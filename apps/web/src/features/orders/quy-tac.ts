@@ -22,7 +22,29 @@ export interface DongNhap {
   thoi_han_thang: string;
   ngay_bat_dau: string;
   ghi_chu: string;
+  /** Trường "bán hàng đủ": giá nhập, đối tác, hoa hồng NCC cần GIA_NHAP (API bỏ qua nếu thiếu). */
+  cach_ban: string;
+  don_gia_nhap: string;
+  doi_tac_code: string;
+  hhncc_muc: string;
+  ngay_het_han: string;
+  so_serial: string;
+  nha_cung_cap: string;
+  nhan_ket_qua: string;
+  ngay_htdv: string;
 }
+
+const DONG_PHU_TRONG = {
+  cach_ban: '',
+  don_gia_nhap: '',
+  doi_tac_code: '',
+  hhncc_muc: '',
+  ngay_het_han: '',
+  so_serial: '',
+  nha_cung_cap: '',
+  nhan_ket_qua: '',
+  ngay_htdv: '',
+};
 
 /** Khóa React cho dòng mới: bộ đếm, không cần `crypto` (chỉ có ở ngữ cảnh bảo mật). */
 let demDong = 0;
@@ -36,6 +58,7 @@ export const dongMoi = (): DongNhap => ({
   thoi_han_thang: '',
   ngay_bat_dau: '',
   ghi_chu: '',
+  ...DONG_PHU_TRONG,
 });
 
 export function dongTuApi(l: S['OrderLine']): DongNhap {
@@ -51,6 +74,16 @@ export function dongTuApi(l: S['OrderLine']): DongNhap {
       l.thoi_han_thang === null || l.thoi_han_thang === undefined ? '' : String(l.thoi_han_thang),
     ngay_bat_dau: l.ngay_bat_dau ?? '',
     ghi_chu: l.ghi_chu ?? '',
+    cach_ban: l.cach_ban ?? '',
+    don_gia_nhap:
+      l.don_gia_nhap === null || l.don_gia_nhap === undefined ? '' : String(l.don_gia_nhap),
+    doi_tac_code: l.doi_tac_code ?? '',
+    hhncc_muc: l.hhncc_muc ?? '',
+    ngay_het_han: l.ngay_het_han ?? '',
+    so_serial: l.so_serial ?? '',
+    nha_cung_cap: l.nha_cung_cap ?? '',
+    nhan_ket_qua: l.nhan_ket_qua ?? '',
+    ngay_htdv: l.ngay_htdv ?? '',
   };
 }
 
@@ -78,6 +111,9 @@ export function kiemDong(d: DongNhap, i: number): string | null {
   if (phanTichTien(d.don_gia).loi) {
     return `${t}: đơn giá phải là số nguyên không âm (VND), ví dụ 1.200.000.`;
   }
+  if (d.don_gia_nhap.trim() && phanTichTien(d.don_gia_nhap).loi) {
+    return `${t}: giá nhập phải là số nguyên không âm (VND).`;
+  }
   if (d.thoi_han_thang.trim()) {
     const th = docSo(d.thoi_han_thang);
     if (th === undefined || !Number.isInteger(th) || th < 0 || th > 600) {
@@ -101,6 +137,7 @@ function truongDong(d: DongNhap): Omit<DongGui, 'id' | 'ma_dv'> {
   const sl = docSo(d.so_luong);
   const th = docSo(d.thoi_han_thang);
   const gia = d.don_gia.trim() ? tienHoacNull(d.don_gia) : null;
+  const gianhap = d.don_gia_nhap.trim() ? tienHoacNull(d.don_gia_nhap) : null;
   return {
     ...(d.ten_dv.trim() ? { ten_dv: d.ten_dv.trim() } : {}),
     ...(sl !== undefined ? { so_luong: sl } : {}),
@@ -109,6 +146,15 @@ function truongDong(d: DongNhap): Omit<DongGui, 'id' | 'ma_dv'> {
     ...(th !== undefined ? { thoi_han_thang: th } : {}),
     ...(d.ngay_bat_dau ? { ngay_bat_dau: d.ngay_bat_dau } : {}),
     ...(d.ghi_chu.trim() ? { ghi_chu: d.ghi_chu.trim() } : {}),
+    ...(d.cach_ban ? { cach_ban: d.cach_ban as DongGui['cach_ban'] } : {}),
+    ...(gianhap !== null ? { don_gia_nhap: gianhap } : {}),
+    ...(d.doi_tac_code.trim() ? { doi_tac_code: d.doi_tac_code.trim() } : {}),
+    ...(d.hhncc_muc.trim() ? { hhncc_muc: d.hhncc_muc.trim() } : {}),
+    ...(d.ngay_het_han ? { ngay_het_han: d.ngay_het_han } : {}),
+    ...(d.so_serial.trim() ? { so_serial: d.so_serial.trim() } : {}),
+    ...(d.nha_cung_cap.trim() ? { nha_cung_cap: d.nha_cung_cap.trim() } : {}),
+    ...(d.nhan_ket_qua.trim() ? { nhan_ket_qua: d.nhan_ket_qua.trim() } : {}),
+    ...(d.ngay_htdv ? { ngay_htdv: d.ngay_htdv } : {}),
   };
 }
 
@@ -142,6 +188,7 @@ export function tuDon(d: S['Order'] | undefined, nguoi: string) {
     don_vi_vc: d?.don_vi_vc ?? '',
     ma_van_don: d?.ma_van_don ?? '',
     ghi_chu: d?.ghi_chu ?? '',
+    ty_le_hh: d?.ty_le_hh === null || d?.ty_le_hh === undefined ? '' : String(d.ty_le_hh),
   };
 }
 export type DauDon = ReturnType<typeof tuDon>;
@@ -155,6 +202,9 @@ export function thanhDau(v: DauDon): S['OrderUpdate'] {
     don_vi_vc: hoacNull(v.don_vi_vc),
     ma_van_don: hoacNull(v.ma_van_don),
     ghi_chu: hoacNull(v.ghi_chu),
+    ...(v.ty_le_hh.trim() && docSo(v.ty_le_hh) !== undefined
+      ? { ty_le_hh: docSo(v.ty_le_hh)! }
+      : {}),
   };
 }
 

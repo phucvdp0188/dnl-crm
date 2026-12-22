@@ -30,6 +30,7 @@ import { useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { docPdf, moPdf } from '../../lib/tai-tep';
 import { FormBaoGia } from './form';
+import { coTheTaoBanMoi, LichSuPhienBan, NutTaoBanMoi } from './phien-ban';
 
 export function ChiTietBaoGia({ id }: { id: string }) {
   const coQuyen = useQuyen();
@@ -100,6 +101,7 @@ export function ChiTietBaoGia({ id }: { id: string }) {
                   Gửi khách
                 </button>
               ) : null}
+              {sua && coTheTaoBanMoi(b.trang_thai) ? <NutTaoBanMoi b={b} /> : null}
               {sua && bao_gia_tu_choi_duoc(b.trang_thai) ? <TuChoi b={b} /> : null}
               {sua && chapNhanDuoc ? (
                 <NutHop nut="Chấp nhận" ten="Chấp nhận báo giá" chinh>
@@ -119,6 +121,12 @@ export function ChiTietBaoGia({ id }: { id: string }) {
             <LoiHop loi={loiPdf ?? send.error} />
             {gui ? <LinkGui gui={gui} /> : null}
             {kq ? <KetQuaChapNhan kq={kq} /> : null}
+            {b.trang_thai === 'thay_the' ? (
+              <p role="note" className="bao">
+                Bản này đã được thay bằng phiên bản mới, chỉ để xem.{' '}
+                <Link href="/quotes">Mở danh sách báo giá</Link> để tìm bản hiện hành.
+              </p>
+            ) : null}
             <BuocTrangThai loai="bao_gia" ma={b.trang_thai} />
             <SoChinh
               ds={[
@@ -173,6 +181,7 @@ export function ChiTietBaoGia({ id }: { id: string }) {
                 </p>
               ) : null}
             </The>
+            <LichSuPhienBan id={b.id} />
             <The ten="Dịch vụ">
               <Bang
                 moTa="Dòng báo giá"
