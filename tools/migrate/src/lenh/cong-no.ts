@@ -318,6 +318,33 @@ export function hau_trung_lap_phi(cong_no: BanGhi[], issues: SoIssue): void {
   }
 }
 
+/**
+ * Từ S57 hệ mới có partial unique `(khach_hang_id, ky, tong_tien)` trên dòng nợ cũ chưa lưu trữ
+ * (`cong_no_no_cu_uq`, khóa `khách|kỳ|tổng tiền` của `Billing.js:debt_oldAnalyze_`). Hệ cũ chặn trùng
+ * khi nhập nên hiếm khi trùng; nếu export có, dòng sau giữ nguyên mọi số, chỉ đổi `nguon` sang `nhap_tay`.
+ */
+export function hau_trung_no_cu(cong_no: BanGhi[], issues: SoIssue): void {
+  const da_co = new Set<string>();
+  for (const c of cong_no) {
+    if (c.nguon !== 'no_cu' || c.luu_tru === true) continue;
+    const k = `${String(c.khach_hang_id)}|${String(c.ky)}|${String(c.tong_tien)}`;
+    if (!da_co.has(k)) {
+      da_co.add(k);
+      continue;
+    }
+    c.nguon = 'nhap_tay';
+    canh_bao(
+      issues,
+      'CongNo',
+      String(c.code),
+      'Ky',
+      String(c.ky),
+      'trung_khoa_no_cu',
+      'Đã có dòng nợ cũ cùng khách + kỳ + tổng tiền; ghi nguồn "nhập tay"',
+    );
+  }
+}
+
 /** Unique `(khach_hang_id, ky)` của `hoa_don_thang` (hệ cũ chặn ở `Api.js:618`): giữ dòng đầu. */
 export function hau_trung_hoa_don_thang(
   ds: BanGhi[],

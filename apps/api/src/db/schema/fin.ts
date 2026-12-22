@@ -45,6 +45,8 @@ export const thanhToan = fin.table(
     kiemEnum('thanh_toan', t.hinhThuc, 'HINH_THUC_TT'),
     kiemEnum('thanh_toan', t.doiTuong, 'DOI_TUONG_TC'),
     index('thanh_toan_khach_hang_idx').on(t.khachHangId),
+    // Danh sách phiếu thu theo ngày (S57).
+    index('thanh_toan_loai_ngay_idx').on(t.loai, t.ngayTt),
     index('thanh_toan_don_hang_idx').on(t.donHangId),
   ],
 );
@@ -186,6 +188,14 @@ export const congNo = fin.table(
     uniqueIndex('cong_no_phi_dinh_ky_uq')
       .on(t.khachHangId, t.maDv, t.ky)
       .where(sql`${t.nguon} = 'phi_dinh_ky' and ${t.deletedAt} is null`),
+    // Nhập nợ cũ (S57): cùng khóa chống trùng của `Billing.js:debt_oldAnalyze_` (khách + kỳ + tổng tiền);
+    // chạy lại hay chạy song song không nhân đôi.
+    uniqueIndex('cong_no_no_cu_uq')
+      .on(t.khachHangId, t.ky, t.tongTien)
+      .where(sql`${t.nguon} = 'no_cu' and ${t.deletedAt} is null and not ${t.luuTru}`),
+    index('cong_no_so_hd_xuat_idx')
+      .on(t.soHdXuat)
+      .where(sql`${t.soHdXuat} is not null`),
     index('cong_no_khach_ky_idx').on(t.khachHangId, t.ngayDauKy),
     index('cong_no_han_tt_idx').on(t.hanTt),
     index('cong_no_kh_dich_vu_idx').on(t.khDichVuId),

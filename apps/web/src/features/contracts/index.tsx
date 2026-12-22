@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ChonKhach } from '../../components/chon';
 import { DsTep, PhienBan } from '../../components/tep';
@@ -21,19 +21,25 @@ import {
   LocNhanh,
   ThanhLoc,
   SoChinh,
+  OChon,
 } from '../../components/ui';
 import { BuocTrangThai } from '../../components/buoc-trang-thai';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
+import { NutXuatCsv } from '../../components/nut-xuat-csv';
 import { FormSuaHopDong, FormThanhLy, XacNhanKichHoat } from './hanh-dong';
-import { coTheKichHoat, coTheSua, coTheThanhLy } from './quy-tac';
+import { FormTaoHopDong } from './tao-truc-tiep';
+import { TabPhuLuc, TabVanBan } from './van-ban';
+import { CACH_TINH_GIA, coTheKichHoat, coTheSua, coTheThanhLy, nhanCachTinhGia } from './quy-tac';
 
 type TtHd = NonNullable<S['Contract']['trang_thai']>;
 
 /** Danh sách hợp đồng (HD_XEM). Hợp đồng tạo từ báo giá hoặc đơn, nên không có nút thêm. */
 export function DanhSachHopDong() {
+  const coQuyen = useQuyen();
+  const router = useRouter();
   const sp = useSearchParams();
   // Thẻ Tổng quan truyền thêm `khach_tt`; chỉ đọc từ URL, không có ô lọc riêng.
   const khachTtUrl = sp.get('khach_tt');
@@ -45,7 +51,9 @@ export function DanhSachHopDong() {
   const q = useTre(tim.trim());
   const [tt, setTt] = useState(sp.get('trang_thai') ?? '');
   const [khach, setKhach] = useState('');
-  const ds = useDanhSach(['contracts', q, tt, khach, khachTt], (cursor) =>
+  const [loai, setLoai] = useState('');
+  const [cach, setCach] = useState('');
+  const ds = useDanhSach(['contracts', q, tt, khach, khachTt, loai, cach], (cursor) =>
     lay(
       api.GET('/v1/contracts', {
         params: {
@@ -54,6 +62,8 @@ export function DanhSachHopDong() {
             trang_thai: (tt || undefined) as TtHd | undefined,
             khach_hang_id: khach || undefined,
             khach_tt: khachTt,
+            loai_hd: (loai || undefined) as S['ContractCreate']['loai_hd'],
+            cach_tinh_gia: (cach || undefined) as S['ContractCreate']['cach_tinh_gia'],
             cursor,
           },
         },
@@ -62,10 +72,34 @@ export function DanhSachHopDong() {
   );
   return (
     <>
-      <TieuDe ten="Hợp đồng" phu="Hợp đồng được tạo từ báo giá đã chấp nhận hoặc từ đơn hàng." />
+      <TieuDe ten="Hợp đồng" phu="Tạo từ báo giá đã chấp nhận, từ đơn hàng, hoặc tạo trực tiếp.">
+        <NutXuatCsv
+          duong="/v1/contracts:export"
+          tep="hop-dong"
+          loc={{
+            q: q || undefined,
+            trang_thai: tt,
+            khach_hang_id: khach,
+            loai_hd: loai,
+            cach_tinh_gia: cach,
+          }}
+        />
+        {coQuyen('HD_SUA') ? (
+          <NutHop nut="Tạo hợp đồng" ten="Tạo hợp đồng trực tiếp" chinh>
+            {(dong) => (
+              <FormTaoHopDong
+                xong={(h) => {
+                  dong();
+                  router.push(`/contracts/${h.id}`);
+                }}
+              />
+            )}
+          </NutHop>
+        ) : null}
+      </TieuDe>
       <LocNhanh ten="Trạng thái" luaChon={luaChon('TT_HD')} value={tt} doi={setTt} />
       <ThanhLoc
-        dang={khach ? 1 : 0}
+        dang={(khach ? 1 : 0) + (loai ? 1 : 0) + (cach ? 1 : 0)}
         tim={
           <O
             ten="Tìm hợp đồng"
@@ -77,6 +111,20 @@ export function DanhSachHopDong() {
         }
       >
         <ChonKhach giaTri={khach} doi={setKhach} />
+        <OChon
+          ten="Loại hợp đồng"
+          trong="Tất cả"
+          luaChon={luaChon('LOAI_HD')}
+          value={loai}
+          onChange={(e) => setLoai(e.target.value)}
+        />
+        <OChon
+          ten="Cách tính giá"
+          trong="Tất cả"
+          luaChon={CACH_TINH_GIA}
+          value={cach}
+          onChange={(e) => setCach(e.target.value)}
+        />
       </ThanhLoc>
       <The>
         <LoiHop loi={ds.error} />
@@ -98,6 +146,7 @@ export function DanhSachHopDong() {
               { ten: 'Từ ngày', o: (r) => ngay(r.tu_ngay) },
               { ten: 'Đến ngày', o: (r) => ngay(r.den_ngay) },
               { ten: 'Giá trị', so: true, o: (r) => tien(r.gia_tri) },
+              { ten: 'Cách tính', o: (r) => nhanCachTinhGia(r.cach_tinh_gia) },
               {
                 ten: 'Trạng thái',
                 o: (r) => <TrangThai ma={r.trang_thai} nhan={nhan('TT_HD', r.trang_thai)} />,
@@ -163,6 +212,7 @@ export function ChiTietHopDong({ id }: { id: string }) {
               </Truong>
               <Truong ten="Loại">{nhan('LOAI_HD', h.loai_hd)}</Truong>
               <Truong ten="Ngày ký">{ngay(h.ngay_ky)}</Truong>
+              <Truong ten="Cách tính giá">{nhanCachTinhGia(h.cach_tinh_gia)}</Truong>
               {h.bao_gia_id ? (
                 <Truong ten="Báo giá">
                   <Link href={`/quotes/${h.bao_gia_id}`}>Xem báo giá</Link>
@@ -200,6 +250,13 @@ export function ChiTietHopDong({ id }: { id: string }) {
               <Truong ten="Ghi chú">{h.ghi_chu}</Truong>
             </CacTruong>
           </The>
+          {h.trang_thai !== 'nhap' ? null : (
+            <p className="mo" role="note">
+              Kích hoạt hợp đồng trước khi lập phụ lục.
+            </p>
+          )}
+          <TabVanBan h={h} />
+          <TabPhuLuc h={h} />
         </>
       )}
     </Tai>

@@ -56,6 +56,22 @@ function tuBaoGia(b: S['Quote'] | undefined, khachId: string) {
     hieu_luc_den: b?.hieu_luc_den ?? '',
     loi_mo_dau: b?.loi_mo_dau ?? '',
     ghi_chu: b?.ghi_chu ?? '',
+    loai_kh: b?.loai_kh ?? '',
+    mau_vb: b?.mau_vb ?? '',
+    linh_vuc: b?.linh_vuc ?? '',
+    chuc_vu_ndd: b?.chuc_vu_ndd ?? '',
+    cccd: b?.cccd ?? '',
+    ngay_cap_cccd: b?.ngay_cap_cccd ?? '',
+    noi_cap_cccd: b?.noi_cap_cccd ?? '',
+    ten_dn_du_kien: b?.ten_dn_du_kien ?? '',
+    tg_cach: b?.tg_cach ?? '',
+    tg_hien_ngay: b?.tg_hien_ngay ?? '',
+    tg_moc_ngay: b?.tg_moc_ngay ?? '',
+    tv_vv: b?.tv_vv ?? '',
+    tv_hien_trang: b?.tv_hien_trang ?? '',
+    tv_de_xuat: b?.tv_de_xuat ?? '',
+    tv_luu_y: b?.tv_luu_y ?? '',
+    tv_cam_ket_hoan: b?.tv_cam_ket_hoan ?? '',
   };
 }
 type Dau = ReturnType<typeof tuBaoGia>;
@@ -218,6 +234,58 @@ export function FormBaoGia({
       <O ten="Hiệu lực đến" type="date" value={v.hieu_luc_den} onChange={dat('hieu_luc_den')} />
       <OVan ten="Lời mở đầu" value={v.loi_mo_dau} onChange={dat('loi_mo_dau')} />
       <OVan ten="Ghi chú nội bộ" value={v.ghi_chu} onChange={dat('ghi_chu')} />
+      <OChon
+        ten="Loại khách"
+        trong="—"
+        luaChon={luaChon('LOAI_KH')}
+        value={v.loai_kh}
+        onChange={dat('loai_kh')}
+      />
+      <OChon
+        ten="Kiểu văn bản"
+        trong="Báo giá chuẩn"
+        luaChon={luaChon('MAU_VB_BAO_GIA')}
+        value={v.mau_vb}
+        onChange={dat('mau_vb')}
+      />
+      <OChon
+        ten="Lĩnh vực"
+        trong="—"
+        luaChon={luaChon('LINH_VUC')}
+        value={v.linh_vuc}
+        onChange={dat('linh_vuc')}
+      />
+      <O ten="Chức vụ người đại diện" value={v.chuc_vu_ndd} onChange={dat('chuc_vu_ndd')} />
+      <O ten="Tên doanh nghiệp dự kiến" value={v.ten_dn_du_kien} onChange={dat('ten_dn_du_kien')} />
+      <O ten="Số CCCD" value={v.cccd} onChange={dat('cccd')} />
+      <O ten="Ngày cấp CCCD" type="date" value={v.ngay_cap_cccd} onChange={dat('ngay_cap_cccd')} />
+      <O ten="Nơi cấp CCCD" value={v.noi_cap_cccd} onChange={dat('noi_cap_cccd')} />
+      <OChon
+        ten="Cách thực hiện các dịch vụ"
+        trong="—"
+        luaChon={luaChon('TG_CACH')}
+        value={v.tg_cach}
+        onChange={dat('tg_cach')}
+      />
+      <OChon
+        ten="Hiện thời gian"
+        trong="—"
+        luaChon={luaChon('TG_HIEN')}
+        value={v.tg_hien_ngay}
+        onChange={dat('tg_hien_ngay')}
+      />
+      <O ten="Mốc ngày thực hiện" type="date" value={v.tg_moc_ngay} onChange={dat('tg_moc_ngay')} />
+      <OVan ten="Thư đề xuất: vấn đề" value={v.tv_vv} onChange={dat('tv_vv')} />
+      <OVan ten="Thư đề xuất: hiện trạng" value={v.tv_hien_trang} onChange={dat('tv_hien_trang')} />
+      <OVan ten="Thư đề xuất: đề xuất" value={v.tv_de_xuat} onChange={dat('tv_de_xuat')} />
+      <OVan ten="Thư đề xuất: lưu ý" value={v.tv_luu_y} onChange={dat('tv_luu_y')} />
+      <OChon
+        ten="Cam kết hoàn"
+        trong="—"
+        luaChon={luaChon('CAM_KET_HOAN')}
+        value={v.tv_cam_ket_hoan}
+        onChange={dat('tv_cam_ket_hoan')}
+      />
 
       <div className="rong">
         <h3>Dịch vụ</h3>

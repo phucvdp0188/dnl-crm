@@ -5,7 +5,7 @@ import { ChonKhach, ChonNhanVien } from '../../components/chon';
 import { Form, O, OChon, OVan, XungDotPhienBan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { luaChon, tien } from '../../lib/dinh-dang';
-import { useDichVu, useGhi, useMe } from '../../lib/hooks';
+import { useDichVu, useGhi, useMe, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import {
   bodySua,
@@ -33,6 +33,9 @@ export function FormDon({
   xong: (d: S['Order']) => void;
 }) {
   const me = useMe();
+  const coQuyen = useQuyen();
+  const thayNhap = coQuyen('GIA_NHAP');
+  const thayHh = coQuyen('GIA_NHAP') || coQuyen('HH_QL');
   const dichVu = useDichVu();
   const [goc] = useState(() => ({
     dau: tuDon(don, me.id),
@@ -127,13 +130,22 @@ export function FormDon({
       />
       <O ten="Đơn vị vận chuyển" value={v.don_vi_vc} onChange={dat('don_vi_vc')} />
       <O ten="Mã vận đơn" value={v.ma_van_don} onChange={dat('ma_van_don')} />
+      {don && thayHh ? (
+        <O
+          ten="% hoa hồng người giới thiệu"
+          inputMode="decimal"
+          value={v.ty_le_hh}
+          onChange={dat('ty_le_hh')}
+          goiY="0–100; đơn phải có người giới thiệu."
+        />
+      ) : null}
       <OVan ten="Ghi chú" value={v.ghi_chu} onChange={dat('ghi_chu')} />
 
       <fieldset className="rong o">
         <legend>Dòng dịch vụ</legend>
         <p className="mo">
           Bỏ một dòng thì dòng đó bị xóa khỏi đơn. Tổng tiền, VAT, hoa hồng do máy chủ tính lại khi
-          lưu; ngày hết hạn dòng giữ như đã lưu (web chưa sửa được).
+          lưu.
         </p>
         {dong.map((d, i) => (
           <fieldset key={d.khoa} className="dong-bg">
@@ -201,6 +213,61 @@ export function FormDon({
               value={d.ghi_chu}
               onChange={(e) => doiDong(d.khoa, { ghi_chu: e.target.value })}
             />
+            <O
+              ten="Ngày hết hạn"
+              type="date"
+              value={d.ngay_het_han}
+              onChange={(e) => doiDong(d.khoa, { ngay_het_han: e.target.value })}
+            />
+            <OChon
+              ten="Cách bán"
+              trong="Công ty bán"
+              luaChon={luaChon('CACH_BAN')}
+              value={d.cach_ban}
+              onChange={(e) => doiDong(d.khoa, { cach_ban: e.target.value })}
+            />
+            <O
+              ten="Số serial"
+              value={d.so_serial}
+              onChange={(e) => doiDong(d.khoa, { so_serial: e.target.value })}
+            />
+            <O
+              ten="Nhà cung cấp"
+              value={d.nha_cung_cap}
+              onChange={(e) => doiDong(d.khoa, { nha_cung_cap: e.target.value })}
+            />
+            <O
+              ten="Nhãn kết quả (người dùng cuối)"
+              value={d.nhan_ket_qua}
+              onChange={(e) => doiDong(d.khoa, { nhan_ket_qua: e.target.value })}
+            />
+            <O
+              ten="Ngày hoàn thành dịch vụ"
+              type="date"
+              value={d.ngay_htdv}
+              onChange={(e) => doiDong(d.khoa, { ngay_htdv: e.target.value })}
+            />
+            {thayNhap ? (
+              <>
+                <O
+                  ten="Giá nhập (₫)"
+                  inputMode="numeric"
+                  value={d.don_gia_nhap}
+                  onChange={(e) => doiDong(d.khoa, { don_gia_nhap: e.target.value })}
+                />
+                <O
+                  ten="Đối tác"
+                  value={d.doi_tac_code}
+                  onChange={(e) => doiDong(d.khoa, { doi_tac_code: e.target.value })}
+                />
+                <O
+                  ten="Hoa hồng NCC"
+                  value={d.hhncc_muc}
+                  onChange={(e) => doiDong(d.khoa, { hhncc_muc: e.target.value })}
+                  goiY='"10%" hoặc số tiền.'
+                />
+              </>
+            ) : null}
             <button
               type="button"
               disabled={dong.length === 1}

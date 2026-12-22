@@ -10,6 +10,7 @@ import {
   RenewalsController,
   TermServicesController,
 } from './gia-han-dich-vu.controller.js';
+import { GuiThuGiaHanService } from './gui-thu-gia-han.service.js';
 import { NhacGiaHanService } from './nhac-gia-han.service.js';
 
 /** Gia hạn dịch vụ có thời hạn và chữ ký số (S18, việc 2.2). */
@@ -26,6 +27,7 @@ import { NhacGiaHanService } from './nhac-gia-han.service.js';
     ChuKySoService,
     DichVuCoHanService,
     NhacGiaHanService,
+    GuiThuGiaHanService,
     IdempotencyService,
   ],
 })

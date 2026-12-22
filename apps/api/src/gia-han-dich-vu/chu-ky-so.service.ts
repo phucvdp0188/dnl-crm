@@ -89,7 +89,11 @@ export const CksRenewBody = z.strictObject({
   ghi_chu: text(300),
 });
 export const CksStopBody = z.strictObject({
-  ly_do: z.string().trim().min(1, 'Chọn lý do ngừng sử dụng.').max(200),
+  ly_do: z
+    .string({ error: 'Chọn lý do ngừng sử dụng.' })
+    .trim()
+    .min(1, 'Chọn lý do ngừng sử dụng.')
+    .max(200),
   ngay: ngay,
 });
 export const CksReviewQuery = z.object({
@@ -643,6 +647,8 @@ export class ChuKySoService {
         trangThaiSd: 'dang_dung',
         ngayNgung: null,
         lyDoNgung: null,
+        // Ngừng đã đặt `khong_gia_han`; dùng lại thì phải được nhắc lại (S24 mục 4).
+        trangThaiLh: cu.trangThaiLh === 'khong_gia_han' ? 'chua_lien_he' : cu.trangThaiLh,
         version: cu.version + 1,
         updatedAt: new Date(),
         updatedBy: actor.id,

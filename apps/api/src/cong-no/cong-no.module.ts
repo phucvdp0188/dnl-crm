@@ -2,6 +2,11 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { CrmModule } from '../crm/crm.module.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
+import { CongNoBoSungController } from './cong-no-bo-sung.controller.js';
+import { DeNghiThanhToanService } from './de-nghi-thanh-toan.service.js';
+import { HoaDonDauRaService } from './hoa-don-dau-ra.service.js';
+import { NoCuService } from './no-cu.service.js';
+import { PhieuThuService } from './phieu-thu.service.js';
 import {
   FeeTiersController,
   MonthlyInvoiceActionsController,
@@ -31,6 +36,7 @@ import {
   controllers: [
     ReceivablesController,
     ReceivableWritesController,
+    CongNoBoSungController,
     MonthlyInvoiceActionsController,
     MonthlyInvoicesController,
     FeeTiersController,
@@ -43,6 +49,10 @@ import {
   providers: [
     ReceivablesService,
     CongNoGhiService,
+    PhieuThuService,
+    DeNghiThanhToanService,
+    NoCuService,
+    HoaDonDauRaService,
     MonthlyInvoicesService,
     FeeTiersService,
     DoiChieuService,

@@ -8,6 +8,8 @@ import {
   ngay_viet_nam,
   phan_bo_thu,
   tinh_dong_cong_no,
+  day_thang,
+  ky_lien_quan,
   type Ky,
   type KyThu,
   type TrangThaiCongNo,
@@ -56,6 +58,16 @@ export const AdjustBody = z.strictObject({
 
 export const GenerateBody = z.strictObject({
   ky: KY_THANG,
+  khach_hang_id: z.uuid().optional(),
+  xem_truoc: z.boolean().default(false),
+});
+
+/** Lập nhiều tháng (`Billing.js:debt_generateRange_`): từ tháng, đến tháng (mặc định = `tu`), tối đa 36. */
+export const GenerateRangeBody = z.strictObject({
+  tu: KY_THANG,
+  den: KY_THANG.optional(),
+  /** Tính lại các dòng phí định kỳ chưa thu đủ của những tháng đó. */
+  tinh_lai: z.boolean().default(false),
   khach_hang_id: z.uuid().optional(),
   xem_truoc: z.boolean().default(false),
 });
@@ -280,6 +292,90 @@ export class CongNoGhiService {
       xemTruoc: input.xem_truoc,
       ctx,
     });
+  }
+
+  async generateRange(
+    tx: DbOrTx,
+    actor: UserActor,
+    input: z.infer<typeof GenerateRangeBody>,
+    ctx: RequestContext,
+  ) {
+    return this.lapNhieuThang(
+      tx,
+      actor,
+      input,
+      await this.khachDuocLap(tx, actor, input.khach_hang_id),
+      ctx,
+    );
+  }
+
+  /**
+   * `debt_generateRange_`: lập lần lượt từng tháng trong **một** transaction (lỗi giữa chừng không để lại
+   * nửa chừng). Chạy lại không tạo thêm dòng. `tinh_lai`: sau khi lập, tính lại các dòng phí định kỳ chưa
+   * thu đủ của khách trong kỳ các tháng đó (đúng như hệ cũ).
+   */
+  private async lapNhieuThang(
+    tx: DbOrTx,
+    actor: UserActor,
+    input: z.infer<typeof GenerateRangeBody>,
+    khachIds: readonly string[] | null,
+    ctx: RequestContext,
+  ) {
+    const cacThang = day_thang(input.tu, input.den ?? input.tu, ngay_viet_nam().slice(0, 7));
+    const thang = [];
+    for (const t of cacThang) {
+      thang.push(
+        await lapPhiThang(tx, this.audit, actor, {
+          thang: t,
+          khachIds,
+          xemTruoc: input.xem_truoc,
+          ctx,
+        }),
+      );
+    }
+    let tinhLai = 0;
+    const dongTinhLai: { khach_hang_id: string; ky: string; so_dong_doi: number }[] = [];
+    if (input.tinh_lai) {
+      for (const t of cacThang) {
+        const kys = ky_lien_quan(t);
+        const khs = await tx
+          .selectDistinct({ id: congNo.khachHangId })
+          .from(congNo)
+          .where(
+            and(
+              this.receivables.trongPhamVi(actor),
+              eq(congNo.nguon, 'phi_dinh_ky'),
+              eq(congNo.luuTru, false),
+              inArray(congNo.ky, kys),
+              sql`${congNo.trangThai} <> 'da_thu'`,
+              khachIds ? inArray(congNo.khachHangId, [...khachIds]) : undefined,
+            ),
+          )
+          .orderBy(congNo.khachHangId);
+        for (const k of khs) {
+          const r = await tinhLaiKhach(tx, this.audit, actor, {
+            khachHangId: k.id,
+            ky: t as KyThu,
+            xemTruoc: input.xem_truoc,
+            ctx,
+          });
+          tinhLai += r.so_dong_doi;
+          if (r.so_dong_doi) {
+            dongTinhLai.push({ khach_hang_id: k.id, ky: t, so_dong_doi: r.so_dong_doi });
+          }
+        }
+      }
+    }
+    return {
+      tu: cacThang[0]!,
+      den: cacThang[cacThang.length - 1]!,
+      xem_truoc: input.xem_truoc,
+      thang: thang.map((k) => ({ ky: k.ky, so_dong: k.so_dong, tong_tien: k.tong_tien })),
+      so_dong: thang.reduce((a, k) => a + k.so_dong, 0),
+      tong_tien: thang.reduce((a, k) => a + k.tong_tien, 0),
+      chi_tiet: thang,
+      tinh_lai: { so_dong_doi: tinhLai, dong: dongTinhLai },
+    };
   }
 
   async recalculate(

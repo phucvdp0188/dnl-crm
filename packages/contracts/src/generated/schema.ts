@@ -1641,6 +1641,244 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách phiếu thu của khách, kèm phân bổ vào các khoản (CN_XEM)
+         * @description Phiếu loại thu của khách (thu công nợ và thu đơn hàng). Chỉ khách trong phạm vi; người bị giới hạn mảng chỉ thấy phiếu có phân bổ vào khoản thuộc mảng mình, số tiền và phân bổ chỉ tính phần đó, `tong.tong_tien` là null.
+         */
+        get: operations["listReceipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receivables:payment-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đề nghị thanh toán và mã QR VietQR cho các khoản còn nợ của một khách (CN_XEM)
+         * @description Chỉ đọc, không cần Idempotency-Key. Không gửi `cong_no_ids` thì lấy mọi khoản còn nợ của khách (không gồm lưu trữ, chờ số liệu). Chọn đúng một dòng của khách thu theo quý thì gom các tháng cùng quý còn nợ (`Billing.js:cn_quyGroup_`). `so_tien` mặc định là tổng còn lại. Nội dung chuyển khoản mặc định `<MST hoặc mã khách> TT CONG NO` (không dấu, tối đa 50). `409 chua_cau_hinh_ngan_hang` khi chưa cài tài khoản nhận tiền; `409 khong_co_no` khi không còn khoản nào.
+         */
+        post: operations["createPaymentRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receivables:payment-request-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * PDF đề nghị thanh toán kèm QR (CN_XEM)
+         * @description Cùng đầu vào và quy tắc với `/v1/receivables:payment-request`; dựng lại mỗi lần gọi, không lưu kho tệp.
+         */
+        post: operations["createPaymentRequestPdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/settings/payment-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tài khoản nhận tiền dùng dựng QR (CN_XEM) */
+        get: operations["getPaymentAccount"];
+        /**
+         * Cài tài khoản nhận tiền (CAIDAT)
+         * @description Ghi `NganHang_BIN`, `SoTK`, `ChuTaiKhoan` (không gửi `chu_tai_khoan` thì giữ nguyên). PUT tự lặp lại an toàn.
+         */
+        put: operations["savePaymentAccount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receivables:import-old": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nhập nợ cũ (xem trước hoặc ghi) (CN_LAP + CN_XEM)
+         * @description `Billing.js:debt_oldAnalyze_`, `debt_oldCommit_`. Web đọc Excel hoặc dán rồi gửi `rows`. Mỗi dòng ra `moi`, `da_co` (đã nhập trước đó), `trung_file` hoặc `loi`; chỉ dòng `moi` được ghi. Khóa chống trùng `khách + kỳ + tổng tiền`, có unique index ở database nên nhập hai lần hay hai người nhập cùng lúc không nhân đôi. `xem_truoc = true` không ghi và không cần Idempotency-Key. `409 khong_co_dong_moi` khi ghi mà không có dòng mới.
+         */
+        post: operations["importOldReceivables"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receivables:import-old/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải mẫu CSV nhập nợ cũ (CN_LAP) */
+        get: operations["getImportOldTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/output-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Khoản công nợ và đơn hàng theo tình trạng xuất hóa đơn đầu ra (CN_XEM)
+         * @description Công nợ (không gồm nợ cũ, lưu trữ, tổng 0) và, với người có `DH_XEM`, đơn hàng không hủy. Phân trang theo vị trí (`cursor` là số). `tong` tính trên toàn bộ kết quả lọc.
+         */
+        get: operations["listOutputInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/output-invoices:set-number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ghi hoặc bỏ số hóa đơn đầu ra cho nhiều mục (CN_LAP; đơn hàng cần thêm DH_SUA)
+         * @description `Finance.js:fin_hdSet_`. `so` rỗng = bỏ số. Chỉ đổi số và ngày hóa đơn: **không đổi** tiền, đã thu hay còn lại. Kết quả từng mục: `da_ghi`, `khong_tim_thay` (không có hoặc ngoài phạm vi), `khong_duoc_phep`.
+         */
+        post: operations["setOutputInvoiceNumber"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/output-invoices:import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nhập bảng kê hóa đơn đã xuất, ghép với khoản chưa có số (CN_LAP)
+         * @description Ghép theo MST người mua và tổng tiền: khoản công nợ chưa có số, kỳ cũ nhất trước; rồi đơn hàng. Chưa ghép "cộng nhiều kỳ liền nhau": dòng không khớp (`khong_khop`) ghi tay bằng `:set-number`. `xem_truoc = true` không ghi và không cần Idempotency-Key.
+         */
+        post: operations["importOutputInvoices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reconciliations:bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lập biên bản đối chiếu nháp cho nhiều khách (CN_LAP)
+         * @description `Finance.js:fin_dcBulk_`. Kết quả từng khách (`da_tao`, `bo_qua` khi không còn nợ và `chi_con_no`, `loi`); một khách lỗi không làm hỏng khách khác. Không gửi gì: gửi từng biên bản bằng `:send`.
+         */
+        post: operations["bulkCreateReconciliations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/renewals:send-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xếp email nhắc gia hạn cho nhiều dòng, kết quả từng dòng (GH_XEM + TK_SUA)
+         * @description Chỉ **xếp** thư vào hàng đợi `sys.tin_di` qua hàng rào `EMAIL_CHE_DO` (mặc định `tat`: không xếp gì, `kenh_email_bat = false`, mọi dòng hợp lệ ra `khong_gui: kenh_tat`). Chỉ khi thư được xếp mới ghi nhận liên hệ (`da_gui_email`, lần nhắc cuối). Một thư cho mỗi kỳ hạn mỗi ngày. Chưa gửi thật cho khách (câu hỏi Q22).
+         */
+        post: operations["sendRenewalEmails"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receivables:generate-range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lập phí định kỳ nhiều tháng, tối đa 36 (CN_LAP + CN_XEM)
+         * @description `Billing.js:debt_generateRange_`. Lập lần lượt từng tháng trong một transaction; chạy lại không tạo thêm dòng. `xem_truoc = true`: chỉ tính, không cần Idempotency-Key. `400` khi `den` sau tháng hiện tại hoặc quá 36 tháng.
+         */
+        post: operations["generateReceivablesRange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/receivables:recalculate": {
         parameters: {
             query?: never;
@@ -7229,6 +7467,20 @@ export interface components {
             /** @default false */
             xem_truoc: boolean;
         };
+        ReceivableGenerateRange: {
+            tu: string;
+            /** @description Mặc định bằng `tu`; nhỏ hơn `tu` thì tự đảo. Không quá tháng hiện tại, tối đa 36 tháng. */
+            den?: string;
+            /**
+             * @description Sau khi lập, tính lại các dòng phí định kỳ chưa thu đủ của những tháng đó.
+             * @default false
+             */
+            tinh_lai: boolean;
+            /** Format: uuid */
+            khach_hang_id?: string;
+            /** @default false */
+            xem_truoc: boolean;
+        };
         ReceivableGenerateResult: {
             ky: string;
             xem_truoc: boolean;
@@ -9996,6 +10248,321 @@ export interface components {
                 doanh_thu: number | null;
                 da_thu: number | null;
                 don_moi: number | null;
+            };
+        };
+        ReceiptPage: {
+            rows: components["schemas"]["Receipt"][];
+            next_cursor: string | null;
+            tong: {
+                so_phieu: number;
+                tong_tien: number | null;
+            };
+        };
+        Receipt: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: uuid */
+            khach_hang_id: string | null;
+            ma_khach_hang?: string | null;
+            ten_khach_hang?: string | null;
+            /** Format: date */
+            ngay_tt: string | null;
+            so_tien: number;
+            hinh_thuc: string | null;
+            /** Format: uuid */
+            nguoi_thu: string | null;
+            ten_nguoi_thu?: string | null;
+            ghi_chu: string | null;
+            link_chung_tu?: string | null;
+            /** Format: uuid */
+            don_hang_id?: string | null;
+            phan_bo: {
+                /** Format: uuid */
+                cong_no_id: string | null;
+                code: string;
+                ky: string | null;
+                so_tien: number;
+            }[];
+            /** Format: date-time */
+            created_at: string;
+        };
+        PaymentRequestInput: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            cong_no_ids?: string[];
+            so_tien?: number;
+            noi_dung?: string;
+        };
+        PaymentRequest: {
+            khach_hang: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                ten: string | null;
+                mst: string | null;
+            };
+            dong: {
+                /** Format: uuid */
+                cong_no_id: string;
+                code: string;
+                ky: string;
+                dien_giai: string | null;
+                /** Format: date */
+                han_tt: string | null;
+                con_lai: number;
+            }[];
+            tong_con_lai: number;
+            so_tien: number;
+            /** @description Không dấu */
+            noi_dung: string;
+            qr: {
+                /** @description Chuỗi VietQR (EMVCo) có CRC. */
+                payload: string;
+                /** @description Ảnh QR dạng SVG. */
+                svg: string;
+                ngan_hang: {
+                    bin: string;
+                    ten: string | null;
+                    ten_day_du: string | null;
+                };
+                so_tai_khoan: string;
+                chu_tai_khoan: string;
+            };
+        };
+        PaymentAccountInput: {
+            bin: string;
+            so_tai_khoan: string;
+            chu_tai_khoan?: string;
+        };
+        PaymentAccount: {
+            da_cai: boolean;
+            bin: string;
+            so_tai_khoan: string;
+            chu_tai_khoan: string;
+            ten_ngan_hang: string | null;
+            ten_day_du: string | null;
+            ngan_hang_ho_tro: {
+                bin: string;
+                ten: string;
+                ten_day_du: string;
+            }[];
+        };
+        ImportOldCell: string | number | null;
+        ImportOldInput: {
+            rows: {
+                ten_khach?: components["schemas"]["ImportOldCell"];
+                mst?: components["schemas"]["ImportOldCell"];
+                ma_khach?: components["schemas"]["ImportOldCell"];
+                ky?: components["schemas"]["ImportOldCell"];
+                so_tien?: components["schemas"]["ImportOldCell"];
+                da_thu?: components["schemas"]["ImportOldCell"];
+                dien_giai?: components["schemas"]["ImportOldCell"];
+                han_tt?: components["schemas"]["ImportOldCell"];
+            }[];
+            ky_mac_dinh?: components["schemas"]["ImportOldCell"];
+            han_tt?: components["schemas"]["ImportOldCell"];
+            dien_giai?: string;
+            /** @description Chỉ ghi các dòng này (theo `stt`); bỏ trống là mọi dòng `moi`. */
+            chon?: number[];
+            /** @default false */
+            xem_truoc: boolean;
+        };
+        ImportOldResult: {
+            xem_truoc: boolean;
+            ky_mac_dinh: string;
+            dong: {
+                stt: number;
+                /** @enum {string} */
+                trang_thai: "moi" | "da_co" | "trung_file" | "loi";
+                loi: string | null;
+                /** Format: uuid */
+                khach_hang_id: string | null;
+                ma_khach_hang: string | null;
+                ten_khach_hang: string | null;
+                /** @enum {string|null} */
+                khop_theo: "ma" | "mst" | "ten" | null;
+                ky: string | null;
+                so_tien: number | null;
+                da_thu: number;
+                dien_giai: string;
+                /** Format: date */
+                han_tt: string;
+            }[];
+            so_moi: number;
+            so_da_co: number;
+            so_loi: number;
+            tong_con_lai_moi: number;
+            da_ghi: number;
+            ma: string[];
+        };
+        OutputInvoiceItem: {
+            /** @enum {string} */
+            loai: "CN" | "DH";
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_khach_hang?: string | null;
+            ten_khach_hang?: string | null;
+            ngay: string;
+            ky?: string | null;
+            dien_giai: string;
+            tong_tien: number;
+            da_thu: number;
+            con_lai: number;
+            so_hd: string | null;
+            /** Format: date */
+            ngay_hd: string | null;
+        };
+        OutputInvoicePage: {
+            rows: components["schemas"]["OutputInvoiceItem"][];
+            next_cursor: number | null;
+            tong: {
+                so_muc: number;
+                chua_xuat: number;
+                chua_xuat_da_thu: number;
+                tien_chua_xuat: number;
+            };
+        };
+        SetInvoiceNumberInput: {
+            muc: {
+                /** @enum {string} */
+                loai: "CN" | "DH";
+                /** Format: uuid */
+                id: string;
+            }[];
+            /** @description Rỗng là bỏ số. */
+            so: string;
+            /** Format: date */
+            ngay?: string;
+        };
+        SetInvoiceNumberResult: {
+            ket_qua: {
+                /** @enum {string} */
+                loai: "CN" | "DH";
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                ket_qua: "da_ghi" | "khong_tim_thay" | "khong_duoc_phep";
+            }[];
+            tong: {
+                da_ghi: number;
+                loi: number;
+            };
+        };
+        ImportInvoicesInput: {
+            dong: {
+                so: string | number;
+                ky_hieu?: string;
+                mau_so?: string;
+                /** Format: date */
+                ngay: string;
+                mst_nguoi_mua: string;
+                tong_tien: number;
+            }[];
+            /** @default false */
+            xem_truoc: boolean;
+        };
+        ImportInvoicesResult: {
+            xem_truoc: boolean;
+            dong: {
+                stt: number;
+                /** @enum {string} */
+                trang_thai: "khop" | "khong_khop" | "da_ghi" | "loi";
+                ly_do: string | null;
+                /** @enum {string|null} */
+                loai: "CN" | "DH" | null;
+                /** Format: uuid */
+                id: string | null;
+                so_hd: string;
+                ngay: string;
+            }[];
+            tong: {
+                khop: number;
+                khong_khop: number;
+                da_ghi: number;
+                loi: number;
+            };
+            da_ghi: number;
+        };
+        ReconciliationBulkInput: {
+            khach_hang_ids: string[];
+            /** Format: date */
+            tu?: string;
+            /** Format: date */
+            den?: string;
+            /** @default true */
+            chi_con_no: boolean;
+        };
+        ReconciliationBulkResult: {
+            ket_qua: {
+                /** Format: uuid */
+                khach_hang_id: string;
+                /** @enum {string} */
+                trang_thai: "da_tao" | "bo_qua" | "loi";
+                ly_do: string | null;
+                /** Format: uuid */
+                doi_chieu_id: string | null;
+                code: string | null;
+                cuoi_ky: number | null;
+            }[];
+            tong: {
+                da_tao: number;
+                bo_qua: number;
+                loi: number;
+            };
+        };
+        RenewalEmailInput: {
+            muc: {
+                /** @enum {string} */
+                loai: "cks" | "dv";
+                /** Format: uuid */
+                id: string;
+            }[];
+            loi_nhan?: string;
+        };
+        RenewalEmailResult: {
+            ket_qua: {
+                /** @enum {string} */
+                loai: "cks" | "dv";
+                /** Format: uuid */
+                id: string;
+                code: string | null;
+                /** @enum {string} */
+                trang_thai: "da_xep" | "khong_gui" | "loi";
+                /** @description `kenh_tat`, `khong_co_email`, `chi_zalo`, `dia_chi_sai`, `bo_qua`, `da_xep_hom_nay` (khong_gui); `khong_tim_thay`, `khong_con_hieu_luc`, `da_xu_ly`, `khong_co_han` (loi). */
+                ly_do: string | null;
+                so_nguoi_nhan: number;
+            }[];
+            tong: {
+                da_xep: number;
+                khong_gui: number;
+                loi: number;
+            };
+            kenh_email_bat: boolean;
+        };
+        ReceivableGenerateRangeResult: {
+            tu: string;
+            den: string;
+            xem_truoc: boolean;
+            thang: {
+                ky: string;
+                so_dong: number;
+                tong_tien: number;
+            }[];
+            so_dong: number;
+            tong_tien: number;
+            chi_tiet: components["schemas"]["ReceivableGenerateResult"][];
+            tinh_lai: {
+                so_dong_doi: number;
+                dong: {
+                    /** Format: uuid */
+                    khach_hang_id: string;
+                    ky: string;
+                    so_dong_doi: number;
+                }[];
             };
         };
     };
@@ -13801,6 +14368,383 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    listReceipts: {
+        parameters: {
+            query?: {
+                q?: string;
+                khach_hang_id?: string;
+                tu?: string;
+                den?: string;
+                hinh_thuc?: string;
+                nguoi_thu?: string;
+                nguon?: "cong_no" | "don_hang";
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createPaymentRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRequestInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    createPaymentRequestPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRequestInput"];
+            };
+        };
+        responses: {
+            /** @description PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getPaymentAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentAccount"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    savePaymentAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentAccountInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentAccount"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    importOldReceivables: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Bắt buộc khi `xem_truoc` là false. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportOldInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOldResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getImportOldTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV UTF-8 (có BOM) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listOutputInvoices: {
+        parameters: {
+            query?: {
+                tt?: "chua" | "da";
+                da_thu?: "true" | "false";
+                khach_hang_id?: string;
+                loai?: "CN" | "DH";
+                tu?: string;
+                den?: string;
+                q?: string;
+                limit?: number;
+                cursor?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputInvoicePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    setOutputInvoiceNumber: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetInvoiceNumberInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetInvoiceNumberResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    importOutputInvoices: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Bắt buộc khi `xem_truoc` là false. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportInvoicesInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportInvoicesResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    bulkCreateReconciliations: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconciliationBulkInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationBulkResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    sendRenewalEmails: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenewalEmailInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenewalEmailResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    generateReceivablesRange: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Bắt buộc khi `xem_truoc` là false. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceivableGenerateRange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivableGenerateRangeResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     recalculateReceivables: {
