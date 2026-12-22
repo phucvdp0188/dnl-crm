@@ -175,7 +175,8 @@ export class TasksService {
     private readonly duyet: DuyetViecService,
   ) {}
 
-  private trongPhamVi(actor: UserActor) {
+  /** Điều kiện "việc người gọi được thấy" (phạm vi và mảng). */
+  trongPhamVi(actor: UserActor) {
     chiNhanVien(actor);
     return and(
       isNull(congViec.deletedAt),

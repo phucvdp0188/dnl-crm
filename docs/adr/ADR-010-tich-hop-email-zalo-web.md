@@ -126,6 +126,18 @@ duyệt). `EMAIL_CHE_DO=gia` bị cấm khi `NODE_ENV=production` hoặc `MOI_TR
   chống trùng E32–E34 là hàm thuần; mỗi lần gửi ghi `ops.cong_viec_email_kh` như E36.
 - `reply_to` theo quy ước cũ: email nhân viên phụ trách / người bấm gửi → `EMAIL_REPLY_TO` (mặc định của công ty).
 
+**Đã làm (S63 lát f, 2026-12-22).** Khác hoặc cụ thể hơn mô tả trên:
+
+- Route: `GET /v1/tasks/{id}/customer-email`, `:send`; `GET /v1/task-emails`, `POST /v1/task-emails:bulk-send` (`CV_SUA`);
+  `GET`, `PATCH /v1/settings/task-emails` (`CAIDAT`). Mẫu email sửa qua `/v1/task-templates` (`email_kh_*`). Không migration.
+- Thư đi qua `sys.tin_di` (`loai = email_cong_viec`, hạn 48 giờ). Dòng `ops.cong_viec_email_kh` ghi `Đang gửi` cùng
+  transaction, vòng gửi cập nhật. Kết quả bắt đầu bằng `Lỗi` không tính vào số lần; `Không rõ đã gửi` vẫn tính.
+- Mọi đường gửi lấy `khoaHanMuc` trước khi đọc lịch sử, nên hai lệnh cùng lúc không gửi đôi.
+- Gửi tay không chừa dự trữ; tự động dừng khi hạn mức còn ≤ `EmailCV_GiuLai`. `EmailDuTru` không áp (tin của khách).
+- Biến "thông báo nộp" (`Bosung.js:bs_noCtx_`) ở `@dnl/domain` `thong-bao-nop.ts`. Mẫu cần số nợ mà không có: tự động
+  và hàng loạt bỏ qua, gửi tay không nhận bản nháp chưa sửa. Người mảng Pháp lý không được điền biến nợ.
+- Không làm `cc`, xem thử mẫu (`mk_preview_`), tạo việc thông báo nộp hàng loạt (`Bosung.js`).
+
 ### 4. Zalo OA
 
 #### 4.1 Cổng

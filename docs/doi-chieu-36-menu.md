@@ -266,7 +266,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Danh sách, tìm, lọc người/khách/trạng thái; đang mở, quá hạn, hôm nay, 7 ngày, của tôi, tất cả; Excel | ✅ | `W/tasks/index.tsx` |
 | Thẻ Chờ duyệt kết quả, Đã xong | ✅ | lọc nhanh `W/tasks/index.tsx` (S38) |
 | Kanban | ✅ | `W/tasks/kanban.tsx` (S38) |
-| Email khách từ việc | ❌ | S7-M3 lát f |
+| Email khách từ việc | 🟡 | API S63 (`/v1/tasks/{id}/customer-email`, `/v1/task-emails`); web chưa làm |
 | Chuyển giao (từ NV → sang NV, kèm khách, BC nháp) | ✅ | `POST /v1/tasks:transfer` (S37), `W/tasks/chuyen-giao.tsx` (S38) |
 | Thêm việc: tiêu đề, người làm, hạn, ưu tiên, checklist, ghi chú | ✅ | `W/tasks/form.tsx` |
 | Thêm việc: mẫu sự vụ, loại phiếu báo cáo, kỳ (tháng/quý/năm/lần) | ✅ | `W/tasks/form.tsx` (S38) |
@@ -444,7 +444,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Dịch vụ & bảng giá (toàn bộ trường) | ✅ | `W/settings/services` (`features/cai-dat/dich-vu.tsx`, S54): thêm, sửa, ngừng, xóa, đủ 30+ trường, giá riêng khách chỉ khi có `KH_PHI`; API S53 |
 | Biểu phí bậc thang | ✅ | `/v1/fee-tiers` |
 | Mẫu công việc | ✅ | `/v1/task-templates` |
-| Mẫu công việc: phần email khách (gửi, ngày, tiêu đề, nội dung) | ❌ | cột `email_kh_*` chỉ DB; S7-M3 lát f |
+| Mẫu công việc: phần email khách (gửi, ngày, tiêu đề, nội dung) | 🟡 | API S63 (`/v1/task-templates` trường `email_kh_*`, `/v1/settings/task-emails`); web chưa làm |
 | Email nhắc khách (mẫu) | ❌ | `CH_MauEmail` chưa chuyển |
 | Kỳ báo cáo (từ/đến năm, theo lần) | ❌ | S53 không làm: không xác định được nghĩa trong mã cũ (`NamTu/NamDen` thuộc lịch nghĩa vụ đã có); chờ chủ dự án chỉ rõ |
 | Quy trình duyệt | ✅ | `settings/approval-workflows` |

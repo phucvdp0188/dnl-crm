@@ -31,6 +31,7 @@ import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
 import { khachHang, lichNghiaVu, mauCongViec } from '../db/schema/index.js';
 import { ScopeService } from '../scope/scope.service.js';
+import { CHE_DO_EMAIL, ma_che_do, type CheDoEmail } from '../ops/email-cong-viec.js';
 import { raDongLich } from './compliance-calendar.service.js';
 import { raMauViec } from './sinh-viec.js';
 
@@ -59,6 +60,11 @@ const chung = {
   checklist: z.array(z.string().trim().min(1).max(300)).max(100).optional(),
   lich_nghia_vu_id: uuidRef,
   kich_hoat: z.boolean().optional(),
+  /* Email gửi khách theo việc của mẫu (`mk_tplSave_`). */
+  email_kh_che_do: z.enum(['khong', 'nhan_vien', 'tu_dong']).optional(),
+  email_kh_ngay_gui: so(1, 28),
+  email_kh_tieu_de: text(250),
+  email_kh_noi_dung: text(8000),
 };
 const tenViec = z.string().trim().min(1).max(300);
 const chuKy = z.enum(E.CHU_KY_CV.ma as [string, ...string[]]);
@@ -70,6 +76,10 @@ export const TemplatePatchBody = z.strictObject({
 });
 
 type Mau = typeof mauCongViec.$inferSelect;
+
+/** API dùng mã, cột giữ chữ của hệ cũ. */
+const cotEmail = (patch: Partial<Mau>, che_do: CheDoEmail | undefined): Partial<Mau> =>
+  che_do ? { ...patch, emailKhCheDo: CHE_DO_EMAIL[che_do] } : patch;
 
 @Injectable()
 export class TaskTemplatesService {
@@ -134,6 +144,10 @@ export class TaskTemplatesService {
         lich_nghia_vu_id: m.lichNghiaVuId,
         ten_lich_nghia_vu: l?.tenViec ?? null,
         kich_hoat: m.kichHoat,
+        email_kh_che_do: ma_che_do(m.emailKhCheDo),
+        email_kh_ngay_gui: m.emailKhNgayGui,
+        email_kh_tieu_de: m.emailKhTieuDe,
+        email_kh_noi_dung: m.emailKhNoiDung,
         canh_bao_lech_han: l && ky ? canh_bao_lech_han(ky.han, raDongLich(l), le) : null,
       };
     });
@@ -183,6 +197,16 @@ export class TaskTemplatesService {
         .from(lichNghiaVu)
         .where(and(eq(lichNghiaVu.id, moi.lichNghiaVuId), isNull(lichNghiaVu.deletedAt)));
       if (!l) throw invalid('Dòng lịch nghĩa vụ không tồn tại.');
+    }
+    const suaEmail = (['emailKhCheDo', 'emailKhTieuDe', 'emailKhNoiDung'] as const).some(
+      (k) => moi[k] !== undefined,
+    );
+    if (
+      suaEmail &&
+      ma_che_do(v.emailKhCheDo ?? null) !== 'khong' &&
+      (!v.emailKhTieuDe?.trim() || !v.emailKhNoiDung?.trim())
+    ) {
+      throw invalid('Nhập tiêu đề và nội dung email trước khi bật gửi.');
     }
     const them = [...new Set(moi.chiKhach ?? [])].filter((x) => !cu?.chiKhach?.includes(x));
     if (them.length) {
@@ -235,7 +259,7 @@ export class TaskTemplatesService {
     ctx: RequestContext,
   ) {
     chiNhanVien(actor);
-    const patch = vaoCot<Mau>(input);
+    const patch = cotEmail(vaoCot<Mau>(input), input.email_kh_che_do);
     await this.kiem(tx, actor, patch);
     if (patch.sinhHoSoChungTu) await this.goCoChungTu(tx, actor, null, ctx);
     const [row] = await tx
@@ -275,7 +299,7 @@ export class TaskTemplatesService {
       if (input.sinh_ho_so_chung_tu) await khoaGhi(tx, 'mau_cong_viec.ho_so');
       const cur = await this.find(tx, id, true);
       if (cur.version !== version) throw versionConflict();
-      const patch = vaoCot<Mau>(input);
+      const patch = cotEmail(vaoCot<Mau>(input), input.email_kh_che_do);
       await this.kiem(tx, actor, patch, cur);
       if (patch.sinhHoSoChungTu) await this.goCoChungTu(tx, actor, id, ctx);
       const [row] = await tx

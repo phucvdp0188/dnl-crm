@@ -18,6 +18,8 @@
  * khi cài đặt `NhacGiaHanTuDong` bật — mặc định tắt đến khi chuyển hẳn module.
  * Bước `nhac_hddt` (K08): thay `hddt_reminders_`; khách còn dưới 50 số hóa đơn điện tử thì tạo việc và thông báo
  * trong app, chỉ khi cài đặt `NhacHddtTuDong` bật — mặc định tắt.
+ * Bước `email_khach_cong_viec` (S7-M3 lát f): thay `mk_daily_`; xếp thư lần 1 trong tháng cho việc của mẫu đặt
+ * "Tự động", chỉ khi cài đặt `EmailCV_TuDong` bật — mặc định tắt đến khi chuyển hẳn, để hai hệ không cùng gửi.
  */
 import { xoaNoiDungZalo } from '../tich-hop/zalo/giu-noi-dung.js';
 import { LoiZalo } from '../tich-hop/zalo/zalo-client.js';
@@ -43,6 +45,7 @@ import { dongTinQuaHan, xoaNoiDungCu } from '../tich-hop/hang-doi/tin-di.worker.
 import { nhacBaoCao } from '../bao-cao/nhac-bao-cao.js';
 import { nhacGiaHan } from '../gia-han-dich-vu/viec-nhac.js';
 import { nhacHddt } from '../ho-so/nhac-hddt.js';
+import { guiEmailCongViecTuDong } from '../ops/email-cong-viec.js';
 
 const ACTOR = defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI', 'CN_LAP', 'CN_THU', 'CN_DUYET']);
 
@@ -75,6 +78,11 @@ export interface KetQuaHangNgay {
   /** Tin giữ kết nối Zalo vừa xếp. */
   zalo_giu_ket_noi: number;
   zalo_giu_ket_noi_loi: boolean;
+  /** Cài đặt `EmailCV_TuDong` có bật không. */
+  email_cv_bat: boolean;
+  /** Thư theo công việc đã xếp vào hàng đợi. */
+  email_cv_da_xep: number;
+  email_cv_loi: boolean;
   rui_ro_bat: boolean;
   /** Hồ sơ mở, lên mức hoặc đồng bộ (đóng, hạ mức) trong lần chạy này. */
   rui_ro_da_xu_ly: number;
@@ -140,6 +148,9 @@ export async function chayHangNgay(
       zalo_noi_dung_da_xoa: 0,
       zalo_giu_ket_noi: 0,
       zalo_giu_ket_noi_loi: false,
+      email_cv_bat: false,
+      email_cv_da_xep: 0,
+      email_cv_loi: false,
       rui_ro_bat: false,
       rui_ro_da_xu_ly: 0,
       rui_ro_loi: false,
@@ -384,6 +395,26 @@ export async function chayHangNgay(
     ket_qua.nhac_no_loi = true;
     process.stderr.write(`Nhắc nợ tự động lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
 `);
+  }
+  // Email theo công việc (E38): sau nhắc nợ, để nhắc nợ được dùng hạn mức trước như hệ cũ.
+  try {
+    const kq = await guiEmailCongViecTuDong(
+      db,
+      email,
+      homNay,
+      deps.webUrl ?? 'http://localhost:3000',
+    );
+    ket_qua.email_cv_bat = kq.bat;
+    ket_qua.email_cv_da_xep = kq.da_xep;
+    ket_qua.email_cv_loi = kq.loi > 0;
+    if (kq.bat && !email) {
+      process.stderr.write('Email theo công việc đang bật nhưng chưa có cổng gửi, không gửi\n');
+    }
+  } catch (e) {
+    ket_qua.email_cv_loi = true;
+    process.stderr.write(
+      `Email theo công việc lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua\n`,
+    );
   }
   // Rủi ro nợ phí (Q16): đồng bộ hồ sơ, mở và lên mức, tạo việc, báo Giám đốc.
   try {

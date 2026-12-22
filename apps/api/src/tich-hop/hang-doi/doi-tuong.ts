@@ -7,7 +7,7 @@ import { eq } from 'drizzle-orm';
 import { guiThongBao } from '../../common/thong-bao.js';
 import { ghiNhatKyRR, hoSoDangMo } from '../../cong-no/rui-ro-ho-so.js';
 import type { DbOrTx } from '../../db/client.js';
-import { khachHang, nhacNo, tinDi } from '../../db/schema/index.js';
+import { congViecEmailKh, khachHang, nhacNo, tinDi } from '../../db/schema/index.js';
 import { nhanDaGui } from '../email/email-sender.js';
 import { tienNhom } from '../gui-khach/nhom-tin.js';
 import { sauGiuKetNoi } from '../zalo/giu-ket-noi-ket-qua.js';
@@ -76,6 +76,18 @@ const BAO_LAI: Record<string, (tx: DbOrTx, tin: TinRow, kq: KetQuaTin) => Promis
     if (row.loai === 'thong_bao_no_1') await baoGuiTay(tx, row.khach, 1, kq);
     else if (row.loai === 'thong_bao_no_2') await baoGuiTay(tx, row.khach, 2, kq);
   },
+};
+
+// Email theo công việc (E36). Kết quả bắt đầu bằng "Lỗi" không tính vào số lần gửi trong tháng.
+BAO_LAI['ops.cong_viec_email_kh'] = async (tx, tin, kq) => {
+  const ket_qua =
+    kq.trangThai === 'dang_gui' || kq.trangThai === 'da_gui' || kq.trangThai === 'khong_ro'
+      ? nhanKetQua(kq)
+      : `Lỗi: ${kq.chuaGiao ? 'chưa gửi' : 'gửi không được'} (${kq.ma ?? 'khong_ro'})`;
+  await tx
+    .update(congViecEmailKh)
+    .set({ ketQua: ket_qua, updatedAt: new Date() })
+    .where(eq(congViecEmailKh.id, tin.doiTuongId!));
 };
 
 // Tin theo bảng kênh: nhóm xếp bước dự phòng, khi đóng thì báo một kết quả gộp về bản ghi nghiệp vụ.

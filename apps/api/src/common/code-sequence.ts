@@ -32,6 +32,7 @@ const BANG = {
   'fin.rui_ro_no': { tienTo: 'RR', doDem: 5 },
   'sales.bac_thang': { tienTo: 'BT', doDem: 4 },
   'ops.du_an': { tienTo: 'DA', doDem: 4 },
+  'ops.cong_viec_email_kh': { tienTo: 'EK', doDem: 6 },
   'ops.cong_viec': { tienTo: 'CV', doDem: 6 },
   'ops.cong_viec_binh_luan': { tienTo: 'TD', doDem: 7 },
   'ops.du_an_binh_luan': { tienTo: 'DAT', doDem: 6 },

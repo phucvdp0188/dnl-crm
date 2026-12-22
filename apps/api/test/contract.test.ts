@@ -283,6 +283,11 @@ describe('OpenAPI khớp API', () => {
         '/v1/period-locks',
         '/v1/period-locks:lock',
         '/v1/period-locks:unlock',
+        '/v1/tasks/{id}/customer-email',
+        '/v1/tasks/{id}/customer-email:send',
+        '/v1/task-emails',
+        '/v1/task-emails:bulk-send',
+        '/v1/settings/task-emails',
       ].sort(),
     );
   });
