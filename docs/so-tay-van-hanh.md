@@ -645,7 +645,7 @@ Log mỗi service giới hạn 5 file × 10 MB nên không làm đầy đĩa. D�
 
 ### 6.7 Việc nên làm trước cutover
 
-Chi tiết và các câu quyết định C1 đến C12 nằm ở [`runbook-cutover.md`](runbook-cutover.md); runbook đó ghi rõ **chưa diễn tập lần nào**. Tóm tắt:
+Chi tiết từng bước, câu hỏi còn mở và việc chuẩn bị nằm ở [`runbook-cutover.md`](runbook-cutover.md); runbook đó ghi rõ **chưa diễn tập lần nào**. Tóm tắt:
 
 - [ ] Có môi trường production (compose, tên miền, sao lưu vùng khác); staging **cấm** dữ liệu thật.
 - [ ] Chủ dự án trả lời C1 đến C12 (chuyển một lần hay từng module, đóng băng hệ cũ thế nào, ngày chuyển, cửa sổ quay lui...).
@@ -731,7 +731,7 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ## 8. Lộ trình hoàn thiện và tiến độ
 
-Cập nhật ngày 2026-12-22, đến S68 (trên `main` đã có K01–K17, S52, S61–S65; S68 là PR web Website; migration mới nhất `0029`). Cập nhật lại mục này mỗi khi một phiên được merge.
+Cập nhật ngày 2026-12-23, đến S69 (trên `main` đã có K01–K17, S52, S61–S68; S69 là PR tài liệu runbook chuyển hẳn; migration mới nhất `0029`). Cập nhật lại mục này mỗi khi một phiên được merge.
 Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
 [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
@@ -755,9 +755,11 @@ và không tính vào bảng dưới.
 | --- | --- | --- | --- | --- |
 | 1. Đợt A: dùng hằng ngày | Khách, công việc, bảng việc, chứng từ, hồ sơ, Tổng quan | 11/11: K01–K11 | Hết (xem việc nối web còn lại ở 8.4) | Có |
 | 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 6/6: K12–K17 | Hết (xem việc còn treo ở 8.4) | Có (menu 11 đã làm ở K14, K15) |
-| 3. Tích hợp | Email, website, Zalo | 8/9: lát x, a, b, c, d, e, f, g | **1:** h (chuyển hẳn) | Có |
+| 3. Tích hợp | Email, website, Zalo | 8/9: lát x, a, b, c, d, e, f, g | **1:** h (chuyển hẳn; S69 mới chuẩn bị runbook) | Có |
 | 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 0/4 | **4:** K18–K21 | Không, tạm làm tay |
 | 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 0/13 | **13:** K22–K31, K33–K35 | Không (K32 đã bỏ) |
+
+K33 (trong chặng 5) đã rút khỏi phạm vi bắt buộc trước chuyển hẳn, làm sau (chủ dự án chốt 2026-12-23, câu M1 của [`runbook-cutover.md`](runbook-cutover.md)).
 
 Thứ tự tiếp theo: một phiên API (K18). Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
@@ -768,9 +770,9 @@ Thứ tự tiếp theo: một phiên API (K18). Chỉ chạy một phiên API m�
 | Dùng thử trên staging và nghiệm thu (UAT) | Chủ dự án và nhóm pilot (đã có K01–K17 để dùng thử, staging cần build lại `api`, `web`, `migrate` lên 0029 và `seed`) |
 | Dựng production, sao lưu và thử khôi phục | Chủ dự án cùng phiên triển khai |
 | Diễn tập chuyển dữ liệu và quay lui (`runbook-cutover.md`) | Chủ dự án cùng phiên triển khai |
-| Thử gửi email thật và Zalo thật | Chủ dự án cấp tài khoản |
+| Thử gửi email thật và Zalo thật (đã báo có Resend + DNS và Zalo OA, 2026-12-23; khóa SMTP, thư thử, cấu hình ứng dụng Zalo chưa kiểm) | Chủ dự án cùng phiên triển khai |
 | Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
-| Trả lời câu hỏi còn mở: mẫu hợp đồng và báo giá thật (C8), Q23, C1–C12 của runbook cutover (xem 8.4) | Chủ dự án |
+| Trả lời câu hỏi còn mở: mẫu hợp đồng và báo giá thật (C8), Q22, C1–C12 và M2–M4 của runbook cutover (xem 8.4) | Chủ dự án |
 
 ### 8.4 Việc còn treo (tính đến 2026-12-22)
 
@@ -786,9 +788,14 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 - Sau S64: bấm thử Email khách trên staging (chi tiết công việc, gửi hàng loạt, cài đặt). Xem [`handover/S64.md`](handover/S64.md).
 - Sau S68: đặt `WEB_KET_NOI_KHOA` trên staging, thử bằng `web:ky-thu` (runbook mục 19) rồi xem Cài đặt → Website. Xem [`handover/S68.md`](handover/S68.md).
 
+- Trước chuyển hẳn (S69, [`runbook-cutover.md`](runbook-cutover.md) mục 10): thêm cách bật năm công tắc job (G1); ETL chuyển cài đặt `Zalo*`, `EmailCV_*` hoặc sửa ADR-010 (G2); sửa hàng rào hoặc tài liệu Zalo `gia` trên staging (G8); vẽ các khối PDF mà mẫu thật đang dùng (G10, hiện bị bỏ qua). Xem [`handover/S69.md`](handover/S69.md).
+
+- Q23 (chốt 2026-12-23, phương án c): đổi nút gửi của hai UX Block "Dự toán" sang plugin, giữ phần tính dự toán, **trước Go** ([`runbook-cutover.md`](runbook-cutover.md) bước T10). Chưa chắc action `dnlc_lead` nhận được dữ liệu dự toán, phải xem mã plugin trước.
+
 **Chờ chủ dự án**
 
-- Q23: hai địa chỉ của khối "Dự toán" trên website ghi vào Google Sheet nào. Nếu là Sheet của CRM cũ thì phải chọn (a) endpoint mới hoặc (c) gộp vào form của plugin trước lát h; nếu là script riêng thì chọn (b). Chi tiết ở [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md). (Q24 đã chốt (a).)
+- Runbook cutover M2 (hệ cũ có tự gửi email gia hạn không), M3 (link cổng khách trong thư), M4 (mẫu thật dùng khối PDF nào).
+- Đưa mã plugin "DNL Connector" (repo không có) để làm việc Q23 ở trên.
 - Gom mẫu hợp đồng và báo giá thật (doanh nghiệp, hộ kinh doanh, cá nhân). Test đang dùng mẫu giả.
 - "Kỳ báo cáo" của K12 nghĩa là gì. Chưa làm vì không thấy cấu hình này trong hệ cũ; làm rõ hoặc bỏ.
 - Quét thử mã VietQR (K16) bằng app ngân hàng với tài khoản thật; mới kiểm bằng test.
