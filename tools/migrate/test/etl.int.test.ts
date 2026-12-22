@@ -198,6 +198,16 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
     expect(r.rows[0].noi_dung).toContain('?{{XetRang}}');
   });
 
+  it('thẻ website: tách vào crm.web_lead, bỏ khỏi ghi chú', async () => {
+    const r = await db.pool.query(
+      `select count(*)::int as n,
+              count(*) filter (where h.ghi_chu like '%[WEB:%')::int as con_the
+         from crm.web_lead w join crm.co_hoi h on h.id = w.co_hoi_id`,
+    );
+    expect(r.rows[0].n).toBeGreaterThan(0);
+    expect(r.rows[0].con_the).toBe(0);
+  });
+
   it('gia hạn dịch vụ: chữ ký số, dịch vụ có hạn đã nạp, chuỗi thay thế nối, bộ đếm mã, mục verify PASS', async () => {
     const cks = await db.pool.query(
       `select count(*)::int as n,

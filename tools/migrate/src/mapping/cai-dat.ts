@@ -26,6 +26,9 @@ export const CAI_DAT_DUOC_CHUYEN: readonly string[] = [
   'BC_HanLinkNgay',
   'DC_HanXacNhanNgay',
   'GH_MocNhac',
+  // Website (lát c). `WebKhoa` là bí mật, không chuyển: hệ mới dùng khóa ở env.
+  'WebBat',
+  'WebNguoiNhan',
   'NhacNo_CauHinh',
   'RuiRoNo_CauHinh',
   // ETL đọc khi transform.

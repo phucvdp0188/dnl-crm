@@ -51,6 +51,7 @@ import {
   chuyen_yeu_cau,
   hau_viec_dinh_ky,
 } from './viec-dinh-ky.js';
+import { hau_web_lead } from './web-lead-du-lieu.js';
 import { chuyen_trao_doi, chuyen_zalo_log } from './zalo-du-lieu.js';
 import { writeFileSync } from 'node:fs';
 
@@ -673,6 +674,7 @@ export function transform(
   }
 
   hau_mang_nghiep_vu({ bang, thong_ke, issues });
+  hau_web_lead(bang, issues);
   hau_viec_dinh_ky({
     bang,
     thong_ke,

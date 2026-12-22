@@ -78,6 +78,8 @@ export const BANG_CHA = [
   // Zalo (S7-M3 lát d): lịch sử tin Zalo và trao đổi với khách.
   'crm.zalo_su_kien',
   'crm.trao_doi',
+  // Website (S7-M3 lát c): thẻ `[WEB:ref]` tách từ ghi chú cơ hội.
+  'crm.web_lead',
 ] as const;
 
 /** Bảng con: tên → [bảng cha, cột khóa ngoại về cha]. */

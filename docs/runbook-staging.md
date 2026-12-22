@@ -1257,3 +1257,22 @@ Token tự làm mới mỗi ngày ở bước `zalo_token` của `jobs:daily` (r
 - OA chưa kết nối thì trả lời trao đổi và thông báo đi bằng email; `jobs:daily` không xếp tin Zalo.
 - Khách đổi tài khoản Zalo: nhân viên gỡ liên kết cũ (`zalo:unlink`) rồi khách nhắn lại mã.
 - Trước khi bật ZNS phải thử mẫu trên OA thật (V10).
+
+## 19. Website WordPress (S7-M3 lát c)
+
+Staging **không** nhận website thật. Thử bằng lệnh ký thử hoặc một WordPress thử riêng.
+
+1. Sinh khóa trên VPS: `openssl rand -hex 32`, điền `WEB_KET_NOI_KHOA` trong `.env.staging`, rồi `docker compose -f compose.staging.yaml up -d api`.
+2. Đã chạy `db:migrate` (bảng `crm.web_lead`).
+3. Thử: trong container `api`, `node dist/cli.js web:ky-thu ping --url https://<hostname>/v1/integrations/wordpress` → `{"ok":true,…}`. Sau đó `lead`, `woo` (tạo cơ hội giả, người nhận thấy thông báo), `track --ma <mã hồ sơ giả> --sdt <số của khách đó>`.
+4. Cấu hình: `GET`/`PATCH /v1/integrations/wordpress` (`CAIDAT`): bật tắt, người nhận, lần gọi cuối, số lead.
+5. Xoay khóa: khóa mới vào `WEB_KET_NOI_KHOA`, khóa đang dùng vào `WEB_KET_NOI_KHOA_CU`, khởi động lại `api`, đổi khóa trong plugin, rồi bỏ `_CU`.
+
+**Chuyển hẳn (production, chủ dự án làm):** nạp dữ liệu cũ **trước** (để `ref` cũ chặn trùng) → đặt khóa mới → trong plugin "DNL Connector" đổi **cùng lúc** "Địa chỉ app" thành `https://<hostname>/v1/integrations/wordpress` và "Khoá kết nối" → bấm kiểm tra kết nối → gửi một form và một đơn WooCommerce thử, thử trang "Tra cứu tiến độ hồ sơ" bằng một hồ sơ nội bộ. Rollback: trả URL và khóa cũ trong plugin.
+
+| Plugin báo | Nguyên nhân thường gặp |
+| --- | --- |
+| Sai khoá kết nối | Khóa dán thiếu ký tự, hoặc `api` chưa khởi động lại sau khi đổi env |
+| Yêu cầu hết hạn | Đồng hồ máy chủ WordPress lệch quá 10 phút |
+| App chưa tạo khoá / Kết nối đang tắt | `WEB_KET_NOI_KHOA` trống / tắt ở cài đặt |
+

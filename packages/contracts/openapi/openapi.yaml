@@ -7282,6 +7282,66 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+  /v1/integrations/wordpress:
+    post:
+      operationId: wordpressWebhook
+      summary: Cầu nối website WordPress (không đăng nhập, xác thực bằng HMAC của plugin)
+      description: >-
+        Giữ nguyên giao thức `Web.js` để plugin "DNL Connector" chỉ đổi URL và khóa: thân `{ts, payload, sig}`,
+        `sig = hex(HMAC-SHA256(ts + "." + payload, khóa))`, `ts` là giây, lệch tối đa 600. `payload` là chuỗi JSON
+        `{action: ping|lead|track, …}`. Nhận mọi `Content-Type`. **Luôn trả HTTP 200** `{ok, data}` hoặc
+        `{ok: false, error}` (thông điệp tiếng Việt như hệ cũ), trừ thân quá 64 KB (413).
+      tags: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebsiteRequest' }
+      responses:
+        '200':
+          description: Đã xử lý hoặc từ chối (xem `ok`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebsiteResponse' }
+        '413':
+          $ref: '#/components/responses/Problem'
+    get:
+      operationId: getWebsiteIntegration
+      summary: Trạng thái kết nối website (CAIDAT)
+      description: Khóa nằm ở biến môi trường; chỉ cho biết đã có hay chưa, không bao giờ trả khóa.
+      tags: [integrations]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebsiteStatus' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateWebsiteIntegration
+      summary: Bật tắt kết nối website và chọn người nhận khách (CAIDAT)
+      tags: [integrations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebsiteConfigPatch' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebsiteStatus' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
   /v1/integrations/email:
     get:
       operationId: getEmailIntegration
@@ -18557,6 +18617,63 @@ components:
         bang_kenh:
           type: array
           items: { $ref: '#/components/schemas/ZaloChannelRow' }
+    WebsiteRequest:
+      type: object
+      required: [ts, payload, sig]
+      properties:
+        ts: { type: integer, description: Thời điểm ký, giây }
+        payload: { type: string, description: Chuỗi JSON của yêu cầu }
+        sig: { type: string, description: HMAC-SHA256 hex }
+    WebsiteResponse:
+      type: object
+      additionalProperties: false
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        data: { type: object, additionalProperties: true }
+        error: { type: string }
+    WebsiteStatus:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          co_khoa,
+          co_khoa_cu,
+          bat,
+          url,
+          nguoi_nhan_id,
+          nguoi_nhan_thuc_te,
+          lan_cuoi,
+          so_lead_30_ngay,
+          so_lead,
+        ]
+      properties:
+        co_khoa: { type: boolean }
+        co_khoa_cu: { type: boolean, description: Đang trong thời gian xoay khóa }
+        bat: { type: boolean }
+        url: { type: string, description: Địa chỉ dán vào ô "Địa chỉ app" của plugin }
+        nguoi_nhan_id:
+          type: [string, 'null']
+          format: uuid
+          description: Người đã chọn; null = theo mặc định
+        nguoi_nhan_thuc_te:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [id, ho_ten]
+          properties:
+            id: { type: string, format: uuid }
+            ho_ten: { type: string }
+          description: Người sẽ nhận khách tiếp theo (người đã chọn còn hoạt động, không thì Admin đầu tiên)
+        lan_cuoi:
+          { type: [string, 'null'], format: date-time, description: Lần gọi đúng chữ ký gần nhất }
+        so_lead_30_ngay: { type: integer }
+        so_lead: { type: integer }
+    WebsiteConfigPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        bat: { type: boolean }
+        nguoi_nhan_id: { type: [string, 'null'], format: uuid }
     EmailStatus:
       type: object
       additionalProperties: false

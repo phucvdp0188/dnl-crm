@@ -424,3 +424,29 @@ export const coQuanQuanLy = crm.table(
   },
   (t) => [index('co_quan_quan_ly_khach_hang_idx').on(t.khachHangId)],
 );
+
+/**
+ * Lần gửi form / đơn hàng từ website (ADR-010 mục 5, W21). `ref` chống tạo cơ hội hai lần; thay thẻ `[WEB:ref]`
+ * trong ghi chú của hệ cũ. Cũng là nguồn đếm "khách từ website" ở màn cài đặt.
+ */
+export const webLead = crm.table(
+  'web_lead',
+  {
+    ...cotChuan(),
+    ref: text('ref'),
+    coHoiId: uuid('co_hoi_id')
+      .notNull()
+      .references((): AnyPgColumn => coHoi.id),
+    lienHeId: uuid('lien_he_id').references((): AnyPgColumn => lienHe.id),
+    nguon: text('nguon'),
+    trang: text('trang'),
+    /** IP của khách do plugin gửi kèm (đã ký). */
+    ip: text('ip'),
+    luc: thoiDiem('luc'),
+  },
+  (t) => [
+    uniqueIndex('web_lead_ref_uq').on(t.ref),
+    index('web_lead_co_hoi_idx').on(t.coHoiId),
+    index('web_lead_luc_idx').on(t.luc),
+  ],
+);

@@ -232,7 +232,7 @@ Dòng `Nhom = CaiDat` sang `sys.cai_dat`: `GiaTri = "Ten=giá trị"` tách ở 
 
 | Chuyển | Khóa |
 |---|---|
-| API hệ mới đang đọc | `TenCongTy`, `TenVietTat`, `VAT_MacDinh`, `PhuThuXNK_MacDinh`, `HanThanhToanNgay`, `HanThuQuyNgay`, `KyHieuHD_KT`, `KyHieuHD_PL`, `BoChungTu`, `BG_HanLinkNgay`, `BC_HanLinkNgay`, `DC_HanXacNhanNgay`, `NhacNo_CauHinh`, `RuiRoNo_CauHinh`, `GH_MocNhac` |
+| API hệ mới đang đọc | `TenCongTy`, `TenVietTat`, `VAT_MacDinh`, `PhuThuXNK_MacDinh`, `HanThanhToanNgay`, `HanThuQuyNgay`, `KyHieuHD_KT`, `KyHieuHD_PL`, `BoChungTu`, `BG_HanLinkNgay`, `BC_HanLinkNgay`, `DC_HanXacNhanNgay`, `NhacNo_CauHinh`, `RuiRoNo_CauHinh`, `GH_MocNhac`, `WebBat`, `WebNguoiNhan` |
 | ETL đọc | `MauSinhChecklist`, `BangViec_CauHinh` |
 | Thông tin công ty, in văn bản | Các khóa còn lại của `Docs.js:DOC_SETTING_KEYS` (MST, địa chỉ, tài khoản ngân hàng, mẫu nội dung chuyển khoản…) |
 | Không chuyển | Mọi khóa khác, gồm `Web*`, `Zalo*`, `Email*`, `SaoLuu_*`, `LogoCongTy`, `ChiaSeFile` và bốn công tắc `LapPhiTuDong`, `SinhViecTuDong`, `NhacBaoCaoTuDong`, `NhacGiaHanTuDong` |
@@ -1502,6 +1502,14 @@ Mẫu văn bản (báo giá, xác nhận đơn, hợp đồng, phụ lục…) c
 | `NoiDung` | `noi_dung` | text | `giu!` |
 | `CapNhat` | `cap_nhat` | text | `giu` |
 <!-- /sinh -->
+
+### 4.45 CoHoi.GhiChu → crm.web_lead (dẫn xuất)
+
+S7-M3 lát c (ADR-010 mục 5, W21): mỗi thẻ `[WEB:ref]` trong `CoHoi.GhiChu` thành một dòng `crm.web_lead` (`code` = `WL-<MaCH>`,
+thẻ thứ hai thêm `-2`; `ref`, `co_hoi_id`, `lien_he_id` của cơ hội, `nguon` lấy từ dòng `Nguồn: …`, `luc` = `NgayTao`); thẻ được
+bỏ khỏi `ghi_chu`. Cùng `ref` ở hai cơ hội: giữ cơ hội có mã nhỏ hơn, ghi cảnh báo `web_ref_trung`. Ẩn danh giữ nguyên thẻ.
+`WebKhoa` **không** chuyển: hệ mới dùng khóa mới ở env. **Thứ tự chuyển hẳn: nạp dữ liệu cũ trước, rồi mới đổi URL trong plugin**
+(ngược lại, `ref` trùng với dòng tạo trên hệ mới làm `load` dừng).
 
 ## 5. Bảng con tách từ JSON
 

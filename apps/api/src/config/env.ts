@@ -173,8 +173,17 @@ export function loadZaloEnv(source: NodeJS.ProcessEnv = process.env): ZaloEnv {
   return parsed.data;
 }
 
+/**
+ * Website WordPress (ADR-010 mục 5): khóa HMAC của plugin. Trống = chưa kết nối. `_CU` là khóa cũ, chỉ dùng
+ * trong lúc xoay khóa. Bí mật: không commit, không log, không API nào trả ra.
+ */
+const khoaWeb = (ten: string) =>
+  z.preprocess(rong, z.string().trim().min(32, `${ten} phải dài ít nhất 32 ký tự`).optional());
+
 const schema = z.object({
   ...emailShape,
+  WEB_KET_NOI_KHOA: khoaWeb('WEB_KET_NOI_KHOA'),
+  WEB_KET_NOI_KHOA_CU: khoaWeb('WEB_KET_NOI_KHOA_CU'),
   ...zaloShape,
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
