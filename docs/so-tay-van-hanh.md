@@ -742,9 +742,9 @@ và không tính vào bảng dưới.
 
 | Thước đo | Đã xong | Tổng | Tỷ lệ |
 | --- | ---: | ---: | ---: |
-| Hạng mục kế hoạch **trước chuyển hẳn** | 21 | 26 | **81%** |
-| Toàn bộ hạng mục kế hoạch | 21 | 43 | 49% |
-| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 146 | 223 dòng | khoảng 65% |
+| Hạng mục kế hoạch **trước chuyển hẳn** | 22 | 26 | **85%** |
+| Toàn bộ hạng mục kế hoạch | 22 | 43 | 51% |
+| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 145 | 216 dòng | khoảng 67% |
 
 "Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
 ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần (lát g) chưa tính là xong. Phiên S52 (API Tổng quan bổ sung) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
@@ -754,12 +754,12 @@ và không tính vào bảng dưới.
 | Chặng | Nội dung | Đã xong | Còn lại | Trước chuyển hẳn? |
 | --- | --- | --- | --- | --- |
 | 1. Đợt A: dùng hằng ngày | Khách, công việc, bảng việc, chứng từ, hồ sơ, Tổng quan | 11/11: K01–K11 | Hết (xem việc nối web còn lại ở 8.4) | Có |
-| 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 5/6: K12–K16 | **1:** K17 (web công nợ, gia hạn) | Có (menu 11 đã làm ở K14, K15) |
+| 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 6/6: K12–K17 | Hết (xem việc còn treo ở 8.4) | Có (menu 11 đã làm ở K14, K15) |
 | 3. Tích hợp | Email, website, Zalo | 5/9: lát x, a, b, d, e | **4:** g (xong hai phần web; còn web của Cài đặt Email và gửi lại Zalo, API có ở S61), c (website), f (email theo công việc), h (chuyển hẳn) | Có |
 | 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 0/4 | **4:** K18–K21 | Không, tạm làm tay |
 | 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 0/13 | **13:** K22–K31, K33–K35 | Không (K32 đã bỏ) |
 
-Thứ tự tiếp theo: K17, có thể song song với một phiên API (K18, hoặc API cho lát g, c, f). Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
+Thứ tự tiếp theo: một phiên web cho phần còn lại của lát g, song song được với một phiên API (K18, c hoặc f). Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
 ### 8.3 Việc ngoài các phiên (chưa xong, đều cần trước chuyển hẳn)
 
@@ -778,8 +778,8 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 
 **Làm tiếp**
 
-- Staging: `migrate` lên `0027` rồi `seed`. `GET /v1/overview` chạy khoảng 10 truy vấn, nên xem thời gian đáp trên staging.
-- K17 (web công nợ, gia hạn): màn và nút cần làm ở mục "Chưa làm" trong [`handover/S57.md`](handover/S57.md).
+- Staging: `migrate` lên migration mới nhất rồi `seed`. `GET /v1/overview` chạy khoảng 10 truy vấn, nên xem thời gian đáp trên staging.
+- Sau K17 (S60): bấm thử các màn công nợ mới trên staging; cần đăng nhập bằng Kế toán để xem nút đúng quyền. Xem [`handover/S60.md`](handover/S60.md).
 - Nối web cho phần Tổng quan của S52 (`bieu_do` và các thẻ mới: tin chưa đọc, PMKT, dịch vụ có hạn, đơn pháp lý).
 - Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).
 - Còn lại của K15 (cần API trước): nhập đơn từ file, tạo khách ngay trên đơn, chọn người giới thiệu trên đơn. Xem [`handover/S56.md`](handover/S56.md).

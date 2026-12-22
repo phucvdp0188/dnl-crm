@@ -22,37 +22,37 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **8 phần lớn đã có, 14 một phần, 14 chưa có**. Đếm theo dòng trong các bảng dưới: 99 ✅, 30 🟡, 87 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **15 phần lớn đã có, 8 một phần, 13 chưa có**. Đếm theo dòng trong các bảng dưới: 129 ✅, 32 🟡, 55 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
-| 01 | Tổng quan | 10 | 4 | 1 | Một phần |
+| 01 | Tổng quan | 10 | 4 | 1 | Phần lớn đã có |
 | 02 | Bảng việc tháng | 8 | 1 | 0 | Phần lớn đã có |
 | 03 | Lịch công việc năm | 6 | 1 | 0 | Phần lớn đã có |
 | 04 | Theo dõi nhập liệu PMKT | 7 | 0 | 0 | Phần lớn đã có |
 | 05 | Nhận chứng từ | 5 | 1 | 0 | Phần lớn đã có |
 | 06 | Khách sắp mất Zalo | 0 | 0 | 3 | Chưa có |
 | 07 | Chiến dịch ZNS | 0 | 0 | 5 | Chưa có |
-| 08 | Khách hàng | 5 | 6 | 4 | Một phần |
-| 09 | Cơ hội | 3 | 2 | 2 | Một phần |
-| 10 | Người liên hệ | 4 | 2 | 3 | Một phần |
-| 11 | Tổng quan bán hàng | 0 | 0 | 2 | Chưa có |
-| 12 | Đơn hàng | 5 | 4 | 2 | Một phần |
-| 13 | Gia hạn dịch vụ | 3 | 1 | 1 | Phần lớn đã có |
+| 08 | Khách hàng | 9 | 3 | 3 | Phần lớn đã có |
+| 09 | Cơ hội | 4 | 1 | 2 | Một phần |
+| 10 | Người liên hệ | 5 | 1 | 3 | Một phần |
+| 11 | Tổng quan bán hàng | 2 | 0 | 0 | Phần lớn đã có |
+| 12 | Đơn hàng | 6 | 4 | 1 | Một phần |
+| 13 | Gia hạn dịch vụ | 5 | 0 | 0 | Phần lớn đã có |
 | 14 | Khảo sát hài lòng | 0 | 0 | 4 | Chưa có |
-| 15 | Hợp đồng & báo giá | 3 | 2 | 5 | Một phần |
+| 15 | Hợp đồng & báo giá | 9 | 1 | 0 | Phần lớn đã có |
 | 16 | Công việc | 12 | 0 | 2 | Phần lớn đã có |
 | 17 | Dự án | 5 | 3 | 0 | Phần lớn đã có |
 | 18 | Đề xuất nội bộ | 0 | 0 | 3 | Chưa có |
 | 19 | Hiệu suất | 0 | 1 | 1 | Một phần |
 | 20 | KPI & thù lao | 0 | 0 | 2 | Chưa có |
 | 21 | KPI kế toán | 0 | 1 | 1 | Một phần |
-| 22 | Hồ sơ & dữ liệu | 3 | 1 | 8 | Một phần |
+| 22 | Hồ sơ & dữ liệu | 6 | 3 | 3 | Một phần |
 | 23 | Báo cáo & phê duyệt | 4 | 1 | 0 | Phần lớn đã có |
 | 24 | Trao đổi với khách | 0 | 0 | 1 | Chưa có |
 | 25 | Báo cáo công việc (nhân viên) | 0 | 0 | 1 | Chưa có |
 | 26 | Bàn giao | 0 | 0 | 2 | Chưa có |
-| 27 | Công nợ | 7 | 3 | 5 | Một phần |
+| 27 | Công nợ | 11 | 4 | 0 | Phần lớn đã có |
 | 28 | Đối tác & phải trả | 0 | 0 | 3 | Chưa có |
 | 29 | Người giới thiệu | 0 | 0 | 2 | Chưa có |
 | 30 | Sổ thu chi | 0 | 0 | 3 | Chưa có |
@@ -230,7 +230,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Danh sách sắp đến hạn, tìm, lọc (hạn, loại, NV, NCC, trạng thái liên hệ), Excel | ✅ | `W/gia-han-dich-vu/sap-den-han.tsx`, `/v1/renewals` |
 | Thêm: khách, DV, tên, NCC, serial, từ/hết hạn, ghi chú | ✅ | `W/gia-han-dich-vu/dich-vu.tsx`, `chu-ky-so.tsx` |
 | Ghi liên hệ, nhắc gần nhất, gia hạn kỳ mới, ngừng, rà soát | ✅ | `:contact`, `:renew`, `:stop`, `/v1/digital-signatures:review` |
-| Gửi email các dòng chọn, ghi kết quả từng dòng | 🟡 | API xong (S57): `POST /v1/renewals:send-email`, chỉ xếp `sys.tin_di`, cổng `EMAIL_CHE_DO` mặc định `tat` (Q22 chưa chốt); web là K17 |
+| Gửi email các dòng chọn, ghi kết quả từng dòng | ✅ | S57 API, S60 web `W/gia-han-dich-vu/gui-email.tsx`; chỉ xếp `sys.tin_di`, `EMAIL_CHE_DO` mặc định `tat` (Q22 chưa chốt) |
 | Lỗi nghi ngờ: gia hạn cùng chứng thư không đặt lại trạng thái nhắc | ✅ | S57: mục 1–2 đã đúng từ trước, mục 3–5 sửa; test `cong-no-k16-email.int.test.ts` |
 
 ### 14. Khảo sát hài lòng
@@ -374,17 +374,17 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 |---|---|---|
 | Danh sách, lọc kỳ/trạng thái/tuổi nợ/còn nợ, Excel | ✅ | `W/cong-no/index.tsx` |
 | Lập phí tháng, tính lại (xem trước) | ✅ | `W/cong-no/form-lap-phi.tsx`, `:generate`, `:recalculate` |
-| Lập nhiều tháng (từ–đến, ≤ 36) | 🟡 | API xong (S57): `POST /v1/receivables:generate-range`; web là K17 |
+| Lập nhiều tháng (từ–đến, ≤ 36) | ✅ | `W/cong-no/lap-nhieu-thang.tsx`, `:generate-range` |
 | Bậc thang phí; giảm trừ; gia hạn thanh toán | ✅ | `W/cong-no/bac-thang.tsx`, `gia-han.tsx` |
 | Thanh toán nhanh, phân bổ nhiều khoản | ✅ | `W/cong-no/form-thu.tsx`, `/v1/receivable-payments` |
-| QR / Đề nghị thanh toán | 🟡 | API xong (S57): `/v1/receivables:payment-request` (+ `-pdf`), `/v1/settings/payment-account`, VietQR ở `@dnl/domain` `vietqr.ts`; web là K17 |
-| Nhập nợ cũ (Excel/dán, tải mẫu) | 🟡 | API xong (S57): `/v1/receivables:import-old` (xem trước + ghi), `/template`; web là K17 |
-| Tab Phiếu thu (danh sách, lọc khách) | 🟡 | API xong (S57): `GET /v1/receipts`; web là K17 |
+| QR / Đề nghị thanh toán | 🟡 | S60: `W/cong-no/de-nghi-thanh-toan.tsx`, `W/cai-dat/tai-khoan-nhan-tien.tsx`; mã QR chưa quét thử bằng app ngân hàng thật |
+| Nhập nợ cũ (Excel/dán, tải mẫu) | ✅ | `W/cong-no/nhap-no-cu.tsx`, `/v1/receivables:import-old` |
+| Tab Phiếu thu (danh sách, lọc khách) | ✅ | `W/cong-no/phieu-thu.tsx` (`/receipts`), `GET /v1/receipts` |
 | Đối chiếu: xem số liệu, lập, gửi, khách phản hồi, xử lý, PDF | ✅ | `W/cong-no/doi-chieu.tsx` |
-| Đối chiếu hàng loạt | 🟡 | API xong (S57): `POST /v1/reconciliations:bulk` (lập Nháp, chưa gửi); web là K17 |
+| Đối chiếu hàng loạt | ✅ | `W/cong-no/doi-chieu-hang-loat.tsx`, `/v1/reconciliations:bulk` (lập Nháp, chưa gửi, như API) |
 | Nhắc nợ: hàng đợi, nhật ký, gửi, cấu hình tự động | ✅ | `W/cong-no/nhac-no.tsx` |
 | Nhắc nợ: lọc NV trên web, "chạy ngay" | 🟡 | API có `nv`; chạy tự động qua `jobs:daily` |
-| Hóa đơn đầu ra (chưa xuất, lọc, ghi số, nhập HĐ đã xuất) | 🟡 | API xong (S57): `/v1/output-invoices` (+ `:set-number`, `:import`); chưa ghép "cộng nhiều kỳ"; web là K17 |
+| Hóa đơn đầu ra (chưa xuất, lọc, ghi số, nhập HĐ đã xuất) | 🟡 | S60: `W/cong-no/hoa-don-dau-ra.tsx`; chưa ghép "cộng nhiều kỳ" (API) |
 | Rủi ro nợ (mức, NV, cấu hình, tạm ngừng) | ✅ | `W/cong-no/rui-ro.tsx` |
 | Rủi ro: nút "Kiểm tra ngay" | 🟡 | mở hồ sơ tay `POST /v1/debt-risk`; quét toàn bộ qua `jobs:daily` |
 
