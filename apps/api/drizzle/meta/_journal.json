@@ -183,6 +183,13 @@
       "when": 1797865304550,
       "tag": "0025_mang_nghiep_vu",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797871310796,
+      "tag": "0026_ban_hang_van_ban",
+      "breakpoints": true
     }
   ]
 }

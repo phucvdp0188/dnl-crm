@@ -1006,7 +1006,8 @@ export interface paths {
         /** Danh sách hợp đồng (HD_XEM) */
         get: operations["listContracts"];
         put?: never;
-        post?: never;
+        /** Tạo hợp đồng Nháp trực tiếp (HD_SUA) */
+        post: operations["createContract"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4025,6 +4026,339 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sales/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tổng quan bán hàng (DH_XEM)
+         * @description Doanh thu (đơn không hủy, chưa VAT, theo ngày đăng ký), đã thu (phiếu thu trừ hoàn, theo ngày thu), theo nhóm dịch vụ, khách, nhân viên, nguồn, khách nợ lớn, đơn giao trễ, dịch vụ sắp hết hạn; so với kỳ trước. Giá vốn, lợi nhuận là null nếu thiếu GIA_NHAP.
+         */
+        get: operations["getSalesOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders:export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất đơn hàng CSV (DH_XEM) */
+        get: operations["exportOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PDF đơn hàng (DH_XEM) */
+        get: operations["getOrderPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotes:export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất báo giá CSV (HD_XEM) */
+        get: operations["exportQuotes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contracts:export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất hợp đồng CSV (HD_XEM) */
+        get: operations["exportContracts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotes/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Các phiên bản của báo giá (HD_XEM) */
+        get: operations["listQuoteVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotes/{id}:revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tạo phiên bản mới của báo giá đã gửi (HD_SUA)
+         * @description Chỉ báo giá Đã gửi hoặc Yêu cầu sửa. Bản cũ giữ nguyên nội dung và thành thay_the (chỉ đọc); bản mới là Nháp, mã mới theo dãy chung, goc_id trỏ bản 1.
+         */
+        post: operations["reviseQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/document-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách mẫu văn bản (HD_XEM) */
+        get: operations["listDocumentTemplates"];
+        put?: never;
+        /** Thêm mẫu văn bản (CAIDAT) */
+        post: operations["createDocumentTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/document-templates:check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiểm cú pháp mẫu, không ghi (CAIDAT) */
+        post: operations["checkDocumentTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/document-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết mẫu văn bản (HD_XEM) */
+        get: operations["getDocumentTemplate"];
+        put?: never;
+        post?: never;
+        /** Xóa mềm mẫu văn bản (CAIDAT) */
+        delete: operations["deleteDocumentTemplate"];
+        options?: never;
+        head?: never;
+        /** Sửa mẫu văn bản (CAIDAT) */
+        patch: operations["updateDocumentTemplate"];
+        trace?: never;
+    };
+    "/v1/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách văn bản của một hồ sơ (HD_XEM)
+         * @description Phải chọn một trong khach_hang_id, bao_gia_id, don_hang_id, hop_dong_id; quyền theo đúng hồ sơ gốc. Mặc định ẩn bản đã bị thay.
+         */
+        get: operations["listDocuments"];
+        put?: never;
+        /** Lập văn bản từ mẫu (HD_SUA) */
+        post: operations["createDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết văn bản (HD_XEM) */
+        get: operations["getDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Sửa văn bản Nháp (HD_SUA)
+         * @description Chỉ bản Nháp. Đã gửi: tạo phiên bản mới. Đã ký: khóa, đổi bằng phụ lục.
+         */
+        patch: operations["updateDocument"];
+        trace?: never;
+    };
+    "/v1/documents/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PDF văn bản (HD_XEM) */
+        get: operations["getDocumentPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents/{id}:send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đánh dấu văn bản đã gửi (HD_SUA)
+         * @description Chỉ đổi trạng thái, không gửi email hay Zalo.
+         */
+        post: operations["sendDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents/{id}:revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo phiên bản mới của văn bản đã gửi (HD_SUA) */
+        post: operations["reviseDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents/{id}:sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ghi nhận đã ký, khóa văn bản (HD_SUA)
+         * @description Không có API mở khóa, kể cả Admin. Văn bản của phụ lục: áp dụng gia hạn, giá trị thêm vào hợp đồng.
+         */
+        post: operations["signDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contracts/{id}/addenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Phụ lục của hợp đồng (HD_XEM) */
+        get: operations["listContractAddenda"];
+        put?: never;
+        /**
+         * Lập phụ lục hợp đồng (HD_SUA)
+         * @description Chỉ hợp đồng đã rời Nháp, chưa thanh lý. Đường duy nhất đổi hợp đồng đã ký (C8). Gia hạn, giá trị thêm áp dụng khi phụ lục được ký.
+         */
+        post: operations["createContractAddendum"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/addenda/{id}:sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ký phụ lục, khóa và áp dụng vào hợp đồng (HD_SUA) */
+        post: operations["signAddendum"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5695,6 +6029,9 @@ export interface components {
         };
         Quote: {
             /** Format: uuid */
+            goc_id: string;
+            phien_ban: number;
+            /** Format: uuid */
             id: string;
             code: string;
             version: number;
@@ -5719,7 +6056,7 @@ export interface components {
             tien_vat: number | null;
             tong_tien: number | null;
             /** @enum {string|null} */
-            trang_thai: "nhap" | "da_gui" | "khach_dong_y" | "yeu_cau_sua" | "chap_nhan" | "tu_choi" | "het_hieu_luc" | null;
+            trang_thai: "nhap" | "da_gui" | "khach_dong_y" | "yeu_cau_sua" | "chap_nhan" | "tu_choi" | "het_hieu_luc" | "thay_the" | null;
             link_file: string | null;
             /** Format: uuid */
             nguoi_lap: string | null;
@@ -5764,6 +6101,9 @@ export interface components {
         };
         QuoteListItem: {
             /** Format: uuid */
+            goc_id: string;
+            phien_ban: number;
+            /** Format: uuid */
             id: string;
             code: string;
             version: number;
@@ -5777,7 +6117,7 @@ export interface components {
             hieu_luc_den: string | null;
             tong_tien: number | null;
             /** @enum {string|null} */
-            trang_thai: "nhap" | "da_gui" | "khach_dong_y" | "yeu_cau_sua" | "chap_nhan" | "tu_choi" | "het_hieu_luc" | null;
+            trang_thai: "nhap" | "da_gui" | "khach_dong_y" | "yeu_cau_sua" | "chap_nhan" | "tu_choi" | "het_hieu_luc" | "thay_the" | null;
             /** Format: uuid */
             nguoi_lap: string | null;
             ten_nguoi_lap: string | null;
@@ -5917,7 +6257,7 @@ export interface components {
             tong_tien: number;
             gia_tri_gt: number;
             /** @enum {string|null} */
-            trang_thai: "nhap" | "da_gui" | "khach_dong_y" | "yeu_cau_sua" | "chap_nhan" | "tu_choi" | "het_hieu_luc" | null;
+            trang_thai: "nhap" | "da_gui" | "khach_dong_y" | "yeu_cau_sua" | "chap_nhan" | "tu_choi" | "het_hieu_luc" | "thay_the" | null;
             cho_phep_phan_hoi: boolean;
             /** Format: date-time */
             kh_luc: string | null;
@@ -5934,6 +6274,8 @@ export interface components {
             y_kien?: string;
         };
         Contract: {
+            /** @enum {string} */
+            cach_tinh_gia: "tron_goi" | "theo_thang";
             /** Format: uuid */
             id: string;
             code: string;
@@ -5977,6 +6319,8 @@ export interface components {
             next_cursor: string | null;
         };
         ContractUpdate: {
+            /** @enum {string} */
+            cach_tinh_gia?: "tron_goi" | "theo_thang";
             so_hd?: string | null;
             /** @enum {string|null} */
             loai_hd?: "dich_vu_ke_toan" | "dich_vu_phap_ly_dkkd" | "khac" | null;
@@ -9376,6 +9720,284 @@ export interface components {
         MarkNoInvoiceResult: {
             so_khach: number;
         };
+        QuoteVersions: {
+            rows: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                phien_ban: number;
+                trang_thai: string | null;
+                /** Format: date */
+                ngay_lap: string | null;
+                tong_tien: number | null;
+                hien_hanh: boolean;
+            }[];
+        };
+        ContractCreate: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            /** @enum {string} */
+            loai_hd?: "dich_vu_ke_toan" | "dich_vu_phap_ly_dkkd" | "khac";
+            mau_vb?: string | null;
+            xet_rang?: string | null;
+            /** Format: date */
+            ngay_ky?: string;
+            /** Format: date */
+            tu_ngay?: string;
+            /** Format: date */
+            den_ngay?: string;
+            gia_tri?: number;
+            /** @enum {string} */
+            cach_tinh_gia?: "tron_goi" | "theo_thang";
+            ghi_chu?: string | null;
+        };
+        DocumentTemplate: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            ten_mau: string;
+            loai_vb: string;
+            ap_dung: string | null;
+            mac_dinh: boolean;
+            kich_hoat: boolean;
+            ma_goc: string | null;
+            cap_nhat: string | null;
+            /** @description Chỉ có ở chi tiết. */
+            noi_dung?: string;
+            /** @description Tên biến có trong mẫu (chi tiết). */
+            bien?: string[];
+            /** @description Khối chưa vẽ được (chi tiết). */
+            canh_bao?: string[];
+        };
+        DocumentTemplatePage: {
+            rows: components["schemas"]["DocumentTemplate"][];
+        };
+        DocumentTemplateCreate: {
+            ten_mau: string;
+            loai_vb: string;
+            ap_dung?: string | null;
+            mac_dinh?: boolean;
+            kich_hoat?: boolean;
+            noi_dung: string;
+        };
+        DocumentTemplateUpdate: {
+            ten_mau?: string;
+            loai_vb?: string;
+            ap_dung?: string | null;
+            mac_dinh?: boolean;
+            kich_hoat?: boolean;
+            noi_dung?: string;
+        };
+        DocumentTemplateCheckInput: {
+            noi_dung: string;
+        };
+        DocumentTemplateCheck: {
+            loi: string[];
+            canh_bao: string[];
+            bien: string[];
+        };
+        DocumentLine: {
+            /** @enum {string} */
+            kieu: "h1" | "h2" | "h3" | "giua" | "phai" | "gach" | "doan" | "khoi";
+            doan?: {
+                text: string;
+                dam?: boolean;
+                nghieng?: boolean;
+            }[];
+            /** @description Tên khối khi kieu = khoi. */
+            ten?: string;
+            tham_so?: string;
+        };
+        DocumentListItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            loai_vb: string;
+            tieu_de: string | null;
+            /** Format: uuid */
+            khach_hang_id: string | null;
+            /** Format: uuid */
+            bao_gia_id: string | null;
+            /** Format: uuid */
+            don_hang_id: string | null;
+            /** Format: uuid */
+            hop_dong_id: string | null;
+            /** Format: uuid */
+            phu_luc_id: string | null;
+            /** Format: uuid */
+            mau_id: string | null;
+            mau_code: string | null;
+            mau_ten: string | null;
+            /** Format: uuid */
+            goc_id: string;
+            phien_ban: number;
+            /** @enum {string} */
+            trang_thai: "nhap" | "da_gui" | "da_ky" | "thay_the";
+            /** Format: date */
+            ngay_gui: string | null;
+            /** Format: date */
+            ngay_ky: string | null;
+            link_ban_ky: string | null;
+            khoa: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Document: components["schemas"]["DocumentListItem"] & {
+            bien: {
+                [key: string]: string;
+            };
+            dong: components["schemas"]["DocumentLine"][];
+        };
+        DocumentPage: {
+            rows: components["schemas"]["DocumentListItem"][];
+        };
+        DocumentCreate: {
+            loai_vb: string;
+            /** Format: uuid */
+            mau_id?: string;
+            /** Format: uuid */
+            khach_hang_id?: string;
+            /** Format: uuid */
+            bao_gia_id?: string;
+            /** Format: uuid */
+            don_hang_id?: string;
+            /** Format: uuid */
+            hop_dong_id?: string;
+            tieu_de?: string | null;
+            /** @description Ghi đè hoặc bổ sung biến (tối đa 80). */
+            bien?: {
+                [key: string]: string;
+            };
+        };
+        DocumentUpdate: {
+            tieu_de?: string | null;
+            /** Format: uuid */
+            mau_id?: string;
+            bien?: {
+                [key: string]: string;
+            };
+        };
+        DocumentSign: {
+            /** Format: date */
+            ngay_ky?: string;
+            link_ban_ky?: string | null;
+        };
+        Addendum: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            hop_dong_id: string;
+            so_pl: string;
+            tieu_de: string;
+            noi_dung: string | null;
+            /** Format: date */
+            hieu_luc_tu: string | null;
+            /** Format: date */
+            den_ngay_moi: string | null;
+            gia_tri_them: number | null;
+            /** Format: uuid */
+            van_ban_id: string | null;
+            /** @enum {string} */
+            trang_thai: "nhap" | "da_ky";
+            /** Format: date */
+            ngay_ky: string | null;
+            link_ban_ky: string | null;
+        };
+        AddendumPage: {
+            rows: components["schemas"]["Addendum"][];
+        };
+        AddendumCreate: {
+            tieu_de: string;
+            noi_dung?: string;
+            /** Format: date */
+            hieu_luc_tu?: string;
+            /** Format: date */
+            den_ngay_moi?: string;
+            gia_tri_them?: number;
+            /** Format: uuid */
+            mau_id?: string;
+        };
+        AddendumCreated: {
+            phu_luc: components["schemas"]["Addendum"];
+            van_ban: components["schemas"]["Document"] | null;
+        };
+        SalesRank: {
+            khoa: string | null;
+            ten: string | null;
+            so_don: number;
+            doanh_thu: number;
+        };
+        SalesOverview: {
+            ky: string;
+            /** Format: date */
+            tu: string;
+            /** Format: date */
+            den: string;
+            /** Format: date */
+            truoc_tu: string;
+            /** Format: date */
+            truoc_den: string;
+            don_moi: number;
+            don_huy: number;
+            doanh_thu: number;
+            tong_tien: number;
+            da_thu: number;
+            da_hoan: number;
+            con_phai_thu: number;
+            gia_von: number | null;
+            loi_nhuan: number | null;
+            theo_nhom_dv: {
+                nhom_dv: string | null;
+                doanh_thu: number;
+            }[];
+            top_khach: components["schemas"]["SalesRank"][];
+            theo_nhan_vien: components["schemas"]["SalesRank"][];
+            theo_nguon: components["schemas"]["SalesRank"][];
+            khach_no_lon: {
+                /** Format: uuid */
+                khach_hang_id: string | null;
+                ten: string | null;
+                con_lai: number;
+                so_don: number;
+            }[];
+            don_giao_tre: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                ten_khach: string | null;
+                /** Format: date */
+                ngay_giao: string;
+                so_ngay_tre: number;
+            }[];
+            dich_vu_sap_het_han: {
+                /** Format: uuid */
+                don_hang_id: string;
+                ma_don: string;
+                /** Format: uuid */
+                khach_hang_id: string | null;
+                ten_khach: string | null;
+                ten_dv: string | null;
+                /** Format: date */
+                ngay_het_han: string;
+                /** @description Âm khi đã hết hạn. */
+                con_ngay: number;
+            }[];
+            ky_truoc: {
+                don_moi: number;
+                doanh_thu: number;
+                tong_tien: number;
+                da_thu: number;
+            };
+            so_ky_truoc: {
+                doanh_thu: number | null;
+                da_thu: number | null;
+                don_moi: number | null;
+            };
+        };
     };
     responses: {
         /** @description Lỗi theo RFC 7807 */
@@ -11350,7 +11972,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
-                trang_thai?: "nhap" | "da_gui" | "khach_dong_y" | "yeu_cau_sua" | "chap_nhan" | "tu_choi" | "het_hieu_luc";
+                trang_thai?: "nhap" | "da_gui" | "khach_dong_y" | "yeu_cau_sua" | "chap_nhan" | "tu_choi" | "het_hieu_luc" | "thay_the";
                 khach_hang_id?: string;
                 co_hoi_id?: string;
                 nguoi_lap?: string;
@@ -11727,6 +12349,8 @@ export interface operations {
                 q?: string;
                 trang_thai?: "nhap" | "hieu_luc" | "sap_het_han" | "het_han" | "thanh_ly";
                 khach_hang_id?: string;
+                loai_hd?: "dich_vu_ke_toan" | "dich_vu_phap_ly_dkkd" | "khac";
+                cach_tinh_gia?: "tron_goi" | "theo_thang";
                 limit?: components["parameters"]["Limit"];
                 /** @description `next_cursor` của trang trước. */
                 cursor?: components["parameters"]["Cursor"];
@@ -11749,6 +12373,38 @@ export interface operations {
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    createContract: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContractCreate"];
+            };
+        };
+        responses: {
+            /** @description Tạo thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     getContract: {
@@ -17996,6 +18652,732 @@ export interface operations {
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    getSalesOverview: {
+        parameters: {
+            query?: {
+                ky?: "d0" | "w0" | "w1" | "m0" | "m1" | "q0" | "q1" | "y0" | "y1" | "tuy";
+                tu?: string;
+                den?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOverview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    exportOrders: {
+        parameters: {
+            query?: {
+                trang_thai?: string;
+                trang_thai_tt?: string;
+                q?: string;
+                khach_hang_id?: string;
+                cua_toi?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công (CSV UTF-8 có BOM, ô bắt đầu bằng = + - @ được thêm dấu ' phía trước) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getOrderPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    exportQuotes: {
+        parameters: {
+            query?: {
+                q?: string;
+                trang_thai?: string;
+                khach_hang_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công (CSV UTF-8 có BOM, ô bắt đầu bằng = + - @ được thêm dấu ' phía trước) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    exportContracts: {
+        parameters: {
+            query?: {
+                q?: string;
+                trang_thai?: string;
+                loai_hd?: string;
+                cach_tinh_gia?: string;
+                khach_hang_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công (CSV UTF-8 có BOM, ô bắt đầu bằng = + - @ được thêm dấu ' phía trước) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listQuoteVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteVersions"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    reviseQuote: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tạo thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listDocumentTemplates: {
+        parameters: {
+            query?: {
+                q?: string;
+                loai_vb?: string;
+                tat_ca?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTemplatePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createDocumentTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentTemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Tạo thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTemplate"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    checkDocumentTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentTemplateCheckInput"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTemplateCheck"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getDocumentTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTemplate"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteDocumentTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xóa */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateDocumentTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentTemplateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTemplate"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listDocuments: {
+        parameters: {
+            query?: {
+                khach_hang_id?: string;
+                bao_gia_id?: string;
+                don_hang_id?: string;
+                hop_dong_id?: string;
+                loai_vb?: string;
+                ca_phien_ban?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentCreate"];
+            };
+        };
+        responses: {
+            /** @description Tạo thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    getDocumentPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    sendDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    reviseDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tạo thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    signDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentSign"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listContractAddenda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddendumPage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createContractAddendum: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddendumCreate"];
+            };
+        };
+        responses: {
+            /** @description Tạo thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddendumCreated"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    signAddendum: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentSign"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Addendum"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
         };
     };
 }

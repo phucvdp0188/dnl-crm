@@ -41,3 +41,6 @@ export * from './web-lead.js';
 export * from './mau-email-cong-viec.js';
 export * from './tong-quan.js';
 export * from './mau-du-an.js';
+export * from './mau-van-ban.js';
+export * from './van-ban.js';
+export * from './ban-hang.js';

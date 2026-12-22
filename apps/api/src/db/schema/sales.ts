@@ -129,6 +129,9 @@ export const baoGia = sales.table(
     loiMoDau: text('loi_mo_dau'),
     coHoiId: uuid('co_hoi_id').references((): AnyPgColumn => coHoi.id),
     mauVb: enumText('mau_vb'),
+    /** Phiên bản báo giá (S55, C8): null = bản gốc của chính nó; bản sau trỏ về bản 1. */
+    gocId: uuid('goc_id').references((): AnyPgColumn => baoGia.id),
+    phienBan: integer('phien_ban').notNull().default(1),
     tvVv: text('tv_vv'),
     tvHienTrang: text('tv_hien_trang'),
     tvDeXuat: text('tv_de_xuat'),
@@ -317,8 +320,11 @@ export const hopDong = sales.table(
     donHangId: uuid('don_hang_id').references((): AnyPgColumn => donHang.id),
     ngayThanhLy: date('ngay_thanh_ly'),
     lyDoThanhLy: text('ly_do_thanh_ly'),
+    /** Giá trị ghi trên hợp đồng là trọn gói hay mỗi tháng (S55, tạo trực tiếp). */
+    cachTinhGia: text('cach_tinh_gia').notNull().default('tron_goi'),
   },
   (t) => [
+    check('hop_dong_cach_tinh_gia_chk', sql`${t.cachTinhGia} in ('tron_goi', 'theo_thang')`),
     kiemEnum('hop_dong', t.loaiHd, 'LOAI_HD'),
     kiemEnum('hop_dong', t.mauVb, 'MAU_VB_HOP_DONG'),
     kiemEnum('hop_dong', t.trangThai, 'TT_HD'),
@@ -365,5 +371,95 @@ export const bacThang = sales.table(
     ),
     index('bac_thang_ma_dv_idx').on(t.maDv),
     index('bac_thang_khach_hang_idx').on(t.khachHangId),
+  ],
+);
+
+/**
+ * CH_MauVanBan – mẫu văn bản (báo giá, xác nhận đơn, hợp đồng, phụ lục…). `noi_dung` theo cú pháp
+ * `@dnl/domain` `mau-van-ban.ts`; đổi mẫu là sửa dữ liệu, không sửa mã. Mẫu đã dùng không bị sửa ngược
+ * văn bản cũ vì `van_ban` chụp nội dung mẫu lúc sinh.
+ */
+export const mauVanBan = sales.table(
+  'mau_van_ban',
+  {
+    ...cotChuan(),
+    tenMau: text('ten_mau').notNull(),
+    loaiVb: enumText('loai_vb').notNull(),
+    /** Nhóm dịch vụ áp dụng, cách nhau bằng dấu phẩy; trống = mọi nhóm. */
+    apDung: text('ap_dung'),
+    macDinh: boolean('mac_dinh').notNull().default(false),
+    kichHoat: boolean('kich_hoat').notNull().default(true),
+    maGoc: text('ma_goc'),
+    noiDung: text('noi_dung').notNull(),
+    capNhat: text('cap_nhat'),
+  },
+  (t) => [kiemEnum('mau_van_ban', t.loaiVb, 'LOAI_VB'), index('mau_van_ban_loai_idx').on(t.loaiVb)],
+);
+
+/**
+ * Văn bản đã sinh từ mẫu. Chụp nội dung mẫu và dữ liệu điền lúc sinh nên dựng lại PDF luôn đúng bản
+ * đã gửi. Nháp sửa tại chỗ; Đã gửi muốn sửa thì tạo phiên bản mới (`goc_id`, `phien_ban`); Đã ký khóa.
+ */
+export const vanBan = sales.table(
+  'van_ban',
+  {
+    ...cotChuan(),
+    loaiVb: enumText('loai_vb').notNull(),
+    tieuDe: text('tieu_de'),
+    /** Null khi văn bản lập cho báo giá của khách chưa có hồ sơ. */
+    khachHangId: uuid('khach_hang_id').references((): AnyPgColumn => khachHang.id),
+    baoGiaId: uuid('bao_gia_id').references((): AnyPgColumn => baoGia.id),
+    donHangId: uuid('don_hang_id').references((): AnyPgColumn => donHang.id),
+    hopDongId: uuid('hop_dong_id').references((): AnyPgColumn => hopDong.id),
+    phuLucId: uuid('phu_luc_id'),
+    mauId: uuid('mau_id').references((): AnyPgColumn => mauVanBan.id),
+    mauCode: text('mau_code'),
+    mauTen: text('mau_ten'),
+    mauNoiDung: text('mau_noi_dung').notNull(),
+    /** Biến đã điền ({ TenBien: giá trị }) và dữ liệu cho các khối (bảng dịch vụ, bên ký…). */
+    duLieu: jsonb('du_lieu').notNull(),
+    gocId: uuid('goc_id').references((): AnyPgColumn => vanBan.id),
+    phienBan: integer('phien_ban').notNull().default(1),
+    trangThai: enumText('trang_thai').notNull().default('nhap'),
+    ngayGui: date('ngay_gui'),
+    ngayKy: date('ngay_ky'),
+    linkBanKy: text('link_ban_ky'),
+  },
+  (t) => [
+    kiemEnum('van_ban', t.loaiVb, 'LOAI_VB'),
+    kiemEnum('van_ban', t.trangThai, 'TT_VB'),
+    unique('van_ban_goc_phien_ban_uq').on(t.gocId, t.phienBan),
+    index('van_ban_khach_hang_idx').on(t.khachHangId),
+    index('van_ban_hop_dong_idx').on(t.hopDongId),
+    index('van_ban_bao_gia_idx').on(t.baoGiaId),
+    index('van_ban_don_hang_idx').on(t.donHangId),
+  ],
+);
+
+/** HopDong_PhuLuc – phụ lục: đường duy nhất để đổi hợp đồng đã ký (C8). */
+export const hopDongPhuLuc = sales.table(
+  'hop_dong_phu_luc',
+  {
+    ...cotChuan(),
+    hopDongId: uuid('hop_dong_id')
+      .notNull()
+      .references((): AnyPgColumn => hopDong.id),
+    soPl: text('so_pl').notNull(),
+    tieuDe: text('tieu_de').notNull(),
+    noiDung: text('noi_dung'),
+    hieuLucTu: date('hieu_luc_tu'),
+    /** Gia hạn: đến ngày mới của hợp đồng khi phụ lục được ký. */
+    denNgayMoi: date('den_ngay_moi'),
+    /** Giá trị bổ sung cộng vào hợp đồng khi phụ lục được ký. */
+    giaTriThem: tien('gia_tri_them'),
+    vanBanId: uuid('van_ban_id').references((): AnyPgColumn => vanBan.id),
+    trangThai: text('trang_thai').notNull().default('nhap'),
+    ngayKy: date('ngay_ky'),
+    linkBanKy: text('link_ban_ky'),
+  },
+  (t) => [
+    check('hop_dong_phu_luc_trang_thai_chk', sql`${t.trangThai} in ('nhap', 'da_ky')`),
+    unique('hop_dong_phu_luc_so_uq').on(t.hopDongId, t.soPl),
+    index('hop_dong_phu_luc_hop_dong_idx').on(t.hopDongId),
   ],
 );

@@ -182,6 +182,22 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
     expect(run.rows[0].ket_qua).toBe('pass');
   });
 
+  it('mẫu văn bản: nạp nguyên văn, loại đổi sang mã, Có/Không thành boolean', async () => {
+    const r = await db.pool.query(
+      `select loai_vb, mac_dinh, kich_hoat, noi_dung from sales.mau_van_ban order by code`,
+    );
+    expect(r.rows.map((x) => x.loai_vb)).toEqual([
+      'hop_dong',
+      'hop_dong',
+      'bao_gia',
+      'phu_luc_hop_dong',
+    ]);
+    expect(r.rows.map((x) => x.mac_dinh)).toEqual([true, false, true, true]);
+    expect(r.rows.every((x) => x.kich_hoat === true)).toBe(true);
+    expect(r.rows[0].noi_dung).toContain('[QUOC_HIEU]');
+    expect(r.rows[0].noi_dung).toContain('?{{XetRang}}');
+  });
+
   it('gia hạn dịch vụ: chữ ký số, dịch vụ có hạn đã nạp, chuỗi thay thế nối, bộ đếm mã, mục verify PASS', async () => {
     const cks = await db.pool.query(
       `select count(*)::int as n,

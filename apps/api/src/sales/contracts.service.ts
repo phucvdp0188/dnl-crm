@@ -2,7 +2,13 @@
  * Hợp đồng. Tạo từ `:accept` và từ đơn hàng; ở đây là xem, sửa, kích hoạt (có điều kiện, hệ cũ
  * không kiểm) và thanh lý (`Links.js:link_liquidate_`).
  */
-import { ENUM_NGHIEP_VU, kiem_kich_hoat_hop_dong, ngay_viet_nam } from '@dnl/domain';
+import {
+  den_ngay_mac_dinh,
+  ENUM_NGHIEP_VU,
+  kiem_kich_hoat_hop_dong,
+  ngay_viet_nam,
+  type LoaiHopDong,
+} from '@dnl/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -11,12 +17,14 @@ import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import type { UserActor } from '../auth/actor.js';
 import {
   invalid,
+  khachTrongPhamVi,
   khoaGhi,
   like,
   mangCuaActor,
   maEnum,
   ngay,
   notFound,
+  outOfScope,
   text,
   tienVnd,
 } from '../common/chung.js';
@@ -31,6 +39,7 @@ import { hopDong, khachHang } from '../db/schema/index.js';
 import { mangHopDong } from '../scope/mang-sql.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { kiemThamChieuTep } from '../tep/tham-chieu.js';
+import { taoHopDongNhap } from './hop-dong-moi.js';
 
 const E = ENUM_NGHIEP_VU;
 
@@ -46,8 +55,23 @@ const fields = {
   link_file: text(1000),
   link_ban_ky: text(1000),
   ghi_chu: text(2000),
+  cach_tinh_gia: z.enum(['tron_goi', 'theo_thang']).optional(),
 };
 export const ContractPatchBody = z.strictObject(fields);
+
+/** Tạo hợp đồng trực tiếp, không qua đơn hay báo giá (S55). Luôn là Nháp, số do hệ thống cấp. */
+export const ContractCreateBody = z.strictObject({
+  khach_hang_id: z.uuid(),
+  loai_hd: z.enum(E.LOAI_HD.ma as [string, ...string[]]).default('dich_vu_ke_toan'),
+  mau_vb: maEnum(E.MAU_VB_HOP_DONG.ma),
+  xet_rang: text(4000),
+  ngay_ky: z.iso.date().optional(),
+  tu_ngay: z.iso.date().optional(),
+  den_ngay: z.iso.date().optional(),
+  gia_tri: z.number().int().min(0).max(999_999_999_999_999).default(0),
+  cach_tinh_gia: z.enum(['tron_goi', 'theo_thang']).default('tron_goi'),
+  ghi_chu: text(2000),
+});
 /** Hợp đồng đã rời Nháp chỉ sửa được các trường này. */
 const SUA_SAU_NHAP = new Set(['link_file', 'link_ban_ky', 'ghi_chu']);
 
@@ -60,6 +84,8 @@ export const ContractQuery = z.object({
   q: z.string().trim().max(100).optional(),
   trang_thai: z.enum(E.TT_HD.ma as [string, ...string[]]).optional(),
   khach_hang_id: z.uuid().optional(),
+  loai_hd: z.enum(E.LOAI_HD.ma as [string, ...string[]]).optional(),
+  cach_tinh_gia: z.enum(['tron_goi', 'theo_thang']).optional(),
   /** Chỉ hợp đồng của khách có trạng thái đang tính (như Tổng quan). */
   khach_tt: KhachTtQuery.optional(),
   /** Chỉ hợp đồng của khách do nhân viên này phụ trách (kế toán hoặc pháp lý); trong cây của người gọi. */
@@ -149,6 +175,8 @@ export class ContractsService {
             : undefined,
           query.trang_thai ? eq(hopDong.trangThai, query.trang_thai) : undefined,
           query.khach_hang_id ? eq(hopDong.khachHangId, query.khach_hang_id) : undefined,
+          query.loai_hd ? eq(hopDong.loaiHd, query.loai_hd) : undefined,
+          query.cach_tinh_gia ? eq(hopDong.cachTinhGia, query.cach_tinh_gia) : undefined,
           locKhachTt(hopDong.khachHangId, query.khach_tt),
           truocCursor(hopDong.code, query.cursor),
         ),
@@ -167,6 +195,42 @@ export class ContractsService {
       })),
       next_cursor: page.next_cursor,
     };
+  }
+
+  /** `POST /v1/contracts`: khách phải trong phạm vi của người tạo; nhật ký `hop_dong.tao`. */
+  async create(
+    tx: DbOrTx,
+    actor: UserActor,
+    input: z.infer<typeof ContractCreateBody>,
+    ctx: RequestContext,
+  ) {
+    chiNhanVien(actor);
+    const [kh] = await tx
+      .select({ id: khachHang.id })
+      .from(khachHang)
+      .where(and(eq(khachHang.id, input.khach_hang_id), khachTrongPhamVi(this.scope, actor)));
+    if (!kh) throw outOfScope('Bạn không có quyền với khách hàng này.');
+    const homNay = ngay_viet_nam();
+    const tuNgay = input.tu_ngay ?? homNay;
+    const denNgay = input.den_ngay ?? den_ngay_mac_dinh(tuNgay, input.loai_hd as LoaiHopDong);
+    if (tuNgay > denNgay) throw invalid('Từ ngày phải trước đến ngày.');
+    const row = await taoHopDongNhap(tx, this.audit, {
+      actor,
+      ctx,
+      khachHangId: kh.id,
+      baoGiaId: null,
+      donHangId: null,
+      loai: input.loai_hd as LoaiHopDong,
+      ngayKy: input.ngay_ky ?? homNay,
+      tuNgay,
+      denNgay,
+      giaTri: input.gia_tri,
+      ghiChu: input.ghi_chu ?? undefined,
+      mauVb: input.mau_vb ?? null,
+      xetRang: input.xet_rang ?? null,
+      cachTinhGia: input.cach_tinh_gia,
+    });
+    return this.view(tx, row);
   }
 
   async get(actor: UserActor, id: string, tx: DbOrTx = this.db) {

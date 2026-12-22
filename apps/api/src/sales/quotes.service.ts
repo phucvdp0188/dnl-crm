@@ -2,6 +2,7 @@
 import {
   bao_gia_gui_duoc,
   bao_gia_sua_duoc,
+  bao_gia_tao_phien_ban_duoc,
   bao_gia_tu_choi_duoc,
   co_hoi_theo_bao_gia,
   ENUM_NGHIEP_VU,
@@ -18,7 +19,7 @@ import {
   trang_thai_sau_gui,
 } from '@dnl/domain';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, ilike, inArray, isNull, or } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import { can, type UserActor } from '../auth/actor.js';
@@ -51,6 +52,13 @@ import { ScopeService } from '../scope/scope.service.js';
 import { sanitize } from '../serialize/sanitize.js';
 import { taoPdfBaoGia } from './bao-gia-pdf.js';
 import { MUC_DICH_BAO_GIA, taoLink, tokenCuaLink } from './public-link.js';
+
+/** Bỏ các khóa khỏi một đối tượng (không cần biến thừa). */
+function boKhoa<T extends object, K extends keyof T>(o: T, ks: readonly K[]): Omit<T, K> {
+  const r = { ...o };
+  for (const k of ks) delete r[k];
+  return r;
+}
 
 const E = ENUM_NGHIEP_VU;
 const TIEN_TOI_DA = 999_999_999_999_999;
@@ -127,6 +135,10 @@ export const QuoteQuery = z.object({
   khach_hang_id: z.uuid().optional(),
   co_hoi_id: z.uuid().optional(),
   nguoi_lap: z.uuid().optional(),
+  /** Mọi phiên bản của một chuỗi báo giá (id bản gốc hoặc bản bất kỳ trong chuỗi). */
+  goc_id: z.uuid().optional(),
+  /** Mặc định danh sách ẩn bản đã bị thay; `true` hiện cả. */
+  ca_phien_ban: z.enum(['true', 'false']).optional(),
   ...pageQuery,
 });
 
@@ -188,6 +200,12 @@ export class QuotesService {
             ? or(ilike(baoGia.code, q), ilike(baoGia.tenKhach, q), ilike(baoGia.mst, q))
             : undefined,
           query.trang_thai ? eq(baoGia.trangThai, query.trang_thai) : undefined,
+          query.trang_thai || query.goc_id || query.ca_phien_ban === 'true'
+            ? undefined
+            : sql`${baoGia.trangThai} is distinct from 'thay_the'`,
+          query.goc_id
+            ? sql`coalesce(${baoGia.gocId}, ${baoGia.id}) = (select coalesce(g.goc_id, g.id) from sales.bao_gia g where g.id = ${query.goc_id}::uuid)`
+            : undefined,
           query.khach_hang_id ? eq(baoGia.khachHangId, query.khach_hang_id) : undefined,
           query.co_hoi_id ? eq(baoGia.coHoiId, query.co_hoi_id) : undefined,
           query.nguoi_lap ? eq(baoGia.nguoiLap, query.nguoi_lap) : undefined,
@@ -213,6 +231,8 @@ export class QuotesService {
         hieu_luc_den: r.hieuLucDen,
         tong_tien: r.tongTien === null ? null : Number(r.tongTien),
         trang_thai: r.trangThai,
+        goc_id: r.gocId ?? r.id,
+        phien_ban: r.phienBan,
         nguoi_lap: r.nguoiLap,
         ten_nguoi_lap: ten(r.nguoiLap),
         co_hoi_id: r.coHoiId,
@@ -228,6 +248,7 @@ export class QuotesService {
       ...raApi(row, SO_HEADER),
       id: row.id,
       version: row.version,
+      goc_id: row.gocId ?? row.id,
       ten_nguoi_lap: ten(row.nguoiLap),
       dong: sanitize(
         actor,
@@ -647,6 +668,107 @@ export class QuotesService {
       link_id: linkId,
       han,
       cong_ty: await caiDatChu(tx, 'TenCongTy'),
+    };
+  }
+
+  /**
+   * Phiên bản mới của báo giá đã gửi (hoặc khách yêu cầu sửa), quyết định C8: bản cũ giữ nguyên
+   * nội dung và thành `thay_the` (chỉ đọc, link công khai không còn phản hồi được); bản mới là Nháp,
+   * mã mới theo dãy chung `nextCode`, `goc_id` trỏ bản 1. Hợp đồng và đơn tạo từ một bản vẫn trỏ đúng bản đó.
+   */
+  async revise(tx: DbOrTx, actor: UserActor, id: string, version: number, ctx: RequestContext) {
+    const cur = await this.khoa(actor, id, version, tx);
+    if (!bao_gia_tao_phien_ban_duoc(cur.trangThai)) {
+      const nhan = nhan_enum('TT_BG', cur.trangThai ?? '') ?? 'không xác định';
+      throw new ProblemError(
+        409,
+        'bao_gia_khong_tao_phien_ban',
+        `Báo giá đang ${nhan}: chỉ báo giá Đã gửi hoặc Yêu cầu sửa mới tạo phiên bản mới (bản Nháp sửa trực tiếp).`,
+      );
+    }
+    const goc = cur.gocId ?? cur.id;
+    const [{ cao }] = (await tx
+      .select({ cao: sql<number>`max(${baoGia.phienBan})` })
+      .from(baoGia)
+      .where(sql`coalesce(${baoGia.gocId}, ${baoGia.id}) = ${goc}::uuid`)) as [{ cao: number }];
+    const dong = await docDong(tx, cur.id);
+    const giu = boKhoa(cur, [
+      'id',
+      'code',
+      'version',
+      'createdAt',
+      'createdBy',
+      'updatedAt',
+      'updatedBy',
+      'deletedAt',
+    ] as const);
+    const [moi] = await tx
+      .insert(baoGia)
+      .values({
+        ...giu,
+        code: await nextCode(tx, 'sales.bao_gia'),
+        gocId: goc,
+        phienBan: Number(cao) + 1,
+        trangThai: 'nhap',
+        ngayLap: ngay_viet_nam(),
+        // Khách chưa quyết định trên bản mới.
+        khLuc: null,
+        khTen: null,
+        khYKien: null,
+        linkFile: null,
+        nguoiLap: actor.id,
+        createdBy: actor.id,
+        updatedBy: actor.id,
+      })
+      .returning();
+    if (dong.length) {
+      await tx.insert(baoGiaDong).values(
+        dong.map((x) => ({
+          ...boKhoa(x, ['id', 'baoGiaId', 'createdAt', 'updatedAt'] as const),
+          baoGiaId: moi!.id,
+        })),
+      );
+    }
+    await this.ghi(tx, actor, cur, { trangThai: 'thay_the' }, 'bao_gia.thay_the', ctx);
+    await this.audit.record(
+      {
+        actor,
+        action: 'bao_gia.tao_phien_ban',
+        entity: 'sales.bao_gia',
+        entityId: moi!.id,
+        after: moi,
+        ctx,
+      },
+      tx,
+    );
+    return this.view(actor, tx, moi!);
+  }
+
+  /** Mọi phiên bản của chuỗi chứa báo giá `id`, cũ trước; chỉ cho người thấy được báo giá đó. */
+  async versions(actor: UserActor, id: string) {
+    const cur = await this.find(actor, id, this.db);
+    const goc = cur.gocId ?? cur.id;
+    const rows = await this.db
+      .select()
+      .from(baoGia)
+      .where(
+        and(
+          isNull(baoGia.deletedAt),
+          sql`coalesce(${baoGia.gocId}, ${baoGia.id}) = ${goc}::uuid`,
+          this.trongPhamVi(actor),
+        ),
+      )
+      .orderBy(asc(baoGia.phienBan));
+    return {
+      rows: rows.map((r) => ({
+        id: r.id,
+        code: r.code,
+        phien_ban: r.phienBan,
+        trang_thai: r.trangThai,
+        ngay_lap: r.ngayLap,
+        tong_tien: r.tongTien === null ? null : Number(r.tongTien),
+        hien_hanh: r.trangThai !== 'thay_the',
+      })),
     };
   }
 

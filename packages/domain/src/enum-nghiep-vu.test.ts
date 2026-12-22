@@ -43,6 +43,8 @@ const TEN_KHAI_BAO_TAI_CHO = new Set<TenEnum>([
   'HANH_DONG_BC',
   'LOAI_KHOAN_NO',
   'HANH_DONG_KHOA_SO',
+  // S55: văn bản sinh từ mẫu, mới ở hệ mới.
+  'TT_VB',
 ]);
 
 describe('ENUM_NGHIEP_VU', () => {

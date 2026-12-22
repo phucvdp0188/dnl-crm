@@ -61,6 +61,12 @@ export class QuotesController {
     return out;
   }
 
+  @Get('quotes/:id/versions')
+  @RequirePermission('HD_XEM')
+  versions(@CurrentActor() actor: UserActor, @Param('id') id: string) {
+    return this.quotes.versions(actor, parseId(id));
+  }
+
   @Get('quotes/:id/pdf')
   @RequirePermission('HD_XEM')
   async pdf(
@@ -131,6 +137,28 @@ export class QuotesController {
       }),
     );
     setETag(reply, (out.bao_gia as unknown as { version: number }).version);
+    return out;
+  }
+
+  /** Báo giá đã gửi muốn sửa: tạo phiên bản mới, bản cũ giữ nguyên (C8). */
+  @Post('quotes/:id([^:/]+)::revise')
+  @RequirePermission('HD_SUA')
+  async revise(
+    @CurrentActor() actor: UserActor,
+    @Param('id') id: string,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const quoteId = parseId(id);
+    const version = requireIfMatch(req);
+    const out = await this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 201,
+      run: (tx) => this.quotes.revise(tx, actor, quoteId, version, requestContext(req)),
+    });
+    setETag(reply, out.version);
     return out;
   }
 

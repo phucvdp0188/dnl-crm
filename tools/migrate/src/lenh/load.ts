@@ -45,6 +45,7 @@ export const BANG_CHA = [
   'sales.chi_tiet_don',
   'sales.hop_dong',
   'sales.bac_thang',
+  'sales.mau_van_ban',
   'fin.hoa_don_thang',
   // `fin.cong_no` phải nạp trước `fin.thanh_toan` (phan_bo_thanh_toan.cong_no_id trỏ vào đây).
   'fin.cong_no',

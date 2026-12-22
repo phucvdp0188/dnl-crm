@@ -112,7 +112,7 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `KY_THU_KH` | `thang` ← Tháng · `quy` ← Quý |
 | `GD_CH` | `moi` ← Mới · `tu_van` ← Tư vấn · `bao_gia` ← Báo giá · `dam_phan` ← Đàm phán · `thang` ← Thắng · `thua` ← Thua |
 | `LOAI_HDCH` | `goi_dien` ← Gọi điện · `zalo` ← Zalo · `gap_truc_tiep` ← Gặp trực tiếp · `email` ← Email · `ghi_chu` ← Ghi chú · `doi_giai_doan` ← Đổi giai đoạn · `bao_gia` ← Báo giá |
-| `TT_BG` | `nhap` ← Nháp · `da_gui` ← Đã gửi · `khach_dong_y` ← Khách đồng ý · `yeu_cau_sua` ← Yêu cầu sửa · `chap_nhan` ← Chấp nhận · `tu_choi` ← Từ chối · `het_hieu_luc` ← Hết hiệu lực |
+| `TT_BG` | `nhap` ← Nháp · `da_gui` ← Đã gửi · `khach_dong_y` ← Khách đồng ý · `yeu_cau_sua` ← Yêu cầu sửa · `chap_nhan` ← Chấp nhận · `tu_choi` ← Từ chối · `het_hieu_luc` ← Hết hiệu lực · `thay_the` ← Thay thế |
 | `TG_CACH` | `song_song` ← Song song · `lan_luot` ← Lần lượt |
 | `TG_HIEN` | `theo_tung_dich_vu` ← Theo từng dịch vụ · `hien_ngay_cu_the` ← Hiện ngày cụ thể · `chi_ghi_thoi_gian` ← Chỉ ghi thời gian |
 | `LOAI_HD` | `dich_vu_ke_toan` ← Dịch vụ kế toán · `dich_vu_phap_ly_dkkd` ← Dịch vụ pháp lý - ĐKKD · `khac` ← Khác |
@@ -143,6 +143,8 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `MAU_VB_BAO_GIA` | `bao_gia_chuan` ← Báo giá chuẩn · `thu_de_xuat_dich_vu` ← Thư đề xuất dịch vụ · `bao_gia_thuong_hieu` ← Báo giá thương hiệu |
 | `CAM_KET_HOAN` | `hoan_tra_toan_bo_phi_dich_vu` ← Hoàn trả toàn bộ phí dịch vụ · `lam_lai_ho_so_mien_phi` ← Làm lại hồ sơ miễn phí · `khong_ghi_cam_ket` ← Không ghi cam kết |
 | `MAU_VB_HOP_DONG` | `hop_dong_chuan` ← Hợp đồng chuẩn · `hop_dong_kem_dieu_khoan_chung` ← Hợp đồng kèm điều khoản chung · `nguyen_tac_doi_tac` ← Hợp đồng nguyên tắc với đối tác · `dich_vu_doi_tac_tung_vu` ← Hợp đồng dịch vụ với đối tác (từng vụ) |
+| `LOAI_VB` | `bao_gia` ← Báo giá · `xac_nhan_don_hang` ← Xác nhận đơn hàng · `hop_dong` ← Hợp đồng · `phu_luc_hop_dong` ← Phụ lục hợp đồng · `de_nghi_thanh_toan` ← Đề nghị thanh toán · `de_nghi_tam_ung` ← Đề nghị tạm ứng · `bien_ban_thanh_ly_hop_dong` ← Biên bản thanh lý hợp đồng · `phieu_yeu_cau_dich_vu` ← Phiếu yêu cầu dịch vụ · `bien_ban_doi_soat` ← Biên bản đối soát · `giay_uy_quyen` ← Giấy ủy quyền |
+| `TT_VB` | `nhap` ← Nháp · `da_gui` ← Đã gửi · `da_ky` ← Đã ký · `thay_the` ← Thay thế |
 | `BEN_THANH_TOAN` | `ben_a` ← Bên A · `khach_cuoi` ← Khách cuối |
 | `CACH_THANH_TOAN` | `tra_truoc_tung_vu` ← Trả trước từng vụ · `doi_soat_cuoi_thang` ← Đối soát cuối tháng |
 | `TT_CN` | `cho_so_lieu` ← Chờ số liệu · `chua_thu` ← Chưa thu · `thu_mot_phan` ← Thu 1 phần · `da_thu` ← Đã thu |
@@ -1481,6 +1483,24 @@ Gán giá trị dữ liệu cho mảng Kế toán / Pháp lý (`Auth.js:mang_map
 | `LoaiDuLieu` | `loai_du_lieu` | text | `giu` |
 | `GiaTri` | `gia_tri` | text[] | `ds_chuoi` |
 | `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
+### 4.44 CH_MauVanBan → sales.mau_van_ban
+
+Mẫu văn bản (báo giá, xác nhận đơn, hợp đồng, phụ lục…) của `Docs.js` (S55, K14). `NoiDung` giữ **nguyên văn** cú pháp cũ (`# `, `>`, `{{Bien}}`, `?{{Bien}}`, `[KHOI]`); `@dnl/domain` `mau_van_ban` hiểu đúng cú pháp đó nên đổi mẫu là sửa dữ liệu, không sửa mã. `LoaiVB` đổi nhãn sang mã `LOAI_VB`; `MacDinh`, `KichHoat` là Có/Không. Mẫu không được ghi vào nhật ký kiểm toán. Khối hệ cũ mà PDF mới chưa vẽ vẫn được nạp, bị bỏ qua khi dựng và báo `canh_bao` khi kiểm mẫu.
+
+<!-- sinh:bang:CH_MauVanBan -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `TenMau` | `ten_mau` | text | `giu!` |
+| `LoaiVB` | `loai_vb` | text | `enum:LOAI_VB` |
+| `ApDung` | `ap_dung` | text | `giu` |
+| `MacDinh` | `mac_dinh` | boolean | `co_khong:false` |
+| `KichHoat` | `kich_hoat` | boolean | `co_khong:true` |
+| `MaGoc` | `ma_goc` | text | `giu` |
+| `NoiDung` | `noi_dung` | text | `giu!` |
+| `CapNhat` | `cap_nhat` | text | `giu` |
 <!-- /sinh -->
 
 ## 5. Bảng con tách từ JSON
