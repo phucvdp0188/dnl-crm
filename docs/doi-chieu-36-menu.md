@@ -230,8 +230,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Danh sách sắp đến hạn, tìm, lọc (hạn, loại, NV, NCC, trạng thái liên hệ), Excel | ✅ | `W/gia-han-dich-vu/sap-den-han.tsx`, `/v1/renewals` |
 | Thêm: khách, DV, tên, NCC, serial, từ/hết hạn, ghi chú | ✅ | `W/gia-han-dich-vu/dich-vu.tsx`, `chu-ky-so.tsx` |
 | Ghi liên hệ, nhắc gần nhất, gia hạn kỳ mới, ngừng, rà soát | ✅ | `:contact`, `:renew`, `:stop`, `/v1/digital-signatures:review` |
-| Gửi email các dòng chọn, ghi kết quả từng dòng | ❌ | chỉ ghi nhật ký liên hệ |
-| Lỗi nghi ngờ: gia hạn cùng chứng thư không đặt lại trạng thái nhắc | 🟡 | `docs/handover/S24.md` mục "Cần phiên API xem" |
+| Gửi email các dòng chọn, ghi kết quả từng dòng | 🟡 | API xong (S57): `POST /v1/renewals:send-email`, chỉ xếp `sys.tin_di`, cổng `EMAIL_CHE_DO` mặc định `tat` (Q22 chưa chốt); web là K17 |
+| Lỗi nghi ngờ: gia hạn cùng chứng thư không đặt lại trạng thái nhắc | ✅ | S57: mục 1–2 đã đúng từ trước, mục 3–5 sửa; test `cong-no-k16-email.int.test.ts` |
 
 ### 14. Khảo sát hài lòng
 
@@ -374,17 +374,17 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 |---|---|---|
 | Danh sách, lọc kỳ/trạng thái/tuổi nợ/còn nợ, Excel | ✅ | `W/cong-no/index.tsx` |
 | Lập phí tháng, tính lại (xem trước) | ✅ | `W/cong-no/form-lap-phi.tsx`, `:generate`, `:recalculate` |
-| Lập nhiều tháng (từ–đến, ≤ 36) | 🟡 | `:generate` nhận một kỳ |
+| Lập nhiều tháng (từ–đến, ≤ 36) | 🟡 | API xong (S57): `POST /v1/receivables:generate-range`; web là K17 |
 | Bậc thang phí; giảm trừ; gia hạn thanh toán | ✅ | `W/cong-no/bac-thang.tsx`, `gia-han.tsx` |
 | Thanh toán nhanh, phân bổ nhiều khoản | ✅ | `W/cong-no/form-thu.tsx`, `/v1/receivable-payments` |
-| QR / Đề nghị thanh toán | ❌ | chỉ có cờ "kèm QR" trong cấu hình nhắc nợ |
-| Nhập nợ cũ (Excel/dán, tải mẫu) | ❌ | |
-| Tab Phiếu thu (danh sách, lọc khách) | ❌ | chỉ xem phiếu trong chi tiết khoản |
+| QR / Đề nghị thanh toán | 🟡 | API xong (S57): `/v1/receivables:payment-request` (+ `-pdf`), `/v1/settings/payment-account`, VietQR ở `@dnl/domain` `vietqr.ts`; web là K17 |
+| Nhập nợ cũ (Excel/dán, tải mẫu) | 🟡 | API xong (S57): `/v1/receivables:import-old` (xem trước + ghi), `/template`; web là K17 |
+| Tab Phiếu thu (danh sách, lọc khách) | 🟡 | API xong (S57): `GET /v1/receipts`; web là K17 |
 | Đối chiếu: xem số liệu, lập, gửi, khách phản hồi, xử lý, PDF | ✅ | `W/cong-no/doi-chieu.tsx` |
-| Đối chiếu hàng loạt | ❌ | |
+| Đối chiếu hàng loạt | 🟡 | API xong (S57): `POST /v1/reconciliations:bulk` (lập Nháp, chưa gửi); web là K17 |
 | Nhắc nợ: hàng đợi, nhật ký, gửi, cấu hình tự động | ✅ | `W/cong-no/nhac-no.tsx` |
 | Nhắc nợ: lọc NV trên web, "chạy ngay" | 🟡 | API có `nv`; chạy tự động qua `jobs:daily` |
-| Hóa đơn đầu ra (chưa xuất, lọc, ghi số, nhập HĐ đã xuất) | ❌ | cột `so_hd_xuat` chỉ đọc (`A/cong-no/so-cai.ts`) |
+| Hóa đơn đầu ra (chưa xuất, lọc, ghi số, nhập HĐ đã xuất) | 🟡 | API xong (S57): `/v1/output-invoices` (+ `:set-number`, `:import`); chưa ghép "cộng nhiều kỳ"; web là K17 |
 | Rủi ro nợ (mức, NV, cấu hình, tạm ngừng) | ✅ | `W/cong-no/rui-ro.tsx` |
 | Rủi ro: nút "Kiểm tra ngay" | 🟡 | mở hồ sơ tay `POST /v1/debt-risk`; quét toàn bộ qua `jobs:daily` |
 

@@ -312,6 +312,16 @@ export class DichVuCoHanService {
           noiGhiChu(null, actor.hoTen, `Đổi hạn dịch vụ sang ${d.den_ngay}`),
         );
       }
+      // Chuyển sang `ngung`: việc nhắc đang mở không còn ý nghĩa (S24 mục 5).
+      if (d.trang_thai === 'ngung' && cu.trangThai !== 'ngung') {
+        await dongViecNhac(
+          tx,
+          'GH',
+          cu.code,
+          'huy',
+          noiGhiChu(null, actor.hoTen, 'Đóng: dịch vụ chuyển sang ngừng'),
+        );
+      }
       await this.audit.record(
         {
           actor,

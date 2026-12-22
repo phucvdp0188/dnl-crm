@@ -11,6 +11,7 @@ import { guiPdf } from '../sales/quotes.controller.js';
 import {
   DoiChieuService,
   LedgerQuery,
+  ReconBulkBody,
   ReconCreateBody,
   ReconListQuery,
   ReconPreviewBody,
@@ -110,6 +111,26 @@ export class DoiChieuController {
     });
     etag(reply, out);
     return out;
+  }
+
+  /** Lập biên bản nháp cho nhiều khách; kết quả từng khách (một khách lỗi không hỏng khách khác). */
+  @Post('reconciliations::bulk')
+  @HttpCode(200)
+  @RequirePermission('CN_LAP')
+  bulk(
+    @CurrentActor() actor: UserActor,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const input = parseBody(ReconBulkBody, body);
+    return this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 200,
+      run: (tx) => this.dc.taoHangLoat(tx, actor, input, requestContext(req)),
+    });
   }
 
   @Post('reconciliations/:id([^:/]+)::send')

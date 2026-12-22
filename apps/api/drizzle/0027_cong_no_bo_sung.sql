@@ -1,0 +1,3 @@
+CREATE UNIQUE INDEX "cong_no_no_cu_uq" ON "fin"."cong_no" USING btree ("khach_hang_id","ky","tong_tien") WHERE "fin"."cong_no"."nguon" = 'no_cu' and "fin"."cong_no"."deleted_at" is null and not "fin"."cong_no"."luu_tru";--> statement-breakpoint
+CREATE INDEX "cong_no_so_hd_xuat_idx" ON "fin"."cong_no" USING btree ("so_hd_xuat") WHERE "fin"."cong_no"."so_hd_xuat" is not null;--> statement-breakpoint
+CREATE INDEX "thanh_toan_loai_ngay_idx" ON "fin"."thanh_toan" USING btree ("loai","ngay_tt");

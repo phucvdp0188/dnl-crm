@@ -1,7 +1,7 @@
 /**
  * Gia hạn dịch vụ có thời hạn, chữ ký số (S18). Đọc `KH_XEM`, ghi `TK_SUA`; danh sách nhắc `GH_XEM`.
  * Ghi nhận liên hệ cần cả `GH_XEM` và `TK_SUA`. Mọi lệnh ghi một bản ghi dùng `If-Match`; lệnh tạo và hành động
- * dùng thêm `Idempotency-Key`. Không gửi email hay Zalo.
+ * dùng thêm `Idempotency-Key`. Email nhắc hàng loạt chỉ xếp vào hàng đợi (`GuiThuGiaHanService`), không gửi Zalo.
  */
 import {
   Body,
@@ -42,6 +42,7 @@ import {
   DvchQuery,
   DvchUpdateBody,
 } from './dich-vu-co-han.service.js';
+import { GuiThuGiaHanService, RenewalEmailBody } from './gui-thu-gia-han.service.js';
 import { ContactBody, NhacGiaHanService, RenewalsQuery } from './nhac-gia-han.service.js';
 
 @Controller()
@@ -331,7 +332,31 @@ export class TermServicesController {
 /** Danh sách nhắc gia hạn gom hai loại (`gh_list_`). */
 @Controller()
 export class RenewalsController {
-  constructor(private readonly nhac: NhacGiaHanService) {}
+  constructor(
+    private readonly nhac: NhacGiaHanService,
+    private readonly guiThu: GuiThuGiaHanService,
+    private readonly idempotency: IdempotencyService,
+  ) {}
+
+  /** Xếp email nhắc gia hạn cho nhiều dòng; kết quả từng dòng. Cần như ghi nhận liên hệ: `GH_XEM` + `TK_SUA`. */
+  @Post('renewals::send-email')
+  @HttpCode(200)
+  @RequirePermission('GH_XEM', 'TK_SUA')
+  sendEmail(
+    @CurrentActor() actor: UserActor,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const input = parseBody(RenewalEmailBody, body);
+    return this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 200,
+      run: (tx) => this.guiThu.guiHangLoat(tx, actor, input, requestContext(req)),
+    });
+  }
 
   @Get('renewals')
   @RequirePermission('GH_XEM')

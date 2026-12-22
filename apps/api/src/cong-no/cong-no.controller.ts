@@ -24,6 +24,7 @@ import {
   AdjustBody,
   CongNoGhiService,
   GenerateBody,
+  GenerateRangeBody,
   ReceivablePaymentBody,
   RecalculateBody,
 } from './cong-no-ghi.service.js';
@@ -255,6 +256,30 @@ export class ReceivableWritesController {
       reply,
       status: 200,
       run: (tx) => this.ghi.generate(tx, actor, input, ctx),
+    });
+  }
+
+  /** Lập nhiều tháng (≤ 36) trong một transaction; xem trước không ghi, không cần Idempotency-Key. */
+  @Post('receivables::generate-range')
+  @HttpCode(200)
+  @RequirePermission('CN_LAP', 'CN_XEM')
+  generateRange(
+    @CurrentActor() actor: UserActor,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const input = parseBody(GenerateRangeBody, body);
+    const ctx = requestContext(req);
+    if (input.xem_truoc) {
+      return this.ghi.db.transaction((tx) => this.ghi.generateRange(tx, actor, input, ctx));
+    }
+    return this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 200,
+      run: (tx) => this.ghi.generateRange(tx, actor, input, ctx),
     });
   }
 
