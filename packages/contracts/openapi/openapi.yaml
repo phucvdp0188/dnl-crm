@@ -7134,6 +7134,154 @@ paths:
           $ref: '#/components/responses/Problem'
         '422':
           $ref: '#/components/responses/Problem'
+  /v1/tasks/{id}/customer-email:
+    get:
+      operationId: getTaskCustomerEmail
+      summary: Trạng thái và bản nháp email khách của công việc (CV_SUA)
+      description: >-
+        Quy tắc chống gửi trùng theo khách và mẫu việc trong tháng. Việc ngoài phạm vi: 404. Việc không gắn khách: 409 `cong_viec_khong_co_khach`.
+      tags: [task-emails]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskEmailStatus' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/tasks/{id}/customer-email:send:
+    post:
+      operationId: sendTaskCustomerEmail
+      summary: Gửi email khách theo công việc (CV_SUA)
+      description: >-
+        Xếp thư vào hàng đợi và ghi nhật ký, kết quả cập nhật sau. 409: `email_chua_bat`, `can_xac_nhan` (gửi lại cần `xac_nhan`), `vuot_gioi_han` (chỉ Quản lý, Admin vượt được), `het_han_muc`, `thieu_so_no`. `ok=false` khi hàng rào `EMAIL_CHE_DO` chặn (vẫn ghi lịch sử).
+      tags: [task-emails]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskEmailSend' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskEmailSendResult' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/task-emails:
+    get:
+      operationId: listTaskEmails
+      summary: Việc còn mở của một mẫu để gửi email hàng loạt (CV_SUA)
+      tags: [task-emails]
+      parameters:
+        - { name: mau_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: ky, in: query, schema: { type: string }, description: 'Bỏ trống = kỳ mới nhất' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskEmailBulkList' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/task-emails:bulk-send:
+    post:
+      operationId: bulkSendTaskEmails
+      summary: Gửi email hàng loạt theo nội dung mẫu, tối đa 50 việc (CV_SUA)
+      description: >-
+        Việc không gửi được nằm ở `bo_qua` hoặc `loi` kèm lý do. Đã gửi trong tháng thì cần `xac_nhan`. Hết hạn mức thì dừng phần còn lại. 409 `email_chua_bat`.
+      tags: [task-emails]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskEmailBulkSend' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskEmailBulkResult' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /v1/settings/task-emails:
+    get:
+      operationId: getTaskEmailSettings
+      summary: Cài đặt email khách theo công việc (CAIDAT)
+      tags: [task-emails]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskEmailSettings' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateTaskEmailSettings
+      summary: Sửa cài đặt email khách theo công việc (CAIDAT)
+      description: >-
+        Chỉ trường có mặt mới đổi. `tu_dong` mặc định tắt: khi bật, `jobs:daily` tự gửi lần 1 cho mẫu việc đặt "Tự động".
+      tags: [task-emails]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskEmailSettingsPatch' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskEmailSettings' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
   /v1/integrations/email:
     get:
       operationId: getEmailIntegration
@@ -18981,6 +19129,219 @@ components:
       properties:
         han_viec: { type: string, format: date }
         han_lich: { type: array, items: { type: string, format: date } }
+    TaskEmailStatus:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          cong_viec_id,
+          khach_hang_id,
+          ten_khach,
+          che_do,
+          co_mau,
+          ngay_tu_gui,
+          den,
+          tieu_de,
+          noi_dung,
+          thieu_so_no,
+          thang,
+          da_gui,
+          lan_tiep,
+          toi_da,
+          chan,
+          vuot,
+          gan_day,
+          canh_bao,
+          bat_gui,
+          han_muc_con_lai,
+          lich_su,
+        ]
+      properties:
+        cong_viec_id: { type: string, format: uuid }
+        khach_hang_id: { type: string, format: uuid }
+        ten_khach: { type: [string, 'null'] }
+        che_do: { $ref: '#/components/schemas/TaskEmailMode' }
+        co_mau: { type: boolean, description: Mẫu việc có nội dung email }
+        ngay_tu_gui: { type: [integer, 'null'] }
+        den:
+          {
+            type: string,
+            description: 'Người nhận mặc định, cách nhau bằng dấu phẩy; rỗng = khách chưa có email',
+          }
+        tieu_de: { type: string }
+        noi_dung: { type: string }
+        thieu_so_no:
+          { type: boolean, description: Mẫu cần số nợ mà không có; phải sửa nội dung trước khi gửi }
+        thang: { type: string }
+        da_gui: { type: integer }
+        lan_tiep: { type: integer }
+        toi_da: { type: integer }
+        chan: { type: boolean }
+        vuot: { type: boolean }
+        gan_day: { type: boolean }
+        canh_bao: { type: string }
+        bat_gui: { type: boolean }
+        han_muc_con_lai:
+          { type: [integer, 'null'], description: null = không giới hạn hoặc chưa bật gửi }
+        lich_su:
+          type: array
+          items: { $ref: '#/components/schemas/TaskEmailLog' }
+    TaskEmailMode:
+      type: string
+      enum: [khong, nhan_vien, tu_dong]
+    TaskEmailLog:
+      type: object
+      additionalProperties: false
+      required: [id, luc, lan_gui, thang, kieu, nguoi_gui, gui_toi, tieu_de, ket_qua]
+      properties:
+        id: { type: string, format: uuid }
+        luc: { type: [string, 'null'], format: date-time }
+        lan_gui: { type: [integer, 'null'] }
+        thang: { type: [string, 'null'] }
+        kieu: { type: [string, 'null'] }
+        nguoi_gui: { type: [string, 'null'], description: null = tự động }
+        gui_toi: { type: [string, 'null'] }
+        tieu_de: { type: [string, 'null'] }
+        ket_qua:
+          { type: [string, 'null'], description: 'Bắt đầu bằng "Lỗi" thì không tính vào số lần' }
+    TaskEmailSend:
+      type: object
+      additionalProperties: false
+      required: [tieu_de, noi_dung]
+      properties:
+        den:
+          {
+            type: string,
+            maxLength: 500,
+            description: 'Bỏ trống = người nhận mặc định; tối đa 10 địa chỉ',
+          }
+        tieu_de: { type: string, maxLength: 250 }
+        noi_dung: { type: string, maxLength: 8000 }
+        xac_nhan: { type: boolean, default: false }
+    TaskEmailSendResult:
+      type: object
+      additionalProperties: false
+      required: [id, lan, ok, ket_qua]
+      properties:
+        id: { type: string, format: uuid }
+        lan: { type: integer }
+        ok: { type: boolean }
+        ket_qua: { type: string }
+    TaskEmailBulkList:
+      type: object
+      additionalProperties: false
+      required: [mau, ky, cac_ky, thang, toi_da, bat_gui, han_muc_con_lai, mau_co_email, rows]
+      properties:
+        mau:
+          type: object
+          additionalProperties: false
+          required: [id, ten_viec, che_do, co_noi_dung]
+          properties:
+            id: { type: string, format: uuid }
+            ten_viec: { type: string }
+            che_do: { $ref: '#/components/schemas/TaskEmailMode' }
+            co_noi_dung: { type: boolean }
+        ky: { type: string }
+        cac_ky: { type: array, items: { type: string } }
+        thang: { type: string }
+        toi_da: { type: integer }
+        bat_gui: { type: boolean }
+        han_muc_con_lai: { type: [integer, 'null'] }
+        mau_co_email:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, ten_viec]
+            properties:
+              id: { type: string, format: uuid }
+              ten_viec: { type: string }
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/TaskEmailBulkRow' }
+    TaskEmailBulkRow:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          cong_viec_id,
+          code,
+          khach_hang_id,
+          ten_khach,
+          email,
+          ky,
+          han_xu_ly,
+          trang_thai,
+          nguoi_thuc_hien,
+          da_gui,
+          lan_cuoi,
+        ]
+      properties:
+        cong_viec_id: { type: string, format: uuid }
+        code: { type: string }
+        khach_hang_id: { type: string, format: uuid }
+        ten_khach: { type: string }
+        email: { type: string }
+        ky: { type: [string, 'null'] }
+        han_xu_ly: { type: [string, 'null'], format: date }
+        trang_thai: { type: [string, 'null'] }
+        nguoi_thuc_hien: { type: [string, 'null'] }
+        da_gui: { type: integer }
+        lan_cuoi: { type: [string, 'null'], format: date-time }
+    TaskEmailBulkSend:
+      type: object
+      additionalProperties: false
+      required: [ids]
+      properties:
+        ids: { type: array, minItems: 1, maxItems: 50, items: { type: string, format: uuid } }
+        xac_nhan: { type: boolean, default: false }
+    TaskEmailBulkResult:
+      type: object
+      additionalProperties: false
+      required: [da_xep, bo_qua, loi]
+      properties:
+        da_xep: { type: integer }
+        bo_qua: { type: array, items: { $ref: '#/components/schemas/TaskEmailSkip' } }
+        loi: { type: array, items: { $ref: '#/components/schemas/TaskEmailSkip' } }
+    TaskEmailSkip:
+      type: object
+      additionalProperties: false
+      required: [cong_viec_id, ly_do]
+      properties:
+        cong_viec_id: { type: string, format: uuid }
+        ly_do: { type: string }
+    TaskEmailSettings:
+      type: object
+      additionalProperties: false
+      required:
+        [tu_dong, toi_da_thang, cach_ngay, tu_dong_moi_ngay, giu_lai, bat_gui, ten_cong_ty, bien]
+      properties:
+        tu_dong: { type: boolean }
+        toi_da_thang: { type: integer }
+        cach_ngay: { type: integer }
+        tu_dong_moi_ngay: { type: integer }
+        giu_lai: { type: integer }
+        bat_gui: { type: boolean }
+        ten_cong_ty: { type: string }
+        bien:
+          type: array
+          description: Biến dùng được trong mẫu
+          items:
+            type: object
+            additionalProperties: false
+            required: [ten, nhan]
+            properties:
+              ten: { type: string }
+              nhan: { type: string }
+    TaskEmailSettingsPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        tu_dong: { type: boolean }
+        toi_da_thang: { type: integer, minimum: 1, maximum: 31 }
+        cach_ngay: { type: integer, minimum: 0, maximum: 31 }
+        tu_dong_moi_ngay: { type: integer, minimum: 1, maximum: 1000 }
+        giu_lai: { type: integer, minimum: 0, maximum: 10000 }
     TaskTemplate:
       type: object
       additionalProperties: false
@@ -19010,6 +19371,10 @@ components:
           so_chi_khach,
           ten_lich_nghia_vu,
           canh_bao_lech_han,
+          email_kh_che_do,
+          email_kh_ngay_gui,
+          email_kh_tieu_de,
+          email_kh_noi_dung,
         ]
       properties:
         id: { type: string, format: uuid }
@@ -19037,6 +19402,10 @@ components:
         ten_lich_nghia_vu: { type: [string, 'null'] }
         canh_bao_lech_han:
           { oneOf: [{ $ref: '#/components/schemas/DateWarning' }, { type: 'null' }] }
+        email_kh_che_do: { $ref: '#/components/schemas/TaskEmailMode' }
+        email_kh_ngay_gui: { type: [integer, 'null'], minimum: 1, maximum: 28 }
+        email_kh_tieu_de: { type: [string, 'null'], maxLength: 250 }
+        email_kh_noi_dung: { type: [string, 'null'], maxLength: 8000 }
     TaskTemplateList:
       type: object
       additionalProperties: false
@@ -19066,6 +19435,10 @@ components:
         lich_nghia_vu_id: { type: [string, 'null'], format: uuid }
         kich_hoat: { type: boolean }
         chi_khach: { type: array, items: { type: string, format: uuid } }
+        email_kh_che_do: { $ref: '#/components/schemas/TaskEmailMode' }
+        email_kh_ngay_gui: { type: [integer, 'null'], minimum: 1, maximum: 28 }
+        email_kh_tieu_de: { type: [string, 'null'], maxLength: 250 }
+        email_kh_noi_dung: { type: [string, 'null'], maxLength: 8000 }
     TaskTemplateUpdate:
       type: object
       additionalProperties: false
@@ -19088,6 +19461,10 @@ components:
         lich_nghia_vu_id: { type: [string, 'null'], format: uuid }
         kich_hoat: { type: boolean }
         chi_khach: { type: array, items: { type: string, format: uuid } }
+        email_kh_che_do: { $ref: '#/components/schemas/TaskEmailMode' }
+        email_kh_ngay_gui: { type: [integer, 'null'], minimum: 1, maximum: 28 }
+        email_kh_tieu_de: { type: [string, 'null'], maxLength: 250 }
+        email_kh_noi_dung: { type: [string, 'null'], maxLength: 8000 }
     ComplianceItemTemplate:
       type: object
       additionalProperties: false

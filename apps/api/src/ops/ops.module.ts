@@ -12,6 +12,12 @@ import {
   TasksController,
   TaskTransferController,
 } from './ops.controllers.js';
+import {
+  TaskEmailSettingsController,
+  TaskEmailsBulkController,
+  TaskEmailsController,
+} from './task-emails.controller.js';
+import { TaskEmailsService } from './task-emails.service.js';
 import { ProjectsService } from './projects.service.js';
 import { TasksService } from './tasks.service.js';
 
@@ -22,6 +28,9 @@ import { TasksService } from './tasks.service.js';
     ProjectsController,
     TasksController,
     TaskTransferController,
+    TaskEmailsController,
+    TaskEmailsBulkController,
+    TaskEmailSettingsController,
     CommentsController,
     NotificationsController,
     PushTokensController,
@@ -30,6 +39,7 @@ import { TasksService } from './tasks.service.js';
   providers: [
     ProjectsService,
     TasksService,
+    TaskEmailsService,
     CommentsService,
     DuyetViecService,
     IdempotencyService,

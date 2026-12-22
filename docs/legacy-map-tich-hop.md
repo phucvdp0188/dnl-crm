@@ -148,7 +148,7 @@ hoặc người bấm gửi (khi có `@`), dự phòng `EmailCongTy`. Thân HTML
 | E36 | **Mọi lần gửi ghi `CV_EmailKH`** (việc, khách, mẫu, tháng, lần, thời điểm, người gửi hoặc `TỰ ĐỘNG`, kiểu `Thủ công`/`Hàng loạt`/`Tự động`, gửi tới, tiêu đề ≤ 250, kết quả `Đã gửi` hoặc `Lỗi: …`), kể cả khi lỗi        | `mk_sendCore_`                |
 | E37 | Gửi hàng loạt: tối đa **50** việc mỗi lần bấm, cần `CV_SUA`; lỗi "hạn mức" thì dừng phần còn lại                                                                                                                          | `mk_bulkSend_`                |
 | E38 | Tự động 06:00 (`mk_daily_`): mẫu `Tự động` có nội dung, việc chưa xong, tạo trong **40 ngày**, đến `EmailNgayGui`; khách phải `Đang hợp tác` và có email; tối đa `EmailCV_TuDongMoiNgay` (40) thư; dừng khi hạn mức ≤ `EmailCV_GiuLai` (20) | `mk_daily_`, `mk_caiDat_`     |
-| E39 | Hệ mới: dữ liệu `CV_EmailKH` → `ops.cong_viec_email_kh` và 4 cột `email_kh_*` của mẫu việc **đã chuyển ở S7-M2, chưa bật gửi** (ADR-008 dòng 73, 156)                                                                      | ADR-008                       |
+| E39 | Hệ mới: dữ liệu `CV_EmailKH` → `ops.cong_viec_email_kh` và 4 cột `email_kh_*` của mẫu việc chuyển ở S7-M2; API gửi và bước tự động làm ở S63 (tự động tắt mặc định, `EmailCV_TuDong`) | ADR-008, ADR-010 mục 3 |
 
 ## 3. Zalo OA – kết nối, token, gọi API (`Zalo.js`, `ZaloNV.js` mục OAuth)
 

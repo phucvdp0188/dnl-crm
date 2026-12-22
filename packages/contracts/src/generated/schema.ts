@@ -3279,6 +3279,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tasks/{id}/customer-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trạng thái và bản nháp email khách của công việc (CV_SUA)
+         * @description Quy tắc chống gửi trùng theo khách và mẫu việc trong tháng. Việc ngoài phạm vi: 404. Việc không gắn khách: 409 `cong_viec_khong_co_khach`.
+         */
+        get: operations["getTaskCustomerEmail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}/customer-email:send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi email khách theo công việc (CV_SUA)
+         * @description Xếp thư vào hàng đợi và ghi nhật ký, kết quả cập nhật sau. 409: `email_chua_bat`, `can_xac_nhan` (gửi lại cần `xac_nhan`), `vuot_gioi_han` (chỉ Quản lý, Admin vượt được), `het_han_muc`, `thieu_so_no`. `ok=false` khi hàng rào `EMAIL_CHE_DO` chặn (vẫn ghi lịch sử).
+         */
+        post: operations["sendTaskCustomerEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/task-emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Việc còn mở của một mẫu để gửi email hàng loạt (CV_SUA) */
+        get: operations["listTaskEmails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/task-emails:bulk-send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi email hàng loạt theo nội dung mẫu, tối đa 50 việc (CV_SUA)
+         * @description Việc không gửi được nằm ở `bo_qua` hoặc `loi` kèm lý do. Đã gửi trong tháng thì cần `xac_nhan`. Hết hạn mức thì dừng phần còn lại. 409 `email_chua_bat`.
+         */
+        post: operations["bulkSendTaskEmails"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/settings/task-emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cài đặt email khách theo công việc (CAIDAT) */
+        get: operations["getTaskEmailSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Sửa cài đặt email khách theo công việc (CAIDAT)
+         * @description Chỉ trường có mặt mới đổi. `tu_dong` mặc định tắt: khi bật, `jobs:daily` tự gửi lần 1 cho mẫu việc đặt "Tự động".
+         */
+        patch: operations["updateTaskEmailSettings"];
+        trace?: never;
+    };
     "/v1/integrations/email": {
         parameters: {
             query?: never;
@@ -8382,6 +8480,141 @@ export interface components {
             han_viec: string;
             han_lich: string[];
         };
+        TaskEmailStatus: {
+            /** Format: uuid */
+            cong_viec_id: string;
+            /** Format: uuid */
+            khach_hang_id: string;
+            ten_khach: string | null;
+            che_do: components["schemas"]["TaskEmailMode"];
+            /** @description Mẫu việc có nội dung email */
+            co_mau: boolean;
+            ngay_tu_gui: number | null;
+            /** @description Người nhận mặc định, cách nhau bằng dấu phẩy; rỗng = khách chưa có email */
+            den: string;
+            tieu_de: string;
+            noi_dung: string;
+            /** @description Mẫu cần số nợ mà không có; phải sửa nội dung trước khi gửi */
+            thieu_so_no: boolean;
+            thang: string;
+            da_gui: number;
+            lan_tiep: number;
+            toi_da: number;
+            chan: boolean;
+            vuot: boolean;
+            gan_day: boolean;
+            canh_bao: string;
+            bat_gui: boolean;
+            /** @description null = không giới hạn hoặc chưa bật gửi */
+            han_muc_con_lai: number | null;
+            lich_su: components["schemas"]["TaskEmailLog"][];
+        };
+        /** @enum {string} */
+        TaskEmailMode: "khong" | "nhan_vien" | "tu_dong";
+        TaskEmailLog: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            luc: string | null;
+            lan_gui: number | null;
+            thang: string | null;
+            kieu: string | null;
+            /** @description null = tự động */
+            nguoi_gui: string | null;
+            gui_toi: string | null;
+            tieu_de: string | null;
+            /** @description Bắt đầu bằng "Lỗi" thì không tính vào số lần */
+            ket_qua: string | null;
+        };
+        TaskEmailSend: {
+            /** @description Bỏ trống = người nhận mặc định; tối đa 10 địa chỉ */
+            den?: string;
+            tieu_de: string;
+            noi_dung: string;
+            /** @default false */
+            xac_nhan: boolean;
+        };
+        TaskEmailSendResult: {
+            /** Format: uuid */
+            id: string;
+            lan: number;
+            ok: boolean;
+            ket_qua: string;
+        };
+        TaskEmailBulkList: {
+            mau: {
+                /** Format: uuid */
+                id: string;
+                ten_viec: string;
+                che_do: components["schemas"]["TaskEmailMode"];
+                co_noi_dung: boolean;
+            };
+            ky: string;
+            cac_ky: string[];
+            thang: string;
+            toi_da: number;
+            bat_gui: boolean;
+            han_muc_con_lai: number | null;
+            mau_co_email: {
+                /** Format: uuid */
+                id: string;
+                ten_viec: string;
+            }[];
+            rows: components["schemas"]["TaskEmailBulkRow"][];
+        };
+        TaskEmailBulkRow: {
+            /** Format: uuid */
+            cong_viec_id: string;
+            code: string;
+            /** Format: uuid */
+            khach_hang_id: string;
+            ten_khach: string;
+            email: string;
+            ky: string | null;
+            /** Format: date */
+            han_xu_ly: string | null;
+            trang_thai: string | null;
+            nguoi_thuc_hien: string | null;
+            da_gui: number;
+            /** Format: date-time */
+            lan_cuoi: string | null;
+        };
+        TaskEmailBulkSend: {
+            ids: string[];
+            /** @default false */
+            xac_nhan: boolean;
+        };
+        TaskEmailBulkResult: {
+            da_xep: number;
+            bo_qua: components["schemas"]["TaskEmailSkip"][];
+            loi: components["schemas"]["TaskEmailSkip"][];
+        };
+        TaskEmailSkip: {
+            /** Format: uuid */
+            cong_viec_id: string;
+            ly_do: string;
+        };
+        TaskEmailSettings: {
+            tu_dong: boolean;
+            toi_da_thang: number;
+            cach_ngay: number;
+            tu_dong_moi_ngay: number;
+            giu_lai: number;
+            bat_gui: boolean;
+            ten_cong_ty: string;
+            /** @description Biến dùng được trong mẫu */
+            bien: {
+                ten: string;
+                nhan: string;
+            }[];
+        };
+        TaskEmailSettingsPatch: {
+            tu_dong?: boolean;
+            toi_da_thang?: number;
+            cach_ngay?: number;
+            tu_dong_moi_ngay?: number;
+            giu_lai?: number;
+        };
         TaskTemplate: {
             /** Format: uuid */
             id: string;
@@ -8412,6 +8645,10 @@ export interface components {
             so_chi_khach: number;
             ten_lich_nghia_vu: string | null;
             canh_bao_lech_han: components["schemas"]["DateWarning"] | null;
+            email_kh_che_do: components["schemas"]["TaskEmailMode"];
+            email_kh_ngay_gui: number | null;
+            email_kh_tieu_de: string | null;
+            email_kh_noi_dung: string | null;
         };
         TaskTemplateList: {
             rows: components["schemas"]["TaskTemplate"][];
@@ -8439,6 +8676,10 @@ export interface components {
             lich_nghia_vu_id?: string | null;
             kich_hoat?: boolean;
             chi_khach?: string[];
+            email_kh_che_do?: components["schemas"]["TaskEmailMode"];
+            email_kh_ngay_gui?: number | null;
+            email_kh_tieu_de?: string | null;
+            email_kh_noi_dung?: string | null;
         };
         TaskTemplateUpdate: {
             ten_viec?: string;
@@ -8463,6 +8704,10 @@ export interface components {
             lich_nghia_vu_id?: string | null;
             kich_hoat?: boolean;
             chi_khach?: string[];
+            email_kh_che_do?: components["schemas"]["TaskEmailMode"];
+            email_kh_ngay_gui?: number | null;
+            email_kh_tieu_de?: string | null;
+            email_kh_noi_dung?: string | null;
         };
         ComplianceItemTemplate: {
             /** Format: uuid */
@@ -17622,6 +17867,177 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    getTaskCustomerEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskEmailStatus"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    sendTaskCustomerEmail: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskEmailSend"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskEmailSendResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    listTaskEmails: {
+        parameters: {
+            query: {
+                mau_id: string;
+                /** @description Bỏ trống = kỳ mới nhất */
+                ky?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskEmailBulkList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    bulkSendTaskEmails: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskEmailBulkSend"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskEmailBulkResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getTaskEmailSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskEmailSettings"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateTaskEmailSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskEmailSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskEmailSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     getEmailIntegration: {

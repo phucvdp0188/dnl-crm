@@ -640,6 +640,10 @@ hồ sơ ghi "chưa gửi thông báo nợ". Chỉ bật sau khi đã cấu hìn
 tiến trình API gửi (mục 17.5). Kết quả log: `nhac_no_bat`, `nhac_no_da_xep`, `nhac_no_loi`, `rui_ro_bat`, `rui_ro_da_xu_ly`,
 `rui_ro_loi`, `tin_di_da_dong`, `tin_di_da_xoa_noi_dung`, `tin_di_loi`.
 
+Bước `email_khach_cong_viec` (S63) **tắt mặc định**: chỉ chạy khi `EmailCV_TuDong` = `true` (`PATCH /v1/settings/task-emails`,
+CAIDAT) và có cổng gửi (mục 17). Chỉ bật khi chuyển hẳn, cùng ngày tắt `mk_daily_` của hệ cũ, để khách không nhận hai thư.
+Kết quả log: `email_cv_bat`, `email_cv_da_xep`, `email_cv_loi`.
+
 ```bash
 sudo cp /opt/dnl-crm/ops/staging/dnl-jobs-daily.service /opt/dnl-crm/ops/staging/dnl-jobs-daily.timer /etc/systemd/system/
 sudo systemctl daemon-reload

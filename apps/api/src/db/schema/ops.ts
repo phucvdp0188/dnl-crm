@@ -318,7 +318,7 @@ export const mauCongViec = ops.table(
     checklist: text('checklist').array(),
     lichNghiaVuId: uuid('lich_nghia_vu_id').references((): AnyPgColumn => lichNghiaVu.id),
     kichHoat: boolean('kich_hoat').notNull().default(true),
-    /* Chuyển dữ liệu, chưa bật gửi email ở module này. */
+    /* Email gửi khách theo việc của mẫu (`ops/email-cong-viec.ts`). */
     emailKhCheDo: text('email_kh_che_do'),
     emailKhNgayGui: integer('email_kh_ngay_gui'),
     emailKhTieuDe: text('email_kh_tieu_de'),

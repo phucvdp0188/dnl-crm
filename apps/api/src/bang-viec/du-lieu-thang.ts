@@ -254,7 +254,8 @@ export async function napThang(
               'khoan_no', (select jsonb_agg(x.khoan_no_id) from ops.cong_viec_khoan_no x
                            where x.cong_viec_id = v.id),
               'ngay_email', (select min(e.luc) from ops.cong_viec_email_kh e
-                             where e.cong_viec_id = v.id and e.deleted_at is null)) r
+                             where e.cong_viec_id = v.id and e.deleted_at is null
+                               and coalesce(e.ket_qua, '') not like 'Lỗi%')) r
             from ops.cong_viec v
             where v.deleted_at is null and exists (select 1 from ops.cong_viec_khoan_no x
               where x.cong_viec_id = v.id
