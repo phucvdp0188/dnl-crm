@@ -6,6 +6,7 @@ import { Bang, LoiHop, NutHop, The } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { ngay, tien } from '../../lib/dinh-dang';
 import { useQuyen } from '../../lib/hooks';
+import { FormDeNghiTT } from './de-nghi-thanh-toan';
 import { FormLapDoiChieu } from './doi-chieu';
 import { FormGiaHan } from './gia-han';
 import { NhanCongNo, NhanTuoiNo } from './index';
@@ -57,6 +58,11 @@ function TheCongNo({ khachId }: { khachId: string }) {
         {coQuyen('CN_THU') && rows.length ? (
           <NutHop nut="Thu nhanh" ten="Thu nhanh công nợ" chinh>
             {(dong) => <FormThu khachId={khachId} dong={rows} xong={dong} />}
+          </NutHop>
+        ) : null}
+        {rows.length ? (
+          <NutHop nut="Đề nghị thanh toán">
+            {() => <FormDeNghiTT khachId={khachId} dong={rows} />}
           </NutHop>
         ) : null}
         {coQuyen('CN_LAP', 'CN_XEM') ? (

@@ -31,6 +31,7 @@ import type { S } from '../../lib/kieu';
 import { docPdf, moPdf } from '../../lib/tai-tep';
 import { BangSo } from './bang-so';
 import { NoiDungMau, TabCongNo, useTenNhanVien } from './chung';
+import { FormDoiChieuHangLoat } from './doi-chieu-hang-loat';
 import { daChot, MAU_DOI_CHIEU } from './quy-tac-van-hanh';
 
 type BienBan = S['Reconciliation'];
@@ -40,6 +41,7 @@ const NhanDoiChieu = ({ tt }: { tt: BienBan['trang_thai'] }) => (
 );
 
 export function DanhSachDoiChieu() {
+  const coQuyen = useQuyen();
   const khach = useSearchParams().get('khach_hang_id') ?? undefined;
   const [tt, setTt] = useState('');
   const ds = useDanhSach(['reconciliations', khach, tt], (cursor) =>
@@ -57,7 +59,13 @@ export function DanhSachDoiChieu() {
   );
   return (
     <>
-      <TieuDe ten="Đối chiếu công nợ" phu="Biên bản lập từ thẻ Công nợ của từng khách." />
+      <TieuDe ten="Đối chiếu công nợ" phu="Biên bản lập từ thẻ Công nợ của từng khách.">
+        {coQuyen('CN_LAP', 'CN_XEM') ? (
+          <NutHop nut="Lập hàng loạt" ten="Lập đối chiếu hàng loạt">
+            {(dong) => <FormDoiChieuHangLoat xong={dong} />}
+          </NutHop>
+        ) : null}
+      </TieuDe>
       <TabCongNo />
       <LocNhanh ten="Trạng thái" luaChon={luaChon('TT_DC')} value={tt} doi={setTt} />
       {khach ? (

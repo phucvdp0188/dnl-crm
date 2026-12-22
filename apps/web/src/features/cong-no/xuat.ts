@@ -1,4 +1,4 @@
-import { ngay } from '../../lib/dinh-dang';
+import { ngay, nhan } from '../../lib/dinh-dang';
 import type { S } from '../../lib/kieu';
 import { bangPhang } from '../../lib/xuat';
 import { TRANG_THAI_CN, TUOI_NO, traThua } from './quy-tac';
@@ -75,5 +75,73 @@ export function bangXuatCongNo(rows: Dong[]) {
       tien(t.giam_tru, true),
       tien(t.con_lai, true),
     ],
+  );
+}
+
+/** Cùng cột với tab Phiếu thu. Người bị giới hạn mảng không có tổng từ máy chủ nên cộng từ các dòng. */
+export function bangXuatPhieuThu(rows: S['Receipt'][]) {
+  return bangPhang(
+    'Phiếu thu',
+    [
+      'Mã',
+      'Ngày thu',
+      'Mã khách',
+      'Khách',
+      'Số tiền',
+      'Hình thức',
+      'Người thu',
+      'Phân bổ',
+      'Ghi chú',
+    ],
+    rows.map((r) => [
+      r.code,
+      ngay(r.ngay_tt),
+      r.ma_khach_hang ?? '',
+      r.ten_khach_hang ?? '—',
+      { v: r.so_tien, tien: true },
+      nhan('HINH_THUC_TT', r.hinh_thuc),
+      r.ten_nguoi_thu ?? '—',
+      r.phan_bo.map((p) => `${p.code}${p.ky ? ` (${p.ky})` : ''}: ${p.so_tien}`).join('; '),
+      r.ghi_chu ?? '',
+    ]),
+    [
+      { v: `Tổng (${rows.length} phiếu)`, dam: true },
+      '',
+      '',
+      '',
+      { v: rows.reduce((n, r) => n + r.so_tien, 0), tien: true, dam: true },
+    ],
+  );
+}
+
+export function bangXuatHoaDon(rows: S['OutputInvoiceItem'][]) {
+  return bangPhang(
+    'Hóa đơn đầu ra',
+    [
+      'Loại',
+      'Mã',
+      'Mã khách',
+      'Khách',
+      'Diễn giải',
+      'Kỳ',
+      'Tổng tiền',
+      'Đã thu',
+      'Còn lại',
+      'Số hóa đơn',
+      'Ngày hóa đơn',
+    ],
+    rows.map((r) => [
+      r.loai === 'CN' ? 'Công nợ' : 'Đơn hàng',
+      r.code,
+      r.ma_khach_hang ?? '',
+      r.ten_khach_hang ?? '—',
+      r.dien_giai,
+      r.ky ?? '',
+      { v: r.tong_tien, tien: true },
+      { v: r.da_thu, tien: true },
+      { v: r.con_lai, tien: true },
+      r.so_hd ?? '',
+      r.ngay_hd ? ngay(r.ngay_hd) : '',
+    ]),
   );
 }

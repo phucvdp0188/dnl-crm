@@ -32,7 +32,10 @@ import { useGhi, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { layHetTrang, tenTepXuat } from '../../lib/xuat';
 import { TabCongNo } from './chung';
+import { FormDeNghiTT } from './de-nghi-thanh-toan';
 import { FormLapPhi } from './form-lap-phi';
+import { FormLapNhieuThang } from './lap-nhieu-thang';
+import { FormNhapNoCu } from './nhap-no-cu';
 import { FormThu } from './form-thu';
 import {
   LOAI_GIAM_TRU,
@@ -145,6 +148,14 @@ export function DanhSachCongNo() {
             {(dong) => <FormLapPhi xong={dong} />}
           </NutHop>
         ) : null}
+        {coQuyen('CN_LAP', 'CN_XEM') ? (
+          <>
+            <NutHop nut="Lập nhiều tháng" ten="Lập phí nhiều tháng">
+              {(dong) => <FormLapNhieuThang xong={dong} />}
+            </NutHop>
+            <NutHop nut="Nhập nợ cũ">{(dong) => <FormNhapNoCu xong={dong} />}</NutHop>
+          </>
+        ) : null}
         <Link className="nut" href="/fee-tiers">
           Bậc thang
         </Link>
@@ -249,6 +260,11 @@ export function ChiTietCongNo({ id }: { id: string }) {
             {coQuyen('CN_THU') && conNo(d) ? (
               <NutHop nut="Thu tiền" ten="Thu tiền công nợ" chinh>
                 {(dong) => <FormThu khachId={d.khach_hang_id} dong={[d]} xong={dong} />}
+              </NutHop>
+            ) : null}
+            {coQuyen('CN_XEM') && conNo(d) ? (
+              <NutHop nut="Đề nghị thanh toán">
+                {() => <FormDeNghiTT khachId={d.khach_hang_id} dong={[d]} />}
               </NutHop>
             ) : null}
             {coQuyen('CN_GIAMTRU') && !d.luu_tru ? (
