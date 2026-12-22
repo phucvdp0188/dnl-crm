@@ -731,7 +731,7 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ## 8. Lộ trình hoàn thiện và tiến độ
 
-Cập nhật ngày 2026-12-22, đến S66 (trên `main` đã có K01–K17, S52, S61–S65; S66 là PR web Website; migration mới nhất `0029`). Cập nhật lại mục này mỗi khi một phiên được merge.
+Cập nhật ngày 2026-12-22, đến S68 (trên `main` đã có K01–K17, S52, S61–S65; S68 là PR web Website; migration mới nhất `0029`). Cập nhật lại mục này mỗi khi một phiên được merge.
 Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
 [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
@@ -747,7 +747,7 @@ và không tính vào bảng dưới.
 | Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 146 | 216 dòng | khoảng 68% |
 
 "Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
-ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S66 merge). Phiên S52 (API Tổng quan bổ sung) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
+ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S68 merge). Phiên S52 (API Tổng quan bổ sung) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
 
 ### 8.2 Lộ trình
 
@@ -784,7 +784,7 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 - Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).
 - Còn lại của K15 (cần API trước): nhập đơn từ file, tạo khách ngay trên đơn, chọn người giới thiệu trên đơn. Xem [`handover/S56.md`](handover/S56.md).
 - Sau S64: bấm thử Email khách trên staging (chi tiết công việc, gửi hàng loạt, cài đặt). Xem [`handover/S64.md`](handover/S64.md).
-- Sau S66: đặt `WEB_KET_NOI_KHOA` trên staging, thử bằng `web:ky-thu` (runbook mục 19) rồi xem Cài đặt → Website. Xem [`handover/S66.md`](handover/S66.md).
+- Sau S68: đặt `WEB_KET_NOI_KHOA` trên staging, thử bằng `web:ky-thu` (runbook mục 19) rồi xem Cài đặt → Website. Xem [`handover/S68.md`](handover/S68.md).
 
 **Chờ chủ dự án**
 

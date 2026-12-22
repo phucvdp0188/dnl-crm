@@ -1,4 +1,4 @@
-/** S66: Cài đặt → Website. Yêu cầu của plugin được ký giả tại đây, chỉ gửi tới API trên máy. */
+/** S68: Cài đặt → Website. Yêu cầu của plugin được ký giả tại đây, chỉ gửi tới API trên máy. */
 import { createHmac, randomBytes } from 'node:crypto';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { chon, dangNhap, kiemDienThoai, nut, o, the } from './ho-tro';
