@@ -3923,6 +3923,339 @@ paths:
           $ref: '#/components/responses/Problem'
         '422':
           $ref: '#/components/responses/Problem'
+  /v1/receipts:
+    get:
+      operationId: listReceipts
+      summary: Danh sách phiếu thu của khách, kèm phân bổ vào các khoản (CN_XEM)
+      description: >-
+        Phiếu loại thu của khách (thu công nợ và thu đơn hàng). Chỉ khách trong phạm vi; người bị giới hạn mảng
+        chỉ thấy phiếu có phân bổ vào khoản thuộc mảng mình, số tiền và phân bổ chỉ tính phần đó, `tong.tong_tien` là null.
+      tags: [receivables]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
+        - {
+            name: khach_hang_id,
+            in: query,
+            required: false,
+            schema: { type: string, format: uuid },
+          }
+        - { name: tu, in: query, required: false, schema: { type: string, format: date } }
+        - { name: den, in: query, required: false, schema: { type: string, format: date } }
+        - { name: hinh_thuc, in: query, required: false, schema: { type: string } }
+        - { name: nguoi_thu, in: query, required: false, schema: { type: string, format: uuid } }
+        - {
+            name: nguon,
+            in: query,
+            required: false,
+            schema: { type: string, enum: [cong_no, don_hang] },
+          }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReceiptPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/receivables:payment-request:
+    post:
+      operationId: createPaymentRequest
+      summary: Đề nghị thanh toán và mã QR VietQR cho các khoản còn nợ của một khách (CN_XEM)
+      description: >-
+        Chỉ đọc, không cần Idempotency-Key. Không gửi `cong_no_ids` thì lấy mọi khoản còn nợ của khách (không gồm lưu trữ,
+        chờ số liệu). Chọn đúng một dòng của khách thu theo quý thì gom các tháng cùng quý còn nợ (`Billing.js:cn_quyGroup_`).
+        `so_tien` mặc định là tổng còn lại. Nội dung chuyển khoản mặc định `<MST hoặc mã khách> TT CONG NO` (không dấu, tối đa 50).
+        `409 chua_cau_hinh_ngan_hang` khi chưa cài tài khoản nhận tiền; `409 khong_co_no` khi không còn khoản nào.
+      tags: [receivables]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentRequestInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentRequest' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/receivables:payment-request-pdf:
+    post:
+      operationId: createPaymentRequestPdf
+      summary: PDF đề nghị thanh toán kèm QR (CN_XEM)
+      description: Cùng đầu vào và quy tắc với `/v1/receivables:payment-request`; dựng lại mỗi lần gọi, không lưu kho tệp.
+      tags: [receivables]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentRequestInput' }
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/settings/payment-account:
+    get:
+      operationId: getPaymentAccount
+      summary: Tài khoản nhận tiền dùng dựng QR (CN_XEM)
+      tags: [receivables]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentAccount' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: savePaymentAccount
+      summary: Cài tài khoản nhận tiền (CAIDAT)
+      description: Ghi `NganHang_BIN`, `SoTK`, `ChuTaiKhoan` (không gửi `chu_tai_khoan` thì giữ nguyên). PUT tự lặp lại an toàn.
+      tags: [receivables]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentAccountInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentAccount' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/receivables:import-old:
+    post:
+      operationId: importOldReceivables
+      summary: Nhập nợ cũ (xem trước hoặc ghi) (CN_LAP + CN_XEM)
+      description: >-
+        `Billing.js:debt_oldAnalyze_`, `debt_oldCommit_`. Web đọc Excel hoặc dán rồi gửi `rows`. Mỗi dòng ra `moi`, `da_co`
+        (đã nhập trước đó), `trung_file` hoặc `loi`; chỉ dòng `moi` được ghi. Khóa chống trùng `khách + kỳ + tổng tiền`, có unique
+        index ở database nên nhập hai lần hay hai người nhập cùng lúc không nhân đôi. `xem_truoc = true` không ghi và không cần
+        Idempotency-Key. `409 khong_co_dong_moi` khi ghi mà không có dòng mới.
+      tags: [receivables]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Bắt buộc khi `xem_truoc` là false.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ImportOldInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportOldResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/receivables:import-old/template:
+    get:
+      operationId: getImportOldTemplate
+      summary: Tải mẫu CSV nhập nợ cũ (CN_LAP)
+      tags: [receivables]
+      responses:
+        '200':
+          description: CSV UTF-8 (có BOM)
+          content:
+            text/csv:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/output-invoices:
+    get:
+      operationId: listOutputInvoices
+      summary: Khoản công nợ và đơn hàng theo tình trạng xuất hóa đơn đầu ra (CN_XEM)
+      description: >-
+        Công nợ (không gồm nợ cũ, lưu trữ, tổng 0) và, với người có `DH_XEM`, đơn hàng không hủy. Phân trang theo vị trí
+        (`cursor` là số). `tong` tính trên toàn bộ kết quả lọc.
+      tags: [receivables]
+      parameters:
+        - { name: tt, in: query, required: false, schema: { type: string, enum: [chua, da] } }
+        - {
+            name: da_thu,
+            in: query,
+            required: false,
+            schema: { type: string, enum: ['true', 'false'] },
+          }
+        - {
+            name: khach_hang_id,
+            in: query,
+            required: false,
+            schema: { type: string, format: uuid },
+          }
+        - { name: loai, in: query, required: false, schema: { type: string, enum: [CN, DH] } }
+        - { name: tu, in: query, required: false, schema: { type: string, format: date } }
+        - { name: den, in: query, required: false, schema: { type: string, format: date } }
+        - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
+        - {
+            name: limit,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 1000, default: 200 },
+          }
+        - { name: cursor, in: query, required: false, schema: { type: integer, minimum: 0 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OutputInvoicePage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/output-invoices:set-number:
+    post:
+      operationId: setOutputInvoiceNumber
+      summary: Ghi hoặc bỏ số hóa đơn đầu ra cho nhiều mục (CN_LAP; đơn hàng cần thêm DH_SUA)
+      description: >-
+        `Finance.js:fin_hdSet_`. `so` rỗng = bỏ số. Chỉ đổi số và ngày hóa đơn: **không đổi** tiền, đã thu hay còn lại.
+        Kết quả từng mục: `da_ghi`, `khong_tim_thay` (không có hoặc ngoài phạm vi), `khong_duoc_phep`.
+      tags: [receivables]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetInvoiceNumberInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SetInvoiceNumberResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/output-invoices:import:
+    post:
+      operationId: importOutputInvoices
+      summary: Nhập bảng kê hóa đơn đã xuất, ghép với khoản chưa có số (CN_LAP)
+      description: >-
+        Ghép theo MST người mua và tổng tiền: khoản công nợ chưa có số, kỳ cũ nhất trước; rồi đơn hàng. Chưa ghép
+        "cộng nhiều kỳ liền nhau": dòng không khớp (`khong_khop`) ghi tay bằng `:set-number`. `xem_truoc = true` không ghi
+        và không cần Idempotency-Key.
+      tags: [receivables]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Bắt buộc khi `xem_truoc` là false.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ImportInvoicesInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportInvoicesResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/reconciliations:bulk:
+    post:
+      operationId: bulkCreateReconciliations
+      summary: Lập biên bản đối chiếu nháp cho nhiều khách (CN_LAP)
+      description: >-
+        `Finance.js:fin_dcBulk_`. Kết quả từng khách (`da_tao`, `bo_qua` khi không còn nợ và `chi_con_no`, `loi`); một khách lỗi
+        không làm hỏng khách khác. Không gửi gì: gửi từng biên bản bằng `:send`.
+      tags: [reconciliations]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReconciliationBulkInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReconciliationBulkResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/renewals:send-email:
+    post:
+      operationId: sendRenewalEmails
+      summary: Xếp email nhắc gia hạn cho nhiều dòng, kết quả từng dòng (GH_XEM + TK_SUA)
+      description: >-
+        Chỉ **xếp** thư vào hàng đợi `sys.tin_di` qua hàng rào `EMAIL_CHE_DO` (mặc định `tat`: không xếp gì,
+        `kenh_email_bat = false`, mọi dòng hợp lệ ra `khong_gui: kenh_tat`). Chỉ khi thư được xếp mới ghi nhận liên hệ
+        (`da_gui_email`, lần nhắc cuối). Một thư cho mỗi kỳ hạn mỗi ngày. Chưa gửi thật cho khách (câu hỏi Q22).
+      tags: [renewals]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RenewalEmailInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RenewalEmailResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/receivables:generate-range:
+    post:
+      operationId: generateReceivablesRange
+      summary: Lập phí định kỳ nhiều tháng, tối đa 36 (CN_LAP + CN_XEM)
+      description: >-
+        `Billing.js:debt_generateRange_`. Lập lần lượt từng tháng trong một transaction; chạy lại không tạo thêm dòng.
+        `xem_truoc = true`: chỉ tính, không cần Idempotency-Key. `400` khi `den` sau tháng hiện tại hoặc quá 36 tháng.
+      tags: [receivables]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Bắt buộc khi `xem_truoc` là false.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReceivableGenerateRange' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReceivableGenerateRangeResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
   /v1/receivables:recalculate:
     post:
       operationId: recalculateReceivables
@@ -17065,6 +17398,22 @@ components:
         xem_truoc:
           type: boolean
           default: false
+    ReceivableGenerateRange:
+      type: object
+      additionalProperties: false
+      required: [tu]
+      properties:
+        tu: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+        den:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+          description: Mặc định bằng `tu`; nhỏ hơn `tu` thì tự đảo. Không quá tháng hiện tại, tối đa 36 tháng.
+        tinh_lai:
+          type: boolean
+          default: false
+          description: Sau khi lập, tính lại các dòng phí định kỳ chưa thu đủ của những tháng đó.
+        khach_hang_id: { type: string, format: uuid }
+        xem_truoc: { type: boolean, default: false }
     ReceivableGenerateResult:
       type: object
       additionalProperties: false
@@ -21368,3 +21717,473 @@ components:
             doanh_thu: { type: [integer, 'null'] }
             da_thu: { type: [integer, 'null'] }
             don_moi: { type: [integer, 'null'] }
+    ReceiptPage:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor, tong]
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/Receipt' }
+        next_cursor: { type: [string, 'null'] }
+        tong:
+          type: object
+          additionalProperties: false
+          required: [so_phieu, tong_tien]
+          properties:
+            so_phieu: { type: integer }
+            tong_tien: { type: [integer, 'null'] }
+    Receipt:
+      type: object
+      required:
+        [
+          id,
+          code,
+          khach_hang_id,
+          ngay_tt,
+          so_tien,
+          hinh_thuc,
+          nguoi_thu,
+          ghi_chu,
+          phan_bo,
+          created_at,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        khach_hang_id: { type: [string, 'null'], format: uuid }
+        ma_khach_hang: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        ngay_tt: { type: [string, 'null'], format: date }
+        so_tien: { type: integer }
+        hinh_thuc: { type: [string, 'null'] }
+        nguoi_thu: { type: [string, 'null'], format: uuid }
+        ten_nguoi_thu: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+        link_chung_tu: { type: [string, 'null'] }
+        don_hang_id: { type: [string, 'null'], format: uuid }
+        phan_bo:
+          type: array
+          items:
+            type: object
+            required: [cong_no_id, code, ky, so_tien]
+            properties:
+              cong_no_id: { type: [string, 'null'], format: uuid }
+              code: { type: string }
+              ky: { type: [string, 'null'] }
+              so_tien: { type: integer }
+        created_at: { type: string, format: date-time }
+    PaymentRequestInput:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        cong_no_ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { type: string, format: uuid }
+        so_tien: { type: integer, minimum: 1 }
+        noi_dung: { type: string, maxLength: 120 }
+    PaymentRequest:
+      type: object
+      additionalProperties: false
+      required: [khach_hang, dong, tong_con_lai, so_tien, noi_dung, qr]
+      properties:
+        khach_hang:
+          type: object
+          required: [id, code, ten, mst]
+          properties:
+            id: { type: string, format: uuid }
+            code: { type: string }
+            ten: { type: [string, 'null'] }
+            mst: { type: [string, 'null'] }
+        dong:
+          type: array
+          items:
+            type: object
+            required: [cong_no_id, code, ky, dien_giai, han_tt, con_lai]
+            properties:
+              cong_no_id: { type: string, format: uuid }
+              code: { type: string }
+              ky: { type: string }
+              dien_giai: { type: [string, 'null'] }
+              han_tt: { type: [string, 'null'], format: date }
+              con_lai: { type: integer }
+        tong_con_lai: { type: integer }
+        so_tien: { type: integer }
+        noi_dung: { type: string, description: Không dấu, chữ hoa, tối đa 50 ký tự. }
+        qr:
+          type: object
+          additionalProperties: false
+          required: [payload, svg, ngan_hang, so_tai_khoan, chu_tai_khoan]
+          properties:
+            payload: { type: string, description: Chuỗi VietQR (EMVCo) có CRC. }
+            svg: { type: string, description: Ảnh QR dạng SVG. }
+            ngan_hang:
+              type: object
+              required: [bin, ten, ten_day_du]
+              properties:
+                bin: { type: string }
+                ten: { type: [string, 'null'] }
+                ten_day_du: { type: [string, 'null'] }
+            so_tai_khoan: { type: string }
+            chu_tai_khoan: { type: string }
+    PaymentAccountInput:
+      type: object
+      additionalProperties: false
+      required: [bin, so_tai_khoan]
+      properties:
+        bin: { type: string, pattern: '^\d{6}$' }
+        so_tai_khoan: { type: string, pattern: '^\d{4,19}$' }
+        chu_tai_khoan: { type: string, maxLength: 100 }
+    PaymentAccount:
+      type: object
+      additionalProperties: false
+      required:
+        [da_cai, bin, so_tai_khoan, chu_tai_khoan, ten_ngan_hang, ten_day_du, ngan_hang_ho_tro]
+      properties:
+        da_cai: { type: boolean }
+        bin: { type: string }
+        so_tai_khoan: { type: string }
+        chu_tai_khoan: { type: string }
+        ten_ngan_hang: { type: [string, 'null'] }
+        ten_day_du: { type: [string, 'null'] }
+        ngan_hang_ho_tro:
+          type: array
+          items:
+            type: object
+            required: [bin, ten, ten_day_du]
+            properties:
+              bin: { type: string }
+              ten: { type: string }
+              ten_day_du: { type: string }
+    ImportOldCell:
+      oneOf:
+        - { type: string, maxLength: 300 }
+        - { type: number }
+        - { type: 'null' }
+    ImportOldInput:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 2000
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ten_khach: { $ref: '#/components/schemas/ImportOldCell' }
+              mst: { $ref: '#/components/schemas/ImportOldCell' }
+              ma_khach: { $ref: '#/components/schemas/ImportOldCell' }
+              ky: { $ref: '#/components/schemas/ImportOldCell' }
+              so_tien: { $ref: '#/components/schemas/ImportOldCell' }
+              da_thu: { $ref: '#/components/schemas/ImportOldCell' }
+              dien_giai: { $ref: '#/components/schemas/ImportOldCell' }
+              han_tt: { $ref: '#/components/schemas/ImportOldCell' }
+        ky_mac_dinh: { $ref: '#/components/schemas/ImportOldCell' }
+        han_tt: { $ref: '#/components/schemas/ImportOldCell' }
+        dien_giai: { type: string, maxLength: 300 }
+        chon:
+          type: array
+          description: Chỉ ghi các dòng này (theo `stt`); bỏ trống là mọi dòng `moi`.
+          items: { type: integer, minimum: 1 }
+        xem_truoc: { type: boolean, default: false }
+    ImportOldResult:
+      type: object
+      additionalProperties: false
+      required:
+        [xem_truoc, ky_mac_dinh, dong, so_moi, so_da_co, so_loi, tong_con_lai_moi, da_ghi, ma]
+      properties:
+        xem_truoc: { type: boolean }
+        ky_mac_dinh: { type: string }
+        dong:
+          type: array
+          items:
+            type: object
+            required:
+              [
+                stt,
+                trang_thai,
+                loi,
+                khach_hang_id,
+                ma_khach_hang,
+                ten_khach_hang,
+                khop_theo,
+                ky,
+                so_tien,
+                da_thu,
+                dien_giai,
+                han_tt,
+              ]
+            properties:
+              stt: { type: integer }
+              trang_thai: { type: string, enum: [moi, da_co, trung_file, loi] }
+              loi: { type: [string, 'null'] }
+              khach_hang_id: { type: [string, 'null'], format: uuid }
+              ma_khach_hang: { type: [string, 'null'] }
+              ten_khach_hang: { type: [string, 'null'] }
+              khop_theo: { type: [string, 'null'], enum: [ma, mst, ten, null] }
+              ky: { type: [string, 'null'] }
+              so_tien: { type: [integer, 'null'] }
+              da_thu: { type: integer }
+              dien_giai: { type: string }
+              han_tt: { type: string, format: date }
+        so_moi: { type: integer }
+        so_da_co: { type: integer }
+        so_loi: { type: integer }
+        tong_con_lai_moi: { type: integer }
+        da_ghi: { type: integer }
+        ma:
+          type: array
+          items: { type: string }
+    OutputInvoiceItem:
+      type: object
+      required:
+        [loai, id, code, khach_hang_id, ngay, dien_giai, tong_tien, da_thu, con_lai, so_hd, ngay_hd]
+      properties:
+        loai: { type: string, enum: [CN, DH] }
+        id: { type: string, format: uuid }
+        code: { type: string }
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach_hang: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        ngay: { type: string }
+        ky: { type: [string, 'null'] }
+        dien_giai: { type: string }
+        tong_tien: { type: integer }
+        da_thu: { type: integer }
+        con_lai: { type: integer }
+        so_hd: { type: [string, 'null'] }
+        ngay_hd: { type: [string, 'null'], format: date }
+    OutputInvoicePage:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor, tong]
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/OutputInvoiceItem' }
+        next_cursor: { type: [integer, 'null'] }
+        tong:
+          type: object
+          additionalProperties: false
+          required: [so_muc, chua_xuat, chua_xuat_da_thu, tien_chua_xuat]
+          properties:
+            so_muc: { type: integer }
+            chua_xuat: { type: integer }
+            chua_xuat_da_thu: { type: integer }
+            tien_chua_xuat: { type: integer }
+    SetInvoiceNumberInput:
+      type: object
+      additionalProperties: false
+      required: [muc, so]
+      properties:
+        muc:
+          type: array
+          minItems: 1
+          maxItems: 300
+          items:
+            type: object
+            additionalProperties: false
+            required: [loai, id]
+            properties:
+              loai: { type: string, enum: [CN, DH] }
+              id: { type: string, format: uuid }
+        so: { type: string, maxLength: 60, description: Rỗng là bỏ số. }
+        ngay: { type: string, format: date }
+    SetInvoiceNumberResult:
+      type: object
+      additionalProperties: false
+      required: [ket_qua, tong]
+      properties:
+        ket_qua:
+          type: array
+          items:
+            type: object
+            required: [loai, id, ket_qua]
+            properties:
+              loai: { type: string, enum: [CN, DH] }
+              id: { type: string, format: uuid }
+              ket_qua: { type: string, enum: [da_ghi, khong_tim_thay, khong_duoc_phep] }
+        tong:
+          type: object
+          required: [da_ghi, loi]
+          properties:
+            da_ghi: { type: integer }
+            loi: { type: integer }
+    ImportInvoicesInput:
+      type: object
+      additionalProperties: false
+      required: [dong]
+      properties:
+        dong:
+          type: array
+          minItems: 1
+          maxItems: 2000
+          items:
+            type: object
+            additionalProperties: false
+            required: [so, ngay, mst_nguoi_mua, tong_tien]
+            properties:
+              so:
+                oneOf:
+                  - { type: string, maxLength: 60 }
+                  - { type: number }
+              ky_hieu: { type: string, maxLength: 20 }
+              mau_so: { type: string, maxLength: 20 }
+              ngay: { type: string, format: date }
+              mst_nguoi_mua: { type: string, maxLength: 30 }
+              tong_tien: { type: integer, minimum: 0 }
+        xem_truoc: { type: boolean, default: false }
+    ImportInvoicesResult:
+      type: object
+      additionalProperties: false
+      required: [xem_truoc, dong, tong, da_ghi]
+      properties:
+        xem_truoc: { type: boolean }
+        dong:
+          type: array
+          items:
+            type: object
+            required: [stt, trang_thai, ly_do, loai, id, so_hd, ngay]
+            properties:
+              stt: { type: integer }
+              trang_thai: { type: string, enum: [khop, khong_khop, da_ghi, loi] }
+              ly_do: { type: [string, 'null'] }
+              loai: { type: [string, 'null'], enum: [CN, DH, null] }
+              id: { type: [string, 'null'], format: uuid }
+              so_hd: { type: string }
+              ngay: { type: string }
+        tong:
+          type: object
+          required: [khop, khong_khop, da_ghi, loi]
+          properties:
+            khop: { type: integer }
+            khong_khop: { type: integer }
+            da_ghi: { type: integer }
+            loi: { type: integer }
+        da_ghi: { type: integer }
+    ReconciliationBulkInput:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_ids]
+      properties:
+        khach_hang_ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items: { type: string, format: uuid }
+        tu: { type: string, format: date }
+        den: { type: string, format: date }
+        chi_con_no: { type: boolean, default: true }
+    ReconciliationBulkResult:
+      type: object
+      additionalProperties: false
+      required: [ket_qua, tong]
+      properties:
+        ket_qua:
+          type: array
+          items:
+            type: object
+            required: [khach_hang_id, trang_thai, ly_do, doi_chieu_id, code, cuoi_ky]
+            properties:
+              khach_hang_id: { type: string, format: uuid }
+              trang_thai: { type: string, enum: [da_tao, bo_qua, loi] }
+              ly_do: { type: [string, 'null'] }
+              doi_chieu_id: { type: [string, 'null'], format: uuid }
+              code: { type: [string, 'null'] }
+              cuoi_ky: { type: [integer, 'null'] }
+        tong:
+          type: object
+          required: [da_tao, bo_qua, loi]
+          properties:
+            da_tao: { type: integer }
+            bo_qua: { type: integer }
+            loi: { type: integer }
+    RenewalEmailInput:
+      type: object
+      additionalProperties: false
+      required: [muc]
+      properties:
+        muc:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [loai, id]
+            properties:
+              loai: { type: string, enum: [cks, dv] }
+              id: { type: string, format: uuid }
+        loi_nhan: { type: string, maxLength: 1000 }
+    RenewalEmailResult:
+      type: object
+      additionalProperties: false
+      required: [ket_qua, tong, kenh_email_bat]
+      properties:
+        ket_qua:
+          type: array
+          items:
+            type: object
+            required: [loai, id, code, trang_thai, ly_do, so_nguoi_nhan]
+            properties:
+              loai: { type: string, enum: [cks, dv] }
+              id: { type: string, format: uuid }
+              code: { type: [string, 'null'] }
+              trang_thai: { type: string, enum: [da_xep, khong_gui, loi] }
+              ly_do:
+                type: [string, 'null']
+                description: >-
+                  `kenh_tat`, `khong_co_email`, `chi_zalo`, `dia_chi_sai`, `bo_qua`, `da_xep_hom_nay` (khong_gui);
+                  `khong_tim_thay`, `khong_con_hieu_luc`, `da_xu_ly`, `khong_co_han` (loi).
+              so_nguoi_nhan: { type: integer }
+        tong:
+          type: object
+          required: [da_xep, khong_gui, loi]
+          properties:
+            da_xep: { type: integer }
+            khong_gui: { type: integer }
+            loi: { type: integer }
+        kenh_email_bat: { type: boolean }
+    ReceivableGenerateRangeResult:
+      type: object
+      additionalProperties: false
+      required: [tu, den, xem_truoc, thang, so_dong, tong_tien, chi_tiet, tinh_lai]
+      properties:
+        tu: { type: string }
+        den: { type: string }
+        xem_truoc: { type: boolean }
+        thang:
+          type: array
+          items:
+            type: object
+            required: [ky, so_dong, tong_tien]
+            properties:
+              ky: { type: string }
+              so_dong: { type: integer }
+              tong_tien: { type: integer }
+        so_dong: { type: integer }
+        tong_tien: { type: integer }
+        chi_tiet:
+          type: array
+          items: { $ref: '#/components/schemas/ReceivableGenerateResult' }
+        tinh_lai:
+          type: object
+          required: [so_dong_doi, dong]
+          properties:
+            so_dong_doi: { type: integer }
+            dong:
+              type: array
+              items:
+                type: object
+                required: [khach_hang_id, ky, so_dong_doi]
+                properties:
+                  khach_hang_id: { type: string, format: uuid }
+                  ky: { type: string }
+                  so_dong_doi: { type: integer }

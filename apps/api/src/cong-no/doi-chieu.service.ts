@@ -46,6 +46,19 @@ export const ReconPreviewBody = z.strictObject({
 });
 export const ReconCreateBody = ReconPreviewBody;
 
+/** Đối chiếu hàng loạt (`Finance.js:fin_dcBulk_`): lập biên bản nháp cho nhiều khách một lần. */
+export const ReconBulkBody = z.strictObject({
+  khach_hang_ids: z
+    .array(z.uuid())
+    .min(1)
+    .max(200)
+    .refine((a) => new Set(a).size === a.length, 'Khách bị trùng'),
+  tu: ngay.optional(),
+  den: ngay.optional(),
+  /** Bỏ qua khách không còn nợ (số dư cuối kỳ ≤ 0). Mặc định có, như hệ cũ khi chọn "chỉ còn nợ". */
+  chi_con_no: z.boolean().default(true),
+});
+
 export const ReconListQuery = z.object({
   khach_hang_id: z.uuid().optional(),
   trang_thai: z.enum(E.TT_DC.ma as [string, ...string[]]).optional(),
@@ -221,6 +234,80 @@ export class DoiChieuService {
       tx,
     );
     return this.view(actor, tx, row!, true);
+  }
+
+  /**
+   * `fin_dcBulk_`: lập biên bản `nhap` cho từng khách; kết quả **từng khách**, một khách lỗi không làm hỏng
+   * khách khác (mỗi khách một savepoint). Không gửi gì: gửi từng biên bản bằng `:send`.
+   */
+  async taoHangLoat(
+    tx: DbOrTx,
+    actor: UserActor,
+    input: z.infer<typeof ReconBulkBody>,
+    ctx: RequestContext,
+  ) {
+    chiNhanVien(actor);
+    canMangTatCa(actor);
+    const ket_qua: {
+      khach_hang_id: string;
+      trang_thai: 'da_tao' | 'bo_qua' | 'loi';
+      ly_do: string | null;
+      doi_chieu_id: string | null;
+      code: string | null;
+      cuoi_ky: number | null;
+    }[] = [];
+    for (const id of input.khach_hang_ids) {
+      const r = await (tx as Db)
+        .transaction(async (sp) => {
+          if (input.chi_con_no) {
+            await this.khach(sp, actor, id, true);
+            const { kq } = await this.tinh(sp, id, input.tu, input.den);
+            if (kq.cuoi_ky <= 0) {
+              return {
+                khach_hang_id: id,
+                trang_thai: 'bo_qua' as const,
+                ly_do: 'khong_con_no',
+                doi_chieu_id: null,
+                code: null,
+                cuoi_ky: kq.cuoi_ky,
+              };
+            }
+          }
+          const v = await this.create(
+            sp,
+            actor,
+            { khach_hang_id: id, tu: input.tu, den: input.den },
+            ctx,
+          );
+          return {
+            khach_hang_id: id,
+            trang_thai: 'da_tao' as const,
+            ly_do: null,
+            doi_chieu_id: v.id as string,
+            code: v.code as string,
+            cuoi_ky: (v.cuoi_ky as number | null) ?? null,
+          };
+        })
+        .catch((e: unknown) => {
+          if (!(e instanceof ProblemError)) throw e;
+          // Ngoài phạm vi và không tồn tại cùng một mã, không lộ khách ngoài phạm vi.
+          const khongCo = e.status === 403 || e.status === 404;
+          return {
+            khach_hang_id: id,
+            trang_thai: 'loi' as const,
+            ly_do: khongCo ? 'khong_tim_thay' : e.code,
+            doi_chieu_id: null,
+            code: null,
+            cuoi_ky: null,
+          };
+        });
+      ket_qua.push(r);
+    }
+    const dem = (t: string) => ket_qua.filter((k) => k.trang_thai === t).length;
+    return {
+      ket_qua,
+      tong: { da_tao: dem('da_tao'), bo_qua: dem('bo_qua'), loi: dem('loi') },
+    };
   }
 
   async view(actor: UserActor, tx: DbOrTx, row: DoiChieuRow, chiTiet = false) {

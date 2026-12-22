@@ -40,6 +40,7 @@ import {
   hau_rui_ro_trung,
   hau_trung_hoa_don_thang,
   hau_trung_lap_phi,
+  hau_trung_no_cu,
 } from './cong-no.js';
 import {
   chuyen_bao_cao,
@@ -662,6 +663,7 @@ export function transform(
     issues,
   );
   hau_trung_lap_phi(bang.get('fin.cong_no') ?? [], issues);
+  hau_trung_no_cu(bang.get('fin.cong_no') ?? [], issues);
   hau_rui_ro_trung(bang.get('fin.rui_ro_no') ?? [], issues);
   {
     const hdt = hau_trung_hoa_don_thang(bang.get('fin.hoa_don_thang') ?? [], issues);
