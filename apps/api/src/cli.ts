@@ -13,6 +13,7 @@ import { randomPassword } from './auth/password/random-password.js';
 import { datLaiMatKhauCli } from './users/reset-password-cli.js';
 import { chayJobHangNgay, guiThuThu } from './tich-hop/email/lenh-cli.js';
 import { doiKhoaTichHop, zaloThu } from './tich-hop/zalo/lenh-cli.js';
+import { kyThuWeb } from './tich-hop/web/ky-thu.js';
 
 /**
  * Lệnh quản trị:
@@ -25,6 +26,8 @@ import { doiKhoaTichHop, zaloThu } from './tich-hop/zalo/lenh-cli.js';
  *   node dist/cli.js email:thu <địa chỉ>   (một thư thử qua đúng cổng và hàng rào; cần thêm EMAIL_*)
  *   node dist/cli.js zalo:test        (gọi thông tin OA; cần ZALO_*, TICH_HOP_KHOA)
  *   node dist/cli.js tich-hop:doi-khoa (mã hóa lại bí mật Zalo bằng TICH_HOP_KHOA; khóa cũ ở TICH_HOP_KHOA_CU)
+ *   node dist/cli.js web:ky-thu <ping|lead|woo|track> [--url …]   (gửi yêu cầu giả ký như plugin; cần
+ *                                  WEB_KET_NOI_KHOA, không cần DATABASE_URL)
  *   node dist/cli.js check-storage   (thử kho file S3 bằng file giả; chỉ cần FILE_S3_*)
  * Còn lại chỉ cần DATABASE_URL (`jobs:daily` đọc thêm EMAIL_* để biết có xếp thư hay không).
  */
@@ -171,6 +174,9 @@ async function main(argv: string[]): Promise<void> {
       }
       return;
     }
+    case 'web:ky-thu':
+      process.stdout.write(`${await kyThuWeb(args)}\n`);
+      return;
     case 'zalo:test':
     case 'tich-hop:doi-khoa': {
       const pool = createPool(databaseUrl());
@@ -186,7 +192,7 @@ async function main(argv: string[]): Promise<void> {
     }
     default:
       throw new Error(
-        'Lệnh: migrate | seed | seed-he-thong-tk | create-admin <username> | reset-password <username> | jobs:daily | email:thu <địa chỉ> | zalo:test | tich-hop:doi-khoa',
+        'Lệnh: migrate | seed | seed-he-thong-tk | create-admin <username> | reset-password <username> | jobs:daily | email:thu <địa chỉ> | zalo:test | tich-hop:doi-khoa | web:ky-thu <ping|lead|woo|track>',
       );
   }
 }

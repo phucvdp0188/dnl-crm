@@ -1,4 +1,4 @@
-import { da_thu, HANH_DONG_TRA_VE, ma_enum, tinh_don } from '@dnl/domain';
+import { da_thu, HANH_DONG_TRA_VE, ma_enum, tinh_don, tach_the_ref_web } from '@dnl/domain';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -59,6 +59,19 @@ async function kiem_so_dong(
   const loi: string[] = [];
   const bang_cua_sheet = (sheet: string, dich: string) =>
     sheet === 'CH_DanhMuc' ? ['sys.danh_muc', 'sys.cai_dat'] : [dich];
+  const kiem_ma = async (x: string) => {
+    const codes = (tf.get(x) ?? []).map((d) => String(d.code));
+    const { rows } = await c.query<{ co: number; thua: number }>(
+      `select
+         (select count(*)::int from ${ten_bang(x)} where code = any($1::text[]) and deleted_at is null) as co,
+         (select count(*)::int from ${ten_bang(x)} t join mig.load_ledger l on l.bang = $2 and l.code = t.code
+           where t.deleted_at is null and t.code <> all($1::text[])) as thua`,
+      [codes, x],
+    );
+    if (rows[0]!.co !== codes.length)
+      loi.push(`${x}: DB ${rows[0]!.co} ≠ transform ${codes.length}`);
+    if (rows[0]!.thua > 0) loi.push(`${x}: ${rows[0]!.thua} dòng ETL cũ chưa xóa mềm`);
+  };
   for (const b of BANG) {
     const so_nguon = lay_sheet(nguon, b.sheet).length;
     const bang = bang_cua_sheet(b.sheet, b.dich);
@@ -71,20 +84,10 @@ async function kiem_so_dong(
           (so_sinh ? ` − sinh ${so_sinh}` : ''),
       );
     }
-    for (const x of bang) {
-      const codes = (tf.get(x) ?? []).map((d) => String(d.code));
-      const { rows } = await c.query<{ co: number; thua: number }>(
-        `select
-           (select count(*)::int from ${ten_bang(x)} where code = any($1::text[]) and deleted_at is null) as co,
-           (select count(*)::int from ${ten_bang(x)} t join mig.load_ledger l on l.bang = $2 and l.code = t.code
-             where t.deleted_at is null and t.code <> all($1::text[])) as thua`,
-        [codes, x],
-      );
-      if (rows[0]!.co !== codes.length)
-        loi.push(`${x}: DB ${rows[0]!.co} ≠ transform ${codes.length}`);
-      if (rows[0]!.thua > 0) loi.push(`${x}: ${rows[0]!.thua} dòng ETL cũ chưa xóa mềm`);
-    }
+    for (const x of bang) await kiem_ma(x);
   }
+  // Bảng dẫn xuất, không có sheet riêng.
+  await kiem_ma('crm.web_lead');
   for (const [con, [cha, cot]] of Object.entries(BANG_CON)) {
     const ids = (tf.get(cha) ?? []).map((d) => String(d.id));
     const { rows } = await c.query<{ n: number }>(
@@ -1029,7 +1032,12 @@ async function kiem_mau(
           if (!dich || !goc || dich === 'code') continue;
           if (qt !== 'giu' && qt !== 'giu!') continue;
           if (bang === 'sys.cai_dat' || DAN_XUAT.has(`${bang}.${dich}`)) continue;
-          const s = goc[nguon_cot] ?? '';
+          let s = goc[nguon_cot] ?? '';
+          // Thẻ `[WEB:ref]` đã tách sang `crm.web_lead` (`hau_web_lead`).
+          if (bang === 'crm.co_hoi' && dich === 'ghi_chu') {
+            const tach = tach_the_ref_web(s);
+            if (tach.ref.length) s = tach.ghi_chu;
+          }
           const mong = s.trim() === '' ? null : s;
           if ((r[dich] ?? null) !== mong) {
             loi.push(

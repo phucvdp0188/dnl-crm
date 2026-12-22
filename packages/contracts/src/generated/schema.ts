@@ -3377,6 +3377,31 @@ export interface paths {
         patch: operations["updateTaskEmailSettings"];
         trace?: never;
     };
+    "/v1/integrations/wordpress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trạng thái kết nối website (CAIDAT)
+         * @description Khóa nằm ở biến môi trường; chỉ cho biết đã có hay chưa, không bao giờ trả khóa.
+         */
+        get: operations["getWebsiteIntegration"];
+        put?: never;
+        /**
+         * Cầu nối website WordPress (không đăng nhập, xác thực bằng HMAC của plugin)
+         * @description Giữ nguyên giao thức `Web.js` để plugin "DNL Connector" chỉ đổi URL và khóa: thân `{ts, payload, sig}`, `sig = hex(HMAC-SHA256(ts + "." + payload, khóa))`, `ts` là giây, lệch tối đa 600. `payload` là chuỗi JSON `{action: ping|lead|track, …}`. Nhận mọi `Content-Type`. **Luôn trả HTTP 200** `{ok, data}` hoặc `{ok: false, error}` (thông điệp tiếng Việt như hệ cũ), trừ thân quá 64 KB (413).
+         */
+        post: operations["wordpressWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Bật tắt kết nối website và chọn người nhận khách (CAIDAT) */
+        patch: operations["updateWebsiteIntegration"];
+        trace?: never;
+    };
     "/v1/integrations/email": {
         parameters: {
             query?: never;
@@ -8077,6 +8102,52 @@ export interface components {
             };
             nhac_no_qua_zalo: boolean;
             bang_kenh: components["schemas"]["ZaloChannelRow"][];
+        };
+        WebsiteRequest: {
+            /** @description Thời điểm ký */
+            ts: number;
+            /** @description Chuỗi JSON của yêu cầu */
+            payload: string;
+            /** @description HMAC-SHA256 hex */
+            sig: string;
+        };
+        WebsiteResponse: {
+            ok: boolean;
+            data?: {
+                [key: string]: unknown;
+            };
+            error?: string;
+        };
+        WebsiteStatus: {
+            co_khoa: boolean;
+            /** @description Đang trong thời gian xoay khóa */
+            co_khoa_cu: boolean;
+            bat: boolean;
+            /** @description Địa chỉ dán vào ô "Địa chỉ app" của plugin */
+            url: string;
+            /**
+             * Format: uuid
+             * @description Người đã chọn; null = theo mặc định
+             */
+            nguoi_nhan_id: string | null;
+            /** @description Người sẽ nhận khách tiếp theo (người đã chọn còn hoạt động, không thì Admin đầu tiên) */
+            nguoi_nhan_thuc_te: {
+                /** Format: uuid */
+                id: string;
+                ho_ten: string;
+            } | null;
+            /**
+             * Format: date-time
+             * @description Lần gọi đúng chữ ký gần nhất
+             */
+            lan_cuoi: string | null;
+            so_lead_30_ngay: number;
+            so_lead: number;
+        };
+        WebsiteConfigPatch: {
+            bat?: boolean;
+            /** Format: uuid */
+            nguoi_nhan_id?: string | null;
         };
         EmailStatus: {
             /** @enum {string} */
@@ -18033,6 +18104,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskEmailSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getWebsiteIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebsiteStatus"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    wordpressWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebsiteRequest"];
+            };
+        };
+        responses: {
+            /** @description Đã xử lý hoặc từ chối (xem `ok`) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebsiteResponse"];
+                };
+            };
+            413: components["responses"]["Problem"];
+        };
+    };
+    updateWebsiteIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebsiteConfigPatch"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebsiteStatus"];
                 };
             };
             400: components["responses"]["Problem"];

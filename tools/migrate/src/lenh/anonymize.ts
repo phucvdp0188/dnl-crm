@@ -45,6 +45,8 @@ export type LoaiGiaTri =
   /** Nhiều link, mỗi dòng một link (cột file của hệ cũ): thay từng link, giữ số dòng. */
   | 'ds_link'
   | 'van_ban'
+  /** `CoHoi.GhiChu`: thay chữ, giữ thẻ `[WEB:ref]` (ETL tách sang `crm.web_lead`). */
+  | 'van_ban_giu_the_web'
   /** Văn bản tự do, giữ các mã `BC…`, `CV…`, `DA…`, `DH…` nhắc trong câu (ADR-008 mục 7). */
   | 'van_ban_giu_ma'
   /** `PMKT_ThongTin.TKChiTiet`: mỗi dòng "số hiệu = tên"; giữ số hiệu, thay tên. */
@@ -121,7 +123,12 @@ export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGi
     DiaChi: 'dia_chi',
     GhiChu: 'van_ban',
   },
-  CoHoi: { TenCH: 'van_ban', TenDNMoi: 'ten_dn', LyDoThua: 'van_ban', GhiChu: 'van_ban' },
+  CoHoi: {
+    TenCH: 'van_ban',
+    TenDNMoi: 'ten_dn',
+    LyDoThua: 'van_ban',
+    GhiChu: 'van_ban_giu_the_web',
+  },
   CoHoi_HoatDong: { NoiDung: 'van_ban' },
   BaoGia: {
     TenKhach: 'ten_dn',
@@ -653,6 +660,7 @@ function an_json(
   return s;
 }
 
+const MAU_THE_WEB = /\[WEB:[^\]\n]+\]/g;
 /** Mã nghiệp vụ nhắc trong văn bản, giữ lại để còn lần theo được. */
 const MAU_MA_TRONG_CAU = /\b(?:BC|CV|DA|DH)\d{3,}\b/g;
 const MAU_EMAIL = /[^\s,;+→]+@[^\s,;+→]+/g;
@@ -661,6 +669,11 @@ const MAU_EMAIL = /[^\s,;+→]+@[^\s,;+→]+/g;
 export function an_o(bo: BoAnDanh, loai: LoaiGiaTri, s: string): string {
   if (s.trim() === '') return s;
   switch (loai) {
+    case 'van_ban_giu_the_web': {
+      const the = s.match(MAU_THE_WEB) ?? [];
+      const con = s.replace(MAU_THE_WEB, '').trim();
+      return [con ? bo.thay('van_ban', con) : '', ...the].filter(Boolean).join('\n');
+    }
     case 'van_ban_giu_tien_to':
       return an_van_ban_giu_tien_to(bo, s);
     case 'ds_link':

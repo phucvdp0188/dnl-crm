@@ -65,6 +65,7 @@ describe('mọi route phải khai báo quyền', () => {
       'PublicQuotesController.view (public/quotes)',
       'PublicReportsController.decide (public/reports)',
       'PublicReportsController.view (public/reports)',
+      'WebsitePublicController.nhan (integrations)',
       'ZaloPublicController.callback (integrations/zalo)',
       'ZaloPublicController.webhook (integrations/zalo)',
     ]);

@@ -3,8 +3,10 @@ import fastifyCookie from '@fastify/cookie';
 import type { NestApplicationOptions, Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import type { FastifyInstance } from 'fastify';
 import { AppModule } from './app.module.js';
 import { loadEnv, type Env } from './config/env.js';
+import { nhanMoiContentType } from './tich-hop/web/noi-dung.js';
 
 export interface CreateAppOptions extends NestApplicationOptions {
   env?: Env;
@@ -25,6 +27,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<NestFas
     { rawBody: true, ...nestOptions },
   );
   await app.register(fastifyCookie);
+  nhanMoiContentType(app.getHttpAdapter().getInstance() as unknown as FastifyInstance);
   app.enableCors({
     origin: env.CORS_ORIGINS,
     credentials: true,

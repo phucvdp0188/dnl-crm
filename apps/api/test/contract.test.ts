@@ -74,6 +74,7 @@ describe('OpenAPI khớp API', () => {
         '/v1/user-accounts',
         '/v1/outbox',
         '/v1/outbox/{id}:retry',
+        '/v1/integrations/wordpress',
         '/v1/integrations/email',
         '/v1/integrations/email:test',
         '/v1/integrations/zalo',

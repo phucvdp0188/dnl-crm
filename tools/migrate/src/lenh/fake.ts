@@ -400,6 +400,14 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
       NguoiTao: ai(),
       GhiChu: co(0.4) ? cau() : '',
     });
+    // Thẻ chống trùng của form website (`Web.js`), không lấy thêm số ngẫu nhiên để dữ liệu khác không đổi.
+    if (i % 17 === 0) {
+      const d = ch[i]!;
+      d.NguonKhach = 'Website';
+      d.GhiChu = ['Nguồn: Form liên hệ', d.GhiChu, `[WEB:fake-${i + 1}]`]
+        .filter(Boolean)
+        .join('\n');
+    }
   }
   const hd_ch: Dong[] = [];
   for (let i = 0; i < Math.round(so_kh * 1.95); i++) {

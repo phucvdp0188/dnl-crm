@@ -197,6 +197,20 @@
       "when": 1797897160299,
       "tag": "0027_cong_no_bo_sung",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797950342678,
+      "tag": "0028_web_lead",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797950355975,
+      "tag": "0029_web_lead_fk_deferrable",
+      "breakpoints": true
     }
   ]
 }

@@ -310,6 +310,23 @@ Cấu hình **nghiệp vụ** (bật/tắt, người nhận lead, bảng kênh, 
 
 Không thêm mã quyền mới; test `routes-declared` mở rộng cho ba route `@Public` mới.
 
+**Đã làm (S65 lát c, 2026-12-22).** Mã ở `apps/api/src/tich-hop/web`. Khác hoặc cụ thể hơn mục 5:
+
+- Thứ tự kiểm theo đúng `web_handle_`: có khóa → `WebBat` → `ts` → chữ ký → chống lặp → `payload`.
+- Dấu chống lặp giữ **1300 giây** (không phải 900): `ts` được sớm 600 giây nên 900 còn cho phát lại. Khóa Redis lấy từ chữ ký đã
+  tính (chữ thường), đổi chữ hoa không né được.
+- Route `POST` nhận mọi `Content-Type` qua một parser riêng chỉ cho route này; thân quá 64 KB → 413.
+- Khác W23 (rà bảo mật): người liên hệ **đã gắn với khách hàng** không được form điền SĐT, email còn trống; giá trị khách gõ
+  nằm trong ghi chú cơ hội để nhân viên xác nhận. Nếu không, người lạ biết email và MST gắn được SĐT của mình rồi tra cứu hồ
+  sơ, hoặc biết SĐT gắn được email của mình để nhận thư của khách.
+- `track`: khóa đếm lượt sai theo mã hoặc MST đã chuẩn hóa; mã dạng `DA…/DH…/BC…` không rơi sang tra MST (hệ cũ thêm ký tự
+  là né được giới hạn). Lượt được giữ trước khi tra. Trả đúng khóa JSON cũ; `sdtPhuTrach` rỗng, `conLai` 0, `lienHe.sdt` là
+  `SDTCongTy` (Q8); `congKhach` rỗng vì web mới chưa có cổng khách.
+- `track` không còn khớp `DonHang.SDTNhan`: cột đó không có ở đơn hàng của hệ mới (thuộc biên bản bàn giao).
+- `ping` trả `phienBan: '4.0'`, `choNhung: false`, `url: WEB_BASE_URL`.
+- Cài đặt: `GET`, `PATCH /v1/integrations/wordpress` (`CAIDAT`); `WebNguoiNhan` giữ mã `ND…`; không có API tạo hay đọc khóa.
+- Migration `0028` (`crm.web_lead`), `0029` (khóa ngoại deferrable). Lệnh ký thử `web:ky-thu`.
+
 ## Phương án đã loại
 
 - **BullMQ trên Redis**: thêm một hạ tầng trạng thái thứ hai, khó xếp tin trong cùng transaction với nghiệp vụ (mất tin nếu commit xong mà
