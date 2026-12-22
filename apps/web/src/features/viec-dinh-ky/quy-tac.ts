@@ -1,6 +1,7 @@
 /** Quy tắc thuần của các màn việc định kỳ: quyền tab và chuyển giữa ô nhập với body của API. */
 import { khong_dau } from '../../components/tim-nhanh-loc';
 import { hoacNull, ngay } from '../../lib/dinh-dang';
+import { bodyMauEmail, tuMauEmail } from '../email-khach/quy-tac';
 import type { S } from '../../lib/kieu';
 import type { Me } from '../../lib/phien';
 import { laTep, tachTep } from '../../lib/tai-len';
@@ -73,6 +74,7 @@ export function tuMau(m?: S['TaskTemplate']) {
     checklist: (m?.checklist ?? []).join('\n'),
     lich_nghia_vu_id: m?.lich_nghia_vu_id ?? '',
     kich_hoat: m?.kich_hoat ?? true,
+    ...tuMauEmail(m),
   };
 }
 export type FormMauViec = ReturnType<typeof tuMau>;
@@ -99,6 +101,7 @@ export function bodyMau(v: FormMauViec): S['TaskTemplateCreate'] {
     checklist: tachDong(v.checklist),
     lich_nghia_vu_id: v.lich_nghia_vu_id || null,
     kich_hoat: v.kich_hoat,
+    ...bodyMauEmail(v),
   };
 }
 

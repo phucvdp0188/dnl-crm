@@ -26,6 +26,7 @@ const LOAI_HE_THONG: Record<string, string> = {
   nhan_chung_tu: 'Báo nhận chứng từ',
   xac_nhan_lien_ket: 'Xác nhận liên kết Zalo',
   thu_he_thong: 'Thư thử hệ thống',
+  email_cong_viec: 'Email khách theo công việc',
 };
 
 export const LOAI: Record<string, string> = {

@@ -33,6 +33,7 @@ import { useDanhSach, useGhi, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { CanhBaoLamThay, TheDuyet, VungLamThay } from '../bang-viec/duyet';
 import { layHetTrang, tenTepXuat } from '../../lib/xuat';
+import { EmailKhach } from '../email-khach/trong-viec';
 import { BangViec } from './bang';
 import { FormChuyenGiao } from './chuyen-giao';
 import { KanbanViec } from './kanban';
@@ -106,6 +107,11 @@ export function DanhSachViec() {
             trang: [bangXuatViec(await layHetTrang(tai))],
           })}
         />
+        {coQuyen('CV_SUA') ? (
+          <Link className="nut" href="/tasks/emails">
+            Gửi email hàng loạt
+          </Link>
+        ) : null}
         {coQuyen('CV_GIAO') ? (
           <NutHop nut="Chuyển giao" ten="Chuyển giao công việc">
             {() => <FormChuyenGiao />}
@@ -373,6 +379,7 @@ export function ChiTietViec({ id }: { id: string }) {
                   )}
                 </The>
               ) : null}
+              {coQuyen('CV_SUA') && v.khach_hang_id ? <EmailKhach key={v.id} id={v.id} /> : null}
               <TraoDoi loai="cong_viec" id={v.id} />
             </div>
             {coQuyen('CV_SUA') ? (

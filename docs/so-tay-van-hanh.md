@@ -1,7 +1,7 @@
 # Sổ tay vận hành DNL CRM
 
 Một file để tra nhanh: thuật ngữ, chạy thử trên máy, deploy lên `crm.mocongty.net`, chuẩn bị Cloudflare và các checklist.
-Soạn ngày 2026-12-12; cập nhật ngày 2026-12-16 theo `main` đến PR #89; mục 8 (lộ trình) cập nhật ngày 2026-12-22, đến PR #116. Phần Cloudflare (mục 5) vẫn là nội dung ngày 12/12. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
+Soạn ngày 2026-12-12; cập nhật ngày 2026-12-16 theo `main` đến PR #89; mục 8 (lộ trình) cập nhật ngày 2026-12-22, đến S64. Phần Cloudflare (mục 5) vẫn là nội dung ngày 12/12. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
 [`runbook-staging.md`](runbook-staging.md), [`runbook-cutover.md`](runbook-cutover.md), [`uat-pilot.md`](uat-pilot.md),
 [`huong-dan-tai-khoan-ha-tang.md`](huong-dan-tai-khoan-ha-tang.md) và [ADR-002](adr/ADR-002-hosting.md).
 
@@ -731,7 +731,7 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ## 8. Lộ trình hoàn thiện và tiến độ
 
-Cập nhật ngày 2026-12-22, đến PR #116 (trên `main` đã có K01–K17, S52, S61–S63; migration mới nhất `0027`). Cập nhật lại mục này mỗi khi một phiên được merge.
+Cập nhật ngày 2026-12-22, đến S64 (trên `main` đã có K01–K17, S52, S61–S63; S64 là PR web Email khách; migration mới nhất `0027`). Cập nhật lại mục này mỗi khi một phiên được merge.
 Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
 [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
@@ -744,7 +744,7 @@ và không tính vào bảng dưới.
 | --- | ---: | ---: | ---: |
 | Hạng mục kế hoạch **trước chuyển hẳn** | 23 | 26 | **88%** |
 | Toàn bộ hạng mục kế hoạch | 23 | 43 | 53% |
-| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 145 | 216 dòng | khoảng 67% |
+| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 146 | 216 dòng | khoảng 68% |
 
 "Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
 ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần (lát g) chưa tính là xong. Phiên S52 (API Tổng quan bổ sung) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
@@ -755,11 +755,11 @@ và không tính vào bảng dưới.
 | --- | --- | --- | --- | --- |
 | 1. Đợt A: dùng hằng ngày | Khách, công việc, bảng việc, chứng từ, hồ sơ, Tổng quan | 11/11: K01–K11 | Hết (xem việc nối web còn lại ở 8.4) | Có |
 | 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 6/6: K12–K17 | Hết (xem việc còn treo ở 8.4) | Có (menu 11 đã làm ở K14, K15) |
-| 3. Tích hợp | Email, website, Zalo | 6/9: lát x, a, b, d, e, f | **3:** g (đã có web Zalo, Tin đi, Cài đặt Email; còn web Email khách trong màn việc, và web Website chờ c), c (website), h (chuyển hẳn) | Có |
+| 3. Tích hợp | Email, website, Zalo | 6/9: lát x, a, b, d, e, f | **3:** g (đã có web Zalo, Tin đi, Cài đặt Email; đã có web Email khách; còn web Website chờ c), c (website), h (chuyển hẳn) | Có |
 | 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 0/4 | **4:** K18–K21 | Không, tạm làm tay |
 | 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 0/13 | **13:** K22–K31, K33–K35 | Không (K32 đã bỏ) |
 
-Thứ tự tiếp theo: một phiên web cho Email khách (lát g, dùng API lát f); một phiên API (c hoặc K18); web Website làm sau c. Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
+Thứ tự tiếp theo: một phiên API (c hoặc K18); web Website làm sau c. Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
 ### 8.3 Việc ngoài các phiên (chưa xong, đều cần trước chuyển hẳn)
 
@@ -783,7 +783,8 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 - Nối web cho phần Tổng quan của S52 (`bieu_do` và các thẻ mới: tin chưa đọc, PMKT, dịch vụ có hạn, đơn pháp lý).
 - Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).
 - Còn lại của K15 (cần API trước): nhập đơn từ file, tạo khách ngay trên đơn, chọn người giới thiệu trên đơn. Xem [`handover/S56.md`](handover/S56.md).
-- Web còn lại của lát g: Email khách (chi tiết công việc, gửi hàng loạt, cài đặt, sửa mẫu việc), xem mục "Phần web cần làm" ở [`handover/S63.md`](handover/S63.md); Cài đặt → Website chờ API lát c, xem [`handover/S62.md`](handover/S62.md).
+- Web còn lại của lát g: Cài đặt → Website, chờ API lát c. Xem [`handover/S62.md`](handover/S62.md).
+- Sau S64: bấm thử Email khách trên staging (chi tiết công việc, gửi hàng loạt, cài đặt). Xem [`handover/S64.md`](handover/S64.md).
 
 **Chờ chủ dự án**
 
