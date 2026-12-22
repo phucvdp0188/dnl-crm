@@ -731,7 +731,7 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ## 8. Lộ trình hoàn thiện và tiến độ
 
-Cập nhật ngày 2026-12-21, đến PR #101 (PR #102, K11, đã mở nhưng chưa merge nên chưa tính). Cập nhật lại mục này mỗi khi một phiên được merge.
+Cập nhật ngày 2026-12-22, đến PR #111 (đã có K01–K16 và S52 trên `main`; migration mới nhất `0027`). Cập nhật lại mục này mỗi khi một phiên được merge.
 Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
 [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
@@ -742,32 +742,59 @@ và không tính vào bảng dưới.
 
 | Thước đo | Đã xong | Tổng | Tỷ lệ |
 | --- | ---: | ---: | ---: |
-| Hạng mục kế hoạch **trước chuyển hẳn** | 15 | 26 | **58%** |
-| Toàn bộ hạng mục kế hoạch | 15 | 43 | 35% |
-| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 123 | 226 dòng | khoảng 54% |
+| Hạng mục kế hoạch **trước chuyển hẳn** | 21 | 26 | **81%** |
+| Toàn bộ hạng mục kế hoạch | 21 | 43 | 49% |
+| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 146 | 223 dòng | khoảng 65% |
 
 "Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
-ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần (K11, lát g) chưa tính là xong. Phiên S52 (API Tổng quan bổ sung) là việc thêm ngoài kế hoạch gốc, không tính vào bảng.
+ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần (lát g) chưa tính là xong. Phiên S52 (API Tổng quan bổ sung) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
 
 ### 8.2 Lộ trình
 
 | Chặng | Nội dung | Đã xong | Còn lại | Trước chuyển hẳn? |
 | --- | --- | --- | --- | --- |
-| 1. Đợt A: dùng hằng ngày | Khách, công việc, bảng việc, chứng từ, hồ sơ, Tổng quan | 10/11: K01–K10 | **1:** K11 (web Tổng quan, PR #102 chờ merge); phiên S52 bổ sung API Tổng quan đang làm | Có |
-| 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 0/6 | **6:** K12, K13 (cài đặt, người dùng), K14, K15 (bán hàng), K16, K17 (công nợ, gia hạn) | Có (menu 11 làm sau) |
+| 1. Đợt A: dùng hằng ngày | Khách, công việc, bảng việc, chứng từ, hồ sơ, Tổng quan | 11/11: K01–K11 | Hết (xem việc nối web còn lại ở 8.4) | Có |
+| 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 5/6: K12–K16 | **1:** K17 (web công nợ, gia hạn) | Có (menu 11 đã làm ở K14, K15) |
 | 3. Tích hợp | Email, website, Zalo | 5/9: lát x, a, b, d, e | **4:** g (xong hai phần web; còn Cài đặt Email và gửi lại Zalo, cần API trước), c (website), f (email theo công việc), h (chuyển hẳn) | Có |
 | 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 0/4 | **4:** K18–K21 | Không, tạm làm tay |
 | 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 0/13 | **13:** K22–K31, K33–K35 | Không (K32 đã bỏ) |
 
-Thứ tự tiếp theo: S52 (API), rồi K12 (API cài đặt). Từ K14 trở đi chạy theo cặp: phiên API N+1 song song với phiên web N (K14 với K13, K16 với K15). Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API.
+Thứ tự tiếp theo: K17, có thể song song với một phiên API (K18, hoặc API cho lát g, c, f). Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
 ### 8.3 Việc ngoài các phiên (chưa xong, đều cần trước chuyển hẳn)
 
 | Việc | Ai làm |
 | --- | --- |
-| Dùng thử trên staging và nghiệm thu (UAT) | Chủ dự án và nhóm pilot (đã có K01–K10 để dùng thử, staging cần `migrate` lên 0023 và `seed`) |
+| Dùng thử trên staging và nghiệm thu (UAT) | Chủ dự án và nhóm pilot (đã có K01–K16 để dùng thử, staging cần `migrate` lên 0027 và `seed`) |
 | Dựng production, sao lưu và thử khôi phục | Chủ dự án cùng phiên triển khai |
 | Diễn tập chuyển dữ liệu và quay lui (`runbook-cutover.md`) | Chủ dự án cùng phiên triển khai |
 | Thử gửi email thật và Zalo thật | Chủ dự án cấp tài khoản |
 | Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
-| Trả lời câu hỏi còn mở: mẫu báo giá và hợp đồng cần gom cho K14 (C8), Q22–Q24 của tích hợp, C1–C12 của runbook cutover | Chủ dự án |
+| Trả lời câu hỏi còn mở: mẫu hợp đồng và báo giá thật (C8), Q23, C1–C12 của runbook cutover (xem 8.4) | Chủ dự án |
+
+### 8.4 Việc còn treo (tính đến 2026-12-22)
+
+Ghi để phiên điều phối mới không phải dựa vào lịch sử chat. Xong việc nào thì xóa dòng đó.
+
+**Làm tiếp**
+
+- Staging: `migrate` lên `0027` rồi `seed`. `GET /v1/overview` chạy khoảng 10 truy vấn, nên xem thời gian đáp trên staging.
+- K17 (web công nợ, gia hạn): màn và nút cần làm ở mục "Chưa làm" trong [`handover/S57.md`](handover/S57.md).
+- Nối web cho phần Tổng quan của S52 (`bieu_do` và các thẻ mới: tin chưa đọc, PMKT, dịch vụ có hạn, đơn pháp lý).
+- Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).
+- Còn lại của K15 (cần API trước): nhập đơn từ file, tạo khách ngay trên đơn, chọn người giới thiệu trên đơn. Xem [`handover/S56.md`](handover/S56.md).
+- Lát g cần API trước: Cài đặt → Email (chưa có route), gửi lại tin Zalo (`:retry` đang trả 409 cho tin không phải email).
+
+**Chờ chủ dự án**
+
+- Q23: hai địa chỉ của khối "Dự toán" trên website ghi vào Google Sheet nào. Nếu là Sheet của CRM cũ thì phải chọn (a) endpoint mới hoặc (c) gộp vào form của plugin trước lát h; nếu là script riêng thì chọn (b). Chi tiết ở [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md). (Q24 đã chốt (a).)
+- Gom mẫu hợp đồng và báo giá thật (doanh nghiệp, hộ kinh doanh, cá nhân). Test đang dùng mẫu giả.
+- "Kỳ báo cáo" của K12 nghĩa là gì. Chưa làm vì không thấy cấu hình này trong hệ cũ; làm rõ hoặc bỏ.
+- Quét thử mã VietQR (K16) bằng app ngân hàng với tài khoản thật; mới kiểm bằng test.
+- Xuất bản mã mới của hệ cũ (mục 7): công thức đang port từ 3.16.26, chưa đối chiếu với 3.16.28/29.
+
+**Đã quyết để sau**
+
+- Q22 (email khách nước ngoài): chỉ xem lại khi bật gửi email thật; giữ `EMAIL_CHE_DO=tat`.
+- Gán tay khi liên kết Zalo (liên hệ dùng chung với khách ngoài phạm vi): phải siết trước khi nối Zalo OA thật.
+- Chưa tách quyền "ký" khỏi `HD_SUA`; văn bản đã ký không ai mở khóa (C8).
