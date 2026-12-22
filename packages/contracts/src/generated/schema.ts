@@ -3559,7 +3559,7 @@ export interface paths {
         };
         /**
          * Mã liên kết Zalo và trạng thái của người liên hệ (TD_GUI, trong phạm vi)
-         * @description 404 khi người liên hệ ngoài phạm vi.
+         * @description 404 khi người liên hệ ngoài phạm vi. 409 `lien_he_ngoai_pham_vi` khi người liên hệ còn thuộc khách ngoài phạm vi người gọi.
          */
         get: operations["getContactZalo"];
         put?: never;
@@ -3579,7 +3579,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cấp mã liên kết Zalo mới, mã cũ hết dùng (TD_GUI, trong phạm vi) */
+        /**
+         * Cấp mã liên kết Zalo mới, mã cũ hết dùng (TD_GUI, trong phạm vi)
+         * @description 409 `lien_he_ngoai_pham_vi` khi người liên hệ còn thuộc khách ngoài phạm vi người gọi.
+         */
         post: operations["resetContactZaloCode"];
         delete?: never;
         options?: never;
@@ -3596,7 +3599,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Gỡ liên kết Zalo của người liên hệ (TD_GUI, trong phạm vi) */
+        /**
+         * Gỡ liên kết Zalo của người liên hệ (TD_GUI, trong phạm vi)
+         * @description 409 `lien_he_ngoai_pham_vi` khi người liên hệ còn thuộc khách ngoài phạm vi người gọi.
+         */
         post: operations["unlinkContactZalo"];
         delete?: never;
         options?: never;
@@ -3632,7 +3638,7 @@ export interface paths {
         put?: never;
         /**
          * Gán một Zalo trong hộp cho người liên hệ (TD_GUI, trong phạm vi)
-         * @description 404 khi người liên hệ ngoài phạm vi hoặc uid chưa từng nhắn vào OA. 409 `uid_da_lien_ket` khi Zalo đã gắn người liên hệ khác và chưa `xac_nhan`. Chuyển các tin chưa liên kết của uid vào trao đổi của khách.
+         * @description 404 khi người liên hệ ngoài phạm vi hoặc uid chưa từng nhắn vào OA. 409 `uid_da_lien_ket` khi Zalo đã gắn người liên hệ khác và chưa `xac_nhan`. 409 `lien_he_ngoai_pham_vi` khi người liên hệ còn thuộc khách ngoài phạm vi người gọi; 409 `uid_ngoai_pham_vi` khi Zalo đang thuộc khách ngoài phạm vi. Chuyển các tin chưa liên kết của uid vào trao đổi của khách.
          */
         post: operations["assignZaloUnlinked"];
         delete?: never;
@@ -18437,6 +18443,7 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
         };
     };
@@ -18463,6 +18470,7 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
         };
     };
@@ -18489,6 +18497,7 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
         };
     };
