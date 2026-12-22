@@ -66,6 +66,8 @@ Object.assign(process.env, {
   // Hộp thư giả và Zalo giả: không gì ra mạng. Vòng nền tắt khi NODE_ENV=test.
   EMAIL_CHE_DO: 'gia',
   ZALO_CHE_DO: 'gia',
+  // Khóa giả của plugin website; website.spec.ts ký bằng đúng chuỗi này.
+  WEB_KET_NOI_KHOA: 'khoa-web-gia-chi-de-e2e-khong-dung-that',
   ZALO_APP_ID: '360846524940903967',
   ZALO_OA_SECRET: 'oa-secret-gia-chi-de-e2e',
   TICH_HOP_KHOA: randomBytes(32).toString('base64'),

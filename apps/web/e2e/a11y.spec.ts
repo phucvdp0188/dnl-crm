@@ -51,6 +51,7 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['gửi email hàng loạt', '/tasks/emails', 'Gửi email hàng loạt'],
   ['cài đặt Email khách', '/settings/task-emails', 'Email khách'],
   ['cài đặt Zalo', '/settings/zalo', 'Zalo'],
+  ['cài đặt Website', '/settings/website', 'Website'],
   ['tin đi', '/settings/outbox', 'Tin đi'],
   ['Zalo chờ gán', '/zalo-inbox', 'Zalo chờ gán'],
 ];
