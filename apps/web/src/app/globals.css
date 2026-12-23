@@ -51,6 +51,28 @@ h3 {
 /* Pha thêm màu chữ để link đủ tương phản cả trên nền tối. */
 a {
   color: color-mix(in srgb, var(--pri) 78%, var(--ink));
+  text-decoration: none;
+}
+
+/* Liên kết nằm giữa câu chữ vẫn gạch chân để phân biệt không chỉ bằng màu. */
+p a,
+.mo a,
+.bao a,
+dd a,
+.noi-dung li a {
+  text-decoration: underline;
+}
+
+/* Thẻ cơ hội trên bảng kanban: tên đậm, không gạch chân. */
+.noi-dung .the-ch > a {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.noi-dung .the-ch > a:hover {
+  color: color-mix(in srgb, var(--pri) 85%, var(--ink));
 }
 
 :focus-visible {
