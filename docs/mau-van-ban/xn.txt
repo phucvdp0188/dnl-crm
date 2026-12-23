@@ -1,0 +1,27 @@
+[DAU_TRANG]
+# XÁC NHẬN ĐƠN HÀNG DỊCH VỤ
+[KINH_GUI]
+{{TenCongTy}} trân trọng xác nhận đơn hàng của Quý khách?{{CanCu}}[ ({{CanCu}})] với nội dung sau.
+## 1. Nội dung dịch vụ và chi phí
+[BANG_DICH_VU]
+**Bằng chữ:** *{{TongTienChu}}*
+?{{CoTienDo}} ## 2. Tiến độ thực hiện dự kiến
+?{{CoTienDo}} [TIEN_DO_THUC_HIEN]
+{{DieuKhoanThoiGian}}
+## 3. Thanh toán
+?{{DaThu}} - • Đã thanh toán: **{{DaThu}} đồng**.
+- • Số tiền cần thanh toán: **{{SoTienDeNghi}} đồng** (bằng chữ: *{{SoTienDeNghiChu}}*).
+?{{HanThanhToan}} - • Hạn thanh toán: **{{HanThanhToan}}**.
+?{{ThongTinCK}} - • Chuyển khoản: **{{ThongTinCK}}**
+?{{NoiDungCK}} - • Nội dung chuyển khoản: **{{NoiDungCK}}**
+?{{CoQR}} [QR_THANH_TOAN]
+?{{CoHoSo}} ## 4. Hồ sơ Quý khách cần cung cấp
+[HO_SO_CAN_CUNG_CAP]
+## 5. Điều khoản
+1. Quý khách đồng ý sử dụng các dịch vụ trên với giá và điều kiện thanh toán đã nêu.
+2. Giá trên chưa bao gồm chi phí phát sinh ngoài phạm vi (nếu có); chi phí này chỉ được thực hiện khi hai bên thống nhất trước bằng văn bản, email hoặc tin nhắn.
+3. Quý khách cung cấp hồ sơ, thông tin trung thực, đầy đủ và chịu trách nhiệm về nội dung đã cung cấp.
+4. Trường hợp Quý khách hủy đơn hàng, hai bên thanh toán theo phần công việc đã thực hiện và chi phí đã nộp hộ, có chứng từ.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D03] Cách tính phí khi hủy đơn: theo phần việc đã làm hay mức giữ tối thiểu (mẫu đối tác cũ ghi 30%); đối chiếu Điều 520 Bộ luật Dân sự 2015.*
+5. Thông tin, dữ liệu cá nhân Quý khách cung cấp chỉ được xử lý để thực hiện dịch vụ và được bảo vệ theo quy định của pháp luật.
+[KY_TEN: ĐẠI DIỆN BÊN CUNG CẤP DỊCH VỤ = {{NguoiDaiDienCongTy}} | ĐẠI DIỆN QUÝ KHÁCH = {{NguoiDaiDienKH}}]

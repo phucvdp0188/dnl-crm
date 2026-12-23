@@ -1,0 +1,66 @@
+[QUOC_HIEU]
+# HỢP ĐỒNG DỊCH VỤ KẾ TOÁN
+?{{SoVB}} > Số: **{{SoVB}}**
+- • Căn cứ Bộ luật Dân sự số 91/2015/QH13;
+- • Căn cứ Luật Kế toán số 88/2015/QH13 và các luật sửa đổi, bổ sung;
+- • Căn cứ Luật Quản lý thuế số 108/2025/QH15 và các văn bản hướng dẫn thi hành;
+- • Căn cứ nhu cầu và khả năng của hai bên.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D09] Luật sửa đổi Luật Kế toán (số 62/2026/QH16, hiệu lực 01/3/2027): điều kiện kinh doanh dịch vụ kế toán của Bên B và nội dung hợp đồng; điều kiện và giấy chứng nhận hiện hành của công ty.*
+Hôm nay, {{NgayVBChu}}?{{DiaDanhKy}}[, tại {{DiaDanhKy}}], chúng tôi gồm:
+[BEN_HD: BÊN A (BÊN SỬ DỤNG DỊCH VỤ)|BÊN B (BÊN CUNG CẤP DỊCH VỤ)]
+Hai bên thống nhất ký Hợp đồng dịch vụ kế toán (sau đây gọi là “Hợp đồng”) với các điều khoản sau:
+## Điều 1. Nội dung dịch vụ
+1.1. Bên A thuê và Bên B đồng ý cung cấp các dịch vụ sau:
+[BANG_DICH_VU]
+1.2. Phạm vi dịch vụ kế toán thường xuyên gồm:
+- • Tiếp nhận, kiểm tra hóa đơn, chứng từ Bên A cung cấp; thông báo chứng từ thiếu hoặc chưa hợp lệ;
+- • Lập và nộp tờ khai thuế giá trị gia tăng, thuế thu nhập cá nhân và các tờ khai phát sinh theo kỳ kê khai của Bên A; thông báo số thuế phải nộp và hạn nộp;
+- • Ghi sổ, lập sổ sách kế toán theo chế độ kế toán áp dụng cho Bên A;
+- • Lập báo cáo tài chính năm, hồ sơ quyết toán thuế thu nhập doanh nghiệp, thuế thu nhập cá nhân và nộp đúng thời hạn;
+- • Lập hồ sơ tăng, giảm lao động, kê khai bảo hiểm xã hội khi Bên A sử dụng dịch vụ này;
+- • Trao đổi, cập nhật quy định mới về thuế, kế toán, hóa đơn liên quan đến hoạt động của Bên A.
+1.3. Công việc ngoài phạm vi trên (giải trình khi cơ quan thuế kiểm tra, thanh tra; hồ sơ hoàn thuế; khắc phục sổ sách kỳ trước khi Bên B tiếp nhận…) được thỏa thuận riêng bằng phụ lục.
+## Điều 2. Thời hạn hợp đồng
+2.1. Hợp đồng có hiệu lực kể từ ngày ký?{{TuNgay}}[ và áp dụng cho công việc từ ngày {{TuNgay}}]?{{DenNgay}}[ đến hết ngày {{DenNgay}}].
+2.2. Hết thời hạn, nếu không bên nào thông báo chấm dứt bằng văn bản trước ít nhất 30 ngày, Hợp đồng được tự động gia hạn thêm 12 tháng với cùng điều khoản.
+## Điều 3. Phí dịch vụ và thanh toán
+3.1. Phí dịch vụ theo bảng tại Điều 1. Thuế giá trị gia tăng áp dụng: {{ThueVAT}}.
+?{{CoBacThang}} Phí dịch vụ tính theo tổng số hóa đơn đầu vào và đầu ra phát sinh trong tháng, theo biểu phí:
+?{{CoBacThang}} [BANG_BAC_THANG]
+?{{GhiChuXNK}} {{GhiChuXNK}}
+3.2. Bên A thanh toán phí dịch vụ theo thông báo phí của Bên B?{{HanThanhToanNgay}}[, chậm nhất ngày {{HanThanhToanNgay}} của tháng kế tiếp], bằng chuyển khoản vào tài khoản của Bên B?{{ThongTinCK}}[ ({{ThongTinCK}})]. Bên B xuất hóa đơn theo quy định.
+3.3. Khi quy mô hoạt động hoặc số lượng chứng từ của Bên A thay đổi đáng kể, Bên B được đề nghị điều chỉnh phí, thông báo trước ít nhất 30 ngày; mức phí mới áp dụng khi Bên A đồng ý bằng văn bản.
+3.4. Bên A chậm thanh toán quá 30 ngày, Bên B được tạm ngừng cung cấp dịch vụ sau khi thông báo bằng văn bản và nêu rõ các nghĩa vụ kê khai sắp đến hạn.
+## Điều 4. Giao nhận chứng từ và thông tin
+4.1. Bên A giao hóa đơn, chứng từ, sổ phụ ngân hàng, bảng chấm công, bảng lương, hợp đồng và tài liệu liên quan?{{HanNopChungTu}}[ chậm nhất ngày {{HanNopChungTu}} hằng tháng] theo kỳ kê khai.
+4.2. Việc giao nhận bản gốc được lập biên bản; bản điện tử gửi qua kênh hai bên thống nhất.
+4.3. Bên A cung cấp hoặc ủy quyền sử dụng tài khoản thuế điện tử, chữ ký số cần thiết; Bên B chỉ sử dụng cho công việc theo Hợp đồng và không lưu giữ mật khẩu ngoài phương án hai bên thống nhất.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D10] Cách giao và quản lý chữ ký số, tài khoản thuế điện tử của khách: ủy quyền nào cần lập, trách nhiệm khi bị sử dụng sai.*
+## Điều 5. Quyền và nghĩa vụ của Bên A
+- • Chịu trách nhiệm về tính hợp pháp, hợp lệ, trung thực của chứng từ, thông tin cung cấp cho Bên B;
+- • Thông báo kịp thời khi thay đổi đăng ký kinh doanh, ngành nghề, lao động, tài khoản ngân hàng;
+- • Kiểm tra, ký và nộp các khoản thuế, bảo hiểm đúng hạn theo thông báo của Bên B;
+- • Yêu cầu Bên B giải trình, cung cấp sổ sách, báo cáo đã lập.
+## Điều 6. Quyền và nghĩa vụ của Bên B
+- • Thực hiện đúng phạm vi, đúng thời hạn, tuân thủ pháp luật kế toán, thuế và chuẩn mực đạo đức nghề nghiệp;
+- • Thông báo cho Bên A số tiền phải nộp và thời hạn; nhắc bổ sung chứng từ còn thiếu;
+- • Từ chối ghi nhận, kê khai chứng từ không hợp pháp hoặc theo yêu cầu trái pháp luật;
+- • Lưu giữ, bảo quản tài liệu trong thời gian thực hiện và bàn giao lại khi chấm dứt Hợp đồng.
+## Điều 7. Trách nhiệm do vi phạm
+7.1. Bên B bồi thường tiền phạt, tiền chậm nộp phát sinh do lỗi của Bên B khi Bên A đã giao đủ tài liệu đúng hạn. Tiền thuế phải nộp theo quy định không thuộc phần bồi thường.
+7.2. Tổng mức bồi thường của Bên B không vượt quá tổng phí dịch vụ 12 tháng gần nhất, trừ trường hợp lỗi cố ý.
+7.3. Bên B không chịu trách nhiệm đối với hậu quả do chứng từ, thông tin Bên A cung cấp sai, thiếu hoặc chậm.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D11] Giới hạn bồi thường 12 tháng phí; trách nhiệm của đơn vị dịch vụ kế toán theo Luật Kế toán; bảo hiểm trách nhiệm nghề nghiệp nếu có.*
+## Điều 8. Bảo mật thông tin và dữ liệu cá nhân
+8.1. Hai bên giữ bí mật thông tin, tài liệu nhận được của nhau trong thời hạn Hợp đồng và 02 năm sau khi chấm dứt, trừ trường hợp pháp luật yêu cầu cung cấp.
+8.2. Dữ liệu cá nhân của người lao động và cá nhân liên quan do Bên A cung cấp chỉ được Bên B xử lý để thực hiện dịch vụ, theo quy định của pháp luật về bảo vệ dữ liệu cá nhân. Bên A bảo đảm có căn cứ hợp pháp để chuyển dữ liệu đó.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D12] Thỏa thuận xử lý dữ liệu lương, căn cước của người lao động theo Luật số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP (có dữ liệu nhạy cảm).*
+## Điều 9. Chấm dứt Hợp đồng
+9.1. Hợp đồng chấm dứt khi hết thời hạn mà không gia hạn hoặc hai bên thỏa thuận chấm dứt.
+9.2. Một bên đơn phương chấm dứt phải thông báo bằng văn bản trước ít nhất 30 ngày và thanh toán đầy đủ nghĩa vụ đến thời điểm chấm dứt.
+9.3. Khi chấm dứt, Bên B bàn giao chứng từ, sổ sách, dữ liệu và tình trạng kê khai trong 15 ngày, lập biên bản bàn giao.
+## Điều 10. Giải quyết tranh chấp và điều khoản chung
+10.1. Tranh chấp được thương lượng trong 30 ngày; không thành thì một bên có quyền yêu cầu Tòa án có thẩm quyền giải quyết theo pháp luật Việt Nam.
+10.2. Hợp đồng có hiệu lực kể từ ngày ký. Mọi sửa đổi, bổ sung phải lập thành phụ lục có chữ ký của hai bên.
+10.3. Hợp đồng được lập thành 02 bản có giá trị pháp lý như nhau, mỗi bên giữ 01 bản.
+[KY_TEN: ĐẠI DIỆN BÊN A = {{NguoiDaiDienKH}} | ĐẠI DIỆN BÊN B = {{NguoiDaiDienCongTy}}]

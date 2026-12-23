@@ -1,0 +1,31 @@
+[QUOC_HIEU]
+# BIÊN BẢN THANH LÝ HỢP ĐỒNG
+?{{SoVB}} > Thanh lý Hợp đồng số **{{SoHDGoc}}**?{{NgayKyHDGoc}}[ ký ngày {{NgayKyHDGoc}}]
+- • Căn cứ Bộ luật Dân sự số 91/2015/QH13;
+- • Căn cứ Hợp đồng số {{SoHDGoc}}?{{NgayKyHDGoc}}[ ký ngày {{NgayKyHDGoc}}] giữa {{TenKH}} và {{TenCongTy}};
+- • Căn cứ tình hình thực hiện Hợp đồng và thỏa thuận của hai bên.
+Hôm nay, {{NgayVBChu}}?{{DiaDanhKy}}[, tại {{DiaDanhKy}}], chúng tôi gồm:
+[BEN_HD: BÊN A (BÊN SỬ DỤNG DỊCH VỤ)|BÊN B (BÊN CUNG CẤP DỊCH VỤ)]
+Hai bên thống nhất lập Biên bản thanh lý Hợp đồng số {{SoHDGoc}} (sau đây gọi là “Hợp đồng”) như sau:
+## Điều 1. Kết quả thực hiện
+1.1. Bên B đã cung cấp cho Bên A các dịch vụ theo Hợp đồng, gồm:
+[BANG_DICH_VU]
+?{{TuNgayHD}} - • Thời gian thực hiện: từ ngày {{TuNgayHD}}?{{DenNgayHD}}[ đến ngày {{DenNgayHD}}].
+- • Lý do thanh lý: theo thỏa thuận của hai bên?{{LyDoTL}}[ – {{LyDoTL}}].
+- • Bên A đã nhận kết quả của các công việc Bên B hoàn thành đến thời điểm thanh lý?{{KhoiLuongTL}}[; khối lượng hoàn thành: {{KhoiLuongTL}}].
+## Điều 2. Giá trị và thanh toán
+- • Giá trị Hợp đồng: **{{TongTien}} đồng** (bằng chữ: *{{TongTienChu}}*).
+?{{GiaTriTL}} - • Giá trị thực tế thực hiện hai bên xác nhận: **{{GiaTriTL}} đồng**?{{GiaTriTLChu}}[ (bằng chữ: *{{GiaTriTLChu}}*)].
+?{{DaThanhToanTL}} - • Bên A đã thanh toán: **{{DaThanhToanTL}} đồng**.
+?{{ConPhaiTT}} - • Bên A còn phải thanh toán: **{{ConPhaiTT}} đồng**?{{HanTTTL}}[, chậm nhất ngày {{HanTTTL}}], vào tài khoản của Bên B?{{ThongTinCK}}[ ({{ThongTinCK}})].
+?{{HoanTraTL}} - • Bên B hoàn trả cho Bên A: **{{HoanTraTL}} đồng**?{{HanTTTL}}[, chậm nhất ngày {{HanTTTL}}].
+?{{HetNo}} - • Hai bên xác nhận không còn nghĩa vụ tài chính đối với nhau.
+## Điều 3. Bàn giao hồ sơ và bảo mật
+- • Bên B bàn giao lại hồ sơ, chứng từ, tài liệu Bên A đã cung cấp và kết quả dịch vụ, lập biên bản bàn giao khi cần.
+- • Hai bên tiếp tục bảo mật thông tin, tài liệu nhận được theo thỏa thuận tại Hợp đồng.
+## Điều 4. Hiệu lực
+4.1. Kể từ ngày ký Biên bản, Hợp đồng được thanh lý; các nghĩa vụ thanh toán, hoàn trả nêu tại Điều 2 (nếu có) và nghĩa vụ bảo mật tiếp tục có hiệu lực đến khi hoàn thành.
+4.2. Trừ các nghĩa vụ nêu trên, hai bên không còn khiếu nại liên quan đến Hợp đồng.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D14] Phạm vi từ bỏ khiếu nại ở khoản 4.2 và trách nhiệm đối với sai sót thuế phát hiện sau thanh lý (đặc biệt hợp đồng kế toán).*
+4.3. Biên bản được lập thành 02 bản có giá trị pháp lý như nhau, mỗi bên giữ 01 bản.
+[KY_TEN: ĐẠI DIỆN BÊN A = {{NguoiDaiDienKH}} | ĐẠI DIỆN BÊN B = {{NguoiDaiDienCongTy}}]

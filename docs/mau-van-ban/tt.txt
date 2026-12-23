@@ -1,0 +1,17 @@
+[DAU_TRANG]
+# GIẤY ĐỀ NGHỊ THANH TOÁN
+> Kính gửi: **{{TenKH}}**
+?{{MST}} > Mã số thuế: {{MST}}
+Căn cứ {{CanCu}}, {{TenCongTy}} kính đề nghị Quý khách thanh toán các khoản dịch vụ sau:
+[BANG_DICH_VU]
+**Số tiền đề nghị thanh toán: {{SoTienDeNghi}} đồng**
+**Bằng chữ:** *{{SoTienDeNghiChu}}*
+?{{HanThanhToan}} **Hạn thanh toán:** {{HanThanhToan}}
+## Thông tin thanh toán
+?{{CoQR}} [QR_THANH_TOAN]
+?{{ThongTinCK}} - • Chuyển khoản: **{{ThongTinCK}}**
+?{{NoiDungCK}} - • Nội dung chuyển khoản: **{{NoiDungCK}}**
+Quý khách vui lòng ghi đúng nội dung chuyển khoản để chúng tôi đối chiếu. Nếu đã thanh toán, xin bỏ qua giấy đề nghị này.
+Trân trọng cảm ơn Quý khách!
+>> *{{DiaDanh}}, {{NgayVBChu}}*
+[KY_TEN: KHÁCH HÀNG XÁC NHẬN = | ĐẠI DIỆN {{TenVietTatHoa}} = {{NguoiDaiDienCongTy}}]

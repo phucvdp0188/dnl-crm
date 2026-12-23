@@ -1,0 +1,18 @@
+[QUOC_HIEU]
+# GIẤY ỦY QUYỀN
+> *(V/v thực hiện thủ tục: {{NoiDungUQ}})*
+- • Căn cứ Bộ luật Dân sự số 91/2015/QH13?{{CanCu}}[ và {{CanCu}}].
+Hôm nay, {{NgayVBChu}}?{{DiaDanhKy}}[, tại {{DiaDanhKy}}], chúng tôi gồm:
+[BEN_HD: BÊN ỦY QUYỀN|BÊN NHẬN ỦY QUYỀN]
+## Điều 1. Nội dung ủy quyền
+Bên ủy quyền giao Bên nhận ủy quyền (người đại diện hoặc nhân viên được Bên nhận ủy quyền cử) thay mặt mình thực hiện thủ tục **{{NoiDungUQ}}** tại cơ quan nhà nước có thẩm quyền, gồm:
+- • Soạn thảo, nộp hồ sơ, giải trình, sửa đổi và bổ sung hồ sơ;
+- • Nhận kết quả thủ tục và bàn giao cho Bên ủy quyền.
+?{{PhamViUQ}} - • {{PhamViUQ}}.
+?{{NguoiDuocUQ}} Người thực hiện cụ thể: **{{NguoiDuocUQ}}**?{{CCCDNguoiDuocUQ}}[, CCCD số {{CCCDNguoiDuocUQ}}].
+**Thời hạn ủy quyền:** từ ngày ký đến khi hoàn thành thủ tục nêu trên?{{ThoiHanUQ}}[, nhưng không quá ngày {{ThoiHanUQ}}].
+## Điều 2. Trách nhiệm
+- • Bên ủy quyền chịu trách nhiệm về tính chính xác, hợp pháp của thông tin, tài liệu cung cấp.
+- • Bên nhận ủy quyền thực hiện đúng phạm vi được ủy quyền, không ủy quyền lại nếu không được Bên ủy quyền đồng ý, và bảo mật thông tin.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D17] Cơ quan tiếp nhận có yêu cầu công chứng, chứng thực giấy ủy quyền hoặc mẫu riêng hay không; thời hạn ủy quyền (Điều 563, 565 Bộ luật Dân sự 2015).*
+[KY_TEN: BÊN ỦY QUYỀN = {{NguoiDaiDienKH}} | BÊN NHẬN ỦY QUYỀN = {{NguoiDaiDienCongTy}}]
