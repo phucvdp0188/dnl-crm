@@ -24,6 +24,7 @@ import {
   OChon,
 } from '../../components/ui';
 import { BuocTrangThai } from '../../components/buoc-trang-thai';
+import { locTuThe } from '../dashboard/bo-loc';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useQuyen, useTre } from '../../lib/hooks';
@@ -41,19 +42,15 @@ export function DanhSachHopDong() {
   const coQuyen = useQuyen();
   const router = useRouter();
   const sp = useSearchParams();
-  // Thẻ Tổng quan truyền thêm `khach_tt`; chỉ đọc từ URL, không có ô lọc riêng.
-  const khachTtUrl = sp.get('khach_tt');
-  const khachTt =
-    khachTtUrl === 'dang_hop_tac' || khachTtUrl === 'tam_dung' || khachTtUrl === 'tat_ca'
-      ? khachTtUrl
-      : undefined;
+  // Thẻ Tổng quan truyền thêm `khach_tt`, `nv`, `mang`; chỉ đọc từ URL, không có ô lọc riêng.
+  const { khach_tt: khachTt, nv, mang } = locTuThe(sp);
   const [tim, setTim] = useState('');
   const q = useTre(tim.trim());
   const [tt, setTt] = useState(sp.get('trang_thai') ?? '');
   const [khach, setKhach] = useState('');
   const [loai, setLoai] = useState('');
   const [cach, setCach] = useState('');
-  const ds = useDanhSach(['contracts', q, tt, khach, khachTt, loai, cach], (cursor) =>
+  const ds = useDanhSach(['contracts', q, tt, khach, khachTt, nv, mang, loai, cach], (cursor) =>
     lay(
       api.GET('/v1/contracts', {
         params: {
@@ -62,6 +59,8 @@ export function DanhSachHopDong() {
             trang_thai: (tt || undefined) as TtHd | undefined,
             khach_hang_id: khach || undefined,
             khach_tt: khachTt,
+            nv,
+            mang,
             loai_hd: (loai || undefined) as S['ContractCreate']['loai_hd'],
             cach_tinh_gia: (cach || undefined) as S['ContractCreate']['cach_tinh_gia'],
             cursor,

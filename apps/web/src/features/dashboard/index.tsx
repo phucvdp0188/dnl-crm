@@ -20,7 +20,7 @@ import { CanhBaoHoSo, HopDongSapHet, ViecGap } from './canh-bao';
 import { KhoiDeXuat } from './de-xuat';
 import { KetQuaKy } from './ket-qua';
 import { KhachQuanLy } from './khach-quan-ly';
-import { KhoiPhiTheoKy, KhoiThaoTac, KhoiTuoiNo, useTuoiNo } from './khoi';
+import { KhoiPhiTheoKy, KhoiThaoTac, KhoiTuoiNo } from './khoi';
 import { TheChiSo } from './the-chi-so';
 
 export function TongQuan() {
@@ -41,8 +41,6 @@ export function TongQuan() {
     placeholderData: keepPreviousData,
     enabled: me.actor_type === 'staff',
   });
-  const coCongNo = coQuyen('CN_XEM');
-  const no = useTuoiNo(coCongNo);
   const d = q.data;
   const nvDangXem = d?.loc.ten_nv;
 
@@ -55,7 +53,7 @@ export function TongQuan() {
         />
       </div>
       <ThanhBoLoc loc={loc} doi={doiLoc} coTheChonNv={quanLy} hienMang={mangRieng(me) === null} />
-      <LoiHop loi={q.error ?? no.loi} />
+      <LoiHop loi={q.error} />
       {!d && !q.error ? (
         <p className="mo" role="status">
           Đang tải…
@@ -87,11 +85,11 @@ export function TongQuan() {
           />
         </>
       ) : null}
-      <BanHang />
-      {coCongNo ? (
+      <BanHang coHoi={d?.bieu_do.co_hoi_theo_giai_doan ?? null} />
+      {d && (d.bieu_do.phi_theo_ky || d.bieu_do.tuoi_no) ? (
         <div className="hang-hai">
-          <KhoiPhiTheoKy />
-          <KhoiTuoiNo no={no} />
+          {d.bieu_do.phi_theo_ky ? <KhoiPhiTheoKy ds={d.bieu_do.phi_theo_ky} /> : null}
+          {d.bieu_do.tuoi_no ? <KhoiTuoiNo no={d.bieu_do.tuoi_no} /> : null}
         </div>
       ) : null}
       <KhoiThaoTac />

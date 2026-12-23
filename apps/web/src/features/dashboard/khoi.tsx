@@ -1,95 +1,54 @@
 'use client';
 
-/** Các khối của trang tổng quan; mỗi khối tự tải và tự báo lỗi, chỉ hiện khi có quyền. */
-import { useQueries, useQuery } from '@tanstack/react-query';
+/** Các khối của trang tổng quan. Biểu đồ nhận số của `GET /v1/overview`; API trả null thì trang không vẽ. */
 import Link from 'next/link';
-import { Tai, The } from '../../components/ui';
-import { api, lay } from '../../lib/api';
-import { homNay, nhan, tien } from '../../lib/dinh-dang';
+import { The } from '../../components/ui';
+import { luaChon, tien } from '../../lib/dinh-dang';
 import { useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
-import { cac_thang_gan_nhat, GIAI_DOAN_DA_DONG, phan_tram, tien_gon } from './quy-tac';
+import { GIAI_DOAN_DA_DONG, phan_tram, tien_gon } from './quy-tac';
 
-const congNo = (query: {
-  tu_thang?: string;
-  den_thang?: string;
-  tuoi_no?: S['TuoiNo'];
-  con_no?: 'true';
-}) =>
-  lay(api.GET('/v1/receivables', { params: { query: { ...query, limit: 1 } } })).then(
-    (t) => t.tong,
-  );
+type BieuDo = S['Overview']['bieu_do'];
+export type PhiTheoKy = NonNullable<BieuDo['phi_theo_ky']>;
+export type TuoiNo = NonNullable<BieuDo['tuoi_no']>;
+export type CoHoiTheoGiaiDoan = NonNullable<BieuDo['co_hoi_theo_giai_doan']>;
 
-const TUOI: { ma: S['TuoiNo']; ten: string; mau: string }[] = [
-  { ma: 'trong_han', ten: 'Trong hạn', mau: 'var(--pri)' },
-  { ma: '1_30_ngay', ten: '1–30 ngày', mau: '#d99a1c' },
-  { ma: '31_60_ngay', ten: '31–60 ngày', mau: '#e0672f' },
-  { ma: 'tren_60_ngay', ten: 'Trên 60 ngày', mau: 'var(--bad)' },
-];
+/**
+ * Tuổi nợ là thang thứ tự: trong hạn màu chính, ba mức trễ là một màu đỏ đậm dần (đọc được cả khi mù màu), mỗi bước
+ * đạt tương phản ít nhất 3:1 với nền thẻ ở sáng và tối.
+ */
+const TUOI: Record<TuoiNo[number]['ma'], { ten: string; mau: string }> = {
+  trong_han: { ten: 'Trong hạn', mau: 'var(--pri)' },
+  '1_30_ngay': { ten: '1–30 ngày', mau: 'color-mix(in srgb, var(--bad) 68%, var(--card))' },
+  '31_60_ngay': { ten: '31–60 ngày', mau: 'var(--bad)' },
+  tren_60_ngay: { ten: 'Trên 60 ngày', mau: 'color-mix(in srgb, var(--bad) 55%, var(--ink))' },
+};
 
-/** Còn phải thu theo tuổi nợ. Chỉ đọc `tong` của từng bộ lọc, không tải danh sách. */
-export function useTuoiNo(bat: boolean) {
-  const q = useQueries({
-    queries: TUOI.map((t) => ({
-      queryKey: ['receivables', 'tong-quan', t.ma],
-      queryFn: () => congNo({ con_no: 'true', tuoi_no: t.ma }),
-      enabled: bat,
-    })),
-  });
-  const loi = q.find((x) => x.error)?.error ?? null;
-  const du = q.every((x) => x.data);
-  const phan = du ? TUOI.map((t, i) => ({ ...t, ...q[i]!.data! })) : [];
-  const tre = phan.filter((p) => p.ma !== 'trong_han');
-  const cong = (ds: typeof phan, k: 'con_lai' | 'so_dong') => ds.reduce((s, p) => s + p[k], 0);
-  return {
-    loi,
-    du,
-    phan,
-    con_lai: cong(phan, 'con_lai'),
-    so_dong: cong(phan, 'so_dong'),
-    tre_con_lai: cong(tre, 'con_lai'),
-    tre_so_dong: cong(tre, 'so_dong'),
-  };
-}
-
-export function KhoiTuoiNo({ no }: { no: ReturnType<typeof useTuoiNo> }) {
+/** Còn phải thu tại hôm nay theo tuổi nợ (`bieu_do.tuoi_no`, theo bộ lọc Tổng quan). */
+export function KhoiTuoiNo({ no }: { no: TuoiNo }) {
   return (
     <The ten="Tuổi nợ">
-      {!no.du ? (
-        <p className="mo" role="status">
-          {no.loi ? no.loi.message : 'Đang tải…'}
-        </p>
-      ) : (
-        <>
-          <div className="thanh-chong" aria-hidden="true">
-            {no.phan.map((p) => (
-              <i key={p.ma} style={{ flexGrow: p.con_lai, background: p.mau }} />
-            ))}
-          </div>
-          <ul className="chu-giai">
-            {no.phan.map((p) => (
-              <li key={p.ma}>
-                <i aria-hidden="true" style={{ background: p.mau }} />
-                <span>{p.ten}</span>
-                <b>{tien(p.con_lai)}</b>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <div className="thanh-chong" aria-hidden="true">
+        {no.map((p) => (
+          <i key={p.ma} style={{ flexGrow: p.con_lai, background: TUOI[p.ma].mau }} />
+        ))}
+      </div>
+      <ul className="chu-giai">
+        {no.map((p) => (
+          <li key={p.ma}>
+            <i aria-hidden="true" style={{ background: TUOI[p.ma].mau }} />
+            <span>{TUOI[p.ma].ten}</span>
+            <b>{tien(p.con_lai)}</b>
+          </li>
+        ))}
+      </ul>
     </The>
   );
 }
 
-export function KhoiPhiTheoKy() {
-  const thang = cac_thang_gan_nhat(homNay());
-  const q = useQuery({
-    queryKey: ['receivables', 'tong-quan', 'theo-ky', thang],
-    queryFn: () =>
-      Promise.all(
-        thang.map(async (t) => ({ t, ...(await congNo({ tu_thang: t, den_thang: t })) })),
-      ),
-  });
+/** Phí phát sinh và đã thu 6 tháng (`bieu_do.phi_theo_ky`). */
+export function KhoiPhiTheoKy({ ds }: { ds: PhiTheoKy }) {
+  const dinh = Math.max(0, ...ds.map((d) => d.phat_sinh));
   return (
     <The
       ten="Phí theo kỳ và phần đã thu"
@@ -99,74 +58,76 @@ export function KhoiPhiTheoKy() {
         </span>
       }
     >
-      <Tai q={q}>
-        {(ds) => {
-          const dinh = Math.max(...ds.map((d) => d.tong_tien));
-          if (!dinh) return <p className="mo">Chưa có phí phát sinh trong 6 tháng gần đây.</p>;
-          return (
-            <>
-              <div className="cot-doi" aria-hidden="true">
-                {ds.map((d) => (
-                  <div key={d.t} title={`Phát sinh ${tien(d.tong_tien)}, đã thu ${tien(d.da_thu)}`}>
-                    <div className="cap">
-                      <span style={{ height: `${phan_tram(d.tong_tien, dinh)}%` }} />
-                      <span style={{ height: `${phan_tram(d.da_thu, dinh)}%` }} />
-                    </div>
-                    <b>{tien_gon(d.da_thu)}</b>
-                    <small>T{Number(d.t.slice(5))}</small>
-                  </div>
-                ))}
-              </div>
-              <table className="an">
-                <caption>Phí phát sinh và đã thu theo kỳ</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Kỳ</th>
-                    <th scope="col">Phát sinh</th>
-                    <th scope="col">Đã thu</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ds.map((d) => (
-                    <tr key={d.t}>
-                      <th scope="row">{d.t}</th>
-                      <td>{tien(d.tong_tien)}</td>
-                      <td>{tien(d.da_thu)}</td>
-                    </tr>
+      {!dinh ? (
+        <p className="mo">Chưa có phí phát sinh trong 6 tháng này.</p>
+      ) : (
+        <>
+          <div className="cot-doi" aria-hidden="true">
+            {ds.map((d) => (
+              <div key={d.ky} title={`Phát sinh ${tien(d.phat_sinh)}, đã thu ${tien(d.da_thu)}`}>
+                <div className="cap">
+                  {[d.phat_sinh, d.da_thu].map((v, i) => (
+                    // Kỳ bằng 0 không vẽ viền, để không hiện thành một vạch như có tiền.
+                    <span
+                      key={i}
+                      style={{ height: `${phan_tram(v, dinh)}%`, borderWidth: v ? undefined : 0 }}
+                    />
                   ))}
-                </tbody>
-              </table>
-            </>
-          );
-        }}
-      </Tai>
+                </div>
+                <b>{tien_gon(d.da_thu)}</b>
+                <small>T{Number(d.ky.slice(5))}</small>
+              </div>
+            ))}
+          </div>
+          <table className="an">
+            <caption>Phí phát sinh và đã thu theo kỳ</caption>
+            <thead>
+              <tr>
+                <th scope="col">Kỳ</th>
+                <th scope="col">Phát sinh</th>
+                <th scope="col">Đã thu</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ds.map((d) => (
+                <tr key={d.ky}>
+                  <th scope="row">{d.ky}</th>
+                  <td>{tien(d.phat_sinh)}</td>
+                  <td>{tien(d.da_thu)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
     </The>
   );
 }
 
-export function KhoiPheu({
-  giaiDoan,
-  tong,
-}: {
-  giaiDoan: string[];
-  tong: Record<string, { so: number; gia_tri: number }>;
-}) {
-  const dinh = Math.max(...giaiDoan.map((g) => tong[g]?.gia_tri ?? 0));
+/** Mọi giai đoạn theo thứ tự danh mục; giai đoạn API không trả dòng nào là 0. */
+export function KhoiPheu({ ds }: { ds: CoHoiTheoGiaiDoan }) {
+  const theo = new Map(ds.map((d) => [d.giai_doan, d]));
+  const dong = luaChon('GD_CH').map((g) => ({
+    ...g,
+    so: theo.get(g.ma)?.so ?? 0,
+    gia_tri: theo.get(g.ma)?.gia_tri ?? 0,
+  }));
+  const dinh = Math.max(...dong.map((d) => d.gia_tri));
   return (
     <The ten="Cơ hội theo giai đoạn">
       <ul className="pheu">
-        {giaiDoan.map((g) => (
-          <li key={g}>
+        {dong.map((d) => (
+          <li key={d.ma}>
             <Link href="/leads">
               <span>
-                {nhan('GD_CH', g)} · {tong[g]?.so ?? 0}
+                {d.nhan} · {d.so}
               </span>
               <span className="vach" aria-hidden="true">
-                {GIAI_DOAN_DA_DONG.includes(g) ? null : (
-                  <i style={{ width: `${phan_tram(tong[g]?.gia_tri ?? 0, dinh)}%` }} />
+                {GIAI_DOAN_DA_DONG.includes(d.ma) ? null : (
+                  <i style={{ width: `${phan_tram(d.gia_tri, dinh)}%` }} />
                 )}
               </span>
-              <b>{tien_gon(tong[g]?.gia_tri ?? 0)}</b>
+              <b>{tien_gon(d.gia_tri)}</b>
             </Link>
           </li>
         ))}

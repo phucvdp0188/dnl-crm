@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { chuoiBoLoc, docBoLoc, doiNv, duongDanThe, huongDoi, nhanPhanTram } from './bo-loc';
+import {
+  chuoiBoLoc,
+  docBoLoc,
+  doiNv,
+  duongDanKhach,
+  duongDanThe,
+  huongDoi,
+  locTuThe,
+  nhanPhanTram,
+} from './bo-loc';
 
 const sp = (s: string) => new URLSearchParams(s);
 
@@ -41,6 +50,26 @@ describe('thẻ → màn web', () => {
   it('thẻ chưa có danh sách riêng mở màn liên quan, thẻ lạ không có liên kết', () => {
     expect(duongDanThe('bc_cho_toi_duyet', { duong_dan: null, query: null })).toBe('/reports');
     expect(duongDanThe('khong_co', { duong_dan: null, query: null })).toBeNull();
+  });
+});
+
+describe('tham số từ liên kết Tổng quan', () => {
+  it('đọc nv, mảng, trạng thái khách; bỏ giá trị lạ', () => {
+    const nv = '0f8b2c1e-1111-4222-8333-944455556666';
+    const sp = new URLSearchParams(`nv=${nv}&mang=phap_ly&khach_tt=tat_ca`);
+    expect(locTuThe(sp)).toEqual({ nv, mang: 'phap_ly', khach_tt: 'tat_ca' });
+    expect(locTuThe(new URLSearchParams('nv=abc&mang=khac&khach_tt=x'))).toEqual({
+      nv: undefined,
+      mang: undefined,
+      khach_tt: undefined,
+    });
+  });
+
+  it('ghép query của khối khách với nhóm được bấm', () => {
+    expect(duongDanKhach({})).toBe('/customers');
+    expect(duongDanKhach({ mang: 'ke_toan' }, { nhom_ql: 'tam_dung' })).toBe(
+      '/customers?mang=ke_toan&nhom_ql=tam_dung',
+    );
   });
 });
 

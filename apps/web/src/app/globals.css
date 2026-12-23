@@ -1600,9 +1600,11 @@ a.o-bv {
   margin-left: var(--s-sm);
 }
 
+/* Cột phát sinh nhạt có viền màu chính: nền nhạt một mình không đạt 3:1, nhất là ở nền tối. */
 .phat-sinh,
 .cap span {
-  background: color-mix(in srgb, var(--pri) 28%, var(--card));
+  background: color-mix(in srgb, var(--pri) 22%, var(--card));
+  border: 1px solid var(--pri);
 }
 
 .da-thu,
@@ -2025,7 +2027,8 @@ fieldset.dong-cau-hinh {
   border: 0;
   padding: 0;
   min-height: 0;
-  color: var(--pri);
+  /* Cùng màu với link: `--pri` thuần không đủ 4,5:1 trên nền tối. */
+  color: color-mix(in srgb, var(--pri) 78%, var(--ink));
   text-decoration: underline;
   cursor: pointer;
   font: inherit;

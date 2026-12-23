@@ -25,6 +25,7 @@ import { TheHoaDonThang } from '../cong-no/hoa-don-thang';
 import { CongNoKhach } from '../cong-no/the-khach';
 import { TheCksKhach } from '../gia-han-dich-vu/chu-ky-so';
 import { TheDvKhach } from '../gia-han-dich-vu/dich-vu';
+import { locTuThe } from '../dashboard/bo-loc';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useDichVu, useMe, useNhanVien, useQuyen, useTre } from '../../lib/hooks';
@@ -64,6 +65,15 @@ const LOC_NHAN_VIEN = [
   ['nv_phap_ly', 'NV pháp lý'],
 ] as const;
 
+/** Ô lọc của màn này mà liên kết từ Tổng quan điền sẵn. */
+const LOC_TU_URL = [
+  'trang_thai',
+  'tinh_trang',
+  'nv_phu_trach',
+  'truong_nhom',
+  'nv_phap_ly',
+] as const satisfies readonly MaLoc[];
+
 export function DanhSachKhach() {
   const router = useRouter();
   const coQuyen = useQuyen();
@@ -72,15 +82,22 @@ export function DanhSachKhach() {
   const dichVu = useDichVu();
   const nhanVien = useNhanVien();
   const [q, setQ] = useState('');
-  const [loc, setLoc] = useState<Partial<Record<MaLoc, string>>>({});
+  const sp = useSearchParams();
+  const [loc, setLoc] = useState<Partial<Record<MaLoc, string>>>(() =>
+    Object.fromEntries(LOC_TU_URL.flatMap((ma) => (sp.get(ma) ? [[ma, sp.get(ma)!]] : []))),
+  );
+  // Khối "Khách tôi quản lý" của Tổng quan gắn thêm các tham số không có ô lọc ở đây.
+  const the = { ...locTuThe(sp), nhom_ql: sp.get('nhom_ql') ?? undefined };
+  const coLocThe = Object.values(the).some(Boolean);
   const tre = useTre(q.trim());
   const dat = (ma: MaLoc) => (giaTri: string) => setLoc((x) => ({ ...x, [ma]: giaTri }));
   const dang = Object.entries(loc).filter(([ma, v]) => ma !== 'trang_thai' && v).length;
-  const ds = useDanhSach(['customers', tre, loc], (cursor) =>
+  const ds = useDanhSach(['customers', tre, loc, the], (cursor) =>
     lay(
       api.GET('/v1/customers', {
         params: {
           query: {
+            ...(the as Loc),
             ...(Object.fromEntries(Object.entries(loc).filter(([, v]) => v)) as Loc),
             q: tre || undefined,
             cursor,
@@ -105,6 +122,12 @@ export function DanhSachKhach() {
           </NutHop>
         ) : null}
       </TieuDe>
+      {coLocThe ? (
+        <p>
+          <span className="mo">Đang lọc theo liên kết từ Tổng quan.</span>{' '}
+          <Link href="/customers">Bỏ lọc này</Link>
+        </p>
+      ) : null}
       <LocNhanh
         ten="Trạng thái"
         luaChon={luaChon('TT_KH')}
