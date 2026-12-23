@@ -1,6 +1,6 @@
 # Bộ mẫu văn bản (S73)
 
-Mười mẫu tiếng Việt theo cú pháp mẫu của hệ mới, viết lại từ mẫu mặc định của hệ cũ (`Docs.js:doc_mauMacDinh_`). **Đây là bản nháp chưa được người chuyên môn pháp lý duyệt, chưa dùng để ký với khách.** Chưa có mẫu thật của công ty để đối chiếu.
+Mười mẫu tiếng Việt theo cú pháp mẫu của hệ mới, viết lại từ mẫu mặc định của hệ cũ (`Docs.js:doc_mauMacDinh_`). **Đây là bản nháp chưa được người chuyên môn pháp lý duyệt, chưa dùng để ký với khách.** Công ty chưa có mẫu Word/PDF đang dùng (chủ dự án trả lời 2026-12-23), nên bộ này là cơ sở, chờ người duyệt pháp lý (chưa chỉ định). Bản đã chỉnh trong sheet `CH_MauVanBan` của hệ cũ, nếu có, vẫn chưa được xem.
 
 ## Danh sách
 
