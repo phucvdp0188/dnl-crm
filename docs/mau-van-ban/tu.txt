@@ -1,0 +1,17 @@
+[DAU_TRANG]
+# GIẤY ĐỀ NGHỊ TẠM ỨNG
+> Kính gửi: **{{TenKH}}**
+?{{MST}} > Mã số thuế: {{MST}}
+Căn cứ {{CanCu}} với tổng giá trị {{TongTien}} đồng, {{TenCongTy}} kính đề nghị Quý khách tạm ứng?{{TamUngPT}}[ {{TamUngPT}}% giá trị] để triển khai các dịch vụ sau:
+[BANG_DICH_VU]
+**Số tiền đề nghị tạm ứng: {{SoTienDeNghi}} đồng**
+**Bằng chữ:** *{{SoTienDeNghiChu}}*
+?{{TamUngPT}} Số tiền còn lại {{TienConLai}} đồng được thanh toán khi chúng tôi bàn giao kết quả.
+?{{HanThanhToan}} **Hạn tạm ứng:** {{HanThanhToan}}
+## Thông tin thanh toán
+?{{CoQR}} [QR_THANH_TOAN]
+?{{ThongTinCK}} - • Chuyển khoản: **{{ThongTinCK}}**
+?{{NoiDungCK}} - • Nội dung chuyển khoản: **{{NoiDungCK}}**
+Khoản tạm ứng được trừ vào giá trị phải thanh toán khi quyết toán. Trân trọng cảm ơn Quý khách!
+>> *{{DiaDanh}}, {{NgayVBChu}}*
+[KY_TEN: KHÁCH HÀNG XÁC NHẬN = | ĐẠI DIỆN {{TenVietTatHoa}} = {{NguoiDaiDienCongTy}}]

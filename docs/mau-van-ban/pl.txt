@@ -1,0 +1,22 @@
+[QUOC_HIEU]
+# PHỤ LỤC HỢP ĐỒNG
+> Số: **{{SoPL}}**
+?{{SoHDGoc}} > *Kèm theo Hợp đồng số {{SoHDGoc}}?{{NgayKyHDGoc}}[ ký ngày {{NgayKyHDGoc}}]*
+- • Căn cứ Bộ luật Dân sự số 91/2015/QH13;
+- • Căn cứ Hợp đồng số {{SoHDGoc}}?{{NgayKyHDGoc}}[ ký ngày {{NgayKyHDGoc}}] giữa {{TenKH}} và {{TenCongTy}};
+- • Căn cứ thỏa thuận của hai bên.
+Hôm nay, {{NgayPLChu}}?{{DiaDanhKy}}[, tại {{DiaDanhKy}}], chúng tôi gồm:
+[BEN_HD: BÊN A (BÊN SỬ DỤNG DỊCH VỤ)|BÊN B (BÊN CUNG CẤP DỊCH VỤ)]
+Hai bên thống nhất ký Phụ lục này để sửa đổi, bổ sung Hợp đồng số {{SoHDGoc}} (sau đây gọi là “Hợp đồng”) như sau:
+## Điều 1. {{TieuDePL}}
+?{{CoDichVu}} Bên B cung cấp thêm và Bên A đồng ý sử dụng các dịch vụ sau?{{MaDon}}[ (theo đơn hàng số {{MaDon}})]:
+?{{CoDichVu}} [BANG_DICH_VU]
+?{{CoDichVu}} Giá trị bổ sung: **{{TongTien}} đồng** (bằng chữ: *{{TongTienChu}}*), thanh toán theo phương thức quy định tại Hợp đồng.
+?{{DenNgayMoi}} Thời hạn Hợp đồng được gia hạn đến hết ngày **{{DenNgayMoi}}**?{{DenNgay}}[ (thời hạn trước đây: đến ngày {{DenNgay}})]. Phí dịch vụ và phương thức thanh toán giữ nguyên, trừ khi Phụ lục này ghi khác.
+[NOI_DUNG_PHU_LUC]
+## Điều 2. Hiệu lực và điều khoản thi hành
+2.1. Phụ lục có hiệu lực kể từ ngày {{HieuLucPL}} và là bộ phận không tách rời của Hợp đồng.
+2.2. Nội dung tại Phụ lục thay thế nội dung tương ứng của Hợp đồng; các điều khoản không được sửa đổi vẫn giữ nguyên hiệu lực.
+2.3. Phụ lục được lập thành 02 bản có giá trị pháp lý như nhau, mỗi bên giữ 01 bản.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D13] Phụ lục được sửa đổi nội dung hợp đồng theo Điều 403 Bộ luật Dân sự 2015; kiểm tra khi gia hạn hoặc đổi giá.*
+[KY_TEN: ĐẠI DIỆN BÊN A = {{NguoiDaiDienKH}} | ĐẠI DIỆN BÊN B = {{NguoiDaiDienCongTy}}]

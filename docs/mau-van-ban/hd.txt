@@ -1,0 +1,65 @@
+[QUOC_HIEU]
+# HỢP ĐỒNG DỊCH VỤ
+?{{SoVB}} > Số: **{{SoVB}}**
+- • Căn cứ Bộ luật Dân sự số 91/2015/QH13;
+- • Căn cứ Luật Thương mại số 36/2005/QH11 và các luật sửa đổi, bổ sung;
+- • Căn cứ nhu cầu và khả năng của hai bên.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D04] Luật sửa đổi Luật Thương mại thông qua tháng 11/2026 (bãi bỏ Chương VII từ 01/01/2028): rà lại căn cứ và các điều khoản phạt, bồi thường trước mốc đó.*
+Hôm nay, {{NgayVBChu}}?{{DiaDanhKy}}[, tại {{DiaDanhKy}}], chúng tôi gồm:
+[BEN_HD: BÊN A (BÊN SỬ DỤNG DỊCH VỤ)|BÊN B (BÊN CUNG CẤP DỊCH VỤ)]
+Hai bên thống nhất ký Hợp đồng dịch vụ (sau đây gọi là “Hợp đồng”) với các điều khoản sau:
+?{{XetRang}} *Xét rằng, {{XetRang}}*
+## Điều 1. Nội dung và phạm vi dịch vụ
+1.1. Bên B đồng ý cung cấp và Bên A đồng ý sử dụng các dịch vụ sau?{{SoBaoGia}}[ (theo Báo giá số {{SoBaoGia}})]:
+[BANG_DICH_VU]
+1.2. Phạm vi công việc và kết quả bàn giao:
+[PHAM_VI_HD]
+1.3. Công việc ngoài phạm vi nêu trên chỉ được thực hiện khi hai bên thỏa thuận bằng phụ lục hoặc văn bản bổ sung.
+## Điều 2. Thời gian thực hiện
+2.1. {{DieuKhoanThoiGianHD}}
+[TIEN_DO_THUC_HIEN]
+2.2. Thời gian xử lý của cơ quan nhà nước có thẩm quyền, thời gian Bên A chậm cung cấp hồ sơ hoặc chậm thanh toán không tính vào thời hạn thực hiện.
+## Điều 3. Phí dịch vụ và thanh toán
+3.1. Tổng giá trị Hợp đồng là **{{TongTien}} đồng** (bằng chữ: *{{TongTienChu}}*)?{{VATDaGom}}[, đã bao gồm thuế giá trị gia tăng {{VATDaGom}}].
+3.2. Tiến độ thanh toán:
+[TIEN_DO_THANH_TOAN]
+3.3. Bên A thanh toán bằng chuyển khoản vào tài khoản của Bên B?{{ThongTinCK}}[ ({{ThongTinCK}})] hoặc bằng tiền mặt có phiếu thu. Bên B xuất hóa đơn theo quy định.
+3.4. Lệ phí nhà nước và chi phí trả cho bên thứ ba do Bên B nộp hộ được Bên A thanh toán theo chứng từ thực tế, trừ khi bảng phí đã bao gồm.
+## Điều 4. Nghiệm thu và bàn giao kết quả
+4.1. Khi hoàn thành công việc, Bên B bàn giao kết quả cho Bên A hoặc người được Bên A chỉ định, bằng biên bản hoặc xác nhận qua email, tin nhắn.
+4.2. Trong 05 ngày làm việc kể từ ngày nhận bàn giao, Bên A kiểm tra và phản hồi bằng văn bản nếu kết quả chưa đúng thỏa thuận; Bên B có trách nhiệm chỉnh sửa. Quá thời hạn này mà Bên A không phản hồi thì kết quả được coi là đã được nghiệm thu, trừ sai sót không thể phát hiện bằng kiểm tra thông thường.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D05] Thời hạn 05 ngày và việc coi im lặng là chấp nhận (Điều 393 khoản 2 Bộ luật Dân sự 2015).*
+## Điều 5. Quyền và nghĩa vụ của Bên A
+5.1. Cung cấp đầy đủ, trung thực, đúng hạn thông tin, hồ sơ, giấy tờ theo yêu cầu của Bên B và chịu trách nhiệm về tính hợp pháp của các tài liệu đó.
+5.2. Thanh toán đầy đủ, đúng hạn theo Điều 3.
+5.3. Phối hợp, ký các giấy tờ, ủy quyền cần thiết để Bên B thực hiện dịch vụ.
+5.4. Được yêu cầu Bên B thông báo tiến độ và giải trình về công việc đã thực hiện.
+## Điều 6. Quyền và nghĩa vụ của Bên B
+6.1. Thực hiện dịch vụ đúng nội dung, chất lượng, thời hạn đã thỏa thuận và đúng quy định pháp luật; thông báo ngay khi phát hiện hồ sơ chưa đầy đủ hoặc có nguy cơ không thực hiện được.
+6.2. Bảo quản, hoàn trả hồ sơ, tài liệu gốc Bên A đã giao.
+6.3. Yêu cầu Bên A cung cấp hồ sơ, thông tin và thanh toán đúng hạn; được tạm dừng thực hiện khi Bên A chậm cung cấp hồ sơ hoặc chậm thanh toán quá 15 ngày, sau khi đã thông báo bằng văn bản.
+6.4. Được từ chối thực hiện yêu cầu trái pháp luật.
+## Điều 7. Trách nhiệm do vi phạm
+7.1. Bên vi phạm Hợp đồng phải khắc phục và bồi thường thiệt hại thực tế, trực tiếp cho bên bị vi phạm.
+?{{PhatViPham}} 7.2. Mức phạt vi phạm là {{PhatViPham}}% giá trị phần nghĩa vụ Hợp đồng bị vi phạm.
+7.3. Tổng trách nhiệm bồi thường của Bên B không vượt quá tổng phí dịch vụ Bên A đã thanh toán theo Hợp đồng, trừ trường hợp lỗi cố ý hoặc pháp luật có quy định khác.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D06] Mức phạt (Luật Thương mại Điều 301 giới hạn 8%, Bộ luật Dân sự Điều 418), quan hệ giữa phạt và bồi thường, và hiệu lực của giới hạn trách nhiệm ở khoản 7.3.*
+## Điều 8. Bảo mật thông tin và dữ liệu cá nhân
+8.1. Mỗi bên giữ bí mật thông tin của bên kia biết được khi thực hiện Hợp đồng và không tiết lộ cho bên thứ ba, trừ khi được đồng ý bằng văn bản hoặc pháp luật yêu cầu. Nghĩa vụ này còn hiệu lực 02 năm sau khi Hợp đồng chấm dứt.
+8.2. Bên B chỉ xử lý dữ liệu cá nhân do Bên A cung cấp trong phạm vi cần thiết để thực hiện dịch vụ, áp dụng biện pháp bảo vệ theo quy định của pháp luật về bảo vệ dữ liệu cá nhân. Bên A bảo đảm đã có sự đồng ý hoặc căn cứ hợp pháp để chuyển dữ liệu của cá nhân liên quan cho Bên B.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D07] Vai trò của mỗi bên (bên kiểm soát, bên xử lý dữ liệu) và thỏa thuận xử lý dữ liệu theo Luật số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP; thời hạn bảo mật 02 năm.*
+## Điều 9. Sự kiện bất khả kháng
+9.1. Sự kiện bất khả kháng là sự kiện xảy ra khách quan, không thể lường trước và không thể khắc phục được dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép (khoản 1 Điều 156 Bộ luật Dân sự 2015).
+9.2. Bên bị ảnh hưởng phải thông báo ngay cho bên kia; thời hạn thực hiện được lùi tương ứng và bên đó không chịu trách nhiệm về việc chậm trễ do sự kiện này.
+## Điều 10. Chấm dứt Hợp đồng
+10.1. Hợp đồng chấm dứt khi các bên hoàn thành nghĩa vụ hoặc thỏa thuận chấm dứt bằng văn bản.
+10.2. Bên A được đơn phương chấm dứt Hợp đồng nếu việc tiếp tục thực hiện dịch vụ không có lợi cho mình, nhưng phải báo trước 15 ngày, thanh toán phần công việc Bên B đã thực hiện, chi phí đã nộp hộ và bồi thường thiệt hại nếu có.
+10.3. Một bên được đơn phương chấm dứt khi bên kia vi phạm nghiêm trọng nghĩa vụ và không khắc phục trong 15 ngày kể từ ngày nhận thông báo. Số tiền đã thanh toán tương ứng với công việc chưa thực hiện được hoàn lại cho Bên A trong 15 ngày.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D08] Đơn phương chấm dứt hợp đồng dịch vụ theo Điều 520 Bộ luật Dân sự 2015; các thời hạn 15 ngày và cách hoàn phí.*
+## Điều 11. Giải quyết tranh chấp
+Tranh chấp phát sinh được giải quyết trước hết bằng thương lượng trong 30 ngày. Nếu không thành, một bên có quyền yêu cầu Tòa án có thẩm quyền giải quyết theo pháp luật Việt Nam.
+## Điều 12. Điều khoản chung
+12.1. Hợp đồng có hiệu lực kể từ ngày ký. Mọi sửa đổi, bổ sung phải lập thành văn bản hoặc phụ lục có chữ ký của hai bên.
+12.2. Thông báo giữa hai bên gửi bằng văn bản, email hoặc tin nhắn tới địa chỉ, số điện thoại nêu tại Hợp đồng.
+12.3. Hợp đồng được lập thành 02 bản có giá trị pháp lý như nhau, mỗi bên giữ 01 bản.
+[KY_TEN: ĐẠI DIỆN BÊN A = {{NguoiDaiDienKH}} | ĐẠI DIỆN BÊN B = {{NguoiDaiDienCongTy}}]

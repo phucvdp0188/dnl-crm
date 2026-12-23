@@ -1,0 +1,43 @@
+[DAU_TRANG]
+# THƯ ĐỀ XUẤT DỊCH VỤ
+?{{TV_VV}} > *V/v: {{TV_VV}}*
+[KINH_GUI]
+{{TenCongTy}} trân trọng cảm ơn Quý khách đã liên hệ và trao đổi với chúng tôi. Trên cơ sở thông tin Quý khách cung cấp, chúng tôi xin đề xuất như sau.
+?{{TV_HienTrang}} [MUC: Yêu cầu của Quý khách]
+?{{TV_HienTrang}} [DOAN: TV_HienTrang]
+?{{TV_DeXuat}} [MUC: Tư vấn của {{TenNgan}}]
+?{{TV_DeXuat}} [DOAN: TV_DeXuat]
+?{{TV_LuuY}} [LUU_Y]
+?{{CoPhamVi}} [MUC: Phạm vi công việc, thời gian và kết quả bàn giao]
+?{{CoPhamVi}} [PHAM_VI]
+?{{TienDoKhongPhamVi}} [MUC: Lộ trình thực hiện dự kiến]
+?{{TienDoKhongPhamVi}} [TIEN_DO_THUC_HIEN]
+*Thời gian dự kiến không gồm ngày nghỉ, ngày lễ, thời gian giao nhận tài liệu giữa các bên và thời gian bổ sung hồ sơ theo yêu cầu của cơ quan nhà nước.*
+[MUC: Chi phí dịch vụ]
+[BANG_DICH_VU]
+**Bằng chữ:** *{{TongTienChu}}*
+*Chi phí chưa bao gồm lệ phí nhà nước, phí công chứng, dịch thuật tài liệu (nếu có).*
+?{{CoBacThang}} Biểu phí kế toán theo số hóa đơn:
+?{{CoBacThang}} [BANG_BAC_THANG]
+?{{CoHoSo}} [MUC: Tài liệu Quý khách cần chuẩn bị]
+?{{CoHoSo}} [HO_SO_BANG]
+[MUC: Thanh toán]
+?{{TamUngPT}} - • Đợt 1: tạm ứng **{{TamUngPT}}%** ({{TienTamUng}} đồng) khi Quý khách chấp nhận đề xuất.
+?{{TamUngPT}} - • Đợt 2: thanh toán phần còn lại ({{TienConLai}} đồng) khi chúng tôi bàn giao kết quả.
+?{{KhongTamUng}} {{DieuKienThanhToan}}
+?{{ThongTinCK}} - • Chuyển khoản: **{{ThongTinCK}}**?{{NoiDungCK}}[. Nội dung: **{{NoiDungCK}}**]
+?{{CoQR}} [QR_THANH_TOAN: TienTamUng]
+?{{CoCamKet}} [MUC: Cam kết của {{TenNgan}}]
+?{{CoCamKet}} [DOAN: TV_CamKet]
+?{{GhiChuDuyet}} *[CẦN DUYỆT D15] Nội dung cam kết (hoàn phí, làm lại hồ sơ) lấy từ cài đặt và danh mục dịch vụ: kiểm tra từng câu hứa trước khi dùng.*
+[MUC: Điều khoản chung]
+1. Đề xuất có hiệu lực đến hết ngày **{{HieuLucDen}}**, trừ khi quy định pháp luật thay đổi dẫn tới phải điều chỉnh chi phí, thời gian.
+2. Chi phí phát sinh ngoài phạm vi nêu trên được thông báo và chỉ thực hiện khi Quý khách đồng ý bằng văn bản, email hoặc tin nhắn.?{{DieuKhoanVAT}}[ {{DieuKhoanVAT}}]
+3. Nội dung tư vấn được lập trên cơ sở thông tin Quý khách cung cấp tại thời điểm trao đổi; Quý khách chịu trách nhiệm về tính trung thực, chính xác của thông tin đó.
+4. Thông tin, dữ liệu cá nhân Quý khách cung cấp chỉ được xử lý để tư vấn, thực hiện dịch vụ và được bảo vệ theo quy định của pháp luật.
+5. Quý khách chấp nhận đề xuất bằng cách ký xác nhận dưới đây hoặc bấm **“Đồng ý”** trên trang xem đề xuất trực tuyến (hệ thống ghi nhận họ tên và thời điểm xác nhận); hai bên sau đó lập xác nhận đơn hàng hoặc hợp đồng dịch vụ.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D16] Giá trị của xác nhận trực tuyến (thông điệp dữ liệu, Luật Giao dịch điện tử số 20/2023/QH15).*
+?{{GhiChu}} 6. {{GhiChu}}
+> *Rất mong nhận được sự hợp tác của Quý khách!*
+?{{NguoiLienHeDNL}} **Người tư vấn:** {{NguoiLienHeDNL}}
+[KY_TEN: ĐẠI DIỆN {{TenVietTatHoa}} = {{NguoiDaiDienCongTy}} | XÁC NHẬN CỦA QUÝ KHÁCH = ]

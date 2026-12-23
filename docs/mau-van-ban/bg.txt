@@ -1,0 +1,33 @@
+[DAU_TRANG]
+# BÁO GIÁ DỊCH VỤ
+?{{TV_VV}} > *V/v: {{TV_VV}}*
+[KINH_GUI]
+?{{LoiMoDau}} {{LoiMoDau}}
+?{{KhongLoiMoDau}} {{TenCongTy}} trân trọng cảm ơn Quý khách đã quan tâm và xin gửi báo giá dịch vụ như sau.
+## 1. Nội dung dịch vụ và chi phí
+[BANG_DICH_VU]
+**Bằng chữ:** *{{TongTienChu}}*
+?{{CoBacThang}} Phí dịch vụ tính theo số hóa đơn phát sinh trong tháng được áp dụng theo biểu phí sau:
+?{{CoBacThang}} [BANG_BAC_THANG]
+?{{CoTienDo}} ## 2. Tiến độ thực hiện dự kiến
+?{{CoTienDo}} [TIEN_DO_THUC_HIEN]
+{{DieuKhoanThoiGian}}
+## 3. Thanh toán
+?{{TamUngPT}} - • Đợt 1: tạm ứng **{{TamUngPT}}%** ({{TienTamUng}} đồng) khi Quý khách xác nhận báo giá.
+?{{TamUngPT}} - • Đợt 2: thanh toán phần còn lại ({{TienConLai}} đồng) khi chúng tôi bàn giao kết quả.
+?{{KhongTamUng}} {{DieuKienThanhToan}}
+?{{ThongTinCK}} - • Chuyển khoản: **{{ThongTinCK}}**?{{NoiDungCK}}[. Nội dung: **{{NoiDungCK}}**]
+?{{CoQR}} [QR_THANH_TOAN: TienTamUng]
+?{{CoHoSo}} ## 4. Hồ sơ Quý khách cần chuẩn bị
+[HO_SO_CAN_CUNG_CAP]
+## 5. Điều khoản báo giá
+1. Báo giá có hiệu lực đến hết ngày **{{HieuLucDen}}**. Sau thời hạn này, chi phí và thời gian thực hiện có thể được điều chỉnh.
+2. Giá trên chưa bao gồm lệ phí nhà nước, phí công chứng, dịch thuật và chi phí phát sinh ngoài phạm vi (nếu có). Chi phí phát sinh chỉ được tính khi Quý khách đồng ý trước bằng văn bản, email hoặc tin nhắn.?{{DieuKhoanVAT}}[ {{DieuKhoanVAT}}]
+3. Quý khách chịu trách nhiệm về tính trung thực, chính xác và hợp pháp của thông tin, hồ sơ cung cấp.
+4. Thông tin, dữ liệu cá nhân Quý khách cung cấp được xử lý để tư vấn, thực hiện dịch vụ và được bảo vệ theo quy định của pháp luật về bảo vệ dữ liệu cá nhân.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D01] Mục đích xử lý dữ liệu cá nhân và hình thức lấy sự đồng ý của khách theo Luật số 91/2025/QH15.*
+5. Khi Quý khách xác nhận báo giá, hai bên lập xác nhận đơn hàng hoặc hợp đồng dịch vụ để thực hiện.
+?{{GhiChuDuyet}} *[CẦN DUYỆT D02] Giá trị pháp lý của việc khách ký xác nhận báo giá (đề nghị và chấp nhận giao kết, Điều 386, 393 Bộ luật Dân sự 2015).*
+?{{GhiChu}} 6. {{GhiChu}}
+?{{NguoiLienHeDNL}} **Người liên hệ:** {{NguoiLienHeDNL}}
+[KY_TEN: ĐẠI DIỆN BÊN CUNG CẤP DỊCH VỤ = {{NguoiDaiDienCongTy}} | XÁC NHẬN CỦA QUÝ KHÁCH = ]
