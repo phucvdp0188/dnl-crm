@@ -221,6 +221,8 @@ export class XuatService {
     ];
     const buffer = await taoPdfVanBan({
       tieu_de: `Đơn hàng ${String(d.code)}`,
+      loai_vb: 'don_hang',
+      bien: {},
       dong: noiDung,
       khoi: {
         ...DU_LIEU_KHOI_TRONG,

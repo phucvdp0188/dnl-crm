@@ -24,38 +24,36 @@ export const KHOI_HO_TRO = [
   'BEN_A',
   'BEN_B',
   'BANG_DICH_VU',
+  'BANG_NCC_THU',
   'BANG_BAC_THANG',
   'HO_SO_CAN_CUNG_CAP',
   'KY_TEN',
   'NGAT_TRANG',
   'NOI_DUNG_PHU_LUC',
+  'KINH_GUI',
+  'TIEN_DO_THANH_TOAN',
+  'TIEN_DO_THUC_HIEN',
+  'QR_THANH_TOAN',
+  'DAU_HD',
+  'BEN_HD',
+  'PHAM_VI_HD',
+  'MUC',
+  'DOAN',
+  'LUU_Y',
+  'PHAM_VI',
+  'HO_SO_BANG',
+  'DAU_BG_TH',
+  'KHUNG_BG_TH',
+  'MUC_LM',
+  'BANG_BG_TH',
+  'KY_BG_TH',
 ] as const;
 
 /**
- * Khối có trong mẫu hệ cũ nhưng hệ mới chưa vẽ: vẫn nhận (để ETL không hỏng) và bỏ qua khi dựng,
- * `kiem_mau` báo trong `canh_bao`.
+ * Khối có trong mẫu hệ cũ nhưng hệ mới chưa vẽ (mẫu với đối tác gửi dịch vụ): vẫn nhận (để ETL
+ * không hỏng), PDF in dòng đỏ tại chỗ và `kiem_mau` báo trong `canh_bao`.
  */
-export const KHOI_CHUA_HO_TRO = [
-  'BANG_BG_TH',
-  'BANG_KHACH_CUOI',
-  'BEN_HD',
-  'DAU_BG_TH',
-  'DAU_HD',
-  'DOAN',
-  'DOI_SOAT',
-  'HO_SO_BANG',
-  'KHUNG_BG_TH',
-  'KINH_GUI',
-  'KY_BG_TH',
-  'LUU_Y',
-  'MUC_LM',
-  'PHAM_VI',
-  'PHAM_VI_HD',
-  'QR_THANH_TOAN',
-  'TIEN_DO_THANH_TOAN',
-  'TIEN_DO_THUC_HIEN',
-  'TT_DOI_TAC',
-] as const;
+export const KHOI_CHUA_HO_TRO = ['BANG_KHACH_CUOI', 'DOI_SOAT', 'TT_DOI_TAC'] as const;
 
 const KHOI_BIET = new Set<string>([...KHOI_HO_TRO, ...KHOI_CHUA_HO_TRO]);
 const KHOI_HO_TRO_SET = new Set<string>(KHOI_HO_TRO);
@@ -155,6 +153,9 @@ export interface KetQuaKiemMau {
   bien: string[];
 }
 
+export const cau_khoi_chua_ve = (ten: string) =>
+  `Khối [${ten}] chưa được vẽ: văn bản in dòng báo thiếu tại chỗ này.`;
+
 /** Kiểm khi lưu mẫu. Biến lạ không phải lỗi: dữ liệu quyết định giá trị. */
 export function kiem_mau(noi_dung: string): KetQuaKiemMau {
   const loi: string[] = [];
@@ -178,7 +179,7 @@ export function kiem_mau(noi_dung: string): KetQuaKiemMau {
     else if (!KHOI_HO_TRO_SET.has(ten)) khoi_canh_bao.add(ten);
   }
   for (const ten of khoi_canh_bao) {
-    canh_bao.push(`Khối [${ten}] chưa được vẽ, sẽ bị bỏ qua khi dựng văn bản.`);
+    canh_bao.push(cau_khoi_chua_ve(ten));
   }
   return { loi, canh_bao, bien: [...bien] };
 }

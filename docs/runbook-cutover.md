@@ -31,7 +31,7 @@ chưa chốt); chuyển từng module thì ETL chưa làm được (B2).
 | B7 | File vẫn trên Drive; V12 chưa xác minh | Người dùng cần giữ quyền Drive | V12 | CDA |
 | B8 | UAT pilot chưa nghiệm thu | Nhóm chưa dùng được hằng ngày | [`uat-pilot.md`](uat-pilot.md), [`uat-phieu-kiem.md`](uat-phieu-kiem.md) | CDA + nhóm pilot |
 | B9 | Đã giải quyết (2026-12-23): **K33** (đọc tờ khai XML, nhập C12 PDF, thông báo nộp) **rút khỏi** phạm vi bắt buộc trước chuyển hẳn, làm sau (M1) | Sau chuyển hẳn, ba việc này chưa có trên hệ mới | Không chặn Go | — |
-| B10 | Bộ dựng PDF **bỏ qua** nhiều khối của mẫu hệ cũ (tiến độ, QR thanh toán, phạm vi hợp đồng…), không báo gì trên file PDF (G10) | Báo giá, xác nhận đơn, hợp đồng gửi khách thiếu nội dung | Một phiên mã vẽ các khối mẫu thật đang dùng; hoặc sửa mẫu; hoặc CDA ký chấp nhận (M4) | CDA + Phiên |
+| B10 | Khối mẫu hệ cũ trong PDF: S71 đã vẽ các khối của báo giá, xác nhận đơn, hợp đồng, phụ lục, đề nghị thanh toán; còn 3 khối mẫu đối tác (`BANG_KHACH_CUOI`, `DOI_SOAT`, `TT_DOI_TAC`) và logo (G10) | Văn bản gửi đối tác thiếu nội dung (PDF in dòng đỏ, API trả `canh_bao`) | Vẽ thêm nếu mẫu đối tác đang dùng, hoặc CDA ký chấp nhận (M4) | CDA + Phiên |
 
 ## 1. Câu hỏi còn mở chặn chuyển hẳn
 
@@ -409,7 +409,7 @@ Chỉ ghi **tên** biến. Giá trị do CDA hoặc VH tự điền trên máy c
 | G7 | Hệ cũ có thể tự gửi email gia hạn (`Sales.js:gh_daily_`, `GH_TuDongGuiKhach`); hệ mới chỉ tạo việc và thông báo trong app | Khách không còn nhận thư gia hạn tự động | M2: gửi từ màn Gia hạn | Lát b của S16 |
 | G8 | `ZALO_CHE_DO=gia` bị từ chối khi `NODE_ENV=production` (`config/env.ts:kiemZalo`), mà staging đặt `NODE_ENV=production`. `runbook-staging.md` mục 18 và `.env.staging.example` ghi staging dùng được `gia`: **đặt là API không khởi động** | Không diễn tập Zalo trên staging được | Để `tat`; thử `gia` trên máy dev | Sửa hàng rào hoặc sửa tài liệu |
 | G9 | Chưa có cổng khách; `{{LinkCongKhach}}` và link trong tin giữ kết nối là `WEB_BASE_URL` (trang đăng nhập nhân viên) | Khách bấm vào không xem được gì | M3: sửa mẫu thư | ADR-009 |
-| G10 | `KHOI_CHUA_HO_TRO` (`packages/domain/src/mau-van-ban.ts`): `BANG_BG_TH`, `BANG_KHACH_CUOI`, `BEN_HD`, `DAU_BG_TH`, `DAU_HD`, `DOAN`, `DOI_SOAT`, `HO_SO_BANG`, `KHUNG_BG_TH`, `KINH_GUI`, `KY_BG_TH`, `LUU_Y`, `MUC_LM`, `PHAM_VI`, `PHAM_VI_HD`, `QR_THANH_TOAN`, `TIEN_DO_THANH_TOAN`, `TIEN_DO_THUC_HIEN`, `TT_DOI_TAC`. Mẫu mặc định hệ cũ (`Docs.js:doc_mauMacDinh_` và các mẫu `doc_bg*_`, hợp đồng phía sau) dùng nhiều khối trong số này cho báo giá, xác nhận đơn, hợp đồng. Khối vẫn được nhận nhưng **bị bỏ khi dựng PDF** ([`handover/S55.md`](handover/S55.md)). Chưa xem mẫu thật (`CH_MauVanBan`) | Văn bản thiếu tiến độ, QR, phạm vi… | Sau `load`, mở từng mẫu ở Cài đặt → Mẫu văn bản và bấm kiểm (`POST /v1/document-templates:check`): `canh_bao` liệt kê khối bị bỏ | Một phiên mã theo mẫu thật (M4) |
+| G10 | Sau S71 còn chưa vẽ: `BANG_KHACH_CUOI`, `DOI_SOAT`, `TT_DOI_TAC` (mẫu đối tác), logo đầu trang, biến riêng của biên bản thanh lý. Chưa xem mẫu thật (`CH_MauVanBan`) ([`handover/S71.md`](handover/S71.md)) | Văn bản đối tác, biên bản thanh lý thiếu nội dung | Sau `load`, mở từng mẫu ở Cài đặt → Mẫu văn bản và bấm kiểm (`POST /v1/document-templates:check`): `canh_bao` liệt kê khối chưa vẽ | Một phiên mã theo mẫu thật (M4) |
 
 ## 11. Rủi ro đã biết
 

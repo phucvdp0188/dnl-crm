@@ -22141,10 +22141,14 @@ components:
       allOf:
         - $ref: '#/components/schemas/DocumentListItem'
         - type: object
-          required: [bien, dong]
+          required: [bien, dong, canh_bao]
           properties:
             bien: { type: object, additionalProperties: { type: string } }
             dong: { type: array, items: { $ref: '#/components/schemas/DocumentLine' } }
+            canh_bao:
+              type: array
+              items: { type: string }
+              description: Khối mẫu chưa vẽ được, mã QR không in được; hiện cho người lập trước khi gửi.
     DocumentPage:
       type: object
       additionalProperties: false

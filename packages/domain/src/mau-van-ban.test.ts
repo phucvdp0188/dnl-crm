@@ -56,10 +56,10 @@ describe('dung_van_ban', () => {
 
 describe('kiem_mau', () => {
   it('liệt kê biến; khối chưa vẽ chỉ cảnh báo', () => {
-    const kq = kiem_mau('[PHAM_VI]\n{{A}} ?{{B}}[x {{C}}]');
+    const kq = kiem_mau('[DOI_SOAT]\n{{A}} ?{{B}}[x {{C}}]');
     expect(kq.loi).toEqual([]);
     expect(kq.bien.sort()).toEqual(['A', 'B', 'C']);
-    expect(kq.canh_bao[0]).toContain('PHAM_VI');
+    expect(kq.canh_bao[0]).toContain('DOI_SOAT');
   });
   it('chặn khối lạ, mẫu rỗng, {{ hỏng', () => {
     expect(kiem_mau('[KHOI_LA]').loi[0]).toContain('KHOI_LA');

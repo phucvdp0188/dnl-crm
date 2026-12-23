@@ -1,0 +1,35 @@
+{
+  "dv": {
+    "A": {
+      "NhomDV": "Pháp lý",
+      "TV_DeXuat": "Soạn hồ sơ\ntrọn gói",
+      "TV_LuuY": "Cần CCCD.",
+      "TV_CongViec": "Soạn hồ sơ | 2 ngày | Bộ hồ sơ\nNộp hồ sơ | 3 ngày | Biên nhận",
+      "TV_NoiNop": "Sở Tài chính",
+      "TV_CamKetHoan": "Làm lại hồ sơ miễn phí"
+    },
+    "B": {
+      "NhomDV": "Kế toán",
+      "TV_LuuY": "Cần CCCD.",
+      "TV_CongViec": "Kê khai thuế"
+    },
+    "C": {
+      "NhomDV": "Khác",
+      "HD_XetRang": "Xét rằng, Bên A cần số hóa hồ sơ."
+    },
+    "D": {
+      "NhomDV": "Khác"
+    },
+    "E": {
+      "NhomDV": "Pháp lý",
+      "TV_NoiNop": "Cơ quan thuế"
+    }
+  },
+  "ten": {
+    "A": "Thành lập công ty",
+    "B": "Kế toán trọn gói",
+    "C": "Số hóa hồ sơ",
+    "D": "Tư vấn Nhãn hiệu",
+    "E": "Giấy phép con"
+  }
+}

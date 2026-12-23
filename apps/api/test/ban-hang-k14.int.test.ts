@@ -224,11 +224,11 @@ describe('mẫu văn bản', () => {
     expect(loi.status).toBe(400);
     const kt = ok(
       await w.call('AD', 'POST', '/v1/document-templates:check', {
-        body: { noi_dung: '[PHAM_VI]\n{{A}}' },
+        body: { noi_dung: '[DOI_SOAT]\n{{A}}' },
       }),
     );
     expect(kt).toMatchObject({ loi: [], bien: ['A'] });
-    expect(kt.canh_bao[0]).toContain('PHAM_VI');
+    expect(kt.canh_bao[0]).toContain('DOI_SOAT');
 
     const m2 = ok(await mau('bao_gia', '# Mẫu hai'), 201);
     const ds = ok(await w.call('NV1', 'GET', '/v1/document-templates?loai_vb=bao_gia'));
