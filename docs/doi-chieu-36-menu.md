@@ -254,7 +254,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Hợp đồng: danh sách, lọc trạng thái, sửa số/loại/mẫu/ngày/giá trị/file/bản ký/"Xét rằng", kích hoạt, thanh lý | ✅ | `W/contracts/`, `/v1/contracts/{id}` |
 | Tạo hợp đồng trực tiếp (không qua đơn/báo giá) | ✅ | S56: `W/contracts/tao-truc-tiep.tsx` |
 | Lọc loại, khách; giá trị theo tháng/trọn gói | ✅ | S56: lọc loại, cách tính giá, cột "Cách tính", xuất CSV |
-| Sinh văn bản HĐ từ mẫu (DN, hộ KD dự kiến), PDF | 🟡 | S56 web xong: `W/contracts/van-ban.tsx` (lập, sửa Nháp, gửi, bản mới, ký, xem PDF), quản lý mẫu ở Cài đặt → Mẫu văn bản. **Chưa có mẫu thật**, mới kiểm bằng mẫu giả |
+| Sinh văn bản HĐ từ mẫu (DN, hộ KD dự kiến), PDF | 🟡 | S56 web xong: `W/contracts/van-ban.tsx` (lập, sửa Nháp, gửi, bản mới, ký, xem PDF), quản lý mẫu ở Cài đặt → Mẫu văn bản. S71: PDF vẽ đủ khối của bộ mẫu mặc định hệ cũ (trừ 3 khối đối tác, logo); web chưa hiện `canh_bao`. **Chưa có mẫu thật**, mới kiểm bằng mẫu mặc định và dữ liệu giả |
 | Phụ lục, nhiều bản ký | ✅ | S56: `TabPhuLuc` (lập, ký); văn bản đã ký khóa, đổi bằng phụ lục. `HopDong_PhuLuc` cũ chưa chuyển (handover S55) |
 
 ## Nghiệp vụ (16–26)

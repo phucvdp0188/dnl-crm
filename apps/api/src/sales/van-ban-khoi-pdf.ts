@@ -21,6 +21,8 @@ export interface NguCanhVe {
   muc: number;
   muc_lm: number;
   da_in_ncc: boolean;
+  /** Bảng giá đã in "Bằng chữ": bỏ dòng lặp của mẫu (`_bcTrongBang`). */
+  da_in_bang_chu: boolean;
 }
 
 const XANH = '#13233d';
@@ -415,6 +417,7 @@ function bangDichVu(v: NguCanhVe): Content[] {
     tongHang(`Thuế GTGT${vat}`, tien(k.tong.tien_vat));
     tongHang('Tổng cộng thanh toán', tien(k.tong.tong_tien), true);
     if ((loai_vb === 'bao_gia' || loai_vb === 'xac_nhan_don_hang') && bien.TongTienChu) {
+      v.da_in_bang_chu = true;
       body.push([
         { text: [{ text: 'Bằng chữ: ', bold: true }, bien.TongTienChu], colSpan: n },
         ...trai(n - 1),
@@ -533,7 +536,7 @@ function qrThanhToan(v: NguCanhVe, thamSo: string): Content[] {
             dong('Số tiền', `${tien(q.so_tien_qr)} đ`),
             dong('Nội dung', q.noi_dung),
             {
-              text: 'Mở ứng dụng ngân hàng → Quét QR; số tiền và nội dung được điền sẵn.',
+              text: 'Mở ứng dụng ngân hàng, chọn Quét QR; số tiền và nội dung được điền sẵn.',
               italics: true,
               fontSize: 9,
               color: XAM,
@@ -651,6 +654,7 @@ function bangBgTh(v: NguCanhVe): Content[] {
       ];
     }),
   ];
+  v.da_in_bang_chu = true;
   const q = maQr(v, 'TienTamUng');
   const taiKhoan: Content = {
     stack: [
@@ -699,7 +703,7 @@ function bangBgTh(v: NguCanhVe): Content[] {
     { text: `${tien(k.tong?.tong_tien)} đ`, bold: true, fillColor: NEN, alignment: 'right' },
   ]);
   return [
-    bang([30, '*', 80, 90], body),
+    bang([30, '*', 90, 90], body),
     {
       columns: [
         { width: '*', stack: [taiKhoan] },

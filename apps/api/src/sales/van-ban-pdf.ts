@@ -136,6 +136,7 @@ function noiDung(dong: readonly DongVanBan[], v: NguCanhVe): Content[] {
         out.push({ ...runs(d.doan), margin: [14, 1, 0, 1] });
         break;
       case 'doan':
+        if (v.da_in_bang_chu && /^Bằng chữ/i.test(d.doan.map((x) => x.text).join(''))) break;
         out.push({ ...runs(d.doan), alignment: 'justify', margin: [0, 2, 0, 2] });
         break;
       case 'khoi':
@@ -160,6 +161,7 @@ export function taoPdfVanBan(p: {
     muc: 0,
     muc_lm: 0,
     da_in_ncc: false,
+    da_in_bang_chu: false,
   };
   // Mẫu "Báo giá thương hiệu" có chân trang tên công ty, số báo giá, số trang.
   const thuongHieu = p.dong.some((d) => d.kieu === 'khoi' && d.ten === 'DAU_BG_TH');

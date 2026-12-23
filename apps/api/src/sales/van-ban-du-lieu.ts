@@ -113,6 +113,8 @@ async function docCaiDat(tx: DbOrTx) {
     dai_dien: await c('NguoiDaiDienCongTy'),
     chuc_vu_dai_dien: await c('ChucVuDaiDien'),
     dia_danh: await c('DiaDanh'),
+    ky_hieu_dntt: (await c('KyHieuDNTT')) || 'TT',
+    ky_hieu_dntu: (await c('KyHieuDNTU')) || 'TU',
     mau: await c('MauThuongHieu', '#0973BA'),
     khau_hieu: await c('KhauHieuLogo'),
     so_tk: (await c('SoTK')).replace(/\s/g, ''),
@@ -317,7 +319,17 @@ export async function gomDuLieu(tx: DbOrTx, p: NguonDuLieu) {
       `hợp đồng số ${str(hd.so_hd) ?? String(hd.code)}${hd.ngay_ky ? ` ký ngày ${vn(str(hd.ngay_ky))}` : ''}`,
     );
   } else {
-    dat('SoVB', String(bg?.code ?? dh?.code ?? ''));
+    // Xác nhận đơn, đề nghị thanh toán/tạm ứng đánh số theo đơn (`Docs.js:doc_ctx_`).
+    const ma_don = dh ? String(dh.code) : '';
+    const so_theo_don =
+      loai_vb === 'xac_nhan_don_hang'
+        ? ma_don
+        : loai_vb === 'de_nghi_thanh_toan'
+          ? ma_don.replace(/^DH/, cd.ky_hieu_dntt)
+          : loai_vb === 'de_nghi_tam_ung'
+            ? ma_don.replace(/^DH/, cd.ky_hieu_dntu)
+            : '';
+    dat('SoVB', so_theo_don || String(bg?.code ?? dh?.code ?? ''));
     if (dh) dat('CanCu', `đơn hàng số ${String(dh.code)} ngày ${vn(str(dh.ngay_dang_ky))}`);
     else if (bg) dat('CanCu', `báo giá số ${String(bg.code)} ngày ${vn(str(bg.ngay_lap))}`);
   }
@@ -626,7 +638,9 @@ function khachVanBan(
     chuc_vu:
       kh?.chucVuNdd ??
       str(bg?.chuc_vu_ndd) ??
-      (loaiKh === 'doanh_nghiep' || !loaiKh ? cd.chuc_vu_kh : null),
+      ((loaiKh === 'doanh_nghiep' || !loaiKh) && (kh?.nguoiDaiDien ?? str(bg?.nguoi_lien_he))
+        ? cd.chuc_vu_kh
+        : null),
     sdt: kh?.sdt ?? str(bg?.sdt),
     email: kh?.email ?? str(bg?.email),
     cccd: kh?.cccd ?? str(bg?.cccd),

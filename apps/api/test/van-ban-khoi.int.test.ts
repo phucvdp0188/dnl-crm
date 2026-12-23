@@ -72,6 +72,7 @@ beforeAll(async () => {
       SoTK: '0000000000',
       ChuTaiKhoan: 'CONG TY DICH VU THU',
       NganHang: 'Ngân hàng Giả',
+      DiaDanh: 'TP. Hồ Chí Minh',
     }).map(([ten, giaTri], i) => ({ code: `CDK${i}`, ten, giaTri })),
   );
   for (const [i, m] of MAU.entries()) {
@@ -125,7 +126,7 @@ async function baoGiaDaGui(them: Record<string, unknown> = {}) {
         khach_hang_id: w.kh.K1,
         dong: [
           { ma_dv: 'PL01', don_gia: 3_000_000 },
-          { ma_dv: 'KT01', don_gia: 2_000_000 },
+          { ma_dv: 'KT01', don_gia: 0 },
           { ma_dv: 'CKS01', don_gia: 1_000_000, cach_ban: 'gioi_thieu_ncc_thu' },
           { ma_dv: 'PL01', don_gia: 500_000, tuy_chon: true },
         ],
@@ -196,6 +197,7 @@ describe('bộ mẫu mặc định', () => {
     const xn = await lapVb({ loai_vb: 'xac_nhan_don_hang', don_hang_id: don.id });
     expect(xn.bien.HanThanhToan).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
     expect(xn.bien.SoTienDeNghi).toBe((don.con_lai as number).toLocaleString('vi-VN'));
+    expect(xn.bien.SoVB).toBe(don.code);
     await pdf(xn.id, 'XN');
 
     for (const [ma, mau_vb] of [
@@ -226,6 +228,7 @@ describe('bộ mẫu mặc định', () => {
       const vb = await lapVb({ loai_vb: loai, don_hang_id: don.id });
       expect(vb.canh_bao, ma).toEqual([]);
       expect(vb.bien.NoiDungCK).toBeTruthy();
+      expect(vb.bien.SoVB).toBe(String(don.code).replace(/^DH/, ma));
       await pdf(vb.id, ma);
     }
 
