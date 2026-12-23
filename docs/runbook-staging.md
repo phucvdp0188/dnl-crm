@@ -1276,3 +1276,36 @@ Staging **không** nhận website thật. Thử bằng lệnh ký thử hoặc m
 | Yêu cầu hết hạn | Đồng hồ máy chủ WordPress lệch quá 10 phút |
 | App chưa tạo khoá / Kết nối đang tắt | `WEB_KET_NOI_KHOA` trống / tắt ở cài đặt |
 
+## 20. Nạp bộ mẫu văn bản (S76)
+
+Mười mẫu ở `docs/mau-van-ban/` (chủ dự án duyệt 2026-12-23; căn cứ pháp luật **chưa** đối chiếu văn bản gốc). Chạy
+**sau** khi nạp dữ liệu (mục 7): lệnh từ chối ghi khi database chưa nạp, vì mã `MVB…` cấp trước sẽ trùng mã cũ làm
+`load` dừng. Image không chứa `docs`, nên mount thư mục mẫu trong bản mã trên VPS vào container.
+
+Trước hết nâng cấp mã (mục 11, phải build lại image). Rồi **xem trước**, không ghi gì:
+
+```bash
+cd /opt/dnl-crm && docker compose -f compose.staging.yaml run --rm -v /opt/dnl-crm/docs/mau-van-ban:/mau:ro api node dist/cli.js nap-mau-van-ban /mau --xem-truoc
+```
+
+Đọc kết quả thấy đúng ý thì chạy thật:
+
+```bash
+cd /opt/dnl-crm && docker compose -f compose.staging.yaml run --rm -v /opt/dnl-crm/docs/mau-van-ban:/mau:ro api node dist/cli.js nap-mau-van-ban /mau
+```
+
+| Kết quả mỗi dòng | Nghĩa |
+| --- | --- |
+| thêm | Tạo mẫu mới, có mã gốc. "không đặt mặc định vì MVB… đang là mặc định": mẫu cũ vẫn là mặc định |
+| không đổi | Mẫu trong hệ giống hệt file |
+| giữ nguyên | Đã có mẫu khác nội dung (nạp từ dữ liệu cũ, dán tay cùng tên, đã sửa trong app) hoặc đã xóa: không đụng tới |
+| ghi đè | Chỉ khi có `--ghi-de` |
+
+Muốn thay mẫu đang có bằng bộ mới và đặt mặc định theo bảng trong README thì thêm `--ghi-de` (cũng nên xem trước).
+Cờ này ghi đè **mọi** mẫu khác bộ, kể cả mẫu đã sửa trong app, và tạo lại mẫu đã xóa; trạng thái bật/tắt được giữ.
+Văn bản đã lập không đổi. Dữ liệu giả (mục 7.4) có sẵn vài mẫu giả không mã gốc đang làm mặc định: cần `--ghi-de`
+để bộ mới thành mặc định.
+
+Nạp lại dữ liệu (`load`) sẽ đưa mẫu có nguồn từ dữ liệu cũ về nội dung cũ: chạy lại lệnh với `--ghi-de`. Nếu export mới
+có thêm mẫu trong sheet `CH_MauVanBan` thì mã của nó có thể trùng mã lệnh này đã cấp, và `load` dừng: dựng lại database
+(mục 13.5), nạp, rồi chạy lại lệnh.

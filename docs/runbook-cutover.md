@@ -89,7 +89,7 @@ Riêng từng đợt tích hợp (không chặn T0; chưa đạt thì hoãn đ�
 | T3 | CDA | — | Chép giá trị các cài đặt **không được ETL chuyển** (bảng mục 4.3) từ màn cài đặt hệ cũ. Không chép khóa, token, mật khẩu | Bảng 4.3 đã điền | — |
 | T4 | CDA | V3 | Lấy `seq.csv` (`khoa,gia_tri`). Không lấy được thì ghi vào biên bản | File, hoặc ghi chú | — |
 | T5 | CDA | C2 | Tài khoản, DNS, khóa theo mục 9 | Mục 9 đủ | — |
-| T6 | VH | B1 | Dựng database production **trắng**: `migrate` (đến `0029`), rồi `seed`. **Không tạo tài khoản hay bản ghi nào trước khi nạp** (trùng mã làm `load` dừng). Env: `EMAIL_CHE_DO=tat`, `ZALO_CHE_DO=tat`, `WEB_KET_NOI_KHOA` trống; timer `jobs:daily` tắt | API healthy; `GET /v1/health/ready` đạt | Xóa database, làm lại |
+| T6 | VH | B1 | Dựng database production **trắng**: `migrate` (đến `0029`), rồi `seed`. **Không tạo tài khoản hay bản ghi nào trước khi nạp**, kể cả mẫu văn bản bằng `nap-mau-van-ban` (trùng mã làm `load` dừng). Env: `EMAIL_CHE_DO=tat`, `ZALO_CHE_DO=tat`, `WEB_KET_NOI_KHOA` trống; timer `jobs:daily` tắt | API healthy; `GET /v1/health/ready` đạt | Xóa database, làm lại |
 | T7 | VH | T6 | Sao lưu production và **khôi phục thử** | Khôi phục được | — |
 | T8 | Phiên | M4 | Việc mã hoặc tài liệu còn lại theo quyết định ở mục 1 | PR merge, CI xanh, VH build đúng commit | Giữ commit trước |
 | T9 | CDA | C11 | Báo nhân viên (và khách nếu cần) giờ ngừng, giờ mở | Đã gửi | Gửi tin hoãn |
@@ -123,7 +123,8 @@ Ghi giờ bắt đầu và kết thúc từng bước vào biên bản. Dừng n
 | 8 | VH | 7 | Chép `extract` và `transform` lên production (kênh mã hóa), `load` | In `Load xong` | Dựng lại database trắng |
 | 9 | VH | 8 | `verify`, rồi `seed-he-thong-tk`, xóa schema `staging` | `Verify PASS` (mục `cai_dat` PASS) | Như bước 8 |
 | 10 | VH + CDA | 9 | Nhập tay các cài đặt ở mục 4.3 | Đọc lại trên màn cài đặt, khớp bảng | Sửa lại |
-| 11 | CDA + trưởng nhóm | 10 | Đối chiếu tay (mục 5), xuất thử PDF báo giá, xác nhận đơn, hợp đồng từ **mẫu thật** (B10), rồi **Go / No-go**. Go: ghi giờ mở `T_MO`, sao lưu database, mở link hệ mới | Mọi dòng đạt, có `T_MO` | Mục 7 |
+| 10a | VH + CDA | 9 | Nạp bộ mẫu văn bản (mục 4.4): xem trước, CDA quyết có `--ghi-de` không, rồi chạy | Không có lỗi; Cài đặt → Mẫu văn bản đúng ý | Xóa hoặc sửa mẫu trong app |
+| 11 | CDA + trưởng nhóm | 10, 10a | Đối chiếu tay (mục 5), xuất thử PDF báo giá, xác nhận đơn, hợp đồng từ **mẫu thật** (B10), rồi **Go / No-go**. Go: ghi giờ mở `T_MO`, sao lưu database, mở link hệ mới | Mọi dòng đạt, có `T_MO` | Mục 7 |
 
 **Đợt Website** (làm ngay sau Go để thu hẹp khoảng mất khách):
 
@@ -250,6 +251,18 @@ ETL chỉ chuyển khóa trong `tools/migrate/src/mapping/cai-dat.ts` (G2). Ché
 | `KPCD_TyLe` | 2 | Không có màn: SQL như mục 4.2 | |
 
 `GH_MocNhac`, `WebBat`, `WebNguoiNhan` được chuyển. `WebKhoa` và cấu hình token Zalo **không** chuyển (cấp mới ở W1, Z3–Z4).
+
+### 4.4 Bộ mẫu văn bản (bước 10a)
+
+Chỉ chạy **sau** `verify` PASS. Cần bản mã trên máy chủ có `docs/mau-van-ban` (image không chứa `docs`). Xem trước:
+
+```bash
+docker compose -f <compose> run --rm -v <thư mục mã>/docs/mau-van-ban:/mau:ro api node dist/cli.js nap-mau-van-ban /mau --xem-truoc
+```
+
+Chạy thật là lệnh trên bỏ `--xem-truoc`. Mẫu đang dùng nạp từ hệ cũ được giữ nguyên và vẫn là mặc định; muốn thay bằng bộ
+mới thì CDA quyết rồi thêm `--ghi-de`. Ý nghĩa từng dòng kết quả: [`runbook-staging.md`](runbook-staging.md) mục 20.
+**Không** dùng `--chua-nap-du-lieu-cu` trên production.
 
 ## 5. Kiểm đối chiếu
 

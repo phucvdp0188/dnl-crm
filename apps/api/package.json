@@ -14,6 +14,7 @@
     "db:migrate": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js migrate",
     "db:seed": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js seed",
     "db:seed-he-thong-tk": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js seed-he-thong-tk",
+    "nap-mau-van-ban": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js nap-mau-van-ban",
     "create-admin": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js create-admin",
     "reset-password": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js reset-password",
     "check-storage": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/cli.js check-storage",
