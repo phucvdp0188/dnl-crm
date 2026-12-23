@@ -1,6 +1,6 @@
 # Bộ mẫu văn bản (S73)
 
-Mười mẫu tiếng Việt theo cú pháp mẫu của hệ mới, viết lại từ mẫu mặc định của hệ cũ (`Docs.js:doc_mauMacDinh_`). **Đây là bản nháp chưa được người chuyên môn pháp lý duyệt, chưa dùng để ký với khách.** Công ty chưa có mẫu Word/PDF đang dùng (chủ dự án trả lời 2026-12-23), nên bộ này là cơ sở, chờ người duyệt pháp lý (chưa chỉ định). Bản đã chỉnh trong sheet `CH_MauVanBan` của hệ cũ, nếu có, vẫn chưa được xem.
+Mười mẫu tiếng Việt theo cú pháp mẫu của hệ mới, viết lại từ mẫu mặc định của hệ cũ (`Docs.js:doc_mauMacDinh_`). **Chủ dự án đã tự duyệt bộ mẫu ngày 2026-12-23.** Các căn cứ pháp luật và số điều ở cuối file vẫn chưa đối chiếu với văn bản gốc. Công ty chưa có mẫu Word/PDF đang dùng (chủ dự án trả lời 2026-12-23), nên bộ này là cơ sở. Bản đã chỉnh trong sheet `CH_MauVanBan` của hệ cũ, nếu có, vẫn chưa được xem.
 
 ## Danh sách
 
@@ -19,7 +19,7 @@ Mười mẫu tiếng Việt theo cú pháp mẫu của hệ mới, viết lại
 
 Chưa có mẫu đối tác (ba khối `BANG_KHACH_CUOI`, `DOI_SOAT`, `TT_DOI_TAC` chưa vẽ được).
 
-## Nạp vào hệ (sau khi đã duyệt)
+## Nạp vào hệ
 
 1. Vào **Cài đặt → Mẫu văn bản** (cần quyền `CAIDAT`).
 2. Nếu đã có mẫu cũ cùng loại nạp từ dữ liệu cũ (ví dụ `BG_TV`, `HD`, `HD_KT`), **mở mẫu đó và dán đè nội dung**. Cách này giữ mã gốc (`ma_goc`), nên kiểu mẫu chọn trên báo giá, hợp đồng vẫn chọn đúng.

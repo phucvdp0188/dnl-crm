@@ -772,7 +772,7 @@ Thứ tự tiếp theo: một phiên API (K18). Chỉ chạy một phiên API m�
 | Diễn tập chuyển dữ liệu và quay lui (`runbook-cutover.md`) | Chủ dự án cùng phiên triển khai |
 | Thử gửi email thật và Zalo thật (đã báo có Resend + DNS và Zalo OA, 2026-12-23; khóa SMTP, thư thử, cấu hình ứng dụng Zalo chưa kiểm) | Chủ dự án cùng phiên triển khai |
 | Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
-| Trả lời câu hỏi còn mở: duyệt pháp lý bộ mẫu hợp đồng và báo giá, Q22, C1–C12 và M2–M4 của runbook cutover (xem 8.4) | Chủ dự án |
+| Trả lời câu hỏi còn mở: nạp bộ mẫu hợp đồng và báo giá, Q22, C1–C12 và M2–M4 của runbook cutover (xem 8.4) | Chủ dự án |
 
 ### 8.4 Việc còn treo (tính đến 2026-12-23)
 
@@ -799,8 +799,9 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 
 - Runbook cutover M2 (hệ cũ có tự gửi email gia hạn không), M3 (link cổng khách trong thư), M4 (mẫu thật dùng khối PDF nào).
 - Đưa mã plugin "DNL Connector" (repo không có) để làm việc Q23 ở trên.
-- Công ty chưa có mẫu hợp đồng, báo giá Word/PDF đang dùng (trả lời 2026-12-23). Chọn người duyệt pháp lý cho mười mẫu nháp ở [`mau-van-ban/`](mau-van-ban/README.md) (mục D01–D17); chưa mẫu nào được nạp vào hệ. Nếu nhân viên đã sửa mẫu trong sheet `CH_MauVanBan` của hệ cũ thì xuất sheet đó (để ngoài repo).
+- Công ty chưa có mẫu hợp đồng, báo giá Word/PDF đang dùng (trả lời 2026-12-23). Chủ dự án đã duyệt mười mẫu ở [`mau-van-ban/`](mau-van-ban/README.md) ngày 2026-12-23; **chưa mẫu nào được nạp vào hệ**. Nếu nhân viên đã sửa mẫu trong sheet `CH_MauVanBan` của hệ cũ thì xuất sheet đó (để ngoài repo).
 - Mẫu đối tác (hợp đồng nguyên tắc, đối tác) có đang dùng không?
+- Website, khối "Dự toán phí mở công ty": chữ ký số 2 năm hiện giá 1.800.000 đ nhưng cộng 1.300.000 đ; 3 năm hiện 2.000.000 đ nhưng cộng 2.200.000 đ. Xác nhận giá đúng rồi sửa trên WordPress.
 - Sửa bản ghi DMARC `_dmarc.thongbao.mocongty.net`: `v=MARC1` thành `v=DMARC1` (còn sai ở lần kiểm 2026-12-23).
 - "Kỳ báo cáo" của K12 nghĩa là gì. Chưa làm vì không thấy cấu hình này trong hệ cũ; làm rõ hoặc bỏ.
 - Quét thử mã VietQR (K16) bằng app ngân hàng với tài khoản thật; mới kiểm bằng test.
