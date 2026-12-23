@@ -43,6 +43,8 @@ Khi một đơn có dịch vụ thuộc nhóm Kế toán, Thuế hoặc Bảo hi
 
 `TenCongTy`, `TenVietTat`, `DiaChiCongTy`, `MSTCongTy`, `SDTCongTy`, `EmailCongTy`, `NguoiDaiDienCongTy`, `ChucVuDaiDien`, `DiaDanh`, `SoTK`, `NganHang`, `NganHang_BIN`, `ChuTaiKhoan` (mã QR), `HanThanhToanNgay`, `HanNopChungTu`, `TamUngPhanTram` nếu có tạm ứng, `PhatViPhamPhanTram` (mặc định 8).
 
+Sửa trong app (quyền `CAIDAT`): **Cài đặt → Công ty** (thông tin công ty, logo, hạn và tỷ lệ) và **Cài đặt → Tài khoản nhận tiền** (`SoTK`, `NganHang_BIN`, `ChuTaiKhoan`; `NganHang` ghi theo ngân hàng đã chọn).
+
 ## Biến phải nhập tay
 
 Nhập ở ô **"Điền hoặc ghi đè biến"** khi sửa văn bản còn ở trạng thái Nháp, mỗi dòng `Tên=Giá trị`. Xem lại PDF trước khi gửi.

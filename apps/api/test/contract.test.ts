@@ -249,6 +249,7 @@ describe('OpenAPI khớp API', () => {
         '/v1/customers/{id}/dunning:send',
         '/v1/settings/dunning',
         '/v1/settings/payment-account',
+        '/v1/settings/company',
         '/v1/payment-extensions',
         '/v1/payment-extensions/{id}',
         '/v1/payment-extensions/{id}:approve',

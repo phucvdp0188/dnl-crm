@@ -7282,6 +7282,40 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+  /v1/settings/company:
+    get:
+      operationId: getCompanyProfile
+      summary: Thông tin công ty in trên văn bản và email (CAIDAT)
+      tags: [settings]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompanyProfile' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateCompanyProfile
+      summary: Sửa thông tin công ty (CAIDAT)
+      description: >-
+        Chỉ gửi trường cần đổi; chuỗi rỗng là xóa giá trị. Không kiểm lại trường không gửi (dữ liệu chuyển từ hệ cũ có
+        thể không đúng định dạng). PATCH tự lặp lại an toàn.
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompanyProfilePatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompanyProfile' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
   /v1/integrations/wordpress:
     post:
       operationId: wordpressWebhook
@@ -22486,6 +22520,73 @@ components:
         bin: { type: string, pattern: '^\d{6}$' }
         so_tai_khoan: { type: string, pattern: '^\d{4,19}$' }
         chu_tai_khoan: { type: string, maxLength: 100 }
+    CompanyProfile:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          ten,
+          viet_tat,
+          mst,
+          dia_chi,
+          sdt,
+          email,
+          website,
+          nguoi_dai_dien,
+          chuc_vu_dai_dien,
+          dia_danh,
+          han_thanh_toan_ngay,
+          han_nop_chung_tu,
+          tam_ung_phan_tram,
+          phat_vi_pham_phan_tram,
+          mau_thuong_hieu,
+          logo,
+        ]
+      properties:
+        ten: { type: string }
+        viet_tat: { type: string }
+        mst: { type: string, description: '10 số hoặc 10-3 số' }
+        dia_chi: { type: string }
+        sdt: { type: string }
+        email: { type: string }
+        website: { type: string }
+        nguoi_dai_dien: { type: string }
+        chuc_vu_dai_dien: { type: string }
+        dia_danh: { type: string }
+        han_thanh_toan_ngay:
+          {
+            type: string,
+            description: 'Ngày 1–31; cũng là ngày hạn của phí định kỳ lập sau đó (trống = 10)',
+          }
+        han_nop_chung_tu: { type: string, description: 'Ngày 1–31' }
+        tam_ung_phan_tram: { type: string, description: '0–100; trống = 50, 0 = trả một lần' }
+        phat_vi_pham_phan_tram: { type: string, description: '0–100; trống = 8' }
+        mau_thuong_hieu: { type: string, description: '#RRGGBB' }
+        logo: { type: string, description: 'Data URL PNG hoặc JPEG base64' }
+    CompanyProfilePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        ten: { type: string }
+        viet_tat: { type: string }
+        mst: { type: string, description: '10 số hoặc 10-3 số' }
+        dia_chi: { type: string }
+        sdt: { type: string }
+        email: { type: string }
+        website: { type: string }
+        nguoi_dai_dien: { type: string }
+        chuc_vu_dai_dien: { type: string }
+        dia_danh: { type: string }
+        han_thanh_toan_ngay:
+          {
+            type: string,
+            description: 'Ngày 1–31; cũng là ngày hạn của phí định kỳ lập sau đó (trống = 10)',
+          }
+        han_nop_chung_tu: { type: string, description: 'Ngày 1–31' }
+        tam_ung_phan_tram: { type: string, description: '0–100; trống = 50, 0 = trả một lần' }
+        phat_vi_pham_phan_tram: { type: string, description: '0–100; trống = 8' }
+        mau_thuong_hieu: { type: string, description: '#RRGGBB' }
+        logo: { type: string, maxLength: 60000, description: 'Data URL PNG hoặc JPEG base64' }
     PaymentAccount:
       type: object
       additionalProperties: false

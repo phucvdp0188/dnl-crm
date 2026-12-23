@@ -5,6 +5,7 @@ import {
   ApprovalWorkflowsController,
   AuditLogController,
   BusinessAreasController,
+  CompanyProfileController,
   ProjectTemplatesController,
   ServicesController,
   HolidaysController,
@@ -18,6 +19,7 @@ import { DichVuService } from './dich-vu.service.js';
 import { MauDuAnService } from './mau-du-an.service.js';
 import { MangCauHinhService, PhanMangService } from './phan-mang.service.js';
 import { NgayLeService } from './ngay-le.service.js';
+import { ThongTinCongTyService } from './thong-tin-cong-ty.service.js';
 import { QuyTrinhDuyetService } from './quy-trinh-duyet.service.js';
 
 /** Màn cài đặt (S13): ngày nghỉ, cột Bảng việc, quy trình duyệt, ma trận quyền. */
@@ -32,6 +34,7 @@ import { QuyTrinhDuyetService } from './quy-trinh-duyet.service.js';
     ServicesController,
     ProjectTemplatesController,
     AuditLogController,
+    CompanyProfileController,
   ],
   providers: [
     NgayLeService,
@@ -42,6 +45,7 @@ import { QuyTrinhDuyetService } from './quy-trinh-duyet.service.js';
     DichVuService,
     NhatKyService,
     MauDuAnService,
+    ThongTinCongTyService,
     MangCauHinhService,
     IdempotencyService,
   ],
