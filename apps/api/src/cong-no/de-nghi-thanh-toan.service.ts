@@ -98,6 +98,10 @@ export class DeNghiThanhToanService {
     await this.db.transaction(async (tx) => {
       const cu = await this.taiKhoan(tx);
       await ghiCaiDat(tx, 'NganHang_BIN', input.bin, actor.id);
+      // `NganHang` là tên in trên văn bản; đổi ngân hàng thì tên phải đổi theo, không đổi thì giữ tên đang có.
+      if (input.bin !== cu.bin || !(await caiDatChu(tx, 'NganHang'))) {
+        await ghiCaiDat(tx, 'NganHang', tim_ngan_hang(input.bin)!.ten, actor.id);
+      }
       await ghiCaiDat(tx, 'SoTK', input.so_tai_khoan, actor.id);
       if (input.chu_tai_khoan !== undefined) {
         await ghiCaiDat(tx, 'ChuTaiKhoan', input.chu_tai_khoan, actor.id);

@@ -21,6 +21,7 @@ import type { Me } from '../../lib/phien';
 
 export const TRANG_CAI_DAT = [
   { href: '/settings/holidays', ten: 'Ngày nghỉ', canQuyen: false },
+  { href: '/settings/company', ten: 'Công ty', canQuyen: true },
   { href: '/settings/approval-workflows', ten: 'Quy trình duyệt', canQuyen: false },
   { href: '/settings/work-board', ten: 'Cột Bảng việc', canQuyen: true },
   { href: '/settings/services', ten: 'Dịch vụ và giá', canQuyen: true },
@@ -452,3 +453,50 @@ export const LOC_NHAT_KY = [
   { ma: 'mau_du_an.', nhan: 'Mẫu dự án' },
   { ma: 'cai_dat.', nhan: 'Cài đặt khác' },
 ] as const;
+
+// ── Thông tin công ty ───────────────────────────────────────────────────────────────────
+
+/** Chỉ các ô đã đổi (so sau khi bỏ khoảng trắng hai đầu), để PATCH không đụng trường khác. */
+export function truongDaDoi<T extends Record<string, string>>(goc: T, moi: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(moi)
+      .map(([k, v]) => [k, v.trim()] as const)
+      .filter(([k, v]) => v !== goc[k]),
+  ) as Partial<T>;
+}
+
+/** Data URL của logo phải lọt giới hạn của API (`LogoCongTy`). */
+export const LOGO_TOI_DA_GUI = 60_000;
+/** Cạnh dài thử lần lượt đến khi ảnh đủ nhỏ. */
+export const CANH_LOGO = [400, 320, 240, 180, 120] as const;
+
+/** Kích thước sau khi thu cạnh dài về tối đa `canh`; không phóng to. */
+export function kichThuocThuNho(rong: number, cao: number, canh: number) {
+  const tiLe = Math.min(1, canh / Math.max(rong, cao, 1));
+  return { rong: Math.max(1, Math.round(rong * tiLe)), cao: Math.max(1, Math.round(cao * tiLe)) };
+}
+
+const SO_CONG_TY: Record<string, readonly [number, number]> = {
+  han_thanh_toan_ngay: [1, 31],
+  han_nop_chung_tu: [1, 31],
+  tam_ung_phan_tram: [0, 100],
+  phat_vi_pham_phan_tram: [0, 100],
+};
+
+/** Lỗi của một ô vừa đổi (ô trống luôn được: là xóa giá trị). API kiểm lại. */
+export function loiOCongTy(truong: string, giaTri: string): string | undefined {
+  const v = giaTri.trim();
+  if (!v) return undefined;
+  const khoang = SO_CONG_TY[truong];
+  if (khoang) {
+    const [tu, den] = khoang;
+    return /^\d{1,3}$/.test(v) && Number(v) >= tu && Number(v) <= den
+      ? undefined
+      : `Nhập một số từ ${tu} đến ${den}.`;
+  }
+  if (truong === 'mst' && !/^\d{10}(-\d{3})?$/.test(v)) return 'Mã số thuế gồm 10 số hoặc 10-3 số.';
+  if (truong === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Email chưa đúng dạng.';
+  if (truong === 'mau_thuong_hieu' && !/^#[0-9a-f]{6}$/i.test(v))
+    return 'Mã màu dạng #RRGGBB, ví dụ #0071BC.';
+  return undefined;
+}

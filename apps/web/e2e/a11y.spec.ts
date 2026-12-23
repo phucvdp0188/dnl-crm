@@ -46,6 +46,7 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['nhật ký', '/settings/audit-log', 'Nhật ký'],
   ['ma trận quyền', '/settings/permissions', 'Ma trận quyền'],
   ['nhắc gia hạn', '/settings/renewals', 'Nhắc gia hạn'],
+  ['thông tin công ty', '/settings/company', 'Thông tin công ty'],
   ['tài khoản nhận tiền', '/settings/payment-account', 'Tài khoản nhận tiền'],
   ['cài đặt Email', '/settings/email', 'Email'],
   ['gửi email hàng loạt', '/tasks/emails', 'Gửi email hàng loạt'],

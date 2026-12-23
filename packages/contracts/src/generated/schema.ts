@@ -3377,6 +3377,27 @@ export interface paths {
         patch: operations["updateTaskEmailSettings"];
         trace?: never;
     };
+    "/v1/settings/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thông tin công ty in trên văn bản và email (CAIDAT) */
+        get: operations["getCompanyProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Sửa thông tin công ty (CAIDAT)
+         * @description Chỉ gửi trường cần đổi; chuỗi rỗng là xóa giá trị. Không kiểm lại trường không gửi (dữ liệu chuyển từ hệ cũ có thể không đúng định dạng). PATCH tự lặp lại an toàn.
+         */
+        patch: operations["updateCompanyProfile"];
+        trace?: never;
+    };
     "/v1/integrations/wordpress": {
         parameters: {
             query?: never;
@@ -10741,6 +10762,56 @@ export interface components {
             bin: string;
             so_tai_khoan: string;
             chu_tai_khoan?: string;
+        };
+        CompanyProfile: {
+            ten: string;
+            viet_tat: string;
+            /** @description 10 số hoặc 10-3 số */
+            mst: string;
+            dia_chi: string;
+            sdt: string;
+            email: string;
+            website: string;
+            nguoi_dai_dien: string;
+            chuc_vu_dai_dien: string;
+            dia_danh: string;
+            /** @description Ngày 1–31; cũng là ngày hạn của phí định kỳ lập sau đó (trống = 10) */
+            han_thanh_toan_ngay: string;
+            /** @description Ngày 1–31 */
+            han_nop_chung_tu: string;
+            /** @description 0–100; trống = 50, 0 = trả một lần */
+            tam_ung_phan_tram: string;
+            /** @description 0–100; trống = 8 */
+            phat_vi_pham_phan_tram: string;
+            /** @description #RRGGBB */
+            mau_thuong_hieu: string;
+            /** @description Data URL PNG hoặc JPEG base64 */
+            logo: string;
+        };
+        CompanyProfilePatch: {
+            ten?: string;
+            viet_tat?: string;
+            /** @description 10 số hoặc 10-3 số */
+            mst?: string;
+            dia_chi?: string;
+            sdt?: string;
+            email?: string;
+            website?: string;
+            nguoi_dai_dien?: string;
+            chuc_vu_dai_dien?: string;
+            dia_danh?: string;
+            /** @description Ngày 1–31; cũng là ngày hạn của phí định kỳ lập sau đó (trống = 10) */
+            han_thanh_toan_ngay?: string;
+            /** @description Ngày 1–31 */
+            han_nop_chung_tu?: string;
+            /** @description 0–100; trống = 50, 0 = trả một lần */
+            tam_ung_phan_tram?: string;
+            /** @description 0–100; trống = 8 */
+            phat_vi_pham_phan_tram?: string;
+            /** @description #RRGGBB */
+            mau_thuong_hieu?: string;
+            /** @description Data URL PNG hoặc JPEG base64 */
+            logo?: string;
         };
         PaymentAccount: {
             da_cai: boolean;
@@ -18112,6 +18183,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskEmailSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getCompanyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyProfile"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateCompanyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyProfilePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyProfile"];
                 };
             };
             400: components["responses"]["Problem"];

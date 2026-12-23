@@ -84,6 +84,8 @@ Website WordPress (S65): `POST /v1/integrations/wordpress` (`@Public`, HMAC như
 
 Email khách theo công việc (S63): `apps/api/src/ops/email-cong-viec.ts`, `/v1/tasks/{id}/customer-email`, `/v1/task-emails` (`CV_SUA`), cài đặt `/v1/settings/task-emails` (`CAIDAT`), mẫu ở `/v1/task-templates` (`email_kh_*`). Quy tắc ở `@dnl/domain` `mau-email-cong-viec.ts`, `thong-bao-nop.ts`. Đường gửi mới phải giữ `khoaHanMuc` trước khi đọc lịch sử. Bước `jobs:daily` tắt mặc định (`EmailCV_TuDong`).
 
+Thông tin công ty (S78): `GET`/`PATCH /v1/settings/company` (`CAIDAT`), `apps/api/src/cai-dat/thong-tin-cong-ty.service.ts`, web `/settings/company`. Logo là data URL trong `sys.cai_dat` `LogoCongTy` (web thu nhỏ còn ≤ 60.000 ký tự để lọt thân 64 KiB); tài khoản nhận tiền vẫn ở `/v1/settings/payment-account`, đổi ngân hàng thì ghi cả `NganHang`.
+
 Gia hạn dịch vụ có thời hạn và chữ ký số (S18): `/v1/term-services`, `/v1/digital-signatures`, `/v1/renewals` (không phải `/v1/extensions`, đó là gia hạn thanh toán); module `apps/api/src/gia-han-dich-vu`, quy tắc thuần ở `@dnl/domain` `gia-han-dich-vu.ts`. Job nhắc chỉ tạo việc và thông báo trong app, không gửi email. Mốc nhắc và ngưỡng tạo việc là cài đặt `GH_MocNhac`, `GH_NguongTaoViec` (`/v1/settings/renewals`, mặc định 60/30/15/7/0 và 30 ngày).
 
 Hồ sơ & dữ liệu (K08, menu 22): `/v1/tax-debts`, `/v1/insurance-debts` (nợ thuế, BHXH/KPCĐ; mảng Pháp lý không xem), `/v1/einvoice-packages`, `/v1/customers/{id}/agencies`, `/v1/monthly-invoices/missing`, `/v1/monthly-invoices:mark-none`; module `apps/api/src/ho-so`, quy tắc thuần ở `@dnl/domain` `ho-so.ts`, `hddt.ts`. Không lưu mật khẩu thuế, BHXH của khách.

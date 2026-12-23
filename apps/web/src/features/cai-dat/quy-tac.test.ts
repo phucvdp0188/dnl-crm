@@ -21,6 +21,9 @@ import {
   docPhanTram,
   maMoi,
   tabCaiDat,
+  truongDaDoi,
+  kichThuocThuNho,
+  loiOCongTy,
   tongTrongSo,
   tuQuyTrinh,
 } from './quy-tac';
@@ -41,7 +44,7 @@ describe('cài đặt', () => {
       'Ngày nghỉ',
       'Quy trình duyệt',
     ]);
-    expect(tabCaiDat({ permissions: ['CAIDAT'] })).toHaveLength(15);
+    expect(tabCaiDat({ permissions: ['CAIDAT'] })).toHaveLength(16);
     // Nhật ký chỉ Admin.
     expect(tabCaiDat({ permissions: ['CAIDAT'] }).map((t) => t.ten)).not.toContain('Nhật ký');
     expect(
@@ -193,5 +196,30 @@ describe('nhật ký (S54)', () => {
     expect(mocNgay('2026-12-21', false)).toBe('2026-12-21T00:00:00+07:00');
     expect(mocNgay('2026-12-21', true)).toBe('2026-12-21T23:59:59+07:00');
     expect(mocNgay('', true)).toBeUndefined();
+  });
+});
+
+describe('thông tin công ty', () => {
+  it('chỉ lấy ô đã đổi, bỏ khoảng trắng hai đầu; xóa là chuỗi rỗng', () => {
+    expect(truongDaDoi({ a: '1', b: '2', c: '3' }, { a: ' 1 ', b: '', c: ' 4 ' })).toEqual({
+      b: '',
+      c: '4',
+    });
+  });
+
+  it('thu nhỏ giữ tỉ lệ, không phóng to', () => {
+    expect(kichThuocThuNho(1600, 400, 400)).toEqual({ rong: 400, cao: 100 });
+    expect(kichThuocThuNho(100, 50, 400)).toEqual({ rong: 100, cao: 50 });
+    expect(kichThuocThuNho(4000, 1, 400)).toEqual({ rong: 400, cao: 1 });
+  });
+
+  it('kiểm ô: trống luôn được, số trong khoảng, MST, email, màu', () => {
+    expect(loiOCongTy('mst', '')).toBeUndefined();
+    expect(loiOCongTy('mst', '0314266498')).toBeUndefined();
+    expect(loiOCongTy('mst', '123')).toBeDefined();
+    expect(loiOCongTy('han_nop_chung_tu', '32')).toBeDefined();
+    expect(loiOCongTy('tam_ung_phan_tram', '0')).toBeUndefined();
+    expect(loiOCongTy('email', 'a@b')).toBeDefined();
+    expect(loiOCongTy('mau_thuong_hieu', 'xanh')).toBeDefined();
   });
 });

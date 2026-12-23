@@ -161,6 +161,44 @@ test.describe.serial('cài đặt', () => {
     await expect(daLuu).toBeVisible();
   });
 
+  test('thông tin công ty: kiểm giá trị, lưu, tải logo, tải lại còn giữ', async ({ page }) => {
+    await dangNhap(page);
+    await page.goto('/settings/company');
+    const luu = nut(page, 'Lưu thông tin');
+    const daLuu = page.getByRole('status').filter({ hasText: 'Đã lưu thông tin công ty.' });
+    const diaDanh = o(page, 'Địa danh ký văn bản');
+    await expect(luu).toBeDisabled();
+    const cu = await diaDanh.inputValue();
+
+    await o(page, 'Mã số thuế').fill('12');
+    await expect(page.getByText('Mã số thuế gồm 10 số hoặc 10-3 số.')).toBeVisible();
+    await expect(luu).toBeDisabled();
+    await o(page, 'Mã số thuế').fill('0000000000');
+    await diaDanh.fill('Đà Nẵng (e2e)');
+    // PNG 2×2 điểm ảnh.
+    await page.getByLabel('Logo', { exact: true }).setInputFiles({
+      name: 'logo.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAD0lEQVR4nGNgKNwDQhAKAB4KBLUsUNttAAAAAElFTkSuQmCC',
+        'base64',
+      ),
+    });
+    await expect(page.getByRole('img', { name: 'Logo đang dùng' })).toBeVisible();
+    await luu.click();
+    await expect(daLuu).toBeVisible();
+
+    await page.reload();
+    await expect(diaDanh).toHaveValue('Đà Nẵng (e2e)');
+    await expect(page.getByRole('img', { name: 'Logo đang dùng' })).toBeVisible();
+
+    // Trả lại để không đổi văn bản của các bài khác.
+    await diaDanh.fill(cu);
+    await nut(page, 'Xóa logo').click();
+    await luu.click();
+    await expect(daLuu).toBeVisible();
+  });
+
   test('ma trận quyền: Admin thấy ô sửa; nhân viên không thấy tab và nút của CAIDAT', async ({
     page,
   }) => {
@@ -188,6 +226,7 @@ test.describe.serial('cài đặt', () => {
       '/settings/work-board',
       '/settings/permissions',
       '/settings/renewals',
+      '/settings/company',
       '/settings/services',
       '/settings/project-templates',
       '/settings/business-areas',

@@ -48,6 +48,7 @@ import {
   WorkflowCreateBody,
   WorkflowPatchBody,
 } from './quy-trinh-duyet.service.js';
+import { CompanyProfileBody, ThongTinCongTyService } from './thong-tin-cong-ty.service.js';
 
 /** Ngày nghỉ: đọc tự do cho nhân viên, ghi `CAIDAT`. */
 @Controller('holidays')
@@ -403,6 +404,24 @@ export class ProjectTemplatesController {
   @RequirePermission('CAIDAT')
   remove(@CurrentActor() actor: UserActor, @Param('id') id: string, @Req() req: FastifyRequest) {
     return this.mau.remove(actor, parseId(id), requireIfMatch(req), requestContext(req));
+  }
+}
+
+/** Thông tin công ty in trên văn bản, PDF, email: xem và sửa `CAIDAT`. */
+@Controller('settings/company')
+export class CompanyProfileController {
+  constructor(private readonly congTy: ThongTinCongTyService) {}
+
+  @Get()
+  @RequirePermission('CAIDAT')
+  get(@CurrentActor() actor: UserActor) {
+    return this.congTy.get(actor);
+  }
+
+  @Patch()
+  @RequirePermission('CAIDAT')
+  save(@CurrentActor() actor: UserActor, @Body() body: unknown, @Req() req: FastifyRequest) {
+    return this.congTy.save(actor, parseBody(CompanyProfileBody, body), requestContext(req));
   }
 }
 
