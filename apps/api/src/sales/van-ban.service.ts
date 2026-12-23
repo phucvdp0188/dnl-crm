@@ -45,6 +45,7 @@ import { MauVanBanService } from './mau-van-ban.service.js';
 import { OrdersService } from './orders.service.js';
 import { QuotesService } from './quotes.service.js';
 import { gomDuLieu, str, type Obj } from './van-ban-du-lieu.js';
+import { docLogo } from '../common/pdf/kieu-pdf.js';
 import { taoPdfVanBan, type DuLieuKhoiVb } from './van-ban-pdf.js';
 
 /** Bỏ các khóa khỏi một đối tượng (không cần biến thừa). */
@@ -338,6 +339,7 @@ export class VanBanService {
       bien: du.bien,
       dong: dung_van_ban(d.mauNoiDung, du.bien),
       khoi: du.khoi,
+      logo: await docLogo(this.db),
     });
     return { code: `${d.code}-v${d.phienBan}`, buffer };
   }

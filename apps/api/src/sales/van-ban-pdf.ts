@@ -1,6 +1,6 @@
 /**
- * PDF văn bản sinh từ mẫu (S55). Dùng pdfmake như `bao-gia-pdf.ts`: chạy trong tiến trình API, không
- * trình duyệt, không tải URL, font Roboto có sẵn dấu tiếng Việt. Chỉ vẽ chữ và bảng từ cây dòng của
+ * PDF văn bản sinh từ mẫu (S55). Chạy trong tiến trình API bằng pdfmake, không trình duyệt, không
+ * tải URL; kiểu chữ, màu, chân trang ở `common/pdf/kieu-pdf.ts`. Chỉ vẽ chữ và bảng từ cây dòng của
  * `@dnl/domain` `dung_van_ban`; không có HTML hay mã từ mẫu.
  */
 import type {
@@ -11,25 +11,9 @@ import type {
   HoSoDichVu,
   KhoiTienDo,
 } from '@dnl/domain';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import pdfmake from 'pdfmake';
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces.js';
-import { veKhoi, type NguCanhVe } from './van-ban-khoi-pdf.js';
-
-const require = createRequire(import.meta.url);
-const FONT_DIR = join(dirname(require.resolve('pdfmake/package.json')), 'fonts', 'Roboto');
-
-pdfmake.setFonts({
-  Roboto: {
-    normal: join(FONT_DIR, 'Roboto-Regular.ttf'),
-    bold: join(FONT_DIR, 'Roboto-Medium.ttf'),
-    italics: join(FONT_DIR, 'Roboto-Italic.ttf'),
-    bolditalics: join(FONT_DIR, 'Roboto-MediumItalic.ttf'),
-  },
-});
-pdfmake.setUrlAccessPolicy(() => false);
-pdfmake.setLocalAccessPolicy((path) => path.startsWith(FONT_DIR));
+import { chanTrang, MAU, taoBuffer } from '../common/pdf/kieu-pdf.js';
+import { mauNhan, veKhoi, type NguCanhVe } from './van-ban-khoi-pdf.js';
 
 export interface DongDichVuVb {
   ten_dv: string | null;
@@ -103,8 +87,13 @@ export const DU_LIEU_KHOI_TRONG: DuLieuKhoiVb = {
   dia_chi_cong_ty: '',
 };
 
+// Chỉ đặt `bold`, `italics` khi đoạn có: đặt `false` sẽ đè mất kiểu đậm của tiêu đề.
 const runs = (doan: readonly Doan[]) => ({
-  text: doan.map((d) => ({ text: d.text, bold: !!d.dam, italics: !!d.nghieng })),
+  text: doan.map((d) => ({
+    text: d.text,
+    ...(d.dam ? { bold: true } : {}),
+    ...(d.nghieng ? { italics: true } : {}),
+  })),
 });
 
 function noiDung(dong: readonly DongVanBan[], v: NguCanhVe): Content[] {
@@ -116,12 +105,20 @@ function noiDung(dong: readonly DongVanBan[], v: NguCanhVe): Content[] {
           ...runs(d.doan),
           bold: true,
           fontSize: 15,
+          color: MAU.navy,
           alignment: 'center',
           margin: [0, 10, 0, 6],
         });
         break;
       case 'h2':
-        out.push({ ...runs(d.doan), bold: true, fontSize: 12, margin: [0, 8, 0, 3] });
+        out.push({
+          ...runs(d.doan),
+          bold: true,
+          fontSize: 11.5,
+          color: mauNhan(v),
+          margin: [0, 8, 0, 3],
+          headlineLevel: 1,
+        });
         break;
       case 'h3':
         out.push({ ...runs(d.doan), bold: true, margin: [0, 5, 0, 2] });
@@ -153,39 +150,34 @@ export function taoPdfVanBan(p: {
   dong: readonly DongVanBan[];
   bien: Readonly<Record<string, string>>;
   khoi: DuLieuKhoiVb;
+  /** Data URL đã kiểm (`docLogo`); đọc lúc in, không nằm trong bản chụp văn bản. */
+  logo?: string | null;
 }): Promise<Buffer> {
   const v: NguCanhVe = {
     loai_vb: p.loai_vb,
     bien: p.bien,
     k: { ...DU_LIEU_KHOI_TRONG, ...p.khoi },
+    logo: p.logo ?? null,
     muc: 0,
     muc_lm: 0,
     da_in_ncc: false,
     da_in_bang_chu: false,
   };
-  // Mẫu "Báo giá thương hiệu" có chân trang tên công ty, số báo giá, số trang.
-  const thuongHieu = p.dong.some((d) => d.kieu === 'khoi' && d.ten === 'DAU_BG_TH');
+  const soVb = p.bien.SoBGDayDu ?? p.bien.SoVB;
+  const nhanChan = !soVb
+    ? p.tieu_de
+    : p.dong.some((d) => d.kieu === 'khoi' && d.ten === 'DAU_BG_TH')
+      ? `Báo giá ${soVb}`
+      : `Số ${soVb}`;
   const doc: TDocumentDefinitions = {
     info: { title: p.tieu_de },
-    defaultStyle: { font: 'Roboto', fontSize: 10.5, lineHeight: 1.25 },
-    pageMargins: [56, 50, 56, 50],
+    defaultStyle: { font: 'Roboto', fontSize: 10.5, lineHeight: 1.25, color: MAU.ink },
+    pageMargins: [56, 48, 56, 56],
     content: noiDung(p.dong, v),
-    ...(thuongHieu
-      ? {
-          footer: (trang: number, tong: number): Content => ({
-            columns: [
-              { text: v.k.ten_cong_ty.toUpperCase() },
-              {
-                text: `Báo giá ${p.bien.SoBGDayDu ?? p.bien.SoVB ?? ''} · Trang ${trang}/${tong}`,
-                alignment: 'right',
-              },
-            ],
-            fontSize: 8,
-            color: '#555555',
-            margin: [56, 12, 56, 0],
-          }),
-        }
-      : {}),
+    footer: chanTrang(v.k.ten_cong_ty, nhanChan, 56),
+    // Tiêu đề mục không nằm trơ ở cuối trang.
+    pageBreakBefore: (nut, q) =>
+      nut.headlineLevel === 1 && q.getFollowingNodesOnPage().length === 0,
   };
-  return pdfmake.createPdf(doc).getBuffer();
+  return taoBuffer(doc);
 }

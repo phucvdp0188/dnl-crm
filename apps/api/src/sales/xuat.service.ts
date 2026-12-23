@@ -17,8 +17,8 @@ import { raApi } from '../common/cot.js';
 import { ContractsService, type ContractQuery } from './contracts.service.js';
 import { OrdersService, type OrderQuery } from './orders.service.js';
 import { QuotesService, type QuoteQuery } from './quotes.service.js';
+import { docCongTyPdf } from '../common/pdf/kieu-pdf.js';
 import { DU_LIEU_KHOI_TRONG, taoPdfVanBan } from './van-ban-pdf.js';
-import { caiDatChu } from '../common/du-lieu.js';
 
 const nan_enum_nhan = (ten: TenEnum, ma: string | null | undefined) =>
   ma ? (nhan_enum(ten, ma) ?? ma) : '';
@@ -203,7 +203,7 @@ export class XuatService {
       thanh_tien: (l.thanh_tien as number | null) ?? null,
       ghi_chu: (l.ghi_chu as string | null) ?? null,
     }));
-    const congTy = await caiDatChu(this.db, 'TenCongTy');
+    const ct = await docCongTyPdf(this.db);
     const doan = (text: string, dam = false) => ({ kieu: 'doan' as const, doan: [{ text, dam }] });
     const noiDung: DongVanBan[] = [
       { kieu: 'khoi', ten: 'DAU_TRANG', tham_so: '' },
@@ -224,9 +224,24 @@ export class XuatService {
       loai_vb: 'don_hang',
       bien: {},
       dong: noiDung,
+      logo: ct.logo,
       khoi: {
         ...DU_LIEU_KHOI_TRONG,
-        ten_cong_ty: congTy,
+        ten_cong_ty: ct.ten,
+        dia_chi_cong_ty: ct.dia_chi,
+        cong_ty_in: {
+          mau: ct.mau,
+          mst: ct.mst,
+          sdt: ct.sdt,
+          email: ct.email,
+          website: ct.website,
+          khau_hieu: '',
+          van_phong: '',
+          gcn: '',
+          ten_viet_tat: '',
+          dai_dien: ct.dai_dien,
+          chuc_vu_dai_dien: '',
+        },
         dich_vu: dong,
         tong: {
           truoc_thue: Number(d.tong_tien_hang ?? 0),

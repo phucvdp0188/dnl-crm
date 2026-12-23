@@ -1,16 +1,25 @@
 /**
- * PDF biên bản đối chiếu công nợ (`Finance.js:fin_dcHtml_`): mẫu cố định, chỉ chữ. Font và chính sách
- * truy cập file dùng chung với PDF báo giá. VietQR chưa làm (chờ thư viện QR nội bộ, P7 mục 4).
+ * PDF biên bản đối chiếu công nợ (`Finance.js:fin_dcHtml_`): mẫu cố định, chỉ chữ, trình bày theo
+ * `common/pdf/kieu-pdf.ts`. VietQR chưa làm (chờ thư viện QR nội bộ, P7 mục 4).
  */
 import { so_tien_bang_chu, type DongSo, type NhanDongSo } from '@dnl/domain';
-import pdfmake from 'pdfmake';
-import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces.js';
-// Nạp cấu hình font của pdfmake (một lần cho cả tiến trình).
-import '../sales/bao-gia-pdf.js';
+import type { Content, TableCell } from 'pdfmake/interfaces.js';
+import {
+  bangKe,
+  dauTrangCongTy,
+  khungNhan,
+  MAU,
+  ngayVn,
+  oTieuDe,
+  taiLieu,
+  taoBuffer,
+  tien,
+  type CongTyPdf,
+} from '../common/pdf/kieu-pdf.js';
 
 export interface DoiChieuPdf {
   code: string;
-  cong_ty: string;
+  cong_ty: CongTyPdf;
   ten_khach: string | null;
   mst: string | null;
   tu_ngay: string | null;
@@ -23,9 +32,6 @@ export interface DoiChieuPdf {
   tt: readonly DongSo[];
   bi_cat: boolean;
 }
-
-const tien = (n: number) => n.toLocaleString('vi-VN');
-const ngayVn = (n: string | null) => (n ? n.split('-').reverse().join('/') : '');
 
 /** Câu tiếng Việt cho một dòng sổ, dựng từ nhãn có cấu trúc của domain. */
 export function dienGiaiDong(nhan: NhanDongSo): string {
@@ -55,78 +61,115 @@ export function dienGiaiDong(nhan: NhanDongSo): string {
 
 function bang(dong: readonly DongSo[]): Content {
   const phai = (text: string): TableCell => ({ text, alignment: 'right' });
-  const header = ['Ngày', 'Mã', 'Diễn giải', 'Số tiền (đ)'].map((text): TableCell => ({
-    text,
-    bold: true,
-  }));
-  return {
-    table: {
-      headerRows: 1,
-      widths: [56, 64, '*', 80],
-      body: [
-        header,
-        ...dong.map((d): TableCell[] => [
-          ngayVn(d.ngay),
-          d.ma,
-          dienGiaiDong(d.nhan),
-          phai(tien(d.tien)),
-        ]),
-        ...(dong.length ? [] : [['', '', 'Không có', phai('0')] as TableCell[]]),
-      ],
-    },
-    layout: 'lightHorizontalLines',
-    margin: [0, 4, 0, 8],
-  };
+  return bangKe(
+    [56, 64, '*', 80],
+    [
+      [oTieuDe('Ngày'), oTieuDe('Mã'), oTieuDe('Diễn giải'), oTieuDe('Số tiền (đ)', 'right')],
+      ...dong.map((d): TableCell[] => [
+        ngayVn(d.ngay),
+        d.ma,
+        dienGiaiDong(d.nhan),
+        phai(tien(d.tien)),
+      ]),
+      ...(dong.length ? [] : [['', '', 'Không có', phai('0')] as TableCell[]]),
+    ],
+    [0, 4, 0, 12],
+  );
 }
 
 export function taoPdfDoiChieu(p: DoiChieuPdf): Promise<Buffer> {
-  const dong = (nhan: string, so: number, dam = false): Content => ({
-    columns: [
-      { text: nhan, bold: dam },
-      { text: `${tien(so)} đ`, alignment: 'right', width: 130, bold: dam },
-    ],
+  const dong = (nhan: string, so: number, dam = false): TableCell[] => [
+    { text: nhan, bold: dam, color: dam ? MAU.navy : MAU.ink },
+    { text: `${tien(so)} đ`, alignment: 'right', bold: dam, color: dam ? MAU.navy : MAU.ink },
+  ];
+  const tieuDeMuc = (text: string): Content => ({
+    text,
+    bold: true,
+    color: MAU.navy,
+    headlineLevel: 1,
   });
-  const doc: TDocumentDefinitions = {
-    info: { title: `Biên bản đối chiếu công nợ ${p.code}` },
-    defaultStyle: { font: 'Roboto', fontSize: 10 },
+  const doc = taiLieu({
+    tieu_de: `Biên bản đối chiếu công nợ ${p.code}`,
+    cong_ty: p.cong_ty.ten,
+    nhan_chan: `Đối chiếu công nợ ${p.code}`,
     content: [
-      { text: p.cong_ty, bold: true, fontSize: 12 },
+      ...dauTrangCongTy(p.cong_ty),
       {
         text: 'BIÊN BẢN ĐỐI CHIẾU CÔNG NỢ',
         bold: true,
-        fontSize: 15,
+        fontSize: 17,
+        color: MAU.navy,
         alignment: 'center',
-        margin: [0, 10, 0, 2],
+        margin: [0, 2, 0, 2],
       },
       {
         text: `Số ${p.code} · ${p.tu_ngay ? `từ ${ngayVn(p.tu_ngay)} ` : 'từ đầu '}đến ${ngayVn(p.den_ngay)}`,
         alignment: 'center',
+        color: MAU.xam,
+        margin: [0, 0, 0, 12],
+      },
+      {
+        table: {
+          widths: ['*'],
+          body: [
+            [
+              {
+                stack: [
+                  { text: [{ text: 'Bên A: ', bold: true }, p.cong_ty.ten] },
+                  {
+                    text: [
+                      { text: 'Bên B: ', bold: true },
+                      p.ten_khach ?? '',
+                      p.mst ? ` (MST ${p.mst})` : '',
+                    ],
+                  },
+                ],
+              },
+            ],
+          ],
+        },
+        layout: khungNhan(p.cong_ty.mau),
         margin: [0, 0, 0, 10],
       },
-      { text: [{ text: 'Bên A: ', bold: true }, p.cong_ty] },
       {
-        text: [{ text: 'Bên B: ', bold: true }, p.ten_khach ?? '', p.mst ? ` (MST ${p.mst})` : ''],
-        margin: [0, 0, 0, 8],
+        unbreakable: true,
+        stack: [
+          {
+            table: {
+              widths: ['*', 130],
+              body: [
+                dong('1. Số dư đầu kỳ', p.dau_ky),
+                dong('2. Phát sinh trong kỳ', p.phat_sinh),
+                dong('3. Đã thanh toán trong kỳ', p.da_thu),
+                dong('4. Số dư cuối kỳ (1 + 2 − 3)', p.cuoi_ky, true),
+              ],
+            },
+            layout: {
+              hLineWidth: (i) => (i === 3 || i === 4 ? 1.5 : 0),
+              vLineWidth: () => 0,
+              hLineColor: () => MAU.navy,
+              paddingTop: () => 4,
+              paddingBottom: () => 4,
+            },
+          },
+          {
+            text: `Bằng chữ: ${so_tien_bang_chu(p.cuoi_ky)}`,
+            italics: true,
+            margin: [0, 4, 0, 10],
+          },
+        ],
       },
-      dong('1. Số dư đầu kỳ', p.dau_ky),
-      dong('2. Phát sinh trong kỳ', p.phat_sinh),
-      dong('3. Đã thanh toán trong kỳ', p.da_thu),
-      dong('4. Số dư cuối kỳ (1 + 2 − 3)', p.cuoi_ky, true),
-      {
-        text: `Bằng chữ: ${so_tien_bang_chu(p.cuoi_ky)}`,
-        italics: true,
-        margin: [0, 2, 0, 8],
-      },
-      { text: 'Chi tiết phát sinh', bold: true },
+      tieuDeMuc('Chi tiết phát sinh'),
       bang(p.ps),
-      { text: 'Chi tiết thanh toán', bold: true },
+      tieuDeMuc('Chi tiết thanh toán'),
       bang(p.tt),
       ...(p.bi_cat
         ? [
             {
               text: 'Mỗi phía chỉ liệt kê tối đa 400 dòng; số tổng đã gồm mọi dòng.',
               italics: true,
-            },
+              color: MAU.xam,
+            } as Content,
           ]
         : []),
       {
@@ -134,6 +177,6 @@ export function taoPdfDoiChieu(p: DoiChieuPdf): Promise<Buffer> {
         margin: [0, 10, 0, 0],
       },
     ],
-  };
-  return pdfmake.createPdf(doc).getBuffer();
+  });
+  return taoBuffer(doc);
 }
