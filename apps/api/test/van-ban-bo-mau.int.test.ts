@@ -8,21 +8,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bacThang, caiDat, dichVu, hopDong, khachHang, mauVanBan } from '../src/db/schema/index.js';
+import { BO_MAU } from '../src/sales/nap-mau-van-ban.js';
 import { napDanhMuc } from './support/ban-hang.js';
 import { createCrmWorld, type CrmWorld, type Res } from './support/crm.js';
-
-const BO_MAU = [
-  { ma: 'BG', tep: 'bg', loai: 'bao_gia', md: true },
-  { ma: 'XN', tep: 'xn', loai: 'xac_nhan_don_hang', md: true },
-  { ma: 'HD', tep: 'hd', loai: 'hop_dong', md: true },
-  { ma: 'HD_KT', tep: 'hd-kt', loai: 'hop_dong', md: false, ap_dung: 'Kế toán, Thuế, Bảo hiểm' },
-  { ma: 'PL', tep: 'pl', loai: 'phu_luc_hop_dong', md: true },
-  { ma: 'TT', tep: 'tt', loai: 'de_nghi_thanh_toan', md: true },
-  { ma: 'TL', tep: 'tl', loai: 'bien_ban_thanh_ly_hop_dong', md: true },
-  { ma: 'TU', tep: 'tu', loai: 'de_nghi_tam_ung', md: true },
-  { ma: 'BG_TV', tep: 'bg-tv', loai: 'bao_gia', md: false },
-  { ma: 'UQ', tep: 'uq', loai: 'giay_uy_quyen', md: true },
-];
 
 const docMau = (tep: string) =>
   readFileSync(new URL(`../../../docs/mau-van-ban/${tep}.txt`, import.meta.url), 'utf8');
@@ -123,16 +111,16 @@ beforeAll(async () => {
       .insert(mauVanBan)
       .values({
         code: `MAU${String(i + 1).padStart(3, '0')}`,
-        tenMau: m.ma,
-        loaiVb: m.loai,
+        tenMau: m.ma_goc,
+        loaiVb: m.loai_vb,
         noiDung: docMau(m.tep),
-        apDung: m.ap_dung ?? null,
-        macDinh: m.md,
+        apDung: m.ap_dung,
+        macDinh: m.mac_dinh,
         kichHoat: true,
-        maGoc: m.ma,
+        maGoc: m.ma_goc,
       })
       .returning({ id: mauVanBan.id });
-    mauId[m.ma] = row!.id;
+    mauId[m.ma_goc] = row!.id;
   }
 });
 afterAll(async () => {
@@ -161,7 +149,7 @@ async function ghiPdf(id: string, ten: string) {
 
 /** Kiểm một văn bản vừa lập: đúng mẫu, đủ biến, dựng được PDF bản sạch và bản duyệt. */
 async function kiem(ma: string, vb: Vb) {
-  const tep = BO_MAU.find((m) => m.ma === ma)!.tep;
+  const tep = BO_MAU.find((m) => m.ma_goc === ma)!.tep;
   expect(vb.mau_id, ma).toBe(mauId[ma]);
   expect(vb.canh_bao, ma).toEqual([]);
   expect(bienBiTrong(docMau(tep), vb.bien), ma).toEqual([]);
@@ -213,8 +201,8 @@ describe('bộ mẫu docs/mau-van-ban', () => {
           body: { noi_dung: docMau(m.tep) },
         }),
       );
-      expect(kq.loi, m.ma).toEqual([]);
-      expect(kq.canh_bao, m.ma).toEqual([]);
+      expect(kq.loi, m.ma_goc).toEqual([]);
+      expect(kq.canh_bao, m.ma_goc).toEqual([]);
     }
   });
 

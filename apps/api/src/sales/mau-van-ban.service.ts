@@ -62,6 +62,23 @@ export const viewMau = (m: Mau, kem_noi_dung = true) => {
   };
 };
 
+/** Mỗi loại văn bản (và mỗi nhóm áp dụng) chỉ một mẫu mặc định (`docTpl_save_`). */
+export async function giuMotMacDinh(tx: DbOrTx, m: Mau) {
+  if (!m.macDinh) return;
+  await tx
+    .update(mauVanBan)
+    .set({ macDinh: false, updatedAt: new Date() })
+    .where(
+      and(
+        isNull(mauVanBan.deletedAt),
+        ne(mauVanBan.id, m.id),
+        eq(mauVanBan.loaiVb, m.loaiVb),
+        eq(mauVanBan.macDinh, true),
+        sql`coalesce(${mauVanBan.apDung}, '') = coalesce(${m.apDung}, '')`,
+      ),
+    );
+}
+
 @Injectable()
 export class MauVanBanService {
   constructor(
@@ -116,23 +133,6 @@ export class MauVanBanService {
     }
   }
 
-  /** Mỗi loại văn bản (và mỗi nhóm áp dụng) chỉ một mẫu mặc định (`docTpl_save_`). */
-  private async giuMotMacDinh(tx: DbOrTx, m: Mau) {
-    if (!m.macDinh) return;
-    await tx
-      .update(mauVanBan)
-      .set({ macDinh: false, updatedAt: new Date() })
-      .where(
-        and(
-          isNull(mauVanBan.deletedAt),
-          ne(mauVanBan.id, m.id),
-          eq(mauVanBan.loaiVb, m.loaiVb),
-          eq(mauVanBan.macDinh, true),
-          sql`coalesce(${mauVanBan.apDung}, '') = coalesce(${m.apDung}, '')`,
-        ),
-      );
-  }
-
   async create(
     tx: DbOrTx,
     actor: UserActor,
@@ -156,7 +156,7 @@ export class MauVanBanService {
         updatedBy: actor.id,
       })
       .returning();
-    await this.giuMotMacDinh(tx, row!);
+    await giuMotMacDinh(tx, row!);
     await this.audit.record(
       {
         actor,
@@ -201,7 +201,7 @@ export class MauVanBanService {
         })
         .where(eq(mauVanBan.id, id))
         .returning();
-      await this.giuMotMacDinh(tx, row!);
+      await giuMotMacDinh(tx, row!);
       const gon = (m: Mau) => ({ ...m, noiDung: `[${m.noiDung.length} ký tự]` });
       await this.audit.record(
         {

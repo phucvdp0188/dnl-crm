@@ -21,11 +21,23 @@ Chưa có mẫu đối tác (ba khối `BANG_KHACH_CUOI`, `DOI_SOAT`, `TT_DOI_TA
 
 ## Nạp vào hệ
 
-1. Vào **Cài đặt → Mẫu văn bản** (cần quyền `CAIDAT`).
-2. Nếu đã có mẫu cũ cùng loại nạp từ dữ liệu cũ (ví dụ `BG_TV`, `HD`, `HD_KT`), **mở mẫu đó và dán đè nội dung**. Cách này giữ mã gốc (`ma_goc`), nên kiểu mẫu chọn trên báo giá, hợp đồng vẫn chọn đúng.
-3. Nếu chưa có, thêm mẫu mới với tên, loại, nhóm áp dụng, mặc định theo bảng trên, rồi dán toàn bộ nội dung file.
-4. Mẫu tạo mới không có mã gốc, nên **thư đề xuất phải chọn tay** ở ô "Mẫu" khi lập văn bản.
-5. Khi một đơn có dịch vụ thuộc nhóm Kế toán, Thuế hoặc Bảo hiểm, hệ tự chọn hợp đồng kế toán, kể cả khi có thêm dịch vụ khác. Đơn gộp nhiều nhóm thì chọn tay mẫu hợp đồng.
+Dùng lệnh `nap-mau-van-ban` (S76). Lệnh đặt đúng mã gốc (`ma_goc`: `BG`, `XN`, `HD`, `HD_KT`, `PL`, `TT`, `TL`, `TU`,
+`BG_TV`, `UQ`), nên kiểu mẫu chọn trên báo giá, hợp đồng lấy đúng mẫu.
+
+- Staging: [`runbook-staging.md`](../runbook-staging.md) mục 20. Chuyển hẳn: [`runbook-cutover.md`](../runbook-cutover.md) mục 4.4.
+- Máy dev (dữ liệu giả, database không nạp dữ liệu cũ; đường dẫn tính từ `apps/api`):
+
+```powershell
+pnpm --filter @dnl/api nap-mau-van-ban ../../docs/mau-van-ban --chua-nap-du-lieu-cu
+```
+
+Thêm `--xem-truoc` để xem mà không ghi. Mẫu đã có (nạp từ dữ liệu cũ, dán tay cùng loại và tên, hoặc đã sửa trong app)
+được giữ nguyên; `--ghi-de` mới thay. Sửa bảng ở trên thì sửa cả `BO_MAU` trong
+`apps/api/src/sales/nap-mau-van-ban.ts` (test so hai bên).
+
+Vẫn có thể thêm tay ở **Cài đặt → Mẫu văn bản** (quyền `CAIDAT`), nhưng mẫu tạo tay không có mã gốc.
+
+Khi một đơn có dịch vụ thuộc nhóm Kế toán, Thuế hoặc Bảo hiểm, hệ tự chọn hợp đồng kế toán, kể cả khi có thêm dịch vụ khác. Đơn gộp nhiều nhóm thì chọn tay mẫu hợp đồng.
 
 ## Cài đặt cần điền trước
 
