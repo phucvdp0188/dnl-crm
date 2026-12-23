@@ -399,8 +399,141 @@ kbd {
 }
 
 .o.rong,
-.luoi-o > .rong {
+.luoi-o > .rong,
+.nhom-luoi > .rong {
   grid-column: 1 / -1;
+}
+
+.nhom-luoi > .hai {
+  grid-column: span 2;
+}
+
+.o label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--ink) 75%, transparent);
+}
+
+input.tien {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nhóm trường có tiêu đề (`Nhom`) và nhóm gấp lại (`Gap`) trong biểu mẫu. */
+.luoi-o > .nhom-o,
+.luoi-o > .gap-o {
+  grid-column: 1 / -1;
+}
+
+.nhom-o {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nhom-o legend {
+  width: 100%;
+  padding: 0 0 var(--s-sm);
+  margin-bottom: var(--s-sm);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--pri) 80%, var(--ink));
+}
+
+.nhom-luoi {
+  display: grid;
+  gap: var(--s-md);
+}
+
+.nhom-luoi.c2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nhom-luoi.c3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.chon-nhieu {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.chon-nhieu legend {
+  padding: 0 0 var(--s-xs);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--ink) 75%, transparent);
+}
+
+.chon-nhieu > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 2px var(--s-md);
+  max-height: 56px;
+  overflow-y: auto;
+  padding: var(--s-xs) var(--s-sm);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.chon-nhieu label {
+  display: flex;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+dialog .nhom-luoi {
+  gap: var(--s-sm) var(--s-md);
+}
+
+dialog .hop-than {
+  gap: var(--s-sm);
+}
+
+dialog .nhom-o legend {
+  padding-bottom: var(--s-xs);
+  margin-bottom: var(--s-xs);
+}
+
+.gap-o {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 var(--s-md);
+}
+
+.gap-o[open] {
+  padding-bottom: var(--s-md);
+}
+
+.gap-o > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-md);
+  padding: var(--s-sm) 0;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.gap-o[open] > summary {
+  margin-bottom: var(--s-sm);
+}
+
+@media (max-width: 760px) {
+  .nhom-luoi.c2,
+  .nhom-luoi.c3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nhom-luoi > .hai {
+    grid-column: 1 / -1;
+  }
 }
 
 .bao {
@@ -668,16 +801,76 @@ kbd {
 dialog {
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: var(--s-lg);
+  padding: 0;
   background: var(--card);
   color: var(--ink);
   width: min(640px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+/* Hộp thoại có nhóm trường: rộng hơn để xếp hai, ba cột. */
+dialog:has(.nhom-o) {
+  width: min(860px, calc(100vw - 32px));
+}
+
+dialog .hop-than {
+  padding-top: var(--s-sm);
 }
 
 dialog[open] {
   display: flex;
   flex-direction: column;
+}
+
+/* Đầu dính trên, nút dính đáy; chỉ phần giữa cuộn. */
+.hop-dau {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--s-md) var(--s-lg);
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.hop-dau h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.hop-than {
+  display: flex;
+  flex-direction: column;
   gap: var(--s-md);
+  padding: var(--s-md) var(--s-lg) var(--s-lg);
+}
+
+dialog form > .nhom-nut {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 calc(-1 * var(--s-lg)) calc(-1 * var(--s-lg));
+  padding: var(--s-md) var(--s-lg);
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+
+dialog input:not([type='checkbox'], [type='radio']),
+dialog select {
+  min-height: 40px;
+}
+
+@media (max-width: 760px) {
+  dialog,
+  dialog:has(.nhom-o) {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
 }
 
 dialog::backdrop {
@@ -813,6 +1006,15 @@ dialog::backdrop {
   border-radius: 8px;
   padding: var(--s-md);
   margin-bottom: var(--s-md);
+}
+
+.dong-bg > legend {
+  padding: 0 var(--s-xs);
+  font-weight: 600;
+}
+
+.dong-bg > .bo-dong {
+  margin-top: var(--s-md);
 }
 
 @media (max-width: 760px) {

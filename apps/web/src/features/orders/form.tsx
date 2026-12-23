@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { ChonKhach, ChonNhanVien } from '../../components/chon';
-import { Form, O, OChon, OVan, XungDotPhienBan } from '../../components/ui';
+import { Form, Nhom, O, OChon, OVan, XungDotPhienBan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { luaChon, tien } from '../../lib/dinh-dang';
 import { useDichVu, useGhi, useMe, useQuyen } from '../../lib/hooks';
@@ -112,36 +112,38 @@ export function FormDon({
         ) : null
       }
     >
-      {don ? null : <ChonKhach required giaTri={khach} doi={setKhach} />}
-      <O ten="Ngày đăng ký" type="date" value={v.ngay_dang_ky} onChange={dat('ngay_dang_ky')} />
-      <ChonNhanVien
-        ten="Người phụ trách"
-        required
-        giaTri={v.nguoi_phu_trach}
-        doi={(id) => setV((x) => ({ ...x, nguoi_phu_trach: id }))}
-      />
-      <O ten="Ngày giao" type="date" value={v.ngay_giao} onChange={dat('ngay_giao')} />
-      <OChon
-        ten="Hình thức giao"
-        trong="—"
-        luaChon={luaChon('HINH_THUC_GIAO')}
-        value={v.hinh_thuc_giao}
-        onChange={dat('hinh_thuc_giao')}
-      />
-      <O ten="Đơn vị vận chuyển" value={v.don_vi_vc} onChange={dat('don_vi_vc')} />
-      <O ten="Mã vận đơn" value={v.ma_van_don} onChange={dat('ma_van_don')} />
-      {don && thayHh ? (
-        <O
-          ten="% hoa hồng người giới thiệu"
-          inputMode="decimal"
-          value={v.ty_le_hh}
-          onChange={dat('ty_le_hh')}
-          goiY="0–100; đơn phải có người giới thiệu."
+      <Nhom ten="Khách và giao hàng" cot={3}>
+        {don ? null : <ChonKhach required giaTri={khach} doi={setKhach} />}
+        <O ten="Ngày đăng ký" type="date" value={v.ngay_dang_ky} onChange={dat('ngay_dang_ky')} />
+        <ChonNhanVien
+          ten="Người phụ trách"
+          required
+          giaTri={v.nguoi_phu_trach}
+          doi={(id) => setV((x) => ({ ...x, nguoi_phu_trach: id }))}
         />
-      ) : null}
-      <OVan ten="Ghi chú" value={v.ghi_chu} onChange={dat('ghi_chu')} />
+        <O ten="Ngày giao" type="date" value={v.ngay_giao} onChange={dat('ngay_giao')} />
+        <OChon
+          ten="Hình thức giao"
+          trong="—"
+          luaChon={luaChon('HINH_THUC_GIAO')}
+          value={v.hinh_thuc_giao}
+          onChange={dat('hinh_thuc_giao')}
+        />
+        <O ten="Đơn vị vận chuyển" value={v.don_vi_vc} onChange={dat('don_vi_vc')} />
+        <O ten="Mã vận đơn" value={v.ma_van_don} onChange={dat('ma_van_don')} />
+        {don && thayHh ? (
+          <O
+            ten="% hoa hồng người giới thiệu"
+            inputMode="decimal"
+            value={v.ty_le_hh}
+            onChange={dat('ty_le_hh')}
+            goiY="0–100; đơn phải có người giới thiệu."
+          />
+        ) : null}
+        <OVan ten="Ghi chú" value={v.ghi_chu} onChange={dat('ghi_chu')} />
+      </Nhom>
 
-      <fieldset className="rong o">
+      <fieldset className="nhom-o">
         <legend>Dòng dịch vụ</legend>
         <p className="mo">
           Bỏ một dòng thì dòng đó bị xóa khỏi đơn. Tổng tiền, VAT, hoa hồng do máy chủ tính lại khi
@@ -150,126 +152,131 @@ export function FormDon({
         {dong.map((d, i) => (
           <fieldset key={d.khoa} className="dong-bg">
             <legend>Dòng {i + 1}</legend>
-            <OChon
-              ten="Dịch vụ"
-              required
-              trong="— Chọn dịch vụ —"
-              luaChon={
-                d.ma_dv && !luaDv.some((l) => l.ma === d.ma_dv)
-                  ? [{ ma: d.ma_dv, nhan: d.ma_dv }, ...luaDv]
-                  : luaDv
-              }
-              value={d.ma_dv}
-              onChange={(e) => {
-                const dv = dichVu.find((x) => x.ma_dv === e.target.value);
-                doiDong(d.khoa, {
-                  ma_dv: e.target.value,
-                  // Dòng mới: lấy tên, giá gợi ý của danh mục; dòng cũ giữ nguyên chữ đang có.
-                  ...(d.id
-                    ? {}
-                    : { ten_dv: dv?.ten_dv ?? '', don_gia: dv ? String(dv.don_gia ?? '') : '' }),
-                });
-              }}
-            />
-            <O
-              ten="Tên hiển thị"
-              value={d.ten_dv}
-              onChange={(e) => doiDong(d.khoa, { ten_dv: e.target.value })}
-            />
-            <O
-              ten="Số lượng"
-              inputMode="decimal"
-              value={d.so_luong}
-              onChange={(e) => doiDong(d.khoa, { so_luong: e.target.value })}
-            />
-            <O
-              ten="Đơn giá (₫)"
-              inputMode="numeric"
-              value={d.don_gia}
-              onChange={(e) => doiDong(d.khoa, { don_gia: e.target.value })}
-              goiY="Để trống thì lấy giá danh mục."
-            />
-            <OChon
-              ten="Thuế VAT"
-              trong="Theo danh mục"
-              luaChon={luaChon('VAT')}
-              value={d.thue_vat}
-              onChange={(e) => doiDong(d.khoa, { thue_vat: e.target.value })}
-            />
-            <O
-              ten="Thời hạn (tháng)"
-              inputMode="numeric"
-              value={d.thoi_han_thang}
-              onChange={(e) => doiDong(d.khoa, { thoi_han_thang: e.target.value })}
-            />
-            <O
-              ten="Ngày bắt đầu"
-              type="date"
-              value={d.ngay_bat_dau}
-              onChange={(e) => doiDong(d.khoa, { ngay_bat_dau: e.target.value })}
-            />
-            <O
-              ten="Ghi chú dòng"
-              value={d.ghi_chu}
-              onChange={(e) => doiDong(d.khoa, { ghi_chu: e.target.value })}
-            />
-            <O
-              ten="Ngày hết hạn"
-              type="date"
-              value={d.ngay_het_han}
-              onChange={(e) => doiDong(d.khoa, { ngay_het_han: e.target.value })}
-            />
-            <OChon
-              ten="Cách bán"
-              trong="Công ty bán"
-              luaChon={luaChon('CACH_BAN')}
-              value={d.cach_ban}
-              onChange={(e) => doiDong(d.khoa, { cach_ban: e.target.value })}
-            />
-            <O
-              ten="Số serial"
-              value={d.so_serial}
-              onChange={(e) => doiDong(d.khoa, { so_serial: e.target.value })}
-            />
-            <O
-              ten="Nhà cung cấp"
-              value={d.nha_cung_cap}
-              onChange={(e) => doiDong(d.khoa, { nha_cung_cap: e.target.value })}
-            />
-            <O
-              ten="Nhãn kết quả (người dùng cuối)"
-              value={d.nhan_ket_qua}
-              onChange={(e) => doiDong(d.khoa, { nhan_ket_qua: e.target.value })}
-            />
-            <O
-              ten="Ngày hoàn thành dịch vụ"
-              type="date"
-              value={d.ngay_htdv}
-              onChange={(e) => doiDong(d.khoa, { ngay_htdv: e.target.value })}
-            />
-            {thayNhap ? (
-              <>
-                <O
-                  ten="Giá nhập (₫)"
-                  inputMode="numeric"
-                  value={d.don_gia_nhap}
-                  onChange={(e) => doiDong(d.khoa, { don_gia_nhap: e.target.value })}
-                />
-                <O
-                  ten="Đối tác"
-                  value={d.doi_tac_code}
-                  onChange={(e) => doiDong(d.khoa, { doi_tac_code: e.target.value })}
-                />
-                <O
-                  ten="Hoa hồng NCC"
-                  value={d.hhncc_muc}
-                  onChange={(e) => doiDong(d.khoa, { hhncc_muc: e.target.value })}
-                  goiY='"10%" hoặc số tiền.'
-                />
-              </>
-            ) : null}
+            <div className="nhom-luoi c3">
+              <OChon
+                ten="Dịch vụ"
+                required
+                trong="— Chọn dịch vụ —"
+                luaChon={
+                  d.ma_dv && !luaDv.some((l) => l.ma === d.ma_dv)
+                    ? [{ ma: d.ma_dv, nhan: d.ma_dv }, ...luaDv]
+                    : luaDv
+                }
+                value={d.ma_dv}
+                onChange={(e) => {
+                  const dv = dichVu.find((x) => x.ma_dv === e.target.value);
+                  doiDong(d.khoa, {
+                    ma_dv: e.target.value,
+                    // Dòng mới: lấy tên, giá gợi ý của danh mục; dòng cũ giữ nguyên chữ đang có.
+                    ...(d.id
+                      ? {}
+                      : { ten_dv: dv?.ten_dv ?? '', don_gia: dv ? String(dv.don_gia ?? '') : '' }),
+                  });
+                }}
+              />
+              <O
+                ten="Tên hiển thị"
+                value={d.ten_dv}
+                onChange={(e) => doiDong(d.khoa, { ten_dv: e.target.value })}
+              />
+              <O
+                ten="Số lượng"
+                tien
+                inputMode="decimal"
+                value={d.so_luong}
+                onChange={(e) => doiDong(d.khoa, { so_luong: e.target.value })}
+              />
+              <O
+                ten="Đơn giá (₫)"
+                tien
+                inputMode="numeric"
+                value={d.don_gia}
+                onChange={(e) => doiDong(d.khoa, { don_gia: e.target.value })}
+                goiY="Để trống thì lấy giá danh mục."
+              />
+              <OChon
+                ten="Thuế VAT"
+                trong="Theo danh mục"
+                luaChon={luaChon('VAT')}
+                value={d.thue_vat}
+                onChange={(e) => doiDong(d.khoa, { thue_vat: e.target.value })}
+              />
+              <O
+                ten="Thời hạn (tháng)"
+                inputMode="numeric"
+                value={d.thoi_han_thang}
+                onChange={(e) => doiDong(d.khoa, { thoi_han_thang: e.target.value })}
+              />
+              <O
+                ten="Ngày bắt đầu"
+                type="date"
+                value={d.ngay_bat_dau}
+                onChange={(e) => doiDong(d.khoa, { ngay_bat_dau: e.target.value })}
+              />
+              <O
+                ten="Ghi chú dòng"
+                value={d.ghi_chu}
+                onChange={(e) => doiDong(d.khoa, { ghi_chu: e.target.value })}
+              />
+              <O
+                ten="Ngày hết hạn"
+                type="date"
+                value={d.ngay_het_han}
+                onChange={(e) => doiDong(d.khoa, { ngay_het_han: e.target.value })}
+              />
+              <OChon
+                ten="Cách bán"
+                trong="Công ty bán"
+                luaChon={luaChon('CACH_BAN')}
+                value={d.cach_ban}
+                onChange={(e) => doiDong(d.khoa, { cach_ban: e.target.value })}
+              />
+              <O
+                ten="Số serial"
+                value={d.so_serial}
+                onChange={(e) => doiDong(d.khoa, { so_serial: e.target.value })}
+              />
+              <O
+                ten="Nhà cung cấp"
+                value={d.nha_cung_cap}
+                onChange={(e) => doiDong(d.khoa, { nha_cung_cap: e.target.value })}
+              />
+              <O
+                ten="Nhãn kết quả (người dùng cuối)"
+                value={d.nhan_ket_qua}
+                onChange={(e) => doiDong(d.khoa, { nhan_ket_qua: e.target.value })}
+              />
+              <O
+                ten="Ngày hoàn thành dịch vụ"
+                type="date"
+                value={d.ngay_htdv}
+                onChange={(e) => doiDong(d.khoa, { ngay_htdv: e.target.value })}
+              />
+              {thayNhap ? (
+                <>
+                  <O
+                    ten="Giá nhập (₫)"
+                    inputMode="numeric"
+                    value={d.don_gia_nhap}
+                    onChange={(e) => doiDong(d.khoa, { don_gia_nhap: e.target.value })}
+                  />
+                  <O
+                    ten="Đối tác"
+                    value={d.doi_tac_code}
+                    onChange={(e) => doiDong(d.khoa, { doi_tac_code: e.target.value })}
+                  />
+                  <O
+                    ten="Hoa hồng NCC"
+                    value={d.hhncc_muc}
+                    onChange={(e) => doiDong(d.khoa, { hhncc_muc: e.target.value })}
+                    goiY='"10%" hoặc số tiền.'
+                  />
+                </>
+              ) : null}
+            </div>
             <button
               type="button"
+              className="bo-dong"
               disabled={dong.length === 1}
               onClick={() => setDong((ds) => ds.filter((x) => x.khoa !== d.khoa))}
             >
