@@ -28,6 +28,18 @@ const NHOM: { ten: string; the: Dinh[] }[] = [
     ],
   },
   {
+    ten: 'Trao đổi',
+    the: [{ khoa: 'tin_chua_doc', ten: 'Tin khách chưa đọc', xau: true }],
+  },
+  {
+    ten: 'Nhập liệu PMKT',
+    the: [
+      { khoa: 'pmkt_tre', ten: 'Tháng nhập liệu trễ hạn', xau: true },
+      { khoa: 'pmkt_cho_khoa', ten: 'Chờ khóa sổ quá hạn', xau: true },
+      { khoa: 'pmkt_phan_mem', ten: 'Khách có cảnh báo phần mềm kế toán' },
+    ],
+  },
+  {
     ten: 'Báo cáo',
     the: [
       { khoa: 'bc_cho_toi_duyet', ten: 'Báo cáo chờ tôi duyệt' },
@@ -58,6 +70,8 @@ const NHOM: { ten: string; the: Dinh[] }[] = [
       { khoa: 'hddt_duoi_10', ten: 'Khách có hóa đơn điện tử dưới 10 số', xau: true },
       { khoa: 'hddt_het_so', ten: 'Khách hết số hóa đơn điện tử', xau: true },
       { khoa: 'chung_tu_thieu', ten: 'Chứng từ chưa nhận, còn thiếu' },
+      { khoa: 'dich_vu_sap_het', ten: 'Dịch vụ có hạn sắp hết' },
+      { khoa: 'dich_vu_het_han', ten: 'Dịch vụ có hạn đã hết', xau: true },
     ],
   },
   {
@@ -65,6 +79,7 @@ const NHOM: { ten: string; the: Dinh[] }[] = [
     the: [
       { khoa: 'du_an_tre_cam_ket', ten: 'Dự án trễ cam kết', xau: true },
       { khoa: 'du_an_sap_cam_ket', ten: 'Dự án sắp đến hạn cam kết' },
+      { khoa: 'don_phap_ly_chua_du_an', ten: 'Đơn pháp lý chưa mở dự án', xau: true },
     ],
   },
 ];

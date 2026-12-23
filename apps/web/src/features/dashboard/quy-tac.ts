@@ -1,14 +1,4 @@
-/** Tính toán thuần của trang tổng quan: kỳ cho biểu đồ, số gọn. */
-
-/** `so` tháng gần nhất tính cả tháng của `hom_nay` (`yyyy-MM-dd`), cũ trước, dạng `YYYY-MM`. */
-export function cac_thang_gan_nhat(hom_nay: string, so = 6): string[] {
-  const nam = Number(hom_nay.slice(0, 4));
-  const thang = Number(hom_nay.slice(5, 7));
-  return Array.from({ length: so }, (_, i) => {
-    const t = nam * 12 + (thang - 1) - (so - 1 - i);
-    return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
-  });
-}
+/** Tính toán thuần của trang tổng quan: số gọn, tỷ lệ cho biểu đồ. */
 
 const MOT_SO = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 

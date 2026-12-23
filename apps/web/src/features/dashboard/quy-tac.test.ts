@@ -1,17 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { khong_dau } from '../../components/tim-nhanh-loc';
-import { cac_thang_gan_nhat, phan_tram, tien_gon } from './quy-tac';
-
-describe('cac_thang_gan_nhat', () => {
-  it('lùi qua đầu năm', () => {
-    expect(cac_thang_gan_nhat('2027-02-15', 4)).toEqual([
-      '2026-11',
-      '2026-12',
-      '2027-01',
-      '2027-02',
-    ]);
-  });
-});
+import { phan_tram, tien_gon } from './quy-tac';
 
 describe('tien_gon', () => {
   it('rút gọn theo triệu và tỷ', () => {

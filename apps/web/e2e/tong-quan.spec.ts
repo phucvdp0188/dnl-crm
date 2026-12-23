@@ -146,4 +146,111 @@ test.describe('Tổng quan', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Tổng quan' })).toBeVisible();
     expect(await tran(page)).toBeLessThanOrEqual(0);
   });
+
+  /** Chỉ giữ chữ số: so số tiền trên màn hình với số của API mà không phụ thuộc định dạng. */
+  const so = (v: string) => Number(v.replace(/\D/g, ''));
+
+  /** Nhân viên đầu tiên của bảng khách (để mọi bộ lọc theo người có dữ liệu). */
+  async function chonNv(admin: Api): Promise<string> {
+    const ov = (await admin.goi('GET', '/v1/overview')).body;
+    return ov.khach_quan_ly.theo_nv.find((r: { nguoi_dung_id: string | null }) => r.nguoi_dung_id)
+      .nguoi_dung_id;
+  }
+
+  test('biểu đồ theo đúng bộ lọc nhân viên', async ({ page, playwright }) => {
+    const admin = await Api.dangNhap(playwright, 'admin');
+    const nv = await chonNv(admin);
+    const ov = (await admin.goi('GET', `/v1/overview?nv=${nv}`)).body;
+    await dangNhap(page);
+    await page.goto(`/?nv=${nv}`);
+    await doiTai(page);
+
+    const tuoi = the(page, 'Tuổi nợ').locator('.chu-giai b');
+    await expect(tuoi).toHaveCount(4);
+    expect((await tuoi.allTextContents()).map(so)).toEqual(
+      ov.bieu_do.tuoi_no.map((t: { con_lai: number }) => t.con_lai),
+    );
+    const phi = ov.bieu_do.phi_theo_ky as { ky: string; phat_sinh: number; da_thu: number }[];
+    if (phi.some((p) => p.phat_sinh > 0)) {
+      const dong = the(page, 'Phí theo kỳ và phần đã thu').locator('tbody tr');
+      await expect(dong).toHaveCount(phi.length);
+      for (const [i, p] of phi.entries()) {
+        const o = await dong.nth(i).locator('td').allTextContents();
+        expect(o.map(so)).toEqual([p.phat_sinh, p.da_thu]);
+      }
+    }
+    const mo = (ov.bieu_do.co_hoi_theo_giai_doan as { giai_doan: string; so: number }[])
+      .filter((c) => !['thang', 'thua'].includes(c.giai_doan))
+      .reduce((s, c) => s + c.so, 0);
+    await expect(page.getByRole('link', { name: /Cơ hội đang mở/ })).toContainText(`${mo} cơ hội`);
+  });
+
+  test('thẻ bổ sung hiện đúng những gì API trả', async ({ page, playwright }) => {
+    for (const ai of ['admin', 'nv007']) {
+      const api = await Api.dangNhap(playwright, ai);
+      const ov = (await api.goi('GET', '/v1/overview')).body;
+      if (ai === 'admin') await dangNhap(page);
+      else {
+        await page.context().clearCookies();
+        await dangNhapBang(page, ai);
+      }
+      await doiTai(page);
+      for (const [khoa, ten] of [
+        ['tin_chua_doc', 'Tin khách chưa đọc'],
+        ['pmkt_tre', 'Tháng nhập liệu trễ hạn'],
+        ['pmkt_cho_khoa', 'Chờ khóa sổ quá hạn'],
+        ['pmkt_phan_mem', 'Khách có cảnh báo phần mềm kế toán'],
+        ['dich_vu_sap_het', 'Dịch vụ có hạn sắp hết'],
+        ['dich_vu_het_han', 'Dịch vụ có hạn đã hết'],
+        ['don_phap_ly_chua_du_an', 'Đơn pháp lý chưa mở dự án'],
+      ] as const) {
+        await expect(page.getByText(ten, { exact: true })).toHaveCount(ov.the[khoa] ? 1 : 0);
+      }
+      await expect(the(page, 'Tuổi nợ')).toHaveCount(ov.bieu_do.tuoi_no ? 1 : 0);
+      await expect(the(page, 'Cơ hội theo giai đoạn')).toHaveCount(
+        ov.bieu_do.co_hoi_theo_giai_doan ? 1 : 0,
+      );
+    }
+  });
+
+  test('chọn nhân viên rồi bấm "Còn phải thu": danh sách đúng số dòng', async ({
+    page,
+    playwright,
+  }) => {
+    const admin = await Api.dangNhap(playwright, 'admin');
+    const nv = await chonNv(admin);
+    const the_ = (await admin.goi('GET', `/v1/overview?nv=${nv}`)).body.the.cong_no_con_lai;
+    await dangNhap(page);
+    await page.goto(`/?nv=${nv}`);
+    await doiTai(page);
+    const goi = page.waitForRequest(
+      (r) => r.url().includes('/v1/receivables?') && r.url().includes(`nv=${nv}`),
+    );
+    await page.getByRole('link', { name: /Còn phải thu/ }).click();
+    await goi;
+    await expect(page).toHaveURL(new RegExp(`/receivables\\?.*nv=${nv}`));
+    const khop = await admin.tatCa(`/v1/receivables?${new URLSearchParams(the_.query)}`);
+    expect(khop).toHaveLength(the_.so_dong);
+    if (the_.so_dong > 0) {
+      await expect(page.locator('table.bang tbody tr')).toHaveCount(Math.min(50, the_.so_dong));
+    }
+  });
+
+  test('số khách mở danh sách khách đúng nhóm', async ({ page, playwright }) => {
+    const admin = await Api.dangNhap(playwright, 'admin');
+    const nv = await chonNv(admin);
+    const k = (await admin.goi('GET', `/v1/overview?nv=${nv}`)).body.khach_quan_ly;
+    await dangNhap(page);
+    await page.goto(`/?nv=${nv}`);
+    await doiTai(page);
+    await the(page, 'Khách hàng tôi quản lý').locator('a.the', { hasText: 'Đang hợp tác' }).click();
+    await expect(page).toHaveURL(/\/customers\?.*nhom_ql=dang_hop_tac/);
+    await expect(page.getByText('Đang lọc theo liên kết từ Tổng quan.')).toBeVisible();
+    const q = new URLSearchParams({ ...k.danh_sach.query, nhom_ql: 'dang_hop_tac' });
+    expect(await admin.tatCa(`/v1/customers?${q}`)).toHaveLength(k.dang_hop_tac);
+    await doiTai(page);
+    if (k.dang_hop_tac > 0) {
+      await expect(page.locator('table.bang tbody tr')).toHaveCount(Math.min(50, k.dang_hop_tac));
+    }
+  });
 });

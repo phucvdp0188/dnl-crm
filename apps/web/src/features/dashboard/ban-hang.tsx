@@ -1,12 +1,15 @@
 'use client';
 
-/** Số liệu bán hàng chưa nằm trong `GET /v1/overview`: cơ hội, báo giá chờ, đơn chưa thu. Ghép từ API danh sách. */
+/**
+ * Khối bán hàng. Cơ hội lấy từ `GET /v1/overview` (`bieu_do`, theo nhân viên đang xem); báo giá chờ và đơn chưa thu
+ * chưa nằm trong đó nên vẫn ghép từ API danh sách, không theo bộ lọc.
+ */
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { LoiHop, The } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { useQuyen } from '../../lib/hooks';
-import { KhoiPheu } from './khoi';
+import { KhoiPheu, type CoHoiTheoGiaiDoan } from './khoi';
 import { GIAI_DOAN_DA_DONG, tien_gon } from './quy-tac';
 
 const dem = (t: { rows: unknown[]; next_cursor: string | null } | undefined) =>
@@ -22,13 +25,8 @@ function SoLieu({ href, ten, so, phu }: { href: string; ten: string; so: string;
   );
 }
 
-export function BanHang() {
+export function BanHang({ coHoi }: { coHoi: CoHoiTheoGiaiDoan | null }) {
   const coQuyen = useQuyen();
-  const coHoi = useQuery({
-    queryKey: ['leads', 'tong-quan'],
-    queryFn: () => lay(api.GET('/v1/leads', { params: { query: {} } })),
-    enabled: coQuyen('CO_HOI'),
-  });
   const choGui = useQuery({
     queryKey: ['quotes', 'tong-quan', 'khach_dong_y'],
     queryFn: () =>
@@ -51,21 +49,24 @@ export function BanHang() {
       ),
     enabled: coQuyen('DH_XEM'),
   });
-  if (!coQuyen('CO_HOI') && !coQuyen('HD_XEM') && !coQuyen('DH_XEM')) return null;
-  const tong = coHoi.data?.tong as Record<string, { so: number; gia_tri: number }> | undefined;
-  const dangMo = coHoi.data?.giai_doan.filter((g) => !GIAI_DOAN_DA_DONG.includes(g));
-  const cong = (k: 'so' | 'gia_tri') => dangMo?.reduce((s, g) => s + (tong?.[g]?.[k] ?? 0), 0);
+  if (!coHoi && !coQuyen('HD_XEM') && !coQuyen('DH_XEM')) return null;
+  const dangMo = coHoi?.filter((d) => !GIAI_DOAN_DA_DONG.includes(d.giai_doan)) ?? [];
+  const cong = (k: 'so' | 'gia_tri') => dangMo.reduce((s, d) => s + d[k], 0);
   return (
     <>
       <The ten="Bán hàng">
-        <LoiHop loi={coHoi.error ?? choGui.error ?? yeuCauSua.error ?? chuaThu.error} />
+        <LoiHop loi={choGui.error ?? yeuCauSua.error ?? chuaThu.error} />
+        <p className="mo">
+          Cơ hội tính theo nhân viên đang xem, không theo mảng và trạng thái khách. Báo giá và đơn
+          hàng không theo bộ lọc.
+        </p>
         <div className="so-lieu so-chinh">
-          {coQuyen('CO_HOI') ? (
+          {coHoi ? (
             <SoLieu
               href="/leads"
               ten="Cơ hội đang mở"
-              so={tong ? tien_gon(cong('gia_tri')!) : '…'}
-              phu={tong ? `${cong('so')} cơ hội` : undefined}
+              so={tien_gon(cong('gia_tri'))}
+              phu={`${cong('so')} cơ hội`}
             />
           ) : null}
           {coQuyen('HD_XEM') ? (
@@ -91,7 +92,7 @@ export function BanHang() {
           ) : null}
         </div>
       </The>
-      {coHoi.data && tong ? <KhoiPheu giaiDoan={coHoi.data.giai_doan} tong={tong} /> : null}
+      {coHoi ? <KhoiPheu ds={coHoi} /> : null}
     </>
   );
 }

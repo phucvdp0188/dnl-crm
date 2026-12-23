@@ -101,6 +101,14 @@ test('a11y: các trang chính (Admin)', async ({ page }) => {
   });
 });
 
+/** Biểu đồ và thẻ của Tổng quan đổi màu theo chế độ tối (cả hai mẫu giao diện dùng chung biến màu). */
+test('a11y: Tổng quan ở chế độ tối', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await dangNhap(page);
+  await expect(page.getByRole('region', { name: 'Tuổi nợ' })).toBeVisible();
+  await quet(page, 'tổng quan (tối)');
+});
+
 /** Màn hình bổ sung (S6g): trang chi tiết và từng hộp thoại đang mở. */
 test('a11y: hợp đồng, dự án, công việc, cơ hội, đơn (có hộp thoại)', async ({
   page,

@@ -43,6 +43,7 @@ const HOP_LE = <T extends string>(
   ds: readonly { ma: T }[],
 ): T | undefined => ds.find((d) => d.ma === v)?.ma;
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Đọc bộ lọc từ URL; giá trị lạ về mặc định (đang hợp tác, tháng này). */
 export function docBoLoc(sp: { get(k: string): string | null }): BoLoc {
@@ -91,6 +92,28 @@ export const doiNv = (l: BoLoc, nv: string | null): BoLoc => ({
   nv: !nv || l.nv === nv ? '' : nv,
 });
 
+/**
+ * Tham số mà liên kết từ Tổng quan gắn thêm vào URL của màn danh sách (không có ô lọc riêng). Giá trị lạ bị bỏ, để
+ * số dòng trên màn đích bằng số trên thẻ mà không gửi tham số hỏng cho API.
+ */
+export function locTuThe(sp: { get(k: string): string | null }) {
+  const nv = sp.get('nv');
+  return {
+    nv: nv && UUID.test(nv) ? nv : undefined,
+    mang: HOP_LE(sp.get('mang'), MANG),
+    khach_tt: HOP_LE(sp.get('khach_tt'), KHACH_TT),
+  };
+}
+
+/** `/customers` với `query` API trả kèm khối "Khách tôi quản lý", thêm nhóm hay tình trạng của ô được bấm. */
+export function duongDanKhach(
+  query: Record<string, string>,
+  them: Record<string, string> = {},
+): string {
+  const s = new URLSearchParams({ ...query, ...them }).toString();
+  return s ? `/customers?${s}` : '/customers';
+}
+
 /** Màn web ứng với API danh sách mà thẻ trỏ tới. */
 const MAN_THEO_API: Record<string, string> = {
   '/v1/tasks': '/tasks',
@@ -112,6 +135,12 @@ const MAN_THEO_KHOA: Record<string, string> = {
   hddt_duoi_10: '/records?tab=goi-hddt',
   du_an_tre_cam_ket: '/projects',
   du_an_sap_cam_ket: '/projects',
+  pmkt_tre: '/accounting-entry',
+  pmkt_cho_khoa: '/accounting-entry',
+  pmkt_phan_mem: '/accounting-entry?tab=phan-mem',
+  dich_vu_sap_het: '/term-services',
+  dich_vu_het_han: '/term-services',
+  don_phap_ly_chua_du_an: '/orders',
 };
 
 /** Thẻ nhận hai trường để bấm: đường dẫn API và query. Trả null khi không có màn nào. */

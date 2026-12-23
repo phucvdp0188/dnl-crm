@@ -26,6 +26,7 @@ import {
   ThanhLoc,
   SoChinh,
 } from '../../components/ui';
+import { locTuThe } from '../dashboard/bo-loc';
 import { api, khop, lay } from '../../lib/api';
 import { ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useGhi, useQuyen, useTre } from '../../lib/hooks';
@@ -91,12 +92,8 @@ export function DanhSachCongNo() {
     con_no: sp.get('con_no') === 'true' ? 'true' : '',
   });
   const khach = sp.get('khach_hang_id') ?? undefined;
-  // Thẻ Tổng quan truyền thêm `khach_tt` và `qua_han`; chỉ đọc từ URL, không có ô lọc riêng.
-  const khachTtUrl = sp.get('khach_tt');
-  const khachTt =
-    khachTtUrl === 'dang_hop_tac' || khachTtUrl === 'tam_dung' || khachTtUrl === 'tat_ca'
-      ? khachTtUrl
-      : undefined;
+  // Thẻ Tổng quan truyền thêm `khach_tt`, `nv`, `mang`, `qua_han`; chỉ đọc từ URL, không có ô lọc riêng.
+  const { khach_tt: khachTt, nv, mang } = locTuThe(sp);
   const quaHan = sp.get('qua_han') === 'true' ? 'true' : undefined;
   const dat = (k: keyof typeof loc) => (e: { target: { value: string } }) =>
     setLoc((x) => ({ ...x, [k]: e.target.value }));
@@ -114,6 +111,8 @@ export function DanhSachCongNo() {
             con_no: (loc.con_no || undefined) as 'true' | 'false' | undefined,
             khach_hang_id: khach,
             khach_tt: khachTt,
+            nv,
+            mang,
             qua_han: quaHan,
             cursor,
           },
@@ -121,7 +120,7 @@ export function DanhSachCongNo() {
       }),
     );
   const ds = useInfiniteQuery({
-    queryKey: ['receivables', qTre, loc, khach, khachTt, quaHan],
+    queryKey: ['receivables', qTre, loc, khach, khachTt, nv, mang, quaHan],
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (t: S['ReceivablePage']) => t.next_cursor ?? undefined,
     queryFn: ({ pageParam }) => tai(pageParam),

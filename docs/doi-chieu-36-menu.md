@@ -22,11 +22,11 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **15 phần lớn đã có, 8 một phần, 13 chưa có**. Đếm theo dòng trong các bảng dưới: 129 ✅, 32 🟡, 55 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **15 phần lớn đã có, 8 một phần, 13 chưa có**. Đếm theo dòng trong các bảng dưới: 131 ✅, 30 🟡, 55 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
-| 01 | Tổng quan | 10 | 4 | 1 | Phần lớn đã có |
+| 01 | Tổng quan | 12 | 2 | 1 | Phần lớn đã có |
 | 02 | Bảng việc tháng | 8 | 1 | 0 | Phần lớn đã có |
 | 03 | Lịch công việc năm | 6 | 1 | 0 | Phần lớn đã có |
 | 04 | Theo dõi nhập liệu PMKT | 7 | 0 | 0 | Phần lớn đã có |
@@ -71,13 +71,13 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 |---|---|---|
 | Bộ lọc phạm vi NV (được phép / của tôi / từng người) | ✅ | `W/dashboard/thanh-bo-loc.tsx` (S51): quản lý chọn NV trong cây, bấm tên NV ở bảng lọc, bấm lại bỏ lọc; nhân viên luôn "của tôi"; e2e `tong-quan.spec.ts` |
 | Bộ lọc mảng, trạng thái khách, kỳ (hôm nay…khoảng tùy chọn) | ✅ | như trên; bộ lọc nằm trên URL (`bo-loc.ts`); thẻ mở màn đích kèm đúng bộ lọc (`/tasks`, `/receivables`, `/reports`, `/contracts` đọc `khach_tt`, `han_tu`, `han_den`, `qua_han`, `nguoi_thuc_hien`) |
-| Khối Khách hàng tôi quản lý (tổng, đang hợp tác, tạm dừng, ngừng, hoàn thành; bảng theo NV, chưa phân công; liên kết theo tình trạng DN) | 🟡 | `W/dashboard/khach-quan-ly.tsx`; số theo tình trạng DN hiện chữ, chưa bấm mở danh sách khách (danh sách khách chưa lọc theo tình trạng DN) |
+| Khối Khách hàng tôi quản lý (tổng, đang hợp tác, tạm dừng, ngừng, hoàn thành; bảng theo NV, chưa phân công; liên kết theo tình trạng DN) | ✅ | `W/dashboard/khach-quan-ly.tsx` (S72): số trong ô, bảng theo NV và theo tình trạng DN bấm mở `/customers` đúng nhóm |
 | Khối Đề xuất hoàn thành DV + nút Xem & duyệt | ✅ | `W/dashboard/de-xuat.tsx`: hộp thoại chọn nhiều, duyệt hàng loạt (tối đa 500), kết quả bỏ qua kèm lý do |
 | Kết quả theo kỳ (doanh thu chưa VAT, tiền thu, đơn mới, khách mới, việc đúng hạn, báo cáo đúng hạn, % so kỳ trước) | ✅ | `W/dashboard/ket-qua.tsx`; kỳ trước bằng 0 hiện "—" |
-| Công việc & báo cáo (quá hạn, hôm nay, 7 ngày, dự án trễ, đơn pháp lý chưa mở dự án, PMKT quá hạn, phiếu chờ, chứng từ chưa nhận, tin chưa đọc, BC nhân viên) | 🟡 | thẻ việc quá hạn/hôm nay/7 ngày, phiếu báo cáo các trạng thái, chứng từ thiếu, dự án trễ cam kết (`the-chi-so.tsx`); còn thiếu PMKT, đơn pháp lý chưa mở dự án, tin chưa đọc, BC nhân viên (API chưa có) |
-| Tài chính: phải thu, quá hạn, tuổi nợ | ✅ | `W/dashboard/khoi.tsx`, `A/cong-no/` |
+| Công việc & báo cáo (quá hạn, hôm nay, 7 ngày, dự án trễ, đơn pháp lý chưa mở dự án, PMKT quá hạn, phiếu chờ, chứng từ chưa nhận, tin chưa đọc, BC nhân viên) | 🟡 | `the-chi-so.tsx` (S51, S72): đủ trừ BC nhân viên (hệ mới chưa có tính năng); thẻ PMKT, đơn pháp lý, tin chưa đọc chưa mở được danh sách khớp đúng số |
+| Tài chính: phải thu, quá hạn, tuổi nợ | ✅ | `W/dashboard/khoi.tsx`, `A/cong-no/`; biểu đồ phí theo kỳ, tuổi nợ, cơ hội theo bộ lọc (`bieu_do`, S72) |
 | Tài chính: chờ số liệu hóa đơn; nợ thuế, BHXH/KPCĐ | ✅ | thẻ `cong_no_cho_so_lieu`, `no_thue`, `no_bao_hiem`; thẻ nợ thuế/BH mở `/records` (K09) |
-| Cảnh báo hồ sơ khách (HĐĐT hết/dưới 50 số, CKS <30 ngày, HĐ sắp hết) | 🟡 | `W/dashboard/canh-bao.tsx`: HĐĐT, CKS, hợp đồng, chứng từ; dịch vụ có hạn khác ngoài CKS chưa có trong API (xem `/renewals`) |
+| Cảnh báo hồ sơ khách (HĐĐT hết/dưới 50 số, CKS <30 ngày, HĐ sắp hết) | ✅ | `W/dashboard/canh-bao.tsx`: HĐĐT, CKS, hợp đồng, chứng từ; dịch vụ có hạn ngoài CKS là thẻ riêng (S72) |
 | Bảng Việc cần xử lý | ✅ | `W/dashboard/khoi.tsx` (KhoiViec) |
 | Bảng Báo cáo chờ tôi duyệt/xác nhận | 🟡 | có thẻ số (bấm mở `/reports`); chưa có bảng danh sách phiếu chờ riêng |
 | Bảng khối lượng việc theo NV | ✅ | `KhoiKhoiLuong` (quản lý) |
