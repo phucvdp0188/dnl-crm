@@ -97,7 +97,11 @@ Riêng từng đợt tích hợp (không chặn T0; chưa đạt thì hoãn đ�
 
 **Về T10.** Chưa xem mã plugin, nên **chưa chắc** action `dnlc_lead` của `admin-ajax.php` nhận được dữ liệu từ JavaScript riêng của
 khối (có thể cần nonce, hoặc plugin chỉ bắt sự kiện của các plugin form). Phải xem mã rồi mới chọn cách: gọi `dnlc_lead`, thêm
-một đoạn PHP nhận dữ liệu, hoặc đưa kết quả dự toán vào trường ẩn của một form plugin đang hỗ trợ. **Không** đặt khóa kết nối
+một đoạn PHP nhận dữ liệu, hoặc đưa kết quả dự toán vào trường ẩn của một form plugin đang hỗ trợ.
+**Kiểm trang công khai 2026-12-23** (plugin 1.2.0, chưa gửi thử, chưa đọc mã PHP): form của plugin gửi `FormData` tới
+`/wp-admin/admin-ajax.php` với `action=dnlc_lead`, các trường `ten`, `sdt`, `email`, `dichVu[]`, `noiDung`, `website` (bẫy bot,
+để trống), `t0` (mốc mở form, ms), không có nonce. Vậy có thể chỉ đổi đoạn `fetch` của hai khối; phần máy chủ kiểm gì thêm thì
+phải gửi thử mới biết. **Không** đặt khóa kết nối
 vào JavaScript trên trình duyệt: chỉ máy chủ WordPress được ký. API `lead` hiện nhận `ten`, `sdt`, `email` (bắt buộc SĐT hoặc
 email), `congTy`, `dichVu` (tối đa 400 ký tự), `noiDung` (1500), `sanPham` (20 dòng), nên chi tiết dự toán gửi được trong
 `noiDung` hoặc `sanPham`. Sau khi đổi, Sheet mà hai script cũ ghi vào không nhận thêm: báo người đang theo dõi Sheet đó.

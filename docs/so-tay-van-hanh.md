@@ -1,7 +1,7 @@
 # Sổ tay vận hành DNL CRM
 
 Một file để tra nhanh: thuật ngữ, chạy thử trên máy, deploy lên `crm.mocongty.net`, chuẩn bị Cloudflare và các checklist.
-Soạn ngày 2026-12-12; cập nhật ngày 2026-12-16 theo `main` đến PR #89; mục 8 (lộ trình) cập nhật ngày 2026-12-22, đến S64. Phần Cloudflare (mục 5) vẫn là nội dung ngày 12/12. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
+Soạn ngày 2026-12-12; cập nhật ngày 2026-12-16 theo `main` đến PR #89; mục 8 (lộ trình) cập nhật ngày 2026-12-23, đến S74. Phần Cloudflare (mục 5) vẫn là nội dung ngày 12/12. File này **tóm tắt và chỉ đường**; chi tiết từng bước nằm ở
 [`runbook-staging.md`](runbook-staging.md), [`runbook-cutover.md`](runbook-cutover.md), [`uat-pilot.md`](uat-pilot.md),
 [`huong-dan-tai-khoan-ha-tang.md`](huong-dan-tai-khoan-ha-tang.md) và [ADR-002](adr/ADR-002-hosting.md).
 
@@ -731,7 +731,7 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ## 8. Lộ trình hoàn thiện và tiến độ
 
-Cập nhật ngày 2026-12-23, đến S69 (trên `main` đã có K01–K17, S52, S61–S68; S69 là PR tài liệu runbook chuyển hẳn; migration mới nhất `0029`). Cập nhật lại mục này mỗi khi một phiên được merge.
+Cập nhật ngày 2026-12-23, đến S74 (đến PR #128; trên `main` đã có K01–K17, S52, S61–S74; migration mới nhất `0029`). Cập nhật lại mục này mỗi khi một phiên được merge.
 Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
 [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
@@ -747,7 +747,7 @@ và không tính vào bảng dưới.
 | Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 146 | 216 dòng | khoảng 68% |
 
 "Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
-ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S68 merge). Phiên S52 (API Tổng quan bổ sung) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
+ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S68 merge). Phiên S52 (API Tổng quan bổ sung) và S70–S74 (giao diện, khối PDF, bộ mẫu nháp) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
 
 ### 8.2 Lộ trình
 
@@ -772,30 +772,37 @@ Thứ tự tiếp theo: một phiên API (K18). Chỉ chạy một phiên API m�
 | Diễn tập chuyển dữ liệu và quay lui (`runbook-cutover.md`) | Chủ dự án cùng phiên triển khai |
 | Thử gửi email thật và Zalo thật (đã báo có Resend + DNS và Zalo OA, 2026-12-23; khóa SMTP, thư thử, cấu hình ứng dụng Zalo chưa kiểm) | Chủ dự án cùng phiên triển khai |
 | Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
-| Trả lời câu hỏi còn mở: mẫu hợp đồng và báo giá thật (C8), Q22, C1–C12 và M2–M4 của runbook cutover (xem 8.4) | Chủ dự án |
+| Trả lời câu hỏi còn mở: nạp bộ mẫu hợp đồng và báo giá, Q22, C1–C12 và M2–M4 của runbook cutover (xem 8.4) | Chủ dự án |
 
-### 8.4 Việc còn treo (tính đến 2026-12-22)
+### 8.4 Việc còn treo (tính đến 2026-12-23)
 
 Ghi để phiên điều phối mới không phải dựa vào lịch sử chat. Xong việc nào thì xóa dòng đó.
 
 **Làm tiếp**
 
-- Deploy lại staging: build lại `api` và `web`, `migrate` lên `0029` rồi `seed`. `GET /v1/overview` chạy khoảng 10 truy vấn, nên xem thời gian đáp trên staging.
+- Deploy lại staging sau PR #128 (lần gần nhất là sau #125): build lại `api` và `web`, `migrate` lên `0029` rồi `seed`. Xem trang Tổng quan mới ở chế độ sáng và tối (#127 đổi màu chữ trên nút dạng chữ toàn ứng dụng). `GET /v1/overview` chạy khoảng 10 truy vấn, nên xem thời gian đáp trên staging.
 - Sau K17 (S60): bấm thử các màn công nợ mới trên staging; cần đăng nhập bằng Kế toán để xem nút đúng quyền. Xem [`handover/S60.md`](handover/S60.md).
 - Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).
 - Còn lại của K15 (cần API trước): nhập đơn từ file, tạo khách ngay trên đơn, chọn người giới thiệu trên đơn. Xem [`handover/S56.md`](handover/S56.md).
 - Sau S64: bấm thử Email khách trên staging (chi tiết công việc, gửi hàng loạt, cài đặt). Xem [`handover/S64.md`](handover/S64.md).
 - Sau S68: đặt `WEB_KET_NOI_KHOA` trên staging, thử bằng `web:ky-thu` (runbook mục 19) rồi xem Cài đặt → Website. Xem [`handover/S68.md`](handover/S68.md).
 
-- Trước chuyển hẳn (S69, [`runbook-cutover.md`](runbook-cutover.md) mục 10): thêm cách bật năm công tắc job (G1); ETL chuyển cài đặt `Zalo*`, `EmailCV_*` hoặc sửa ADR-010 (G2); sửa hàng rào hoặc tài liệu Zalo `gia` trên staging (G8); vẽ các khối PDF mà mẫu thật đang dùng (G10, hiện bị bỏ qua). Xem [`handover/S69.md`](handover/S69.md).
+- Trước chuyển hẳn (S69, [`runbook-cutover.md`](runbook-cutover.md) mục 10): thêm cách bật năm công tắc job (G1); ETL chuyển cài đặt `Zalo*`, `EmailCV_*` hoặc sửa ADR-010 (G2); sửa hàng rào hoặc tài liệu Zalo `gia` trên staging (G8); khối PDF (G10): S71 đã vẽ 16 khối, còn ba khối mẫu đối tác và logo; khối chưa vẽ nay in dòng đỏ và API trả `canh_bao`. Xem [`handover/S69.md`](handover/S69.md).
 
 - Q23 (chốt 2026-12-23, phương án c): đổi nút gửi của hai UX Block "Dự toán" sang plugin, giữ phần tính dự toán, **trước Go** ([`runbook-cutover.md`](runbook-cutover.md) bước T10). Chưa chắc action `dnlc_lead` nhận được dữ liệu dự toán, phải xem mã plugin trước.
+
+- Văn bản (S71, S73): web chưa hiện `canh_bao`, và chỉ lập văn bản từ màn hợp đồng; chín thiếu sót của bộ dựng ghi ở [`handover/S73.md`](handover/S73.md) (dấu gạch đầu dòng, ngắt trang khối ký, biên bản thanh lý không tự lấy số liệu…).
+- Sau khi có dữ liệu trên staging: nhập cài đặt `DiaDanh`, xuất thử PDF từng mẫu.
+- Soạn báo giá và các màn xử lý đặc thù chưa chia nhóm hộp thoại, biểu mẫu (S70, S74).
 
 **Chờ chủ dự án**
 
 - Runbook cutover M2 (hệ cũ có tự gửi email gia hạn không), M3 (link cổng khách trong thư), M4 (mẫu thật dùng khối PDF nào).
 - Đưa mã plugin "DNL Connector" (repo không có) để làm việc Q23 ở trên.
-- Gom mẫu hợp đồng và báo giá thật (doanh nghiệp, hộ kinh doanh, cá nhân). Test đang dùng mẫu giả.
+- Công ty chưa có mẫu hợp đồng, báo giá Word/PDF đang dùng (trả lời 2026-12-23). Chủ dự án đã duyệt mười mẫu ở [`mau-van-ban/`](mau-van-ban/README.md) ngày 2026-12-23; **chưa mẫu nào được nạp vào hệ**. Nếu nhân viên đã sửa mẫu trong sheet `CH_MauVanBan` của hệ cũ thì xuất sheet đó (để ngoài repo).
+- Mẫu đối tác (hợp đồng nguyên tắc, đối tác) có đang dùng không?
+- Website, khối "Dự toán phí mở công ty": chữ ký số 2 năm hiện giá 1.800.000 đ nhưng cộng 1.300.000 đ; 3 năm hiện 2.000.000 đ nhưng cộng 2.200.000 đ. Xác nhận giá đúng rồi sửa trên WordPress.
+- Sửa bản ghi DMARC `_dmarc.thongbao.mocongty.net`: `v=MARC1` thành `v=DMARC1` (còn sai ở lần kiểm 2026-12-23).
 - "Kỳ báo cáo" của K12 nghĩa là gì. Chưa làm vì không thấy cấu hình này trong hệ cũ; làm rõ hoặc bỏ.
 - Quét thử mã VietQR (K16) bằng app ngân hàng với tài khoản thật; mới kiểm bằng test.
 - Xuất bản mã mới của hệ cũ (mục 7): công thức đang port từ 3.16.26, chưa đối chiếu với 3.16.28/29.
