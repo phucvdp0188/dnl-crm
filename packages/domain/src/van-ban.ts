@@ -2,6 +2,7 @@
  * Văn bản sinh từ mẫu (S55, K14, quyết định C8): đã gửi muốn sửa thì tạo phiên bản mới; đã ký thì
  * khóa, thay đổi bằng phụ lục. Thuần, không I/O.
  */
+import { ma_khong_dau } from './enum-tao.js';
 import { LoiNghiepVu } from './loi.js';
 
 export type TrangThaiVanBan = 'nhap' | 'da_gui' | 'da_ky' | 'thay_the';
@@ -56,26 +57,47 @@ export interface MauChon {
   mac_dinh: boolean;
   kich_hoat: boolean;
   code: string;
+  /** `MaGoc` của mẫu hệ thống (`BG_TV`, `HD_DK`…). */
+  ma_goc?: string | null;
 }
 
-const tach_nhom = (s: string | null) =>
-  (s ?? '')
-    .split(/[,;]/)
-    .map((x) => x.trim())
-    .filter(Boolean);
+/** Nhãn ("Kế toán") và mã (`ke_toan`) của nhóm dịch vụ cùng quy về mã. */
+const tach_nhom = (s: string | null) => (s ?? '').split(/[,;]/).map(ma_khong_dau).filter(Boolean);
+
+/** Mẫu chỉ dùng khi được chọn đích danh trên hồ sơ (`doc_pick_`). */
+const MAU_PHU = new Set(['BG_TV', 'BG_TH', 'HD_DK', 'HD_NT', 'HD_DT']);
+
+/** `doc_mauBG_`, `doc_mauHD_`: kiểu văn bản chọn trên báo giá / hợp đồng → `MaGoc`. */
+export function ma_goc_theo_mau_vb(loai_vb: string, mau_vb: string | null | undefined) {
+  const bang: Record<string, Record<string, string>> = {
+    bao_gia: { thu_de_xuat_dich_vu: 'BG_TV', bao_gia_thuong_hieu: 'BG_TH' },
+    hop_dong: {
+      hop_dong_kem_dieu_khoan_chung: 'HD_DK',
+      hop_dong_chuan: 'HD',
+      nguyen_tac_doi_tac: 'HD_NT',
+      dich_vu_doi_tac_tung_vu: 'HD_DT',
+    },
+  };
+  return (mau_vb && bang[loai_vb]?.[mau_vb]) || null;
+}
 
 /**
- * `doc_pick_`: trong mẫu đang bật của loại văn bản, ưu tiên mẫu áp dụng đúng nhóm dịch vụ của hồ sơ,
- * rồi mẫu mặc định không giới hạn nhóm, rồi mẫu không giới hạn nhóm đầu tiên theo mã.
+ * `doc_pick_`: mẫu đúng `ma_goc` chọn trên hồ sơ; không thì trong mẫu chính đang bật của loại văn
+ * bản, ưu tiên mẫu áp dụng đúng nhóm dịch vụ, rồi mẫu mặc định không giới hạn nhóm, rồi mẫu không
+ * giới hạn nhóm đầu tiên theo mã.
  */
 export function chon_mau<T extends MauChon>(
   mau: readonly T[],
-  p: { loai_vb: string; nhom_dv: readonly (string | null)[] },
+  p: { loai_vb: string; nhom_dv: readonly (string | null)[]; ma_goc?: string | null },
 ): T | null {
-  const ds = mau
+  const bat = mau
     .filter((m) => m.kich_hoat && m.loai_vb === p.loai_vb)
     .sort((a, b) => a.code.localeCompare(b.code));
-  const nhom = new Set(p.nhom_dv.filter(Boolean) as string[]);
+  const dung = p.ma_goc ? bat.find((m) => m.ma_goc === p.ma_goc) : undefined;
+  if (dung) return dung;
+  const chinh = bat.filter((m) => !MAU_PHU.has(m.ma_goc ?? ''));
+  const ds = chinh.length ? chinh : bat;
+  const nhom = new Set((p.nhom_dv.filter(Boolean) as string[]).map(ma_khong_dau));
   const rieng = ds.filter((m) => tach_nhom(m.ap_dung).some((n) => nhom.has(n)));
   if (rieng.length) return rieng.find((m) => m.mac_dinh) ?? rieng[0]!;
   const chung = ds.filter((m) => tach_nhom(m.ap_dung).length === 0);

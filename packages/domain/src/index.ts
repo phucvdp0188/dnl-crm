@@ -44,6 +44,8 @@ export * from './tong-quan.js';
 export * from './mau-du-an.js';
 export * from './mau-van-ban.js';
 export * from './van-ban.js';
+export * from './van-ban-bien.js';
+export * from './tien-do-thuc-hien.js';
 export * from './ban-hang.js';
 export * from './vietqr.js';
 export * from './no-cu.js';

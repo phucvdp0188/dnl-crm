@@ -10506,6 +10506,8 @@ export interface components {
                 [key: string]: string;
             };
             dong: components["schemas"]["DocumentLine"][];
+            /** @description Khối mẫu chưa vẽ được, mã QR không in được; hiện cho người lập trước khi gửi. */
+            canh_bao: string[];
         };
         DocumentPage: {
             rows: components["schemas"]["DocumentListItem"][];

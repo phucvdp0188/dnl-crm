@@ -10,53 +10,42 @@
  * - Không gửi email hay Zalo: "gửi" chỉ đổi trạng thái (nhân viên gửi file ra ngoài).
  */
 import {
+  cau_khoi_chua_ve,
   chon_mau,
-  dong_ben_khach,
   dung_van_ban,
-  ENUM_NGHIEP_VU,
   kiem_van_ban_sua,
   kiem_van_ban_tao_phien_ban,
+  ma_goc_theo_mau_vb,
   nhan_enum,
   ngay_viet_nam,
   so_phu_luc_ke_tiep,
-  so_tien_thanh_chu,
+  KHOI_HO_TRO,
   van_ban_gui_duoc,
   van_ban_ky_duoc,
-  viet_hoa_chu_dau,
-  type BenKhach,
+  ENUM_NGHIEP_VU,
+  type DongVanBan,
 } from '@dnl/domain';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import { can, type UserActor } from '../auth/actor.js';
 import { invalid, khachTrongPhamVi, notFound, outOfScope, text } from '../common/chung.js';
 import { nextCode } from '../common/code-sequence.js';
-import { caiDatChu, chiNhanVien } from '../common/du-lieu.js';
+import { chiNhanVien } from '../common/du-lieu.js';
 import { ProblemError } from '../common/problem.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import {
-  dichVu,
-  hopDong,
-  hopDongPhuLuc,
-  khachHang,
-  mauVanBan,
-  vanBan,
-} from '../db/schema/index.js';
+import { hopDong, hopDongPhuLuc, khachHang, mauVanBan, vanBan } from '../db/schema/index.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { kiemThamChieuTep } from '../tep/tham-chieu.js';
 import { ContractsService } from './contracts.service.js';
 import { MauVanBanService } from './mau-van-ban.service.js';
 import { OrdersService } from './orders.service.js';
 import { QuotesService } from './quotes.service.js';
-import {
-  DU_LIEU_KHOI_TRONG,
-  taoPdfVanBan,
-  type DongDichVuVb,
-  type DuLieuKhoiVb,
-} from './van-ban-pdf.js';
+import { gomDuLieu, str, type Obj } from './van-ban-du-lieu.js';
+import { taoPdfVanBan, type DuLieuKhoiVb } from './van-ban-pdf.js';
 
 /** Bỏ các khóa khỏi một đối tượng (không cần biến thừa). */
 function boKhoa<T extends object, K extends keyof T>(o: T, ks: readonly K[]): Omit<T, K> {
@@ -117,12 +106,18 @@ interface DuLieuVb {
   khoi: DuLieuKhoiVb;
 }
 
-const vn = (n: string | null | undefined) => (n ? n.split('-').reverse().join('/') : '');
-const tienVn = (n: number | string | null | undefined) => Number(n ?? 0).toLocaleString('vi-VN');
-const ngayChu = (n: string) => {
-  const [y, m, d] = n.split('-');
-  return `ngày ${Number(d)} tháng ${Number(m)} năm ${y}`;
-};
+/** Khối chưa vẽ, QR không in được: nói rõ thay vì bỏ im lặng. */
+function canhBao(dong: readonly DongVanBan[], khoi: DuLieuKhoiVb): string[] {
+  const veDuoc = new Set<string>(KHOI_HO_TRO);
+  const ten = [...new Set(dong.flatMap((d) => (d.kieu === 'khoi' ? [d.ten] : [])))];
+  const out = ten.filter((t) => !veDuoc.has(t)).map(cau_khoi_chua_ve);
+  if (ten.includes('QR_THANH_TOAN') && !khoi.qr) {
+    out.push(
+      'Không in được mã QR: chưa cài ngân hàng và số tài khoản nhận tiền (Cài đặt), hoặc văn bản lập trước khi cài.',
+    );
+  }
+  return out;
+}
 
 @Injectable()
 export class VanBanService {
@@ -198,7 +193,12 @@ export class VanBanService {
       hop_dong_id: string | null;
       phu_luc?: PhuLuc | null;
     },
-  ): Promise<{ khachHangId: string | null; du_lieu: DuLieuVb; nhom_dv: (string | null)[] }> {
+  ): Promise<{
+    khachHangId: string | null;
+    du_lieu: DuLieuVb;
+    nhom_dv: (string | null)[];
+    mau_vb: string | null;
+  }> {
     const bg = p.bao_gia_id ? ((await this.quotes.get(actor, p.bao_gia_id)) as Obj) : null;
     const hd = p.hop_dong_id ? ((await this.contracts.get(actor, p.hop_dong_id, tx)) as Obj) : null;
     const dh = p.don_hang_id ? ((await this.orders.get(actor, p.don_hang_id)) as Obj) : null;
@@ -221,157 +221,40 @@ export class VanBanService {
       : [];
     await this.kiemHoSo(actor, tx, { khachHangId });
 
-    // Hợp đồng trỏ đúng phiên bản báo giá đã chấp nhận.
-    let baoGiaCuaHd: Obj | null = null;
-    if (hd?.bao_gia_id && !bg) {
+    // Đơn còn hiệu lực của hợp đồng; báo giá của hợp đồng hoặc đơn (đúng phiên bản đã chấp nhận).
+    const thu = async <T>(f: () => Promise<T>): Promise<T | null> => {
       try {
-        baoGiaCuaHd = (await this.quotes.get(actor, String(hd.bao_gia_id))) as Obj;
-      } catch {
-        baoGiaCuaHd = null;
+        return await f();
+      } catch (e) {
+        if (e instanceof ProblemError && (e.status === 403 || e.status === 404)) return null;
+        throw e;
       }
-    }
-    const bgNguon = bg ?? baoGiaCuaHd;
-
-    const homNay = ngay_viet_nam();
-    const cong = {
-      ten: await caiDatChu(tx, 'TenCongTy'),
-      viet_tat: await caiDatChu(tx, 'TenVietTat'),
-      dia_chi: await caiDatChu(tx, 'VanPhongGiaoDich'),
-      mst: await caiDatChu(tx, 'MSTCongTy'),
-      dai_dien: await caiDatChu(tx, 'NguoiDaiDienCongTy'),
-      dia_danh: await caiDatChu(tx, 'DiaDanh'),
-      xet_rang: await caiDatChu(tx, 'HD_XetRang'),
-      phat: await caiDatChu(tx, 'PhatViPhamPhanTram'),
-      ck: await caiDatChu(tx, 'ThongTinCK'),
     };
-
-    const khach: BenKhach = {
-      loai_kh: str(bgNguon?.loai_kh) ?? kh?.loaiKh ?? null,
-      ten: kh?.tenDn ?? str(bgNguon?.ten_khach),
-      ten_dn_du_kien: kh?.tenDnDuKien ?? str(bgNguon?.ten_dn_du_kien),
-      mst: kh?.mst ?? str(bgNguon?.mst),
-      dia_chi: kh?.diaChi ?? str(bgNguon?.dia_chi),
-      dai_dien: kh?.nguoiDaiDien ?? str(bgNguon?.nguoi_lien_he),
-      chuc_vu: kh?.chucVuNdd ?? str(bgNguon?.chuc_vu_ndd),
-      sdt: kh?.sdt ?? str(bgNguon?.sdt),
-      email: kh?.email ?? str(bgNguon?.email),
-      cccd: kh?.cccd ?? str(bgNguon?.cccd),
-      ngay_cap_cccd: kh?.ngayCapCccd ?? str(bgNguon?.ngay_cap_cccd),
-      noi_cap_cccd: kh?.noiCapCccd ?? str(bgNguon?.noi_cap_cccd),
-    };
-
-    // Dịch vụ và tổng: đơn nếu có, rồi báo giá. Không bao giờ lấy giá nhập, hoa hồng.
-    const dongNguon = (dh?.dong ?? bgNguon?.dong ?? []) as Obj[];
-    const dich_vu: DongDichVuVb[] = dongNguon
-      .filter((d) => !d.tuy_chon)
-      .map((d) => ({
-        ten_dv: str(d.ten_dv),
-        so_luong: num(d.so_luong),
-        don_gia: num(d.don_gia),
-        thanh_tien: num(d.thanh_tien),
-        ghi_chu: str(d.ghi_chu),
-      }));
-    const nguonTong = dh ?? bgNguon;
-    const tong = nguonTong
-      ? {
-          truoc_thue: num(nguonTong.tong_tien_hang ?? nguonTong.tong_truoc_thue) ?? 0,
-          tien_vat: num(nguonTong.tien_vat) ?? 0,
-          tong_tien: num(nguonTong.tong_tien) ?? 0,
-        }
-      : null;
-    const giaTri = num(hd?.gia_tri) ?? tong?.tong_tien ?? 0;
-    const pl = p.phu_luc ?? null;
-
-    const bien: Record<string, string> = {
-      NgayVB: vn(homNay),
-      NgayVBChu: ngayChu(homNay),
-      TenCongTy: cong.ten,
-      TenVietTat: cong.viet_tat,
-      DiaChiCongTy: cong.dia_chi,
-      MSTCongTy: cong.mst,
-      NguoiDaiDienCongTy: cong.dai_dien,
-      DiaDanh: cong.dia_danh,
-      ThongTinCK: cong.ck,
-      PhatViPham: cong.phat,
-      TenKH: khach.ten ?? '',
-      MST: khach.mst ?? '',
-      NguoiDaiDienKH: khach.dai_dien ?? '',
-      TenDNDuKien: khach.ten_dn_du_kien ?? '',
-      NhanBenKhach: p.loai_vb === 'hop_dong' || CAN_HOP_DONG.has(p.loai_vb) ? 'Bên A' : 'Bên mua',
-      TongTien: tienVn(giaTri),
-      TongTienChu: viet_hoa_chu_dau(so_tien_thanh_chu(giaTri)),
-      CoDichVu: dich_vu.length ? '1' : '',
-    };
-    const vat = str(bgNguon?.thue_vat) ?? str(dongNguon[0]?.thue_vat);
-    if (vat) bien.ThueVAT = nhan_enum('VAT', vat) ?? vat;
-    const loiMoDau = str(bgNguon?.loi_mo_dau);
-    if (loiMoDau) bien.LoiMoDau = loiMoDau;
-    if (bgNguon) {
-      const pb = Number(bgNguon.phien_ban ?? 1);
-      bien.SoBaoGia = `${bgNguon.code}${pb > 1 ? ` (phiên bản ${pb})` : ''}`;
+    let donCuaHd: Obj | null = null;
+    const maDonHd = str(hd?.don_hang_id);
+    if (maDonHd && !dh && !p.phu_luc && can(actor, 'DH_XEM')) {
+      const d = await thu(async () => (await this.orders.get(actor, maDonHd)) as Obj);
+      donCuaHd = d && d.trang_thai !== 'huy' && d.khach_hang_id === khachHangId ? d : null;
     }
-    if (dh) bien.MaDon = String(dh.code);
-    if (hd) {
-      bien.SoVB = str(hd.so_hd) ?? '';
-      bien.SoHDGoc = str(hd.so_hd) ?? '';
-      bien.NgayKyHDGoc = vn(str(hd.ngay_ky));
-      bien.TuNgay = vn(str(hd.tu_ngay));
-      bien.DenNgay = vn(str(hd.den_ngay));
-      bien.TuNgayHD = bien.TuNgay;
-      bien.DenNgayHD = bien.DenNgay;
-      bien.XetRang = str(hd.xet_rang) ?? cong.xet_rang;
-    } else {
-      bien.SoVB = String(bgNguon?.code ?? dh?.code ?? '');
-      if (cong.xet_rang) bien.XetRang = cong.xet_rang;
-    }
-    if (bgNguon?.hieu_luc_den) bien.HieuLucDen = vn(str(bgNguon.hieu_luc_den));
-    if (pl) {
-      bien.SoPL = pl.soPl;
-      bien.SoVB = pl.soPl;
-      bien.TieuDePL = pl.tieuDe;
-      bien.NgayPLChu = ngayChu(pl.hieuLucTu ?? homNay);
-      bien.HieuLucPL = vn(pl.hieuLucTu ?? homNay);
-      if (pl.denNgayMoi) bien.DenNgayMoi = vn(pl.denNgayMoi);
-      if (pl.giaTriThem) {
-        bien.TongTien = tienVn(pl.giaTriThem);
-        bien.TongTienChu = viet_hoa_chu_dau(so_tien_thanh_chu(Number(pl.giaTriThem)));
-      }
-    }
+    const don = dh ?? donCuaHd;
+    const maBg = str(hd?.bao_gia_id) ?? str(don?.bao_gia_id);
+    const bgLienQuan =
+      !bg && maBg ? await thu(async () => (await this.quotes.get(actor, maBg)) as Obj) : null;
 
-    const maDv = [...new Set(dongNguon.map((d) => str(d.ma_dv)).filter((x): x is string => !!x))];
-    const nhom = maDv.length
-      ? [
-          ...new Set(
-            (
-              await tx
-                .select({ nhom: dichVu.nhomDv })
-                .from(dichVu)
-                .where(and(inArray(dichVu.maDv, maDv), isNull(dichVu.deletedAt)))
-            ).map((r) => r.nhom),
-          ),
-        ]
-      : [];
+    const kq = await gomDuLieu(tx, {
+      loai_vb: p.loai_vb,
+      hom_nay: ngay_viet_nam(),
+      bg: bg ?? bgLienQuan,
+      dh: don,
+      hd,
+      pl: p.phu_luc ?? null,
+      kh,
+    });
     return {
       khachHangId,
-      nhom_dv: nhom as string[],
-      du_lieu: {
-        bien,
-        khoi: {
-          ...DU_LIEU_KHOI_TRONG,
-          ten_cong_ty: cong.ten,
-          dia_chi_cong_ty: cong.dia_chi,
-          cong_ty: [
-            { nhan: 'Tên công ty', gia_tri: cong.ten },
-            { nhan: 'Mã số thuế', gia_tri: cong.mst },
-            { nhan: 'Địa chỉ', gia_tri: cong.dia_chi },
-            { nhan: 'Người đại diện', gia_tri: cong.dai_dien },
-          ].filter((x) => x.gia_tri),
-          ben_khach: dong_ben_khach(khach),
-          dich_vu,
-          tong,
-          noi_dung_phu_luc: pl?.noiDung ?? '',
-        },
-      },
+      nhom_dv: kq.nhom_dv,
+      du_lieu: { bien: kq.bien, khoi: kq.khoi },
+      mau_vb: str((p.loai_vb === 'hop_dong' ? hd : (bg ?? bgLienQuan))?.mau_vb),
     };
   }
 
@@ -379,6 +262,7 @@ export class VanBanService {
 
   private view(d: VanBan) {
     const du = d.duLieu as DuLieuVb;
+    const dong = dung_van_ban(d.mauNoiDung, du.bien);
     return {
       id: d.id,
       code: d.code,
@@ -402,7 +286,8 @@ export class VanBanService {
       /** Khóa khi Đã ký hoặc đã bị thay (không có API mở khóa). */
       khoa: d.trangThai === 'da_ky' || d.trangThai === 'thay_the',
       bien: du.bien,
-      dong: dung_van_ban(d.mauNoiDung, du.bien),
+      dong,
+      canh_bao: canhBao(dong, du.khoi),
       created_at: d.createdAt.toISOString(),
     };
   }
@@ -439,7 +324,7 @@ export class VanBanService {
       .orderBy(asc(vanBan.code));
     return {
       rows: rows.map((d) => {
-        return boKhoa(this.view(d), ['bien', 'dong'] as const);
+        return boKhoa(this.view(d), ['bien', 'dong', 'canh_bao'] as const);
       }),
     };
   }
@@ -449,6 +334,8 @@ export class VanBanService {
     const du = d.duLieu as DuLieuVb;
     const buffer = await taoPdfVanBan({
       tieu_de: d.tieuDe ?? d.code,
+      loai_vb: d.loaiVb,
+      bien: du.bien,
       dong: dung_van_ban(d.mauNoiDung, du.bien),
       khoi: du.khoi,
     });
@@ -457,7 +344,13 @@ export class VanBanService {
 
   /* ───────────────────────── sinh, sửa ───────────────────────── */
 
-  private async chonMau(tx: DbOrTx, loaiVb: string, nhom: (string | null)[], mauId?: string) {
+  private async chonMau(
+    tx: DbOrTx,
+    loaiVb: string,
+    nhom: (string | null)[],
+    mauId?: string,
+    mauVb: string | null = null,
+  ) {
     if (mauId) {
       const m = await this.mau.tim(tx, mauId);
       if (m.loaiVb !== loaiVb) throw invalid('Mẫu không thuộc loại văn bản này.');
@@ -472,8 +365,9 @@ export class VanBanService {
         ap_dung: m.apDung,
         mac_dinh: m.macDinh,
         kich_hoat: m.kichHoat,
+        ma_goc: m.maGoc,
       })),
-      { loai_vb: loaiVb, nhom_dv: nhom },
+      { loai_vb: loaiVb, nhom_dv: nhom, ma_goc: ma_goc_theo_mau_vb(loaiVb, mauVb) },
     );
     if (!chon) {
       throw new ProblemError(
@@ -507,7 +401,7 @@ export class VanBanService {
       hop_dong_id: input.hop_dong_id ?? null,
       phu_luc: phuLuc,
     });
-    const m = await this.chonMau(tx, input.loai_vb, nc.nhom_dv, input.mau_id);
+    const m = await this.chonMau(tx, input.loai_vb, nc.nhom_dv, input.mau_id, nc.mau_vb);
     nc.du_lieu.bien = { ...nc.du_lieu.bien, ...(input.bien ?? {}) };
     const id = randomUUID();
     const [row] = await tx
@@ -969,8 +863,3 @@ export class VanBanService {
     return moi!;
   }
 }
-
-type Obj = Record<string, unknown>;
-const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
-const num = (v: unknown): number | null =>
-  typeof v === 'number' ? v : typeof v === 'string' && v !== '' ? Number(v) : null;
