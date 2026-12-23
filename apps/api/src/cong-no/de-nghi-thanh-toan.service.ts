@@ -29,6 +29,7 @@ import { ghiCaiDat } from './cau-hinh-cn.js';
 import { taoPdfDeNghiThanhToan } from './de-nghi-thanh-toan-pdf.js';
 import { ReceivablesService } from './receivables.service.js';
 import { veQrSvg } from './qr-ve.js';
+import { docCongTyPdf } from '../common/pdf/kieu-pdf.js';
 
 export const PaymentRequestBody = z.strictObject({
   khach_hang_id: z.uuid(),
@@ -201,7 +202,7 @@ export class DeNghiThanhToanService {
   async pdf(actor: UserActor, input: z.infer<typeof PaymentRequestBody>) {
     const d = await this.dung(actor, input);
     const buffer = await taoPdfDeNghiThanhToan({
-      cong_ty: await caiDatChu(this.db, 'TenCongTy'),
+      cong_ty: await docCongTyPdf(this.db),
       ten_khach: d.khach_hang.ten,
       mst: d.khach_hang.mst,
       dong: d.dong,

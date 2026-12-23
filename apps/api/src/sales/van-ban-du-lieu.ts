@@ -40,6 +40,7 @@ import { and, asc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
 import { caiDatChu, ngayLe } from '../common/du-lieu.js';
 import type { DbOrTx } from '../db/client.js';
 import { bacThang, dichVu, khDichVu, khachHang, users } from '../db/schema/index.js';
+import { mau_hop_le } from '../common/pdf/kieu-pdf.js';
 import { DU_LIEU_KHOI_TRONG, type DuLieuKhoiVb } from './van-ban-pdf.js';
 
 export type Obj = Record<string, unknown>;
@@ -115,7 +116,7 @@ async function docCaiDat(tx: DbOrTx) {
     dia_danh: await c('DiaDanh'),
     ky_hieu_dntt: (await c('KyHieuDNTT')) || 'TT',
     ky_hieu_dntu: (await c('KyHieuDNTU')) || 'TU',
-    mau: await c('MauThuongHieu', '#0973BA'),
+    mau: mau_hop_le(await c('MauThuongHieu')),
     khau_hieu: await c('KhauHieuLogo'),
     so_tk: (await c('SoTK')).replace(/\s/g, ''),
     ngan_hang: await c('NganHang'),
@@ -604,7 +605,7 @@ export async function gomDuLieu(tx: DbOrTx, p: NguonDuLieu) {
         }
       : null,
     cong_ty_in: {
-      mau: /^#[0-9a-f]{6}$/i.test(cd.mau) ? cd.mau : '#0973BA',
+      mau: cd.mau,
       khau_hieu: cd.khau_hieu,
       van_phong: cd.van_phong === cd.dia_chi ? '' : cd.van_phong,
       mst: cd.mst,

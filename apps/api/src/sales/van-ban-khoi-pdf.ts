@@ -11,12 +11,14 @@ import {
   vietqr_payload,
 } from '@dnl/domain';
 import type { Content, TableCell } from 'pdfmake/interfaces.js';
+import { anhLogo, giuCung, khoiKy, khungNhan, MAU } from '../common/pdf/kieu-pdf.js';
 import type { DongDichVuVb, DuLieuKhoiVb } from './van-ban-pdf.js';
 
 export interface NguCanhVe {
   loai_vb: string;
   bien: Readonly<Record<string, string>>;
   k: DuLieuKhoiVb;
+  logo: string | null;
   /** Trạng thái chạy: số mục, bảng NCC đã in. */
   muc: number;
   muc_lm: number;
@@ -25,32 +27,62 @@ export interface NguCanhVe {
   da_in_bang_chu: boolean;
 }
 
-const XANH = '#13233d';
-const NEN = '#e7f0f8';
-const XAM = '#555555';
-const VIEN = '#9aa3ad';
+const XANH = MAU.navy;
+const NEN = MAU.bg;
+const XAM = MAU.xam;
+
+/** Màu thương hiệu (cài đặt `MauThuongHieu`), không có thì màu chính của giao diện. */
+export const mauNhan = (v: NguCanhVe): string => v.k.cong_ty_in?.mau ?? MAU.pri;
 
 const tien = (n: number | null | undefined) => (n ?? 0).toLocaleString('vi-VN');
 
 /** Chữ có `**đậm**`, `*nghiêng*` (danh mục dịch vụ, tên mục). */
 const chu = (s: string) =>
-  tach_doan(s).map((d) => ({ text: d.text, bold: !!d.dam, italics: !!d.nghieng }));
+  tach_doan(s).map((d) => ({
+    text: d.text,
+    ...(d.dam ? { bold: true } : {}),
+    ...(d.nghieng ? { italics: true } : {}),
+  }));
 
 const o = (s: string, them: object = {}): TableCell => ({ text: chu(s), ...them });
 const phai = (s: string, them: object = {}): TableCell => o(s, { alignment: 'right', ...them });
 const giua = (s: string, them: object = {}): TableCell => o(s, { alignment: 'center', ...them });
+/** Tiêu đề cột canh theo nội dung: cột tiền và số lượng canh phải, cột ngắn canh giữa. */
+const canhCot = (ten: string) =>
+  /đ[/)]|^SL$/.test(ten) ? 'right' : /^(STT|ĐVT|VAT|Số lượng)$/.test(ten) ? 'center' : 'left';
 const tieuDeCot = (ds: string[]): TableCell[] =>
-  ds.map((text) => ({ text, bold: true, alignment: 'center', color: XANH, fillColor: NEN }));
+  ds.map((text) => ({
+    text,
+    bold: true,
+    fontSize: 9,
+    alignment: canhCot(text),
+    color: XANH,
+    fillColor: NEN,
+  }));
 
+/** Bảng chỉ kẻ ngang: nhẹ mắt, in đen trắng vẫn tách dòng. */
 const luoi = {
-  hLineWidth: () => 0.7,
-  vLineWidth: () => 0.7,
-  hLineColor: () => VIEN,
-  vLineColor: () => VIEN,
+  hLineWidth: () => 0.6,
+  vLineWidth: () => 0,
+  hLineColor: () => MAU.vien,
+  paddingLeft: () => 6,
+  paddingRight: () => 6,
+  paddingTop: () => 4,
+  paddingBottom: () => 4,
 };
 
 function bang(widths: (number | string)[], body: TableCell[][], headerRows = 1): Content {
-  return { table: { headerRows, widths, body }, layout: luoi, margin: [0, 4, 0, 4] };
+  return {
+    table: {
+      headerRows,
+      keepWithHeaderRows: headerRows ? 1 : 0,
+      dontBreakRows: true,
+      widths,
+      body,
+    },
+    layout: luoi,
+    margin: [0, 4, 0, 4],
+  };
 }
 
 const ke = (mau: string, day: number, truoc = 0): Content => ({
@@ -95,28 +127,34 @@ function dauTrang(v: NguCanhVe): Content[] {
   return [
     {
       columns: [
+        ...(v.logo ? [anhLogo(v.logo)] : []),
         {
+          width: '*',
           stack: [
-            { text: v.k.ten_cong_ty, bold: true, fontSize: 12 },
-            ...dong.map((text): Content => ({ text, fontSize: 9 })),
+            { text: v.k.ten_cong_ty.toUpperCase(), bold: true, fontSize: 12, color: XANH },
+            ...dong.map((text): Content => ({ text, fontSize: 8.5, color: XAM })),
           ],
         },
-        {
-          width: 150,
-          alignment: 'right',
-          fontSize: 9.5,
-          stack: [
-            ...(v.bien.SoVB ? [{ text: ['Số: ', { text: v.bien.SoVB, bold: true }] }] : []),
-            ...(v.bien.NgayVB ? [{ text: `Ngày: ${v.bien.NgayVB}` }] : []),
-            ...(v.loai_vb === 'bao_gia' && v.bien.HieuLucDen
-              ? [{ text: `Hiệu lực đến: ${v.bien.HieuLucDen}` }]
-              : []),
-          ],
-        },
+        ...(v.bien.SoVB || v.bien.NgayVB
+          ? [
+              {
+                width: 150,
+                alignment: 'right',
+                fontSize: 9.5,
+                stack: [
+                  ...(v.bien.SoVB ? [{ text: ['Số: ', { text: v.bien.SoVB, bold: true }] }] : []),
+                  ...(v.bien.NgayVB ? [{ text: `Ngày: ${v.bien.NgayVB}` }] : []),
+                  ...(v.loai_vb === 'bao_gia' && v.bien.HieuLucDen
+                    ? [{ text: `Hiệu lực đến: ${v.bien.HieuLucDen}` }]
+                    : []),
+                ],
+              } as Content,
+            ]
+          : []),
       ],
       columnGap: 10,
     },
-    { ...(ke('#000000', 0.8, 4) as object), margin: [0, 4, 0, 6] } as Content,
+    ke(mauNhan(v), 1.6, 8),
   ];
 }
 
@@ -132,20 +170,19 @@ function kinhGui(v: NguCanhVe): Content[] {
                 { text: ['Kính gửi: ', { text: v.bien.TenKH ?? '', bold: true }] },
                 nhanGiaTri(v.k.ben_khach.slice(1), 110),
               ],
-              margin: [4, 2, 4, 0],
             },
           ],
         ],
       },
-      layout: luoi,
-      margin: [0, 4, 0, 6],
+      layout: khungNhan(mauNhan(v)),
+      margin: [0, 8, 0, 8],
     },
   ];
 }
 
 function dauHd(v: NguCanhVe): Content[] {
   const t = v.k.cong_ty_in;
-  const mau = t?.mau ?? XANH;
+  const mau = mauNhan(v);
   const khauHieu = t?.khau_hieu || `TƯ VẤN ${(t?.ten_viet_tat ?? '').toUpperCase()}`.trim();
   return [
     {
@@ -153,7 +190,9 @@ function dauHd(v: NguCanhVe): Content[] {
         {
           width: 170,
           stack: [
-            { text: t?.ten_viet_tat || v.k.ten_cong_ty, bold: true, fontSize: 16, color: mau },
+            v.logo
+              ? { image: v.logo, fit: [90, 52] }
+              : { text: t?.ten_viet_tat || v.k.ten_cong_ty, bold: true, fontSize: 16, color: mau },
             { text: khauHieu, bold: true, fontSize: 7.5, color: mau, characterSpacing: 1 },
           ],
         },
@@ -341,33 +380,35 @@ function bangNccThu(v: NguCanhVe): Content[] {
       ],
     });
   }
-  return out;
+  return [giuCung(ds.length, out)];
 }
 
 function bangTuyChon(v: NguCanhVe): Content[] {
   const ds = v.k.tuy_chon ?? [];
   if (!ds.length) return [];
   return [
-    {
-      text: [
-        { text: 'Dịch vụ tùy chọn ', bold: true },
-        { text: '(chưa tính vào tổng – Quý khách cho biết nếu có nhu cầu)', italics: true },
-      ],
-      margin: [0, 8, 0, 1],
-    },
-    bang(
-      [26, '*', 80, 36, 90],
-      [
-        tieuDeCot(['STT', 'Nội dung', 'Đơn giá chưa VAT (đ)', 'VAT', 'Thành tiền gồm VAT (đ)']),
-        ...ds.map((d, i): TableCell[] => [
-          giua(String(i + 1)),
-          tenDong(d.ten_dv, d.mo_ta ?? ''),
-          phai(tien(d.thanh_tien)),
-          giua(d.thue_vat ?? ''),
-          phai(tien((d.thanh_tien ?? 0) + (d.tien_vat ?? 0))),
-        ]),
-      ],
-    ),
+    giuCung(ds.length, [
+      {
+        text: [
+          { text: 'Dịch vụ tùy chọn ', bold: true },
+          { text: '(chưa tính vào tổng – Quý khách cho biết nếu có nhu cầu)', italics: true },
+        ],
+        margin: [0, 8, 0, 1],
+      },
+      bang(
+        [26, '*', 80, 36, 90],
+        [
+          tieuDeCot(['STT', 'Nội dung', 'Đơn giá chưa VAT (đ)', 'VAT', 'Thành tiền gồm VAT (đ)']),
+          ...ds.map((d, i): TableCell[] => [
+            giua(String(i + 1)),
+            tenDong(d.ten_dv, d.mo_ta ?? ''),
+            phai(tien(d.thanh_tien)),
+            giua(d.thue_vat ?? ''),
+            phai(tien((d.thanh_tien ?? 0) + (d.tien_vat ?? 0))),
+          ]),
+        ],
+      ),
+    ]),
   ];
 }
 
@@ -405,10 +446,11 @@ function bangDichVu(v: NguCanhVe): Content[] {
   ];
   const trai = (so: number) => Array.from({ length: so }, () => ({}));
   const tongHang = (nhan: string, gt: string, dam = false) => {
+    const kieu = dam ? { bold: true, fontSize: 11.5, color: XANH, fillColor: NEN } : {};
     body.push([
-      { text: nhan, colSpan: n - 1, alignment: 'right', bold: dam },
+      { text: nhan, colSpan: n - 1, alignment: 'right', ...kieu },
       ...trai(n - 2),
-      { text: gt, alignment: 'right', bold: dam },
+      { text: gt, alignment: 'right', ...kieu },
     ]);
   };
   if (k.tong) {
@@ -553,7 +595,7 @@ function qrThanhToan(v: NguCanhVe, thamSo: string): Content[] {
 
 function dauBgTh(v: NguCanhVe): Content[] {
   const t = v.k.cong_ty_in;
-  const mau = t?.mau ?? XANH;
+  const mau = mauNhan(v);
   const dong = [
     v.k.dia_chi_cong_ty ? `${t?.van_phong ? 'Trụ sở' : 'Địa chỉ'}: ${v.k.dia_chi_cong_ty}` : '',
     t?.van_phong ? `Văn phòng giao dịch: ${t.van_phong}` : '',
@@ -565,16 +607,21 @@ function dauBgTh(v: NguCanhVe): Content[] {
       .filter(Boolean)
       .join('  ·  '),
   ].filter(Boolean);
-  return [
+  const khoi: Content[] = [
     { text: v.k.ten_cong_ty.toUpperCase(), bold: true, fontSize: 13.5, color: mau },
-    ...dong.map((text): Content => ({ text, fontSize: 9.5 })),
-    ke(mau, 1.6, 5),
+    ...dong.map((text): Content => ({ text, fontSize: 9, color: XAM })),
+  ];
+  return [
+    v.logo
+      ? { columns: [anhLogo(v.logo), { width: '*', stack: khoi }], columnGap: 12 }
+      : { stack: khoi },
+    ke(mau, 1.6, 8),
     ke(mau, 0.6, 2),
   ];
 }
 
 function khungBgTh(v: NguCanhVe): Content[] {
-  const mau = v.k.cong_ty_in?.mau ?? XANH;
+  const mau = mauNhan(v);
   const nhan = (text: string): Content => ({
     text,
     bold: true,
@@ -620,8 +667,8 @@ function khungBgTh(v: NguCanhVe): Content[] {
           ],
         ],
       },
-      layout: luoi,
-      margin: [0, 6, 0, 4],
+      layout: khungNhan(mau),
+      margin: [0, 8, 0, 6],
     },
   ];
 }
@@ -662,7 +709,7 @@ function bangBgTh(v: NguCanhVe): Content[] {
         text: 'THÔNG TIN THANH TOÁN',
         bold: true,
         fontSize: 7.5,
-        color: k.cong_ty_in?.mau ?? XANH,
+        color: mauNhan(v),
         characterSpacing: 1,
       },
       q
@@ -754,12 +801,13 @@ function kyBgTh(v: NguCanhVe): Content[] {
 
 const LA_MA = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
-const tieuDeMuc = (so: string, s: string): Content => ({
+const tieuDeMuc = (so: string, s: string, mau: string): Content => ({
   text: [`${so}. `, ...chu(s)],
   bold: true,
   fontSize: 11.5,
-  color: XANH,
+  color: mau,
   margin: [0, 8, 0, 3],
+  headlineLevel: 1,
 });
 
 export function veKhoi(ten: string, thamSo: string, v: NguCanhVe): Content[] {
@@ -820,9 +868,9 @@ export function veKhoi(ten: string, thamSo: string, v: NguCanhVe): Content[] {
     case 'PHAM_VI_HD':
       return phamViHd(v);
     case 'MUC':
-      return [tieuDeMuc(String(++v.muc), thamSo)];
+      return [tieuDeMuc(String(++v.muc), thamSo, mauNhan(v))];
     case 'MUC_LM':
-      return [tieuDeMuc(LA_MA[v.muc_lm++] ?? String(v.muc_lm), thamSo)];
+      return [tieuDeMuc(LA_MA[v.muc_lm++] ?? String(v.muc_lm), thamSo, mauNhan(v))];
     case 'DOAN':
       return tach_y(v.bien[thamSo.trim()]).map(gachDau);
     case 'LUU_Y':
@@ -833,7 +881,7 @@ export function veKhoi(ten: string, thamSo: string, v: NguCanhVe): Content[] {
                 widths: ['*'],
                 body: [[{ text: [{ text: 'Lưu ý: ', bold: true }, ...chu(v.bien.TV_LuuY)] }]],
               },
-              layout: luoi,
+              layout: khungNhan(mauNhan(v)),
               margin: [0, 4, 0, 4],
             },
           ]
@@ -851,19 +899,7 @@ export function veKhoi(ten: string, thamSo: string, v: NguCanhVe): Content[] {
         ? [{ text: k.noi_dung_phu_luc, alignment: 'justify', margin: [0, 2, 0, 2] }]
         : [];
     case 'KY_TEN':
-      return [
-        {
-          columns: tach_ky_ten(thamSo).map((b): Content => ({
-            stack: [
-              { text: b.nhan, bold: true, alignment: 'center' },
-              { text: '(Ký, ghi rõ họ tên)', italics: true, fontSize: 9, alignment: 'center' },
-              { text: b.ten, bold: true, alignment: 'center', margin: [0, 48, 0, 0] },
-            ],
-          })),
-          margin: [0, 14, 0, 0],
-          unbreakable: true,
-        },
-      ];
+      return [khoiKy(tach_ky_ten(thamSo))];
     case 'NGAT_TRANG':
       return [{ text: '', pageBreak: 'after' }];
     default:

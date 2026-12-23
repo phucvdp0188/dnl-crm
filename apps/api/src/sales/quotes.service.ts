@@ -52,6 +52,7 @@ import { ScopeService } from '../scope/scope.service.js';
 import { sanitize } from '../serialize/sanitize.js';
 import { taoPdfBaoGia } from './bao-gia-pdf.js';
 import { MUC_DICH_BAO_GIA, taoLink, tokenCuaLink } from './public-link.js';
+import { docCongTyPdf } from '../common/pdf/kieu-pdf.js';
 
 /** Bỏ các khóa khỏi một đối tượng (không cần biến thừa). */
 function boKhoa<T extends object, K extends keyof T>(o: T, ks: readonly K[]): Omit<T, K> {
@@ -835,7 +836,7 @@ export class QuotesService {
     const dong = await docDong(this.db, row.id);
     const buffer = await taoPdfBaoGia({
       code: row.code,
-      cong_ty: await caiDatChu(this.db, 'TenCongTy'),
+      cong_ty: await docCongTyPdf(this.db),
       ten_khach: row.tenKhach,
       mst: row.mst,
       dia_chi: row.diaChi,

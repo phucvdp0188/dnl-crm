@@ -41,7 +41,17 @@ describe('PDF biên bản đối chiếu', () => {
   it('dựng được PDF (có dòng, có bản cắt)', async () => {
     const buf = await taoPdfDoiChieu({
       code: 'DC000001',
-      cong_ty: 'Công ty thử',
+      cong_ty: {
+        ten: 'Công ty thử',
+        dia_chi: '',
+        mst: '',
+        sdt: '',
+        email: '',
+        website: '',
+        dai_dien: '',
+        mau: '#1D5BD6',
+        logo: null,
+      },
       ten_khach: 'Khách giả',
       mst: '0123456789',
       tu_ngay: null,

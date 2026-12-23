@@ -33,6 +33,7 @@ import { sanitize } from '../serialize/sanitize.js';
 import { canMangTatCa, hanXacNhanDoiChieuNgay } from './cau-hinh-cn.js';
 import { dienGiaiDong, taoPdfDoiChieu } from './doi-chieu-pdf.js';
 import { dungSoCai } from './so-cai.js';
+import { docCongTyPdf } from '../common/pdf/kieu-pdf.js';
 
 const E = ENUM_NGHIEP_VU;
 const ngay = z.iso.date();
@@ -528,7 +529,7 @@ export class DoiChieuService {
     const ct = doiChieuChiTiet(row);
     const buffer = await taoPdfDoiChieu({
       code: row.code,
-      cong_ty: await caiDatChu(this.db, 'TenCongTy'),
+      cong_ty: await docCongTyPdf(this.db),
       ten_khach: kh?.ten ?? null,
       mst: kh?.mst ?? null,
       tu_ngay: row.tuNgay,
