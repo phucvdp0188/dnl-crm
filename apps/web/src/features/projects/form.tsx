@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ChonKhach, ChonNhanVien } from '../../components/chon';
-import { Form, O, OChon, OVan } from '../../components/ui';
+import { Form, Nhom, O, OChon, OVan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { useGhi, useMe, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
@@ -92,77 +92,96 @@ export function FormDuAn({
         if (!l) m.mutate(thanhBodyTao(v));
       }}
     >
-      {khachHangId ? null : (
-        <ChonKhach
+      <Nhom ten="Thông tin">
+        {khachHangId ? null : (
+          <ChonKhach
+            required
+            giaTri={v.khach_hang_id}
+            doi={(id) =>
+              setV((x) => ({ ...x, khach_hang_id: id, bao_gia_id: '', don_hang_id: '' }))
+            }
+          />
+        )}
+        <OChon
+          ten="Loại dự án"
           required
-          giaTri={v.khach_hang_id}
-          doi={(id) => setV((x) => ({ ...x, khach_hang_id: id, bao_gia_id: '', don_hang_id: '' }))}
+          trong="— Chọn —"
+          luaChon={loai}
+          value={v.loai_da}
+          onChange={dat('loai_da')}
         />
-      )}
-      <OChon
-        ten="Loại dự án"
-        required
-        trong="— Chọn —"
-        luaChon={loai}
-        value={v.loai_da}
-        onChange={dat('loai_da')}
-      />
-      <O
-        ten="Tên dự án"
-        goiY="Để trống thì tự đặt tên."
-        value={v.ten_da}
-        onChange={dat('ten_da')}
-      />
-      <ChonNhanVien
-        ten="Quản lý dự án"
-        required
-        giaTri={v.quan_ly_da}
-        doi={(id) => setV((x) => ({ ...x, quan_ly_da: id }))}
-      />
-      <O ten="Bắt đầu" type="date" value={v.ngay_bat_dau} onChange={dat('ngay_bat_dau')} />
-      <O
-        ten="Hạn hoàn thành"
-        type="date"
-        value={v.han_hoan_thanh}
-        onChange={dat('han_hoan_thanh')}
-      />
-      <ChonNhieuNhanVien
-        ten="Thành viên"
-        giaTri={v.thanh_vien}
-        doi={(ids) => setV((x) => ({ ...x, thanh_vien: ids }))}
-      />
-      {chonChungTu ? (
-        <>
-          <OChon
-            ten="Báo giá gắn kèm"
-            trong="— Không —"
-            luaChon={(baoGia.data?.rows ?? []).map((r) => ({ ma: r.id, nhan: r.code }))}
-            value={v.bao_gia_id}
-            onChange={dat('bao_gia_id')}
-          />
-          <OChon
-            ten="Đơn hàng gắn kèm"
-            trong="— Không —"
-            luaChon={(don.data?.rows ?? []).map((r) => ({ ma: r.id, nhan: r.code }))}
-            value={v.don_hang_id}
-            onChange={dat('don_hang_id')}
-          />
-        </>
-      ) : null}
-      <O ten="Doanh thu (₫)" inputMode="numeric" value={v.gia_tri} onChange={dat('gia_tri')} />
-      {v.gia_tri && !v.bao_gia_id && !v.don_hang_id ? (
-        <O ten="Lý do nhập doanh thu" value={v.dt_ly_do} onChange={dat('dt_ly_do')} />
-      ) : null}
-      <OCamKet v={v} dat={(sua) => setV((x) => ({ ...x, ...sua }))} />
-      <label className="rong">
-        <input
-          type="checkbox"
-          checked={v.sinh_viec}
-          onChange={(e) => setV((x) => ({ ...x, sinh_viec: e.target.checked }))}
+        <O
+          ten="Tên dự án"
+          goiY="Để trống thì tự đặt tên."
+          rong
+          value={v.ten_da}
+          onChange={dat('ten_da')}
         />
-        Sinh công việc theo mẫu của loại dự án
-      </label>
-      <OVan ten="Mô tả" value={v.mo_ta} onChange={dat('mo_ta')} />
+      </Nhom>
+      <Nhom ten="Phân công">
+        <ChonNhanVien
+          ten="Quản lý dự án"
+          required
+          giaTri={v.quan_ly_da}
+          doi={(id) => setV((x) => ({ ...x, quan_ly_da: id }))}
+        />
+        <ChonNhieuNhanVien
+          ten="Thành viên"
+          giaTri={v.thanh_vien}
+          doi={(ids) => setV((x) => ({ ...x, thanh_vien: ids }))}
+        />
+      </Nhom>
+      <Nhom ten="Thời gian và doanh thu">
+        <O ten="Bắt đầu" type="date" value={v.ngay_bat_dau} onChange={dat('ngay_bat_dau')} />
+        <O
+          ten="Hạn hoàn thành"
+          type="date"
+          value={v.han_hoan_thanh}
+          onChange={dat('han_hoan_thanh')}
+        />
+        {chonChungTu ? (
+          <>
+            <OChon
+              ten="Báo giá gắn kèm"
+              trong="— Không —"
+              luaChon={(baoGia.data?.rows ?? []).map((r) => ({ ma: r.id, nhan: r.code }))}
+              value={v.bao_gia_id}
+              onChange={dat('bao_gia_id')}
+            />
+            <OChon
+              ten="Đơn hàng gắn kèm"
+              trong="— Không —"
+              luaChon={(don.data?.rows ?? []).map((r) => ({ ma: r.id, nhan: r.code }))}
+              value={v.don_hang_id}
+              onChange={dat('don_hang_id')}
+            />
+          </>
+        ) : null}
+        <O
+          ten="Doanh thu (₫)"
+          tien
+          inputMode="numeric"
+          value={v.gia_tri}
+          onChange={dat('gia_tri')}
+        />
+        {v.gia_tri && !v.bao_gia_id && !v.don_hang_id ? (
+          <O ten="Lý do nhập doanh thu" value={v.dt_ly_do} onChange={dat('dt_ly_do')} />
+        ) : null}
+      </Nhom>
+      <Nhom ten="Cam kết hồ sơ">
+        <OCamKet v={v} dat={(sua) => setV((x) => ({ ...x, ...sua }))} />
+      </Nhom>
+      <Nhom ten="Mô tả">
+        <label className="rong">
+          <input
+            type="checkbox"
+            checked={v.sinh_viec}
+            onChange={(e) => setV((x) => ({ ...x, sinh_viec: e.target.checked }))}
+          />
+          Sinh công việc theo mẫu của loại dự án
+        </label>
+        <OVan ten="Mô tả" value={v.mo_ta} onChange={dat('mo_ta')} />
+      </Nhom>
     </Form>
   );
 }

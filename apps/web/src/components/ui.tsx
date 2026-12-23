@@ -374,15 +374,29 @@ export function Buoc({ cac, hien, ngoai }: { cac: string[]; hien: number; ngoai?
 
 type Chung = { ten: string; goiY?: string };
 
-export function O({ ten, goiY, ...p }: Chung & InputHTMLAttributes<HTMLInputElement>) {
+export function O({
+  ten,
+  goiY,
+  tien,
+  rong,
+  hai,
+  className,
+  ...p
+}: Chung &
+  InputHTMLAttributes<HTMLInputElement> & { tien?: boolean; rong?: boolean; hai?: boolean }) {
   const id = useId();
   return (
-    <div className="o">
+    <div className={rong ? 'o rong' : hai ? 'o hai' : 'o'}>
       <label htmlFor={id}>
         {ten}
         {p.required ? <span aria-hidden="true"> *</span> : null}
       </label>
-      <input id={id} aria-describedby={goiY ? `${id}-gy` : undefined} {...p} />
+      <input
+        id={id}
+        aria-describedby={goiY ? `${id}-gy` : undefined}
+        className={tien ? `tien ${className ?? ''}`.trim() : className}
+        {...p}
+      />
       {goiY ? (
         <small id={`${id}-gy`} className="mo">
           {goiY}
@@ -424,10 +438,15 @@ export function OChon({
   );
 }
 
-export function OVan({ ten, goiY, ...p }: Chung & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function OVan({
+  ten,
+  goiY,
+  nua,
+  ...p
+}: Chung & TextareaHTMLAttributes<HTMLTextAreaElement> & { nua?: boolean }) {
   const id = useId();
   return (
-    <div className="o rong">
+    <div className={nua ? 'o' : 'o rong'}>
       <label htmlFor={id}>
         {ten}
         {p.required ? <span aria-hidden="true"> *</span> : null}
@@ -435,6 +454,56 @@ export function OVan({ ten, goiY, ...p }: Chung & TextareaHTMLAttributes<HTMLTex
       <textarea id={id} rows={3} {...p} />
       {goiY ? <small className="mo">{goiY}</small> : null}
     </div>
+  );
+}
+
+/** Một nhóm trường có tiêu đề; xếp 2 hoặc 3 cột, dưới 760px một cột. Đặt trực tiếp trong `Form`. */
+export function Nhom({
+  ten,
+  cot = 2,
+  children,
+}: {
+  ten: string;
+  cot?: 2 | 3;
+  children: ReactNode;
+}) {
+  return (
+    <fieldset className="nhom-o">
+      <legend>{ten}</legend>
+      <div className={`nhom-luoi c${cot}`}>{children}</div>
+    </fieldset>
+  );
+}
+
+/**
+ * Nhóm ít dùng, gấp lại. `mo` đúng thì tự mở (có ô bắt buộc, đã có giá trị…) để ô lỗi không bị giấu.
+ * Nội dung vẫn nằm trong DOM khi gấp nên giá trị đã nhập được giữ.
+ */
+export function Gap({
+  ten,
+  ghiChu,
+  mo = false,
+  children,
+}: {
+  ten: string;
+  ghiChu?: string;
+  mo?: boolean;
+  children: ReactNode;
+}) {
+  const [dangMo, setDangMo] = useState(mo);
+  const [moTruoc, setMoTruoc] = useState(mo);
+  if (mo !== moTruoc) {
+    setMoTruoc(mo);
+    if (mo) setDangMo(true);
+  }
+  return (
+    <details className="gap-o" open={dangMo} onToggle={(e) => setDangMo(e.currentTarget.open)}>
+      <summary>
+        <span>{ten}</span>
+        {ghiChu ? <small className="mo">{ghiChu}</small> : null}
+      </summary>
+      <div className="nhom-luoi c2">{children}</div>
+    </details>
   );
 }
 
@@ -514,13 +583,13 @@ export function HopThoai({
     <dialog ref={ref} aria-labelledby={id} onClose={dong}>
       {mo ? (
         <>
-          <div className="the-dau">
+          <div className="the-dau hop-dau">
             <h2 id={id}>{ten}</h2>
             <button type="button" onClick={dong} aria-label="Đóng">
               ✕
             </button>
           </div>
-          {children}
+          <div className="hop-than">{children}</div>
         </>
       ) : null}
     </dialog>

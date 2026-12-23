@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ChonKhach, ChonLienHe, ChonNhanVien } from '../../components/chon';
-import { Form, O, OChon, OVan } from '../../components/ui';
+import { Form, Nhom, O, OChon, OVan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { docTien, hoacNull, luaChon } from '../../lib/dinh-dang';
 import { useDichVu, useGhi, useMe } from '../../lib/hooks';
@@ -86,96 +86,104 @@ export function FormCoHoi({ lead, xong }: { lead?: S['Lead']; xong: (l: S['Lead'
 
   return (
     <Form onGui={gui} nut={lead ? 'Lưu cơ hội' : 'Tạo cơ hội'} dangGui={m.isPending} loi={m.error}>
-      <O
-        ten="Tên cơ hội"
-        value={v.ten_ch}
-        onChange={dat('ten_ch')}
-        goiY="Để trống thì tự đặt tên."
-      />
-      <ChonKhach
-        giaTri={v.khach_hang_id}
-        nhanHienTai={lead?.ten_dn}
-        doi={(id) => setV((x) => ({ ...x, khach_hang_id: id }))}
-      />
-      {v.khach_hang_id ? null : (
-        <O ten="Tên doanh nghiệp mới" value={v.ten_dn_moi} onChange={dat('ten_dn_moi')} />
-      )}
-      <ChonLienHe
-        giaTri={v.lien_he_id}
-        nhanHienTai={lead?.ten_lien_he}
-        doi={(id) => setV((x) => ({ ...x, lien_he_id: id }))}
-      />
-      {!lead && !v.lien_he_id ? (
-        <>
-          <O
-            ten="Họ tên liên hệ mới"
-            value={lienHe.ho_ten}
-            onChange={(e) => setLienHe({ ...lienHe, ho_ten: e.target.value })}
-          />
-          <O
-            ten="Số điện thoại liên hệ mới"
-            inputMode="tel"
-            value={lienHe.sdt}
-            onChange={(e) => setLienHe({ ...lienHe, sdt: e.target.value })}
-          />
-          <O
-            ten="Email liên hệ mới"
-            type="email"
-            value={lienHe.email}
-            onChange={(e) => setLienHe({ ...lienHe, email: e.target.value })}
-          />
-        </>
-      ) : null}
-      <O
-        ten="Giá trị dự kiến (₫)"
-        inputMode="numeric"
-        value={v.gia_tri_du_kien}
-        onChange={dat('gia_tri_du_kien')}
-      />
-      <OChon
-        ten="Nguồn khách"
-        trong="—"
-        luaChon={luaChon('NGUON_KH')}
-        value={v.nguon_khach}
-        onChange={dat('nguon_khach')}
-      />
-      <ChonNhanVien
-        ten="Người phụ trách"
-        giaTri={v.nguoi_phu_trach}
-        doi={(id) => setV((x) => ({ ...x, nguoi_phu_trach: id }))}
-      />
-      <O
-        ten="Dự kiến chốt"
-        type="date"
-        value={v.ngay_du_kien_chot}
-        onChange={dat('ngay_du_kien_chot')}
-      />
-      <O ten="Hẹn tiếp" type="date" value={v.ngay_hen_tiep} onChange={dat('ngay_hen_tiep')} />
-      {dichVu.length ? (
-        <fieldset className="rong o">
-          <legend>Dịch vụ quan tâm</legend>
-          <div style={{ maxHeight: 160, overflowY: 'auto' }}>
-            {dichVu.map((d) => (
-              <label key={d.ma_dv} style={{ display: 'block' }}>
-                <input
-                  type="checkbox"
-                  checked={v.dich_vu.includes(d.ma_dv)}
-                  onChange={(e) =>
-                    setV((x) => ({
-                      ...x,
-                      dich_vu: e.target.checked
-                        ? [...x.dich_vu, d.ma_dv]
-                        : x.dich_vu.filter((ma) => ma !== d.ma_dv),
-                    }))
-                  }
-                />
-                {d.ma_dv} · {d.ten_dv}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ) : null}
-      <OVan ten="Ghi chú" value={v.ghi_chu} onChange={dat('ghi_chu')} />
+      <Nhom ten="Khách và liên hệ">
+        <O
+          ten="Tên cơ hội"
+          rong
+          value={v.ten_ch}
+          onChange={dat('ten_ch')}
+          goiY="Để trống thì tự đặt tên."
+        />
+        <ChonKhach
+          giaTri={v.khach_hang_id}
+          nhanHienTai={lead?.ten_dn}
+          doi={(id) => setV((x) => ({ ...x, khach_hang_id: id }))}
+        />
+        {v.khach_hang_id ? null : (
+          <O ten="Tên doanh nghiệp mới" value={v.ten_dn_moi} onChange={dat('ten_dn_moi')} />
+        )}
+        <ChonLienHe
+          giaTri={v.lien_he_id}
+          nhanHienTai={lead?.ten_lien_he}
+          doi={(id) => setV((x) => ({ ...x, lien_he_id: id }))}
+        />
+        {!lead && !v.lien_he_id ? (
+          <>
+            <O
+              ten="Họ tên liên hệ mới"
+              value={lienHe.ho_ten}
+              onChange={(e) => setLienHe({ ...lienHe, ho_ten: e.target.value })}
+            />
+            <O
+              ten="Số điện thoại liên hệ mới"
+              inputMode="tel"
+              value={lienHe.sdt}
+              onChange={(e) => setLienHe({ ...lienHe, sdt: e.target.value })}
+            />
+            <O
+              ten="Email liên hệ mới"
+              type="email"
+              value={lienHe.email}
+              onChange={(e) => setLienHe({ ...lienHe, email: e.target.value })}
+            />
+          </>
+        ) : null}
+      </Nhom>
+      <Nhom ten="Giá trị và lịch hẹn" cot={3}>
+        <O
+          ten="Giá trị dự kiến (₫)"
+          tien
+          inputMode="numeric"
+          value={v.gia_tri_du_kien}
+          onChange={dat('gia_tri_du_kien')}
+        />
+        <OChon
+          ten="Nguồn khách"
+          trong="—"
+          luaChon={luaChon('NGUON_KH')}
+          value={v.nguon_khach}
+          onChange={dat('nguon_khach')}
+        />
+        <ChonNhanVien
+          ten="Người phụ trách"
+          giaTri={v.nguoi_phu_trach}
+          doi={(id) => setV((x) => ({ ...x, nguoi_phu_trach: id }))}
+        />
+        <O
+          ten="Dự kiến chốt"
+          type="date"
+          value={v.ngay_du_kien_chot}
+          onChange={dat('ngay_du_kien_chot')}
+        />
+        <O ten="Hẹn tiếp" type="date" value={v.ngay_hen_tiep} onChange={dat('ngay_hen_tiep')} />
+      </Nhom>
+      <Nhom ten="Dịch vụ và ghi chú">
+        {dichVu.length ? (
+          <fieldset className="rong o">
+            <legend>Dịch vụ quan tâm</legend>
+            <div style={{ maxHeight: 160, overflowY: 'auto' }}>
+              {dichVu.map((d) => (
+                <label key={d.ma_dv} style={{ display: 'block' }}>
+                  <input
+                    type="checkbox"
+                    checked={v.dich_vu.includes(d.ma_dv)}
+                    onChange={(e) =>
+                      setV((x) => ({
+                        ...x,
+                        dich_vu: e.target.checked
+                          ? [...x.dich_vu, d.ma_dv]
+                          : x.dich_vu.filter((ma) => ma !== d.ma_dv),
+                      }))
+                    }
+                  />
+                  {d.ma_dv} · {d.ten_dv}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
+        <OVan ten="Ghi chú" value={v.ghi_chu} onChange={dat('ghi_chu')} />
+      </Nhom>
     </Form>
   );
 }

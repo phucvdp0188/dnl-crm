@@ -15,11 +15,11 @@ export function ChonNhieuNhanVien({
   const nhanVien = useNhanVien();
   if (!nhanVien.length) return null;
   return (
-    <fieldset className="rong o">
+    <fieldset className="rong o chon-nhieu">
       <legend>{ten}</legend>
-      <div style={{ maxHeight: 140, overflowY: 'auto' }}>
+      <div>
         {nhanVien.map((u) => (
-          <label key={u.id} style={{ display: 'block' }}>
+          <label key={u.id}>
             <input
               type="checkbox"
               checked={giaTri.includes(u.id)}

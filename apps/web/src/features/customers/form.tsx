@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ChonKhach, ChonLienHe, ChonNhanVien } from '../../components/chon';
-import { Form, O, OChon, OVan } from '../../components/ui';
+import { Form, Nhom, O, OChon, OVan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { luaChon } from '../../lib/dinh-dang';
 import { useGhi, useQuyen } from '../../lib/hooks';
@@ -66,59 +66,71 @@ export function FormKhach({ k, xong }: { k?: S['Customer']; xong: (k: S['Custome
       loi={gui.error}
       onGui={() => gui.mutate(k ? bodySua(v, goc) : bodyTao(v))}
     >
-      {chonDs('loai_kh', 'Loại khách', luaChon('LOAI_KH'))}
-      {chuT('ten_dn', nhan.ten, { required: true })}
-      {chuT('mst', 'Mã số thuế')}
-      {chuT('ma_dinh_danh', 'Mã định danh')}
-      {chuT('cccd', 'Số CCCD', { inputMode: 'numeric' })}
-      {chuT('ngay_cap_cccd', 'Ngày cấp CCCD', { type: 'date' })}
-      {chuT('noi_cap_cccd', 'Nơi cấp CCCD')}
-      {chuT('ten_dn_du_kien', 'Tên doanh nghiệp dự kiến thành lập')}
-      {chonDs('loai_hinh', 'Loại hình', luaChon('LOAI_HINH'))}
-      {chonDs('linh_vuc', 'Lĩnh vực', luaChon('LINH_VUC'))}
-      {chonDs('co_xnk', 'Có xuất nhập khẩu', LA_CO)}
-      {chuT('phu_thu_xnk', 'Phụ thu XNK (%)', { type: 'number', min: 0, max: 100, step: 'any' })}
-      {chonDs('thue_vat', 'Thuế VAT', luaChon('VAT'))}
-      {chonDs('ky_ke_khai_thue', 'Kỳ kê khai thuế', luaChon('KY_KE_KHAI'))}
-      {chonDs('co_lao_dong', 'Có lao động', LA_CO)}
-      {chonDs('dong_kpcd', 'Đóng kinh phí công đoàn', LA_CO, {
-        trong: 'Theo mặc định (có khi có lao động)',
-      })}
-      {chonDs('han_nop_bh', 'Hạn nộp BHXH & KPCĐ', [
-        { ma: 'ngay_20', nhan: 'Ngày 20 tháng sau' },
-        { ma: 'ngay_30', nhan: 'Ngày 30 tháng sau' },
-      ])}
-      {chuT('dia_chi', nhan.dia_chi)}
-      {chuT('nguoi_dai_dien', nhan.dai_dien)}
-      {chuT('chuc_vu_ndd', 'Chức vụ')}
-      {chuT('sdt', 'Số điện thoại', { inputMode: 'tel' })}
-      {chuT('email', 'Email', { type: 'email' })}
-      {chuT('ngay_bat_dau', 'Ngày bắt đầu', { type: 'date' })}
-      {chonDs('tinh_trang', 'Tình trạng doanh nghiệp', luaChon('TINH_TRANG_DN'))}
-      {chonDs('trang_thai', 'Trạng thái hợp tác', luaChon('TT_KH'))}
-      {chonDs('nguon_khach', 'Nguồn khách', luaChon('NGUON_KH'))}
-      <OChon
-        ten="Là đối tác gửi dịch vụ"
-        luaChon={LA_CO}
-        value={v.la_doi_tac_gui}
-        onChange={dat('la_doi_tac_gui')}
-      />
-      {chuT('dau_moi_dt', 'Đầu mối gửi yêu cầu (tên – SĐT – email)')}
-      <ChonKhach
-        ten="Khách do đối tác gửi"
-        giaTri={v.kh_gui_id}
-        nhanHienTai={khGui.data?.khach_hang.ten_dn}
-        doi={chon('kh_gui_id')}
-      />
-      {!k && coQuyen('CO_HOI') ? (
-        <ChonLienHe giaTri={v.lien_he_id} doi={chon('lien_he_id')} />
-      ) : null}
-      {chuT('giay_phep_kd', 'Giấy phép kinh doanh (link)', { type: 'url' })}
-      <ChonNhanVien ten="NV phụ trách" giaTri={v.nv_phu_trach} doi={chon('nv_phu_trach')} />
-      <ChonNhanVien ten="Trưởng nhóm" giaTri={v.truong_nhom} doi={chon('truong_nhom')} />
-      <ChonNhanVien ten="NV pháp lý" giaTri={v.nv_phap_ly} doi={chon('nv_phap_ly')} />
-      {chuT('thu_muc_drive', 'Thư mục Drive (link)', { type: 'url' })}
-      <OVan ten="Ghi chú" value={v.ghi_chu} onChange={dat('ghi_chu')} />
+      <Nhom ten="Thông tin doanh nghiệp">
+        {chonDs('loai_kh', 'Loại khách', luaChon('LOAI_KH'))}
+        {chuT('ten_dn', nhan.ten, { required: true })}
+        {chuT('mst', 'Mã số thuế')}
+        {chuT('ma_dinh_danh', 'Mã định danh')}
+        {chuT('cccd', 'Số CCCD', { inputMode: 'numeric' })}
+        {chuT('ngay_cap_cccd', 'Ngày cấp CCCD', { type: 'date' })}
+        {chuT('noi_cap_cccd', 'Nơi cấp CCCD')}
+        {chuT('ten_dn_du_kien', 'Tên doanh nghiệp dự kiến thành lập')}
+        {chonDs('loai_hinh', 'Loại hình', luaChon('LOAI_HINH'))}
+        {chonDs('linh_vuc', 'Lĩnh vực', luaChon('LINH_VUC'))}
+      </Nhom>
+      <Nhom ten="Thuế và lao động">
+        {chonDs('co_xnk', 'Có xuất nhập khẩu', LA_CO)}
+        {chuT('phu_thu_xnk', 'Phụ thu XNK (%)', { type: 'number', min: 0, max: 100, step: 'any' })}
+        {chonDs('thue_vat', 'Thuế VAT', luaChon('VAT'))}
+        {chonDs('ky_ke_khai_thue', 'Kỳ kê khai thuế', luaChon('KY_KE_KHAI'))}
+        {chonDs('co_lao_dong', 'Có lao động', LA_CO)}
+        {chonDs('dong_kpcd', 'Đóng kinh phí công đoàn', LA_CO, {
+          trong: 'Theo mặc định (có khi có lao động)',
+        })}
+        {chonDs('han_nop_bh', 'Hạn nộp BHXH & KPCĐ', [
+          { ma: 'ngay_20', nhan: 'Ngày 20 tháng sau' },
+          { ma: 'ngay_30', nhan: 'Ngày 30 tháng sau' },
+        ])}
+      </Nhom>
+      <Nhom ten="Địa chỉ và liên hệ">
+        {chuT('dia_chi', nhan.dia_chi)}
+        {chuT('nguoi_dai_dien', nhan.dai_dien)}
+        {chuT('chuc_vu_ndd', 'Chức vụ')}
+        {chuT('sdt', 'Số điện thoại', { inputMode: 'tel' })}
+        {chuT('email', 'Email', { type: 'email' })}
+      </Nhom>
+      <Nhom ten="Quan hệ với công ty">
+        {chuT('ngay_bat_dau', 'Ngày bắt đầu', { type: 'date' })}
+        {chonDs('tinh_trang', 'Tình trạng doanh nghiệp', luaChon('TINH_TRANG_DN'))}
+        {chonDs('trang_thai', 'Trạng thái hợp tác', luaChon('TT_KH'))}
+        {chonDs('nguon_khach', 'Nguồn khách', luaChon('NGUON_KH'))}
+        <OChon
+          ten="Là đối tác gửi dịch vụ"
+          luaChon={LA_CO}
+          value={v.la_doi_tac_gui}
+          onChange={dat('la_doi_tac_gui')}
+        />
+        {chuT('dau_moi_dt', 'Đầu mối gửi yêu cầu (tên – SĐT – email)')}
+        <ChonKhach
+          ten="Khách do đối tác gửi"
+          giaTri={v.kh_gui_id}
+          nhanHienTai={khGui.data?.khach_hang.ten_dn}
+          doi={chon('kh_gui_id')}
+        />
+        {!k && coQuyen('CO_HOI') ? (
+          <ChonLienHe giaTri={v.lien_he_id} doi={chon('lien_he_id')} />
+        ) : null}
+      </Nhom>
+      <Nhom ten="Phân công" cot={3}>
+        <ChonNhanVien ten="NV phụ trách" giaTri={v.nv_phu_trach} doi={chon('nv_phu_trach')} />
+        <ChonNhanVien ten="Trưởng nhóm" giaTri={v.truong_nhom} doi={chon('truong_nhom')} />
+        <ChonNhanVien ten="NV pháp lý" giaTri={v.nv_phap_ly} doi={chon('nv_phap_ly')} />
+      </Nhom>
+      <Nhom ten="Tài liệu và ghi chú">
+        {chuT('giay_phep_kd', 'Giấy phép kinh doanh (link)', { type: 'url' })}
+        {chuT('thu_muc_drive', 'Thư mục Drive (link)', { type: 'url' })}
+        <OVan ten="Ghi chú" value={v.ghi_chu} onChange={dat('ghi_chu')} />
+      </Nhom>
     </Form>
   );
 }

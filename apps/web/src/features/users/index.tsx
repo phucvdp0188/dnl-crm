@@ -9,6 +9,7 @@ import {
   Bang,
   CacTruong,
   Form,
+  Nhom,
   HopThoai,
   LoiHop,
   Nhan,
@@ -282,66 +283,70 @@ function FormTaoNguoiDung({ xong }: { xong: (kq: S['UserAccountSecret']) => void
         if (!l) m.mutate(thanhBodyTao(v));
       }}
     >
-      <O
-        ten="Tên đăng nhập"
-        required
-        autoComplete="off"
-        value={v.username}
-        onChange={dat('username')}
-      />
-      <O ten="Họ tên" required value={v.ho_ten} onChange={dat('ho_ten')} />
-      <O ten="Số điện thoại" inputMode="tel" value={v.sdt} onChange={dat('sdt')} />
-      <O ten="Email" type="email" value={v.email} onChange={dat('email')} />
-      <OChon
-        ten="Vai trò"
-        required
-        luaChon={vaiTroTao}
-        value={v.vai_tro}
-        onChange={dat('vai_tro')}
-      />
-      {laNhanVien ? (
-        <>
-          <OChon
-            ten="Mảng"
-            required
-            luaChon={MANG}
-            value={laAdmin ? 'tat_ca' : v.mang}
-            disabled={laAdmin}
-            goiY={laAdmin ? 'Admin luôn thuộc mọi mảng.' : undefined}
-            onChange={dat('mang')}
-          />
-          <ChonNhanVien
-            ten="Quản lý trực tiếp"
-            trong="— Không có —"
-            giaTri={v.quan_ly}
-            doi={(id) => setV((x) => ({ ...x, quan_ly: id }))}
-          />
-        </>
-      ) : null}
-      {v.vai_tro === 'KH' ? (
-        <ChonKhach
-          ten="Doanh nghiệp được thấy"
-          required
-          giaTri={v.khach_hang_id}
-          doi={(id) => setV((x) => ({ ...x, khach_hang_id: id }))}
-        />
-      ) : null}
-      {v.vai_tro === 'NCC' ? (
+      <Nhom ten="Tài khoản">
         <O
-          ten="Mã đối tác (uuid)"
+          ten="Tên đăng nhập"
           required
           autoComplete="off"
-          goiY="Chưa có bảng đối tác nên hệ thống chưa kiểm mã này có thật không."
-          value={v.doi_tac_id}
-          onChange={dat('doi_tac_id')}
+          value={v.username}
+          onChange={dat('username')}
         />
-      ) : null}
-      {!laNhanVien ? (
-        <p className="rong mo">
-          Tài khoản này chỉ thấy dữ liệu của {v.vai_tro === 'KH' ? 'doanh nghiệp' : 'đối tác'} được
-          gắn, không có mảng hay quản lý trực tiếp.
-        </p>
-      ) : null}
+        <O ten="Họ tên" required value={v.ho_ten} onChange={dat('ho_ten')} />
+        <O ten="Số điện thoại" inputMode="tel" value={v.sdt} onChange={dat('sdt')} />
+        <O ten="Email" type="email" value={v.email} onChange={dat('email')} />
+      </Nhom>
+      <Nhom ten="Vai trò và phạm vi">
+        <OChon
+          ten="Vai trò"
+          required
+          luaChon={vaiTroTao}
+          value={v.vai_tro}
+          onChange={dat('vai_tro')}
+        />
+        {laNhanVien ? (
+          <>
+            <OChon
+              ten="Mảng"
+              required
+              luaChon={MANG}
+              value={laAdmin ? 'tat_ca' : v.mang}
+              disabled={laAdmin}
+              goiY={laAdmin ? 'Admin luôn thuộc mọi mảng.' : undefined}
+              onChange={dat('mang')}
+            />
+            <ChonNhanVien
+              ten="Quản lý trực tiếp"
+              trong="— Không có —"
+              giaTri={v.quan_ly}
+              doi={(id) => setV((x) => ({ ...x, quan_ly: id }))}
+            />
+          </>
+        ) : null}
+        {v.vai_tro === 'KH' ? (
+          <ChonKhach
+            ten="Doanh nghiệp được thấy"
+            required
+            giaTri={v.khach_hang_id}
+            doi={(id) => setV((x) => ({ ...x, khach_hang_id: id }))}
+          />
+        ) : null}
+        {v.vai_tro === 'NCC' ? (
+          <O
+            ten="Mã đối tác (uuid)"
+            required
+            autoComplete="off"
+            goiY="Chưa có bảng đối tác nên hệ thống chưa kiểm mã này có thật không."
+            value={v.doi_tac_id}
+            onChange={dat('doi_tac_id')}
+          />
+        ) : null}
+        {!laNhanVien ? (
+          <p className="rong mo">
+            Tài khoản này chỉ thấy dữ liệu của {v.vai_tro === 'KH' ? 'doanh nghiệp' : 'đối tác'}{' '}
+            được gắn, không có mảng hay quản lý trực tiếp.
+          </p>
+        ) : null}
+      </Nhom>
     </Form>
   );
 }
@@ -372,60 +377,64 @@ function FormSuaNguoiDung({ u, xong }: { u: S['UserAccount']; xong: () => void }
       loi={viLoi(m.error)}
       onGui={() => m.mutate(thanhBodySua(v, goc))}
     >
-      <O ten="Họ tên" required value={v.ho_ten} onChange={dat('ho_ten')} />
-      <O ten="Số điện thoại" inputMode="tel" value={v.sdt} onChange={dat('sdt')} />
-      <O ten="Email" type="email" value={v.email} onChange={dat('email')} />
-      {day ? (
-        <>
-          <OChon
-            ten="Vai trò"
-            required
-            luaChon={VAI_TRO_TAO}
-            value={v.vai_tro}
-            onChange={dat('vai_tro')}
-          />
-          <OChon
-            ten="Mảng"
-            required
-            luaChon={MANG}
-            value={laAdmin ? 'tat_ca' : v.mang}
-            disabled={laAdmin}
-            onChange={dat('mang')}
-          />
-          <ChonNhanVien
-            ten="Quản lý trực tiếp"
-            trong="— Không có —"
-            giaTri={v.quan_ly}
-            doi={(id) => setV((x) => ({ ...x, quan_ly: id }))}
-          />
-        </>
-      ) : null}
-      {u.vai_tro === 'KH' && me.vai_tro.code === 'AD' ? (
-        <>
-          <ChonKhach
-            ten="Doanh nghiệp được thấy"
-            giaTri={v.khach_hang_id}
-            doi={(id) => setV((x) => ({ ...x, khach_hang_id: id }))}
-          />
-          <p className="rong mo">
-            Đổi doanh nghiệp là đổi dữ liệu tài khoản này được thấy: mọi phiên đang mở của họ bị
-            đăng xuất.
-          </p>
-        </>
-      ) : null}
-      {u.vai_tro === 'NCC' && me.vai_tro.code === 'AD' ? (
-        <>
-          <O
-            ten="Mã đối tác (uuid)"
-            autoComplete="off"
-            value={v.doi_tac_id}
-            onChange={dat('doi_tac_id')}
-          />
-          <p className="rong mo">
-            Đổi đối tác làm mọi phiên đang mở của tài khoản này bị đăng xuất.
-          </p>
-        </>
-      ) : null}
+      <Nhom ten="Tài khoản">
+        <O ten="Họ tên" required value={v.ho_ten} onChange={dat('ho_ten')} />
+        <O ten="Số điện thoại" inputMode="tel" value={v.sdt} onChange={dat('sdt')} />
+        <O ten="Email" type="email" value={v.email} onChange={dat('email')} />
+      </Nhom>
+      <Nhom ten="Vai trò và phạm vi">
+        {day ? (
+          <>
+            <OChon
+              ten="Vai trò"
+              required
+              luaChon={VAI_TRO_TAO}
+              value={v.vai_tro}
+              onChange={dat('vai_tro')}
+            />
+            <OChon
+              ten="Mảng"
+              required
+              luaChon={MANG}
+              value={laAdmin ? 'tat_ca' : v.mang}
+              disabled={laAdmin}
+              onChange={dat('mang')}
+            />
+            <ChonNhanVien
+              ten="Quản lý trực tiếp"
+              trong="— Không có —"
+              giaTri={v.quan_ly}
+              doi={(id) => setV((x) => ({ ...x, quan_ly: id }))}
+            />
+          </>
+        ) : null}
+        {u.vai_tro === 'KH' && me.vai_tro.code === 'AD' ? (
+          <>
+            <ChonKhach
+              ten="Doanh nghiệp được thấy"
+              giaTri={v.khach_hang_id}
+              doi={(id) => setV((x) => ({ ...x, khach_hang_id: id }))}
+            />
+            <p className="rong mo">
+              Đổi doanh nghiệp là đổi dữ liệu tài khoản này được thấy: mọi phiên đang mở của họ bị
+              đăng xuất.
+            </p>
+          </>
+        ) : null}
+        {u.vai_tro === 'NCC' && me.vai_tro.code === 'AD' ? (
+          <>
+            <O
+              ten="Mã đối tác (uuid)"
+              autoComplete="off"
+              value={v.doi_tac_id}
+              onChange={dat('doi_tac_id')}
+            />
+            <p className="rong mo">
+              Đổi đối tác làm mọi phiên đang mở của tài khoản này bị đăng xuất.
+            </p>
+          </>
+        ) : null}
+      </Nhom>
     </Form>
   );
 }
