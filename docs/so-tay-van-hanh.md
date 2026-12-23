@@ -731,7 +731,7 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ## 8. Lộ trình hoàn thiện và tiến độ
 
-Cập nhật ngày 2026-12-23, đến S74 (đến PR #128; trên `main` đã có K01–K17, S52, S61–S74; migration mới nhất `0029`). Cập nhật lại mục này mỗi khi một phiên được merge.
+Cập nhật ngày 2026-12-23, đến S77 (đến PR #131; trên `main` đã có K01–K17, S52, S61–S77; migration mới nhất `0029`). Cập nhật lại mục này mỗi khi một phiên được merge.
 Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
 [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
@@ -747,7 +747,7 @@ và không tính vào bảng dưới.
 | Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 146 | 216 dòng | khoảng 68% |
 
 "Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
-ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S68 merge). Phiên S52 (API Tổng quan bổ sung) và S70–S74 (giao diện, khối PDF, bộ mẫu nháp) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
+ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S68 merge). Phiên S52 (API Tổng quan bổ sung) và S70–S78 (giao diện, khối PDF, bộ mẫu và lệnh nạp, trình bày PDF, thông tin công ty) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
 
 ### 8.2 Lộ trình
 
@@ -761,7 +761,7 @@ và không tính vào bảng dưới.
 
 K33 (trong chặng 5) đã rút khỏi phạm vi bắt buộc trước chuyển hẳn, làm sau (chủ dự án chốt 2026-12-23, câu M1 của [`runbook-cutover.md`](runbook-cutover.md)).
 
-Thứ tự tiếp theo: một phiên API (K18). Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
+Thứ tự tiếp theo: S78 (thông tin công ty, đang chạy), sau đó một phiên API (K18). Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
 ### 8.3 Việc ngoài các phiên (chưa xong, đều cần trước chuyển hẳn)
 
@@ -772,7 +772,7 @@ Thứ tự tiếp theo: một phiên API (K18). Chỉ chạy một phiên API m�
 | Diễn tập chuyển dữ liệu và quay lui (`runbook-cutover.md`) | Chủ dự án cùng phiên triển khai |
 | Thử gửi email thật và Zalo thật (đã báo có Resend + DNS và Zalo OA, 2026-12-23; khóa SMTP, thư thử, cấu hình ứng dụng Zalo chưa kiểm) | Chủ dự án cùng phiên triển khai |
 | Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
-| Trả lời câu hỏi còn mở: nạp bộ mẫu hợp đồng và báo giá, Q22, C1–C12 và M2–M4 của runbook cutover (xem 8.4) | Chủ dự án |
+| Trả lời câu hỏi còn mở: Q22, C1–C12 và M2–M4 của runbook cutover (xem 8.4) | Chủ dự án |
 
 ### 8.4 Việc còn treo (tính đến 2026-12-23)
 
@@ -780,7 +780,9 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 
 **Làm tiếp**
 
-- Deploy lại staging sau PR #128 (lần gần nhất là sau #125): build lại `api` và `web`, `migrate` lên `0029` rồi `seed`. Xem trang Tổng quan mới ở chế độ sáng và tối (#127 đổi màu chữ trên nút dạng chữ toàn ứng dụng). `GET /v1/overview` chạy khoảng 10 truy vấn, nên xem thời gian đáp trên staging.
+- Deploy lại staging sau PR #131: build lại `api` và `web`. Chủ dự án chạy `nap-mau-van-ban` ngày 2026-12-23 (đủ mười mẫu, `MVB001` đã ghi đè). Sau deploy, chạy lệnh thêm thông tin công ty và logo ở [`handover/S77.md`](handover/S77.md) (chưa chạy thử), rồi tải thử báo giá và một hợp đồng.
+- S78 "Thông tin công ty" (màn xem, sửa và tải logo; hiện các cài đặt này không sửa được trong app): kế hoạch đã duyệt, PR #131 đã merge nên đang làm.
+- Trang Tổng quan mới (#127): xem ở chế độ sáng và tối (theo cài đặt máy) và thời gian đáp của `GET /v1/overview`.
 - Sau K17 (S60): bấm thử các màn công nợ mới trên staging; cần đăng nhập bằng Kế toán để xem nút đúng quyền. Xem [`handover/S60.md`](handover/S60.md).
 - Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).
 - Còn lại của K15 (cần API trước): nhập đơn từ file, tạo khách ngay trên đơn, chọn người giới thiệu trên đơn. Xem [`handover/S56.md`](handover/S56.md).
@@ -792,14 +794,16 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 - Q23 (chốt 2026-12-23, phương án c): đổi nút gửi của hai UX Block "Dự toán" sang plugin, giữ phần tính dự toán, **trước Go** ([`runbook-cutover.md`](runbook-cutover.md) bước T10). Chưa chắc action `dnlc_lead` nhận được dữ liệu dự toán, phải xem mã plugin trước.
 
 - Văn bản (S71, S73): web chưa hiện `canh_bao`, và chỉ lập văn bản từ màn hợp đồng; chín thiếu sót của bộ dựng ghi ở [`handover/S73.md`](handover/S73.md) (dấu gạch đầu dòng, ngắt trang khối ký, biên bản thanh lý không tự lấy số liệu…).
-- Sau khi có dữ liệu trên staging: nhập cài đặt `DiaDanh`, xuất thử PDF từng mẫu.
+- Trên staging: nhập cài đặt `DiaDanh`, xuất thử PDF từng mẫu (bộ mẫu đã nạp).
+- PDF đối chiếu công nợ in mã `chuyen_khoan` thay vì chữ tiếng Việt (lỗi có từ trước S77).
 - Soạn báo giá và các màn xử lý đặc thù chưa chia nhóm hộp thoại, biểu mẫu (S70, S74).
 
 **Chờ chủ dự án**
 
 - Runbook cutover M2 (hệ cũ có tự gửi email gia hạn không), M3 (link cổng khách trong thư), M4 (mẫu thật dùng khối PDF nào).
 - Đưa mã plugin "DNL Connector" (repo không có) để làm việc Q23 ở trên.
-- Công ty chưa có mẫu hợp đồng, báo giá Word/PDF đang dùng (trả lời 2026-12-23). Chủ dự án đã duyệt mười mẫu ở [`mau-van-ban/`](mau-van-ban/README.md) ngày 2026-12-23; **chưa mẫu nào được nạp vào hệ**. Nếu nhân viên đã sửa mẫu trong sheet `CH_MauVanBan` của hệ cũ thì xuất sheet đó (để ngoài repo).
+- Người đại diện và chức vụ để in ở khối ký.
+- Mẫu văn bản: chủ dự án duyệt mười mẫu ở [`mau-van-ban/`](mau-van-ban/README.md) và đã nạp lên staging (2026-12-23); production nạp sau khi nạp dữ liệu cũ. Nếu nhân viên đã sửa mẫu trong sheet `CH_MauVanBan` của hệ cũ thì xuất sheet đó (để ngoài repo).
 - Mẫu đối tác (hợp đồng nguyên tắc, đối tác) có đang dùng không?
 - Website, khối "Dự toán phí mở công ty": chữ ký số 2 năm hiện giá 1.800.000 đ nhưng cộng 1.300.000 đ; 3 năm hiện 2.000.000 đ nhưng cộng 2.200.000 đ. Xác nhận giá đúng rồi sửa trên WordPress.
 - Sửa bản ghi DMARC `_dmarc.thongbao.mocongty.net`: `v=MARC1` thành `v=DMARC1` (còn sai ở lần kiểm 2026-12-23).
