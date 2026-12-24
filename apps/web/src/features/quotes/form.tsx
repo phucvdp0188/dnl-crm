@@ -243,7 +243,7 @@ export function FormBaoGia({
       />
       <OChon
         ten="Kiểu văn bản"
-        trong="Báo giá chuẩn"
+        trong="Mặc định"
         luaChon={luaChon('MAU_VB_BAO_GIA')}
         value={v.mau_vb}
         onChange={dat('mau_vb')}

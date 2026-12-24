@@ -773,6 +773,12 @@ docker compose -f compose.staging.yaml up -d --wait
 docker compose -f compose.staging.yaml exec api node dist/cli.js migrate
 ```
 
+```bash
+docker compose -f compose.staging.yaml exec api node dist/cli.js seed
+```
+
+`seed` thêm vai trò và mã quyền mới của phiên bản (chạy lại an toàn).
+
 Lưu ý:
 
 - **Đổi hostname hoặc `NEXT_PUBLIC_API_URL` thì phải build lại `web`**: giá trị này được
@@ -1224,7 +1230,7 @@ ZNS / email, hoặc là tin giữ kết nối.
 ## 18. Zalo OA (S7-M3 lát d)
 
 **Staging không bao giờ nối OA thật khi hệ cũ còn chạy (R10).** `ZALO_CHE_DO=that` bị API và CLI từ chối khi `MOI_TRUONG=staging`;
-staging chỉ dùng `tat` (mặc định) hoặc `gia` (Zalo giả trong bộ nhớ, không gọi mạng). Phần dưới là cho lúc chuyển hẳn (production).
+trên staging chỉ để `tat` (mặc định). `gia` (Zalo giả trong bộ nhớ) chỉ dùng trên máy dev: staging chạy `NODE_ENV=production` nên đặt `gia` là API không khởi động. Phần dưới là cho lúc chuyển hẳn (production).
 
 ### 18.1 Cấu hình
 

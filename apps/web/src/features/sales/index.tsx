@@ -80,9 +80,9 @@ export function TongQuanBanHang() {
                 ]}
               />
               <p className="mo">
-                Doanh thu: {chuChenhLech(d.doanh_thu, d.so_ky_truoc.doanh_thu)}. Đã thu:{' '}
-                {chuChenhLech(d.da_thu, d.so_ky_truoc.da_thu)}. Đơn mới:{' '}
-                {chuChenhLech(d.don_moi, d.so_ky_truoc.don_moi)}.
+                Doanh thu: {chuChenhLech(d.doanh_thu, d.ky_truoc.doanh_thu)}. Đã thu:{' '}
+                {chuChenhLech(d.da_thu, d.ky_truoc.da_thu)}. Đơn mới:{' '}
+                {chuChenhLech(d.don_moi, d.ky_truoc.don_moi)}.
                 {tyLeThu(d.da_thu, d.tong_tien) !== null
                   ? ` Tỷ lệ thu ${tyLeThu(d.da_thu, d.tong_tien)}% tổng tiền.`
                   : ''}

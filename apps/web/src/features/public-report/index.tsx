@@ -49,7 +49,7 @@ export function BaoCaoCongKhai({ token }: { token: string }) {
               <h1>Duyệt báo cáo {b.code}</h1>
             </header>
             <The ten="Thông tin báo cáo">
-              <CacTruong>
+              <CacTruong anThieu>
                 <Truong ten="Khách hàng">{b.ten_khach}</Truong>
                 <Truong ten="Loại báo cáo">{b.loai_bc}</Truong>
                 <Truong ten="Kỳ">{b.ky}</Truong>

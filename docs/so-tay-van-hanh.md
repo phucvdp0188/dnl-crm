@@ -774,14 +774,14 @@ Thứ tự tiếp theo: S78 (thông tin công ty, đang chạy), sau đó một 
 | Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
 | Trả lời câu hỏi còn mở: Q22, C1–C12 và M2–M4 của runbook cutover (xem 8.4) | Chủ dự án |
 
-### 8.4 Việc còn treo (tính đến 2026-12-23)
+### 8.4 Việc còn treo (tính đến 2026-12-24)
 
 Ghi để phiên điều phối mới không phải dựa vào lịch sử chat. Xong việc nào thì xóa dòng đó.
 
 **Làm tiếp**
 
-- Deploy lại staging sau PR #131: build lại `api` và `web`. Chủ dự án chạy `nap-mau-van-ban` ngày 2026-12-23 (đủ mười mẫu, `MVB001` đã ghi đè). Sau deploy, chạy lệnh thêm thông tin công ty và logo ở [`handover/S77.md`](handover/S77.md) (chưa chạy thử), rồi tải thử báo giá và một hợp đồng.
-- S78 "Thông tin công ty" (màn xem, sửa và tải logo; hiện các cài đặt này không sửa được trong app): kế hoạch đã duyệt, PR #131 đã merge nên đang làm.
+- Deploy lại staging (từ PR #131 đến PR của S80): build lại `api` và `web`. Chủ dự án chạy `nap-mau-van-ban` ngày 2026-12-23 (đủ mười mẫu, `MVB001` đã ghi đè). Sau deploy, nhập thông tin công ty và logo ở Cài đặt → Công ty, rồi tải thử báo giá và một hợp đồng.
+- Rà soát trước vận hành (S80): danh sách việc xếp nhóm, đề xuất chia phiên và việc của chủ dự án ở [`ra-soat-truoc-van-hanh.md`](ra-soat-truoc-van-hanh.md).
 - Trang Tổng quan mới (#127): xem ở chế độ sáng và tối (theo cài đặt máy) và thời gian đáp của `GET /v1/overview`.
 - Sau K17 (S60): bấm thử các màn công nợ mới trên staging; cần đăng nhập bằng Kế toán để xem nút đúng quyền. Xem [`handover/S60.md`](handover/S60.md).
 - Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).
@@ -795,7 +795,6 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 
 - Văn bản (S71, S73): web chưa hiện `canh_bao`, và chỉ lập văn bản từ màn hợp đồng; chín thiếu sót của bộ dựng ghi ở [`handover/S73.md`](handover/S73.md) (dấu gạch đầu dòng, ngắt trang khối ký, biên bản thanh lý không tự lấy số liệu…).
 - Trên staging: nhập cài đặt `DiaDanh`, xuất thử PDF từng mẫu (bộ mẫu đã nạp).
-- PDF đối chiếu công nợ in mã `chuyen_khoan` thay vì chữ tiếng Việt (lỗi có từ trước S77).
 - Soạn báo giá và các màn xử lý đặc thù chưa chia nhóm hộp thoại, biểu mẫu (S70, S74).
 
 **Chờ chủ dự án**

@@ -1238,6 +1238,11 @@ dialog::backdrop {
 /* Giữ dòng tiêu đề bảng khi cuộn trang, chỉ với bảng chiếm cả chiều rộng và vừa khung (`.vua`, do
    `Bang` đo); ma trận và bảng rộng hơn khung vẫn cuộn ngang. */
 @media (min-width: 761px) {
+  /* Cột tên khách đủ rộng để không vỡ thành 4–5 dòng; bảng rộng hơn khung thì cuộn ngang. */
+  .bang :is(th, td)[data-cot='Khách'] {
+    min-width: 200px;
+  }
+
   .noi-dung > .the > .bang-khung.vua {
     overflow: visible;
   }

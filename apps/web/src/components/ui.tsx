@@ -307,8 +307,11 @@ export function TaiThem({
 const trongTruong = (v: ReactNode) =>
   v === null || v === undefined || v === false || v === '' || v === '—';
 
-/** Lưới trường; trường trống gộp lại một dòng "Chưa có" để khỏi loãng mà vẫn biết còn thiếu gì. */
-export function CacTruong({ children }: { children: ReactNode }) {
+/**
+ * Lưới trường; trường trống gộp lại một dòng "Chưa có" để khỏi loãng mà vẫn biết còn thiếu gì.
+ * Trang gửi khách dùng `anThieu`: khách không cần biết hồ sơ nội bộ còn thiếu gì.
+ */
+export function CacTruong({ children, anThieu }: { children: ReactNode; anThieu?: boolean }) {
   const thieu: string[] = [];
   const co = Children.toArray(children).filter((c) => {
     if (!isValidElement<{ ten: string; children?: ReactNode }>(c) || c.type !== Truong) return true;
@@ -319,7 +322,7 @@ export function CacTruong({ children }: { children: ReactNode }) {
   return (
     <>
       <dl className="truong">{co}</dl>
-      {thieu.length ? <p className="mo chua-co">Chưa có: {thieu.join(', ')}.</p> : null}
+      {thieu.length && !anThieu ? <p className="mo chua-co">Chưa có: {thieu.join(', ')}.</p> : null}
     </>
   );
 }

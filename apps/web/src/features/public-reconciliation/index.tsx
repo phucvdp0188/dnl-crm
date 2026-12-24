@@ -57,7 +57,7 @@ export function DoiChieuCongKhai({ token }: { token: string }) {
             </header>
             <LoiHop loi={m.error} />
             <The ten="Số liệu đối chiếu">
-              <CacTruong>
+              <CacTruong anThieu>
                 <Truong ten="Khách hàng">{b.ten_khach}</Truong>
                 <Truong ten="Mã số thuế">{b.mst}</Truong>
                 <Truong ten="Từ ngày">{b.tu_ngay ? ngay(b.tu_ngay) : 'Từ đầu'}</Truong>
