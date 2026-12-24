@@ -2,7 +2,7 @@
  * PDF biên bản đối chiếu công nợ (`Finance.js:fin_dcHtml_`): mẫu cố định, chỉ chữ, trình bày theo
  * `common/pdf/kieu-pdf.ts`. VietQR chưa làm (chờ thư viện QR nội bộ, P7 mục 4).
  */
-import { so_tien_bang_chu, type DongSo, type NhanDongSo } from '@dnl/domain';
+import { ENUM_NGHIEP_VU as E, so_tien_bang_chu, type DongSo, type NhanDongSo } from '@dnl/domain';
 import type { Content, TableCell } from 'pdfmake/interfaces.js';
 import {
   bangKe,
@@ -45,7 +45,7 @@ export function dienGiaiDong(nhan: NhanDongSo): string {
     case 'don_hang':
       return `Đơn hàng ${nhan.don_hang_id}`;
     case 'thu_phi':
-      return `Thanh toán phí${nhan.hinh_thuc ? ` (${nhan.hinh_thuc})` : ''}`;
+      return `Thanh toán phí${nhan.hinh_thuc ? ` (${E.HINH_THUC_TT.nhan_cua_ma[nhan.hinh_thuc] ?? nhan.hinh_thuc})` : ''}`;
     case 'thu_don':
       return `Thanh toán đơn ${nhan.don_hang_id}`;
     case 'hoan_don':

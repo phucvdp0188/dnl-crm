@@ -73,7 +73,7 @@ export function BaoGiaCongKhai({ token }: { token: string }) {
             )}
             <The>
               {b.loi_mo_dau ? <p>{b.loi_mo_dau}</p> : null}
-              <CacTruong>
+              <CacTruong anThieu>
                 <Truong ten="Khách hàng">{b.ten_khach}</Truong>
                 <Truong ten="Mã số thuế">{b.mst}</Truong>
                 <Truong ten="Ngày lập">{ngay(b.ngay_lap)}</Truong>

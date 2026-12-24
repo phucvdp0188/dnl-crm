@@ -10,6 +10,7 @@ import { FormDeNghiTT } from './de-nghi-thanh-toan';
 import { FormLapDoiChieu } from './doi-chieu';
 import { FormGiaHan } from './gia-han';
 import { NhanCongNo, NhanTuoiNo } from './index';
+import { useBiGioiHanMang } from './chung';
 import { TheNhacNo } from './nhac-no';
 import { NutMoHoSo } from './rui-ro';
 import { FormLapPhi, FormTinhLai } from './form-lap-phi';
@@ -20,16 +21,18 @@ import { conNo } from './quy-tac';
 export function CongNoKhach({ khachId }: { khachId: string }) {
   const coQuyen = useQuyen();
   const xem = coQuyen('CN_XEM');
+  const gioiHan = useBiGioiHanMang();
   return (
     <>
       {xem ? <TheCongNo khachId={khachId} /> : null}
-      {xem ? <TheNhacNo khachId={khachId} /> : null}
+      {xem && !gioiHan ? <TheNhacNo khachId={khachId} /> : null}
     </>
   );
 }
 
 function TheCongNo({ khachId }: { khachId: string }) {
   const coQuyen = useQuyen();
+  const gioiHan = useBiGioiHanMang();
   const q = useQuery({
     queryKey: ['receivables', 'khach', khachId],
     queryFn: () =>
@@ -75,7 +78,7 @@ function TheCongNo({ khachId }: { khachId: string }) {
             </NutHop>
           </>
         ) : null}
-        {coQuyen('CN_LAP') ? (
+        {coQuyen('CN_LAP') && !gioiHan ? (
           <NutHop nut="Lập biên bản đối chiếu" ten="Lập biên bản đối chiếu">
             {() => <FormLapDoiChieu khachId={khachId} />}
           </NutHop>
@@ -85,8 +88,10 @@ function TheCongNo({ khachId }: { khachId: string }) {
             {() => <FormGiaHan khachId={khachId} dong={rows} />}
           </NutHop>
         ) : null}
-        {coQuyen('CN_THU') ? <NutMoHoSo khachId={khachId} /> : null}
-        <Link href={`/reconciliations?khach_hang_id=${khachId}`}>Biên bản đã lập</Link>
+        {coQuyen('CN_THU') && !gioiHan ? <NutMoHoSo khachId={khachId} /> : null}
+        {gioiHan ? null : (
+          <Link href={`/reconciliations?khach_hang_id=${khachId}`}>Biên bản đã lập</Link>
+        )}
       </div>
       <Bang
         toiDa={5}

@@ -6,6 +6,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 - **Đặc tả:** `DNL_CRM_Dac_ta_36_menu_V2.md` (ngoài repo; khảo sát app Apps Script ngày 2026-12-15, giao diện 3.16.28, máy chủ 3.16.29).
 - **Mã đối chiếu:** `origin/main` tại `6ac1b93` (sau PR #82). Đối chiếu bằng cách **đọc mã**, không chạy app, không bấm thử, không đọc dữ liệu khách. Nhãn ✅ nghĩa là "có mã", chưa phải "đã nghiệm thu".
+- **Cập nhật S80 (2026-12-24, `5afa5c3`):** sửa các dòng đã cũ (menu 02, 08, 10, 24, 34) và đếm lại bảng tổng hợp. Danh sách tính năng chưa làm và mức ảnh hưởng: [`ra-soat-truoc-van-hanh.md`](ra-soat-truoc-van-hanh.md).
 - **Trạng thái:** ✅ đã có · 🟡 một phần · ❌ thiếu. "Chỉ DB" = có bảng/cột (và ETL nếu tab cũ đã chuyển) nhưng chưa có API/web.
 - **Viết tắt đường dẫn:**
 
@@ -22,26 +23,26 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **15 phần lớn đã có, 8 một phần, 13 chưa có**. Đếm theo dòng trong các bảng dưới: 131 ✅, 30 🟡, 55 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **16 phần lớn đã có, 8 một phần, 12 chưa có**. Đếm theo dòng trong các bảng dưới: 137 ✅, 30 🟡, 49 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
 | 01 | Tổng quan | 12 | 2 | 1 | Phần lớn đã có |
-| 02 | Bảng việc tháng | 8 | 1 | 0 | Phần lớn đã có |
+| 02 | Bảng việc tháng | 9 | 0 | 0 | Phần lớn đã có |
 | 03 | Lịch công việc năm | 6 | 1 | 0 | Phần lớn đã có |
 | 04 | Theo dõi nhập liệu PMKT | 7 | 0 | 0 | Phần lớn đã có |
 | 05 | Nhận chứng từ | 5 | 1 | 0 | Phần lớn đã có |
 | 06 | Khách sắp mất Zalo | 0 | 0 | 3 | Chưa có |
 | 07 | Chiến dịch ZNS | 0 | 0 | 5 | Chưa có |
-| 08 | Khách hàng | 9 | 3 | 3 | Phần lớn đã có |
+| 08 | Khách hàng | 11 | 2 | 2 | Phần lớn đã có |
 | 09 | Cơ hội | 4 | 1 | 2 | Một phần |
-| 10 | Người liên hệ | 5 | 1 | 3 | Một phần |
+| 10 | Người liên hệ | 6 | 1 | 2 | Phần lớn đã có |
 | 11 | Tổng quan bán hàng | 2 | 0 | 0 | Phần lớn đã có |
 | 12 | Đơn hàng | 6 | 4 | 1 | Một phần |
 | 13 | Gia hạn dịch vụ | 5 | 0 | 0 | Phần lớn đã có |
 | 14 | Khảo sát hài lòng | 0 | 0 | 4 | Chưa có |
 | 15 | Hợp đồng & báo giá | 9 | 1 | 0 | Phần lớn đã có |
-| 16 | Công việc | 12 | 0 | 2 | Phần lớn đã có |
+| 16 | Công việc | 13 | 0 | 1 | Phần lớn đã có |
 | 17 | Dự án | 5 | 3 | 0 | Phần lớn đã có |
 | 18 | Đề xuất nội bộ | 0 | 0 | 3 | Chưa có |
 | 19 | Hiệu suất | 0 | 1 | 1 | Một phần |
@@ -49,7 +50,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 21 | KPI kế toán | 0 | 1 | 1 | Một phần |
 | 22 | Hồ sơ & dữ liệu | 6 | 3 | 3 | Một phần |
 | 23 | Báo cáo & phê duyệt | 4 | 1 | 0 | Phần lớn đã có |
-| 24 | Trao đổi với khách | 0 | 0 | 1 | Chưa có |
+| 24 | Trao đổi với khách | 0 | 1 | 0 | Một phần |
 | 25 | Báo cáo công việc (nhân viên) | 0 | 0 | 1 | Chưa có |
 | 26 | Bàn giao | 0 | 0 | 2 | Chưa có |
 | 27 | Công nợ | 11 | 4 | 0 | Phần lớn đã có |
@@ -59,7 +60,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 31 | Lãi lỗ | 0 | 0 | 1 | Chưa có |
 | 32 | Người dùng | 4 | 0 | 0 | Phần lớn đã có |
 | 33 | Sao lưu dữ liệu | 1 | 1 | 2 | Một phần |
-| 34 | Cài đặt | 9 | 1 | 4 | Phần lớn đã có |
+| 34 | Cài đặt | 10 | 2 | 2 | Phần lớn đã có |
 | 35 | Hướng dẫn | 0 | 0 | 1 | Chưa có |
 | 36 | Sức khỏe hệ thống | 1 | 0 | 1 | Một phần |
 
@@ -97,7 +98,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Chờ tôi duyệt, chốt điểm tháng | ✅ | `W/bang-viec/duyet.tsx`, `/v1/work-board:close-month` |
 | Xuất Excel | ✅ | `W/bang-viec/xuat.ts` |
 | Lưới gọn, In | ✅ | `W/bang-viec/luoi-gon.tsx`, nút In ở tab Bảng việc (S39; lưới gọn theo bản 3.16.26, chưa đối chiếu) |
-| Nhóm "Thông báo nộp" (nợ thuế/BH) đủ nguồn | 🟡 | phụ thuộc API nợ thuế/BH chưa có |
+| Nhóm "Thông báo nộp" (nợ thuế/BH) đủ nguồn | ✅ | API nợ thuế, BHXH/KPCĐ đã có (K08); `A/bang-viec/du-lieu-thang.ts` đọc cả hai (kiểm S80 bằng mã) |
 
 ### 03. Lịch công việc năm
 
@@ -161,7 +162,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Tìm, lọc trạng thái hợp tác, NV phụ trách | ✅ | `W/customers/index.tsx` |
 | Lọc tình trạng DN, lĩnh vực, kỳ kê khai, loại, nguồn, trưởng nhóm, NV pháp lý | ✅ | `W/customers/index.tsx` (S36) |
 | Cột: mã, tên, MST, trạng thái, NV kế toán, việc mở/quá hạn | ✅ | như trên |
-| Cột: lĩnh vực, kỳ, NV pháp lý, tình trạng DN, đang phục vụ, công nợ, nợ thuế/BH | 🟡 | S36: đủ trừ nợ thuế/BH; K08: API `no_thue`, `no_bao_hiem`, web chưa hiện (K09) |
+| Cột: lĩnh vực, kỳ, NV pháp lý, tình trạng DN, đang phục vụ, công nợ, nợ thuế/BH | ✅ | S36; cột nợ thuế/BH hiện trên web (`W/customers/index.tsx`, K09) |
 | Kiểm trùng MST | ✅ | `A/crm/customers.service.ts` `kiemTrungMst` |
 | Trên form web: tên, MST, loại khách, loại hình, lĩnh vực, địa chỉ, đại diện, chức vụ, SĐT, email, VAT, kỳ kê khai, trạng thái, 3 người phụ trách, ghi chú | ✅ | `FormKhach` |
 | Mã định danh, XNK/phụ thu, có lao động, ngày bắt đầu, tình trạng DN, nguồn, CCCD/ngày/nơi cấp, tên DN dự kiến, đầu mối chính | ✅ | S36: `W/customers/form.tsx`, ẩn/hiện theo loại khách |
@@ -171,7 +172,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Gắn/gỡ người liên hệ, vai trò, nhận thông báo | ✅ | S36: `W/customers/lien-he.tsx` |
 | Nhập khách & dịch vụ, xuất Excel | ❌ | không có |
 | Tra MST | ❌ | không có |
-| Đề xuất hoàn thành DV | ❌ | không có |
+| Đề xuất hoàn thành DV | ✅ | `W/dashboard/de-xuat.tsx`, `/v1/overview/service-completion-proposals` (Tổng quan, S52/S72) |
 | Hồ sơ 360 (dịch vụ, bán hàng, dự án, công nợ, chứng từ, CKS) | ✅ | `ChiTietKhach` |
 
 ### 09. Cơ hội
@@ -195,7 +196,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Cờ người giới thiệu, lọc theo người giới thiệu | ❌ | |
 | Nhiều DN mỗi người (xem) | ✅ | mục Doanh nghiệp ở trang chi tiết |
 | Sửa quan hệ theo DN (vai trò, nhận tin, loại tin, kênh) | ✅ | S36: ở hồ sơ khách; trang người liên hệ gắn thêm doanh nghiệp |
-| Liên kết Zalo theo người, gửi mã từ hồ sơ | ❌ | cột `zalo_*` chỉ DB; S7-M3 lát d, g |
+| Liên kết Zalo theo người, gửi mã từ hồ sơ | ✅ | `W/zalo/lien-he.tsx`, `/v1/contacts/{id}/zalo` (mã liên kết, đổi mã, gỡ); chưa thử với OA thật |
 | Kiểm trùng điện thoại (chặn, báo người đang giữ số nếu xem được) | ✅ | `A/crm/contacts.service.ts` `kiemTrungSdt` |
 | Xóa/gỡ người liên hệ | 🟡 | S36: gỡ khỏi doanh nghiệp; chưa xóa khỏi danh bạ |
 | Nhập/xuất | ❌ | |
@@ -351,7 +352,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Hội thoại theo khách, chưa đọc, khách tôi phụ trách, tạo mới, gửi/đọc, đính kèm, báo NV | ❌ | không có `crm.trao_doi`; kế hoạch S7-M3 lát d, e, g |
+| Hội thoại theo khách, chưa đọc, khách tôi phụ trách, tạo mới, gửi/đọc, đính kèm, báo NV | 🟡 | `W/trao-doi` (tab Trao đổi ở hồ sơ khách), `/v1/customers/{id}/conversations`, `/zalo-inbox` gán tin lạ; chưa có hộp thư chung mọi khách (S80) |
 
 ### 25. Báo cáo công việc (nhân viên)
 
@@ -451,7 +452,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Phân quyền | ✅ | `W/settings/permissions` (S54): Admin sửa từng ô, xác nhận trước khi đổi, ô khóa cứng có lý do; API S53, ADR-004 |
 | Phân mảng | ✅ | `W/settings/business-areas` (S54), API `GET/PUT /v1/business-areas`, ETL `CH_MangNghiepVu` (S53) |
 | Quy trình mẫu dự án | ✅ | `W/settings/project-templates` (S54): thêm loại, bước, kiểm `sau_buoc`, chặn xóa bước đang được chờ; API S53 |
-| Zalo/Email: trạng thái, ngân sách, giới hạn, bảng kênh, lịch, người nhận | ❌ | S7-M3 lát d, e, g |
+| Zalo/Email: trạng thái, ngân sách, giới hạn, bảng kênh, lịch, người nhận | 🟡 | `/settings/email`, `/settings/zalo` (trạng thái, hạn mức, bảng kênh, người nhận; S61, S62, S64); chưa có ngân sách và lịch gửi (chiến dịch ZNS, menu 07) |
 | Ngày lễ, cột Bảng việc, mốc gia hạn | ✅ | `settings/` |
 | Nhật ký ai đổi cấu hình, lúc nào (xem trên giao diện) | ✅ | `W/settings/audit-log` (S54), chỉ Admin, lọc loại, đối tượng, người, ngày, xem trước/sau; API `GET /v1/audit-log` (S53) |
 | Phiên bản phí/mẫu/quy trình áp cho dữ liệu cũ | 🟡 | cột Bảng việc có `tu_ky`; quy trình duyệt chốt cờ lúc gửi; phí/mẫu chưa có phiên bản |

@@ -34,6 +34,9 @@ describe('diễn giải dòng sổ', () => {
     expect(dienGiaiDong({ kieu: 'giam_tru', cong_no_id: 'x', loai_giam_tru: null })).toBe(
       'Giảm trừ',
     );
+    expect(dienGiaiDong({ kieu: 'thu_phi', hinh_thuc: 'chuyen_khoan' })).toBe(
+      'Thanh toán phí (Chuyển khoản)',
+    );
   });
 });
 

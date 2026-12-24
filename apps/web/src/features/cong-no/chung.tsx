@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { O } from '../../components/ui';
-import { useNhanVien } from '../../lib/hooks';
+import { useMe, useNhanVien } from '../../lib/hooks';
+import { mangRieng } from '../viec-dinh-ky/quy-tac';
 
 export const TRANG_CONG_NO = [
   { href: '/receivables', ten: 'Phải thu' },
@@ -17,11 +18,20 @@ export const TRANG_CONG_NO = [
   { href: '/debt-risk', ten: 'Rủi ro nợ' },
 ] as const;
 
+/** API chỉ cho tài khoản không giới hạn mảng dùng các trang này (`canMangTatCa`). */
+const CAN_MANG_TAT_CA: readonly string[] = ['/reconciliations', '/dunning', '/debt-risk'];
+
+export function useBiGioiHanMang(): boolean {
+  const me = useMe();
+  return mangRieng(me) !== null;
+}
+
 export function TabCongNo() {
   const duong = usePathname();
+  const gioiHan = useBiGioiHanMang();
   return (
     <nav className="tab" aria-label="Các trang công nợ">
-      {TRANG_CONG_NO.map((t) => (
+      {TRANG_CONG_NO.filter((t) => !(gioiHan && CAN_MANG_TAT_CA.includes(t.href))).map((t) => (
         <Link key={t.href} href={t.href} aria-current={duong === t.href ? 'page' : undefined}>
           {t.ten}
         </Link>
