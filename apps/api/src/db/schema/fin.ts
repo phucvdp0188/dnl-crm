@@ -48,11 +48,16 @@ export const thanhToan = fin.table(
     ghiChu: text('ghi_chu'),
     khoanMuc: text('khoan_muc'),
     tenDoiTuong: text('ten_doi_tuong'),
+    /** Phiếu chi từ đề xuất (`DeXuat.MaTT`) hay chốt KPI (`KPI_Chot`) của hệ cũ: chỉ sửa ghi chú. */
+    nguonCu: text('nguon_cu'),
   },
   (t) => [
     kiemEnum('thanh_toan', t.loai, 'LOAI_TC'),
     kiemEnum('thanh_toan', t.hinhThuc, 'HINH_THUC_TT'),
     kiemEnum('thanh_toan', t.doiTuong, 'DOI_TUONG_TC'),
+    check('thanh_toan_nguon_cu_chk', sql`${t.nguonCu} in ('de_xuat', 'kpi')`),
+    // Sổ thu chi theo ngày (K20).
+    index('thanh_toan_ngay_idx').on(t.ngayTt),
     index('thanh_toan_khach_hang_idx').on(t.khachHangId),
     // Danh sách phiếu thu theo ngày (S57).
     index('thanh_toan_loai_ngay_idx').on(t.loai, t.ngayTt),

@@ -7,12 +7,6 @@ import { api, lay } from '../lib/api';
 import { useGhi, useNhanVien, useQuyen, useTre } from '../lib/hooks';
 import { LoiHop, O, OChon } from './ui';
 
-/**
- * Hợp đồng ghi nhầm hai dấu `::` (K18) còn máy chủ nhận một dấu. Sửa `openapi.yaml` xong thì dòng này
- * báo lỗi kiểu: gọi thẳng đường dẫn rồi bỏ hằng này.
- */
-const DUONG_THEM_NHANH = '/v1/referrers:quick' as '/v1/referrers::quick';
-
 /** Ô nằm trong form cha: Enter không được gửi cả form. */
 const chanEnter = (e: { key: string; preventDefault: () => void }) => {
   if (e.key === 'Enter') e.preventDefault();
@@ -229,7 +223,7 @@ export function ChonNguoiGioiThieu({
   const m = useGhi(
     (body: { ho_ten: string; sdt: string }, khoa) =>
       lay(
-        api.POST(DUONG_THEM_NHANH, {
+        api.POST('/v1/referrers:quick', {
           params: { header: { 'Idempotency-Key': khoa } },
           body,
         }),

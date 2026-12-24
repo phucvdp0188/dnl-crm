@@ -4914,7 +4914,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/referrers::quick": {
+    "/v1/referrers:quick": {
         parameters: {
             query?: never;
             header?: never;
@@ -4967,7 +4967,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/commissions::close": {
+    "/v1/commissions:close": {
         parameters: {
             query?: never;
             header?: never;
@@ -5033,7 +5033,8 @@ export interface paths {
         /** Lượt giới thiệu khách cho đối tác, trong phạm vi khách (DH_XEM) */
         get: operations["listPartnerReferrals"];
         put?: never;
-        post?: never;
+        /** Ghi nhận đã gửi khách cho đối tác, không gửi email hay Zalo (DH_SUA) */
+        post: operations["createPartnerReferrals"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5068,6 +5069,93 @@ export interface paths {
         put?: never;
         /** NCC xác nhận khách đã trả (DH_SUA) */
         post: operations["confirmSupplierCollected"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cash-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sổ thu chi, mới nhất trước; người không có DT_QL chỉ thấy phiếu khách trong phạm vi (CN_XEM) */
+        get: operations["listCashEntries"];
+        put?: never;
+        /** Lập phiếu thu, chi khác (DT_QL) */
+        post: operations["createCashEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cash-entries/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khoản mục gợi ý và đã dùng (CN_XEM) */
+        get: operations["getCashEntryOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cash-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một phiếu, kèm chứng từ gốc và phần được sửa (CN_XEM) */
+        get: operations["getCashEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa phiếu theo mức sửa của chứng từ gốc (DT_QL) */
+        patch: operations["updateCashEntry"];
+        trace?: never;
+    };
+    "/v1/cash-entries/{id}:cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy phiếu (xóa mềm) và tính lại đơn hoặc công nợ (DT_QL) */
+        post: operations["cancelCashEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/profit-loss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lãi lỗ toàn công ty theo tháng, tối đa 24 tháng (GIA_NHAP hoặc DT_QL) */
+        get: operations["getProfitLoss"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5738,7 +5826,7 @@ export interface components {
          * @description Loại bản ghi nhận tệp ở API; gồm `FileTarget` và gói hóa đơn điện tử (K08).
          * @enum {string}
          */
-        FileOwner: "chung_tu" | "bao_cao" | "hop_dong" | "cong_viec" | "du_an" | "goi_hddt";
+        FileOwner: "chung_tu" | "bao_cao" | "hop_dong" | "cong_viec" | "du_an" | "goi_hddt" | "thu_chi";
         FileCreate: {
             loai: components["schemas"]["FileOwner"];
             /** Format: uuid */
@@ -12039,6 +12127,184 @@ export interface components {
              */
             ngay: string | null;
         };
+        CashEntryRow: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** @enum {string} */
+            loai: "thu" | "chi";
+            /** Format: date */
+            ngay_tt: string | null;
+            so_tien: number;
+            /** @enum {string|null} */
+            hinh_thuc: "chuyen_khoan" | "tien_mat" | null;
+            /** @enum {string} */
+            doi_tuong: "khach_hang" | "doi_tac" | "nguoi_gioi_thieu" | "nhan_vien" | "khac";
+            ma_doi_tuong: string | null;
+            ten_doi_tuong: string | null;
+            /** Format: uuid */
+            khach_hang_id: string | null;
+            khoan_muc: string | null;
+            ghi_chu: string | null;
+            link_chung_tu: string | null;
+            /** Format: uuid */
+            don_hang_id: string | null;
+            ma_don: string | null;
+            /** Format: uuid */
+            nguoi_thu: string | null;
+            ten_nguoi_thu: string | null;
+            /** @enum {string|null} */
+            nguon: "don_hang" | "hoa_hong_ncc" | "hoa_hong_gt" | "cong_no" | "de_xuat" | "kpi" | "doi_tac" | null;
+            nhan_nguon: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CashEntry: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** @enum {string} */
+            loai: "thu" | "chi";
+            /** Format: date */
+            ngay_tt: string | null;
+            so_tien: number;
+            /** @enum {string|null} */
+            hinh_thuc: "chuyen_khoan" | "tien_mat" | null;
+            /** @enum {string} */
+            doi_tuong: "khach_hang" | "doi_tac" | "nguoi_gioi_thieu" | "nhan_vien" | "khac";
+            ma_doi_tuong: string | null;
+            ten_doi_tuong: string | null;
+            /** Format: uuid */
+            khach_hang_id: string | null;
+            khoan_muc: string | null;
+            ghi_chu: string | null;
+            link_chung_tu: string | null;
+            /** Format: uuid */
+            don_hang_id: string | null;
+            ma_don: string | null;
+            /** Format: uuid */
+            nguoi_thu: string | null;
+            ten_nguoi_thu: string | null;
+            /** @enum {string|null} */
+            nguon: "don_hang" | "hoa_hong_ncc" | "hoa_hong_gt" | "cong_no" | "de_xuat" | "kpi" | "doi_tac" | null;
+            nhan_nguon: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * @description null khi không có DT_QL.
+             * @enum {string|null}
+             */
+            muc_sua: "du" | "tien" | "ghi_chu" | null;
+            duoc_huy: boolean;
+            can_ly_do: boolean;
+            phan_bo: components["schemas"]["CashEntryAllocation"][];
+        };
+        CashEntryAllocation: {
+            /** Format: uuid */
+            cong_no_id: string | null;
+            code: string | null;
+            ky: string | null;
+            so_tien: number;
+        };
+        CashEntryList: {
+            rows: components["schemas"]["CashEntryRow"][];
+            next_cursor: string | null;
+            tong: components["schemas"]["CashEntryTotals"];
+        };
+        CashEntryTotals: {
+            so_phieu: number;
+            thu: number | null;
+            chi: number | null;
+            ton: number | null;
+        };
+        CashEntryOptions: {
+            khoan_muc: string[];
+        };
+        CashEntryCreate: {
+            /** @enum {string} */
+            loai: "thu" | "chi";
+            so_tien: number;
+            /** Format: date */
+            ngay?: string | null;
+            /** @enum {string} */
+            hinh_thuc?: "chuyen_khoan" | "tien_mat";
+            /** @enum {string} */
+            doi_tuong?: "khach_hang" | "doi_tac" | "nguoi_gioi_thieu" | "nhan_vien" | "khac";
+            ma_doi_tuong?: string | null;
+            ten_doi_tuong?: string | null;
+            khoan_muc?: string | null;
+            ghi_chu?: string | null;
+        };
+        CashEntryUpdate: {
+            /** @enum {string} */
+            loai?: "thu" | "chi";
+            so_tien?: number;
+            /** Format: date */
+            ngay?: string | null;
+            /** @enum {string} */
+            hinh_thuc?: "chuyen_khoan" | "tien_mat";
+            /** @enum {string} */
+            doi_tuong?: "khach_hang" | "doi_tac" | "nguoi_gioi_thieu" | "nhan_vien" | "khac";
+            ma_doi_tuong?: string | null;
+            ten_doi_tuong?: string | null;
+            khoan_muc?: string | null;
+            ghi_chu?: string | null;
+            link_chung_tu?: string | null;
+            /** @description Bắt buộc khi đổi số tiền hoặc ngày của phiếu thu gắn đơn, công nợ. */
+            ly_do?: string | null;
+        };
+        CashEntryCancel: {
+            ly_do?: string | null;
+        };
+        CashEntryCancelled: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            da_huy: boolean;
+        };
+        PartnerReferralCreate: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            doi_tac_codes: string[];
+            dich_vu?: string[];
+            noi_dung?: string;
+            /** @description Bắt buộc true: khách đã đồng ý chuyển thông tin cho đối tác. */
+            dong_y_chia_se: boolean;
+        };
+        ProfitLossTotals: {
+            dt: number;
+            giam: number;
+            thuan: number;
+            gv: number;
+            gop: number;
+            cp: number;
+            ln: number;
+            thu: number;
+            chi: number;
+            bien_ln: number;
+        };
+        ProfitLossLine: {
+            ten: string;
+            thang: number[];
+            tong: number;
+            so_sanh: number;
+        };
+        ProfitLoss: {
+            tu: string;
+            den: string;
+            thang: string[];
+            thang_so_sanh: string[];
+            /** @enum {string} */
+            kieu_so_sanh: "nam" | "truoc";
+            doanh_thu: components["schemas"]["ProfitLossLine"][];
+            chi_phi: components["schemas"]["ProfitLossLine"][];
+            theo_thang: components["schemas"]["ProfitLossTotals"][];
+            tong: components["schemas"]["ProfitLossTotals"];
+            tong_so_sanh: components["schemas"]["ProfitLossTotals"];
+            ghi_chu: string;
+        };
     };
     responses: {
         /** @description Lỗi theo RFC 7807 */
@@ -12348,6 +12614,10 @@ export interface operations {
             query?: {
                 q?: string;
                 nguoi_phu_trach?: string;
+                /** @description Chỉ người liên hệ là (hoặc không là) người giới thiệu. */
+                la_ngt?: "true" | "false";
+                /** @description Mã người giới thiệu đã gắn. */
+                ngt_code?: string;
                 limit?: components["parameters"]["Limit"];
                 /** @description `next_cursor` của trang trước. */
                 cursor?: components["parameters"]["Cursor"];
@@ -22844,6 +23114,37 @@ export interface operations {
             403: components["responses"]["Problem"];
         };
     };
+    createPartnerReferrals: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerReferralCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerReferralList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     updatePartnerReferral: {
         parameters: {
             query?: never;
@@ -22914,6 +23215,222 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    listCashEntries: {
+        parameters: {
+            query?: {
+                loai?: "thu" | "chi";
+                doi_tuong?: "khach_hang" | "doi_tac" | "nguoi_gioi_thieu" | "nhan_vien" | "khac";
+                ma_doi_tuong?: string;
+                khach_hang_id?: string;
+                hinh_thuc?: "chuyen_khoan" | "tien_mat";
+                khoan_muc?: string;
+                tu?: string;
+                den?: string;
+                q?: string;
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashEntryList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createCashEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashEntryCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getCashEntryOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashEntryOptions"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getCashEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashEntry"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateCashEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashEntryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    cancelCashEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashEntryCancel"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashEntryCancelled"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getProfitLoss: {
+        parameters: {
+            query?: {
+                /** @description Tháng đầu `yyyy-MM`; trống là đầu năm của `den`. */
+                tu?: string;
+                den?: string;
+                /** @description Cùng kỳ năm trước (mặc định) hoặc kỳ liền trước. */
+                so_sanh?: "nam" | "truoc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfitLoss"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
 }

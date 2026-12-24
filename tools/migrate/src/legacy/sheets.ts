@@ -961,6 +961,16 @@ export const TIEU_DE_SHEET: Readonly<Record<string, readonly string[]>> = {
 export const SHEET_PILOT = Object.keys(TIEU_DE_SHEET);
 
 /**
+ * Sheet **chỉ đọc vài cột mã** để suy dữ liệu cho bảng khác, chưa được chuyển (K22, K26).
+ * Cột không liệt kê (nội dung đề xuất, lương) không bao giờ rời file export.
+ * `MaTT*` cho biết phiếu chi sinh từ đề xuất hay chi lương (`Sales.js:tc_source_`).
+ */
+export const SHEET_THAM_CHIEU: Readonly<Record<string, readonly string[]>> = {
+  DeXuat: ['MaDX', 'MaTT'],
+  KPI_Chot: ['ID', 'MaTT1', 'MaTT2'],
+};
+
+/**
  * Sheet lưu trữ của `Archive.js`: dòng cũ được chuyển sang `<Sheet>_LT`, cùng tiêu đề cột.
  * Không hiện trên thanh tab (`docs/input/headers-diff.md`) nên có thể vắng trong export:
  * vắng thì mọi dòng có `luu_tru = false`.

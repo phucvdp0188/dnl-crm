@@ -275,6 +275,19 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: la_ngt
+          in: query
+          required: false
+          description: Chỉ người liên hệ là (hoặc không là) người giới thiệu.
+          schema:
+            type: string
+            enum: ['true', 'false']
+        - name: ngt_code
+          in: query
+          required: false
+          description: Mã người giới thiệu đã gắn.
+          schema:
+            type: string
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -10463,7 +10476,7 @@ paths:
             },
         },
     }
-  /v1/referrers::quick:
+  /v1/referrers:quick:
     {
       'post':
         {
@@ -10638,7 +10651,7 @@ paths:
             },
         },
     }
-  /v1/commissions::close:
+  /v1/commissions:close:
     {
       'post':
         {
@@ -10866,6 +10879,38 @@ paths:
               '403': { '$ref': '#/components/responses/Problem' },
             },
         },
+      'post':
+        {
+          'operationId': 'createPartnerReferrals',
+          'summary': 'Ghi nhận đã gửi khách cho đối tác, không gửi email hay Zalo (DH_SUA)',
+          'tags': ['partner-referrals'],
+          'parameters': [{ '$ref': '#/components/parameters/IdempotencyKey' }],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json':
+                    { 'schema': { '$ref': '#/components/schemas/PartnerReferralCreate' } },
+                },
+            },
+          'responses':
+            {
+              '201':
+                {
+                  'description': 'Thành công',
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/PartnerReferralList' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+            },
+        },
     }
   /v1/partner-referrals/{id}:
     {
@@ -10953,6 +10998,193 @@ paths:
             },
         },
     }
+  /v1/cash-entries:
+    get:
+      operationId: listCashEntries
+      summary: Sổ thu chi, mới nhất trước; người không có DT_QL chỉ thấy phiếu khách trong phạm vi (CN_XEM)
+      tags: [cash-entries]
+      parameters:
+        - name: loai
+          in: query
+          required: false
+          schema: { type: string, enum: [thu, chi] }
+        - name: doi_tuong
+          in: query
+          required: false
+          schema: { type: string, enum: [khach_hang, doi_tac, nguoi_gioi_thieu, nhan_vien, khac] }
+        - name: ma_doi_tuong
+          in: query
+          required: false
+          schema: { type: string }
+        - name: khach_hang_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: hinh_thuc
+          in: query
+          required: false
+          schema: { type: string, enum: [chuyen_khoan, tien_mat] }
+        - name: khoan_muc
+          in: query
+          required: false
+          schema: { type: string }
+        - name: tu
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: den
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 100 }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CashEntryList' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createCashEntry
+      summary: Lập phiếu thu, chi khác (DT_QL)
+      tags: [cash-entries]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CashEntryCreate' }
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CashEntry' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/cash-entries/options:
+    get:
+      operationId: getCashEntryOptions
+      summary: Khoản mục gợi ý và đã dùng (CN_XEM)
+      tags: [cash-entries]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CashEntryOptions' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/cash-entries/{id}:
+    get:
+      operationId: getCashEntry
+      summary: Một phiếu, kèm chứng từ gốc và phần được sửa (CN_XEM)
+      tags: [cash-entries]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CashEntry' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateCashEntry
+      summary: Sửa phiếu theo mức sửa của chứng từ gốc (DT_QL)
+      tags: [cash-entries]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CashEntryUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CashEntry' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/cash-entries/{id}:cancel:
+    post:
+      operationId: cancelCashEntry
+      summary: Hủy phiếu (xóa mềm) và tính lại đơn hoặc công nợ (DT_QL)
+      tags: [cash-entries]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CashEntryCancel' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CashEntryCancelled' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/profit-loss:
+    get:
+      operationId: getProfitLoss
+      summary: Lãi lỗ toàn công ty theo tháng, tối đa 24 tháng (GIA_NHAP hoặc DT_QL)
+      tags: [profit-loss]
+      parameters:
+        - name: tu
+          in: query
+          required: false
+          description: Tháng đầu `yyyy-MM`; trống là đầu năm của `den`.
+          schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+        - name: den
+          in: query
+          required: false
+          schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+        - name: so_sanh
+          in: query
+          required: false
+          description: Cùng kỳ năm trước (mặc định) hoặc kỳ liền trước.
+          schema: { type: string, enum: [nam, truoc] }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfitLoss' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -12182,7 +12414,7 @@ components:
     FileOwner:
       description: Loại bản ghi nhận tệp ở API; gồm `FileTarget` và gói hóa đơn điện tử (K08).
       type: string
-      enum: [chung_tu, bao_cao, hop_dong, cong_viec, du_an, goi_hddt]
+      enum: [chung_tu, bao_cao, hop_dong, cong_viec, du_an, goi_hddt, thu_chi]
     FileCreate:
       type: object
       required: [loai, doi_tuong_id, ten_file, kich_thuoc]
@@ -25274,3 +25506,266 @@ components:
               },
           },
       }
+    CashEntryRow:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          loai,
+          ngay_tt,
+          so_tien,
+          hinh_thuc,
+          doi_tuong,
+          ma_doi_tuong,
+          ten_doi_tuong,
+          khach_hang_id,
+          khoan_muc,
+          ghi_chu,
+          link_chung_tu,
+          don_hang_id,
+          ma_don,
+          nguoi_thu,
+          ten_nguoi_thu,
+          nguon,
+          nhan_nguon,
+          created_at,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        loai: { type: string, enum: [thu, chi] }
+        ngay_tt: { type: [string, 'null'], format: date }
+        so_tien: { type: integer }
+        hinh_thuc: { type: [string, 'null'], enum: [chuyen_khoan, tien_mat, null] }
+        doi_tuong: { type: string, enum: [khach_hang, doi_tac, nguoi_gioi_thieu, nhan_vien, khac] }
+        ma_doi_tuong: { type: [string, 'null'] }
+        ten_doi_tuong: { type: [string, 'null'] }
+        khach_hang_id: { type: [string, 'null'], format: uuid }
+        khoan_muc: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+        link_chung_tu: { type: [string, 'null'] }
+        don_hang_id: { type: [string, 'null'], format: uuid }
+        ma_don: { type: [string, 'null'] }
+        nguoi_thu: { type: [string, 'null'], format: uuid }
+        ten_nguoi_thu: { type: [string, 'null'] }
+        nguon:
+          type: [string, 'null']
+          enum: [don_hang, hoa_hong_ncc, hoa_hong_gt, cong_no, de_xuat, kpi, doi_tac, null]
+        nhan_nguon: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+    CashEntry:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          loai,
+          ngay_tt,
+          so_tien,
+          hinh_thuc,
+          doi_tuong,
+          ma_doi_tuong,
+          ten_doi_tuong,
+          khach_hang_id,
+          khoan_muc,
+          ghi_chu,
+          link_chung_tu,
+          don_hang_id,
+          ma_don,
+          nguoi_thu,
+          ten_nguoi_thu,
+          nguon,
+          nhan_nguon,
+          created_at,
+          muc_sua,
+          duoc_huy,
+          can_ly_do,
+          phan_bo,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        loai: { type: string, enum: [thu, chi] }
+        ngay_tt: { type: [string, 'null'], format: date }
+        so_tien: { type: integer }
+        hinh_thuc: { type: [string, 'null'], enum: [chuyen_khoan, tien_mat, null] }
+        doi_tuong: { type: string, enum: [khach_hang, doi_tac, nguoi_gioi_thieu, nhan_vien, khac] }
+        ma_doi_tuong: { type: [string, 'null'] }
+        ten_doi_tuong: { type: [string, 'null'] }
+        khach_hang_id: { type: [string, 'null'], format: uuid }
+        khoan_muc: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+        link_chung_tu: { type: [string, 'null'] }
+        don_hang_id: { type: [string, 'null'], format: uuid }
+        ma_don: { type: [string, 'null'] }
+        nguoi_thu: { type: [string, 'null'], format: uuid }
+        ten_nguoi_thu: { type: [string, 'null'] }
+        nguon:
+          type: [string, 'null']
+          enum: [don_hang, hoa_hong_ncc, hoa_hong_gt, cong_no, de_xuat, kpi, doi_tac, null]
+        nhan_nguon: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+        muc_sua:
+          {
+            type: [string, 'null'],
+            enum: [du, tien, ghi_chu, null],
+            description: 'null khi không có DT_QL.',
+          }
+        duoc_huy: { type: boolean }
+        can_ly_do: { type: boolean }
+        phan_bo: { type: array, items: { $ref: '#/components/schemas/CashEntryAllocation' } }
+    CashEntryAllocation:
+      type: object
+      additionalProperties: false
+      required: [cong_no_id, code, ky, so_tien]
+      properties:
+        cong_no_id: { type: [string, 'null'], format: uuid }
+        code: { type: [string, 'null'] }
+        ky: { type: [string, 'null'] }
+        so_tien: { type: integer }
+    CashEntryList:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor, tong]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/CashEntryRow' } }
+        next_cursor: { type: [string, 'null'] }
+        tong: { $ref: '#/components/schemas/CashEntryTotals' }
+    CashEntryTotals:
+      type: object
+      additionalProperties: false
+      required: [so_phieu, thu, chi, ton]
+      properties:
+        so_phieu: { type: integer }
+        thu: { type: [integer, 'null'] }
+        chi: { type: [integer, 'null'] }
+        ton: { type: [integer, 'null'] }
+    CashEntryOptions:
+      type: object
+      additionalProperties: false
+      required: [khoan_muc]
+      properties:
+        khoan_muc: { type: array, items: { type: string } }
+    CashEntryCreate:
+      type: object
+      additionalProperties: false
+      required: [loai, so_tien]
+      properties:
+        loai: { type: string, enum: [thu, chi] }
+        so_tien: { type: integer, minimum: 1, maximum: 999999999999 }
+        ngay: { type: [string, 'null'], format: date }
+        hinh_thuc: { type: string, enum: [chuyen_khoan, tien_mat] }
+        doi_tuong: { type: string, enum: [khach_hang, doi_tac, nguoi_gioi_thieu, nhan_vien, khac] }
+        ma_doi_tuong: { type: [string, 'null'], maxLength: 40 }
+        ten_doi_tuong: { type: [string, 'null'], maxLength: 150 }
+        khoan_muc: { type: [string, 'null'], maxLength: 80 }
+        ghi_chu: { type: [string, 'null'], maxLength: 1000 }
+    CashEntryUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        loai: { type: string, enum: [thu, chi] }
+        so_tien: { type: integer, minimum: 1, maximum: 999999999999 }
+        ngay: { type: [string, 'null'], format: date }
+        hinh_thuc: { type: string, enum: [chuyen_khoan, tien_mat] }
+        doi_tuong: { type: string, enum: [khach_hang, doi_tac, nguoi_gioi_thieu, nhan_vien, khac] }
+        ma_doi_tuong: { type: [string, 'null'], maxLength: 40 }
+        ten_doi_tuong: { type: [string, 'null'], maxLength: 150 }
+        khoan_muc: { type: [string, 'null'], maxLength: 80 }
+        ghi_chu: { type: [string, 'null'], maxLength: 1000 }
+        link_chung_tu: { type: [string, 'null'], maxLength: 4000 }
+        ly_do:
+          {
+            type: [string, 'null'],
+            maxLength: 300,
+            description: 'Bắt buộc khi đổi số tiền hoặc ngày của phiếu thu gắn đơn, công nợ.',
+          }
+    CashEntryCancel:
+      type: object
+      additionalProperties: false
+      properties:
+        ly_do: { type: [string, 'null'], maxLength: 300 }
+    CashEntryCancelled:
+      type: object
+      additionalProperties: false
+      required: [id, code, da_huy]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        da_huy: { type: boolean }
+    PartnerReferralCreate:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, doi_tac_codes, dong_y_chia_se]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        doi_tac_codes:
+          { type: array, minItems: 1, maxItems: 20, items: { type: string, maxLength: 40 } }
+        dich_vu:
+          { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 100 } }
+        noi_dung: { type: string, maxLength: 3000 }
+        dong_y_chia_se:
+          {
+            type: boolean,
+            description: 'Bắt buộc true: khách đã đồng ý chuyển thông tin cho đối tác.',
+          }
+    ProfitLossTotals:
+      type: object
+      additionalProperties: false
+      required: [dt, giam, thuan, gv, gop, cp, ln, thu, chi, bien_ln]
+      properties:
+        dt: { type: integer }
+        giam: { type: integer }
+        thuan: { type: integer }
+        gv: { type: integer }
+        gop: { type: integer }
+        cp: { type: integer }
+        ln: { type: integer }
+        thu: { type: integer }
+        chi: { type: integer }
+        bien_ln: { type: number }
+    ProfitLossLine:
+      type: object
+      additionalProperties: false
+      required: [ten, thang, tong, so_sanh]
+      properties:
+        ten: { type: string }
+        thang: { type: array, items: { type: integer } }
+        tong: { type: integer }
+        so_sanh: { type: integer }
+    ProfitLoss:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          tu,
+          den,
+          thang,
+          thang_so_sanh,
+          kieu_so_sanh,
+          doanh_thu,
+          chi_phi,
+          theo_thang,
+          tong,
+          tong_so_sanh,
+          ghi_chu,
+        ]
+      properties:
+        tu: { type: string }
+        den: { type: string }
+        thang: { type: array, items: { type: string } }
+        thang_so_sanh: { type: array, items: { type: string } }
+        kieu_so_sanh: { type: string, enum: [nam, truoc] }
+        doanh_thu: { type: array, items: { $ref: '#/components/schemas/ProfitLossLine' } }
+        chi_phi: { type: array, items: { $ref: '#/components/schemas/ProfitLossLine' } }
+        theo_thang: { type: array, items: { $ref: '#/components/schemas/ProfitLossTotals' } }
+        tong: { $ref: '#/components/schemas/ProfitLossTotals' }
+        tong_so_sanh: { $ref: '#/components/schemas/ProfitLossTotals' }
+        ghi_chu: { type: string }

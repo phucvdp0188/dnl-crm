@@ -18,6 +18,7 @@ import {
   SHEET_CHINH,
   SHEET_LUU_TRU as BAN_DO_LUU_TRU,
   SHEET_PILOT,
+  SHEET_THAM_CHIEU,
   TIEU_DE_SHEET,
   sheet_goc,
 } from '../legacy/sheets.js';
@@ -49,7 +50,7 @@ const COT_SO = new Map(
  */
 export async function lenh_extract(tc: TuyChonExtract) {
   const issues = new SoIssue('extract');
-  const can_doc = [...SHEET_PILOT, ...SHEET_LUU_TRU];
+  const can_doc = [...SHEET_PILOT, ...SHEET_LUU_TRU, ...Object.keys(SHEET_THAM_CHIEU)];
   const la_file = existsSync(tc.vao) && statSync(tc.vao).isFile();
   const thu_muc_vao = la_file ? path.dirname(tc.vao) : tc.vao;
   let sheets: Map<string, Sheet>;
@@ -61,6 +62,8 @@ export async function lenh_extract(tc: TuyChonExtract) {
     for (const o of r.o_so) {
       const goc = sheet_goc(o.sheet);
       if (COT_SO.get(goc)?.has(o.cot)) continue;
+      // Không ghi giá trị của cột không đọc (lương, số tiền đề xuất) vào issue.
+      if (SHEET_THAM_CHIEU[goc] && !SHEET_THAM_CHIEU[goc].includes(o.cot)) continue;
       issues.them({
         muc_do: 'canh_bao',
         bang: o.sheet,
@@ -91,6 +94,7 @@ export async function lenh_extract(tc: TuyChonExtract) {
     sheet: {},
   };
   for (const ten of can_doc) {
+    if (ten in SHEET_THAM_CHIEU) continue;
     const s = sheets.get(ten);
     const mong_doi = TIEU_DE_SHEET[sheet_goc(ten)]!;
     if (!s) {
@@ -130,6 +134,23 @@ export async function lenh_extract(tc: TuyChonExtract) {
     // Bí mật trong cài đặt cũ không rời file export (`mapping/cai-dat.ts`).
     const sha = ghi_csv(path.join(tc.ra, `${ten}.csv`), cot, che_sheet({ ...s, ten }).dong);
     manifest.sheet[ten] = { so_dong: s.dong.length, sha256: sha };
+  }
+
+  for (const [ten, cot] of Object.entries(SHEET_THAM_CHIEU)) {
+    const s = sheets.get(ten);
+    const thieu = s ? cot.filter((c) => !s.cot.includes(c)) : [];
+    if (!s || thieu.length > 0) {
+      issues.them({
+        muc_do: 'canh_bao',
+        bang: ten,
+        ma_loi: s ? 'thieu_cot' : 'thieu_sheet',
+        thong_diep: 'Phiếu chi từ đề xuất hoặc lương sẽ không được đánh dấu nguồn',
+      });
+    }
+    if (!s) continue;
+    const dong = s.dong.map((d) => Object.fromEntries(cot.map((c) => [c, d[c] ?? ''])));
+    const sha = ghi_csv(path.join(tc.ra, `${ten}.csv`), [...cot], dong);
+    manifest.sheet[ten] = { so_dong: dong.length, sha256: sha };
   }
 
   const seq = tc.seq ?? path.join(thu_muc_vao, TEN_SEQ);

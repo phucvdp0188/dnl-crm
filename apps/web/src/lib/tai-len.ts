@@ -7,6 +7,7 @@ export type LoaiTep = S['FileOwner'];
 
 /** Quyền ghi theo loại bản ghi; API kiểm lại và còn kiểm phạm vi. */
 export const QUYEN_TAI: Record<LoaiTep, MaQuyen> = {
+  thu_chi: 'DT_QL',
   chung_tu: 'HS_SUA',
   bao_cao: 'BC_LAP',
   hop_dong: 'HD_SUA',
