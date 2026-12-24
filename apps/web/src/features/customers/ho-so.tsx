@@ -6,6 +6,7 @@ import { CacTruong, Truong } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { ngay, nhan } from '../../lib/dinh-dang';
 import type { S } from '../../lib/kieu';
+import { TenNguoiGioiThieu } from '../doi-tac/ten';
 
 const coKhong = (v: boolean | null) => (v === null ? null : v ? 'Có' : 'Không');
 const lienKet = (url: string | null | undefined) =>
@@ -61,7 +62,9 @@ export function HoSoKhach({ d }: { d: S['Customer360'] }) {
       <Truong ten="Đổi trạng thái ngày">{ngayHoacTrong(k.ngay_doi_tt)}</Truong>
       <Truong ten="Lý do đổi trạng thái">{k.ly_do_tt}</Truong>
       <Truong ten="Nguồn khách">{nhan('NGUON_KH', k.nguon_khach)}</Truong>
-      <Truong ten="Người giới thiệu">{k.ngt_code}</Truong>
+      <Truong ten="Người giới thiệu">
+        {k.ngt_code ? <TenNguoiGioiThieu ma={k.ngt_code} /> : null}
+      </Truong>
       <Truong ten="Đối tác gửi dịch vụ">{k.la_doi_tac_gui ? 'Có' : null}</Truong>
       {k.la_doi_tac_gui || k.dau_moi_dt ? (
         <Truong ten="Đầu mối gửi yêu cầu">{k.dau_moi_dt}</Truong>

@@ -4,8 +4,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, lay } from '../lib/api';
-import { useNhanVien, useTre } from '../lib/hooks';
-import { O, OChon } from './ui';
+import { useGhi, useNhanVien, useQuyen, useTre } from '../lib/hooks';
+import { LoiHop, O, OChon } from './ui';
+
+/**
+ * Hợp đồng ghi nhầm hai dấu `::` (K18) còn máy chủ nhận một dấu. Sửa `openapi.yaml` xong thì dòng này
+ * báo lỗi kiểu: gọi thẳng đường dẫn rồi bỏ hằng này.
+ */
+const DUONG_THEM_NHANH = '/v1/referrers:quick' as '/v1/referrers::quick';
+
+/** Ô nằm trong form cha: Enter không được gửi cả form. */
+const chanEnter = (e: { key: string; preventDefault: () => void }) => {
+  if (e.key === 'Enter') e.preventDefault();
+};
 
 interface LuaChon {
   ma: string;
@@ -146,5 +157,148 @@ export function ChonNhanVien({
       value={giaTri}
       onChange={(e) => doi(e.target.value)}
     />
+  );
+}
+
+/** Đối tác cho ô chọn; người đã ngừng chỉ hiện khi đang được chọn. */
+export function ChonDoiTac({
+  ten = 'Đối tác',
+  giaTri,
+  doi,
+  theo = 'code',
+  trong = '— Không —',
+  required,
+  disabled,
+}: {
+  ten?: string;
+  giaTri: string;
+  doi: (v: string) => void;
+  /** Giá trị lưu là mã đối tác (đơn, dịch vụ) hay uuid (tài khoản). */
+  theo?: 'code' | 'id';
+  trong?: string;
+  required?: boolean;
+  disabled?: boolean;
+}) {
+  const q = useQuery({
+    queryKey: ['partners', 'options'],
+    queryFn: () => lay(api.GET('/v1/partners/options')),
+  });
+  const luaChon = (q.data?.rows ?? [])
+    .filter((d) => d.trang_thai !== 'ngung' || d[theo] === giaTri)
+    .map((d) => ({ ma: d[theo], nhan: `${d.code} · ${d.ten_dt}` }));
+  if (giaTri && !luaChon.some((l) => l.ma === giaTri)) {
+    luaChon.unshift({ ma: giaTri, nhan: q.data ? giaTri : 'Đang chọn' });
+  }
+  return (
+    <OChon
+      ten={ten}
+      trong={trong}
+      required={required}
+      disabled={disabled}
+      luaChon={luaChon}
+      goiY={q.error ? q.error.message : undefined}
+      value={giaTri}
+      onChange={(e) => doi(e.target.value)}
+    />
+  );
+}
+
+/** Giá trị là mã người giới thiệu (`GTxxxx`); nút "Thêm nhanh" tạo theo tên và SĐT (trùng SĐT thì chọn người đã có). */
+export function ChonNguoiGioiThieu({
+  ten = 'Người giới thiệu',
+  giaTri,
+  doi,
+  trong = '— Không có —',
+}: {
+  ten?: string;
+  giaTri: string;
+  doi: (ma: string) => void;
+  trong?: string;
+}) {
+  const coQuyen = useQuyen();
+  const themDuoc = (['CO_HOI', 'DH_SUA', 'KH_SUA', 'HH_QL', 'HD_SUA'] as const).some((m) =>
+    coQuyen(m),
+  );
+  const q = useQuery({
+    queryKey: ['referrers', 'options'],
+    queryFn: () => lay(api.GET('/v1/referrers/options')),
+  });
+  const [them, setThem] = useState(false);
+  const [moi, setMoi] = useState({ ho_ten: '', sdt: '' });
+  const [daCo, setDaCo] = useState('');
+  const m = useGhi(
+    (body: { ho_ten: string; sdt: string }, khoa) =>
+      lay(
+        api.POST(DUONG_THEM_NHANH, {
+          params: { header: { 'Idempotency-Key': khoa } },
+          body,
+        }),
+      ),
+    (n) => {
+      doi(n.code);
+      setThem(false);
+      setMoi({ ho_ten: '', sdt: '' });
+      setDaCo(n.da_co ? `Số điện thoại đã có: chọn ${n.code} · ${n.ho_ten}.` : '');
+    },
+  );
+  const luaChon = (q.data?.rows ?? [])
+    .filter((n) => n.trang_thai !== 'ngung' || n.code === giaTri)
+    .map((n) => ({ ma: n.code, nhan: [n.code, n.ho_ten, n.sdt].filter(Boolean).join(' · ') }));
+  if (giaTri && !luaChon.some((l) => l.ma === giaTri)) {
+    luaChon.unshift({ ma: giaTri, nhan: giaTri });
+  }
+  return (
+    <>
+      <OChon
+        ten={ten}
+        trong={trong}
+        luaChon={luaChon}
+        goiY={q.error ? q.error.message : daCo || undefined}
+        value={giaTri}
+        onChange={(e) => {
+          setDaCo('');
+          doi(e.target.value);
+        }}
+      />
+      {!themDuoc ? null : them ? (
+        <fieldset className="nhom-o rong">
+          <legend>Thêm nhanh người giới thiệu</legend>
+          <div className="nhom-luoi c2">
+            <O
+              ten="Họ tên người giới thiệu"
+              value={moi.ho_ten}
+              onChange={(e) => setMoi((x) => ({ ...x, ho_ten: e.target.value }))}
+              onKeyDown={chanEnter}
+            />
+            <O
+              ten="SĐT người giới thiệu"
+              inputMode="tel"
+              value={moi.sdt}
+              onChange={(e) => setMoi((x) => ({ ...x, sdt: e.target.value }))}
+              onKeyDown={chanEnter}
+            />
+          </div>
+          <LoiHop loi={m.error} />
+          <div className="nhom-nut">
+            <button
+              type="button"
+              disabled={m.isPending || !moi.ho_ten.trim()}
+              onClick={() => m.mutate({ ho_ten: moi.ho_ten.trim(), sdt: moi.sdt.trim() })}
+            >
+              Thêm
+            </button>
+            <button type="button" onClick={() => setThem(false)}>
+              Bỏ
+            </button>
+          </div>
+        </fieldset>
+      ) : (
+        <div className="o">
+          <button type="button" onClick={() => setThem(true)}>
+            Thêm người giới thiệu mới
+          </button>
+        </div>
+      )}
+    </>
   );
 }

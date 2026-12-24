@@ -23,7 +23,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **16 phần lớn đã có, 10 một phần, 10 chưa có**. Đếm theo dòng trong các bảng dưới: 137 ✅, 35 🟡, 44 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **16 phần lớn đã có, 10 một phần, 10 chưa có**. Đếm theo dòng trong các bảng dưới: 139 ✅, 34 🟡, 43 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
@@ -36,7 +36,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 07 | Chiến dịch ZNS | 0 | 0 | 5 | Chưa có |
 | 08 | Khách hàng | 11 | 2 | 2 | Phần lớn đã có |
 | 09 | Cơ hội | 4 | 1 | 2 | Một phần |
-| 10 | Người liên hệ | 6 | 1 | 2 | Phần lớn đã có |
+| 10 | Người liên hệ | 6 | 2 | 1 | Phần lớn đã có |
 | 11 | Tổng quan bán hàng | 2 | 0 | 0 | Phần lớn đã có |
 | 12 | Đơn hàng | 6 | 4 | 1 | Một phần |
 | 13 | Gia hạn dịch vụ | 5 | 0 | 0 | Phần lớn đã có |
@@ -54,8 +54,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 25 | Báo cáo công việc (nhân viên) | 0 | 0 | 1 | Chưa có |
 | 26 | Bàn giao | 0 | 0 | 2 | Chưa có |
 | 27 | Công nợ | 11 | 4 | 0 | Phần lớn đã có |
-| 28 | Đối tác & phải trả | 0 | 3 | 0 | Một phần |
-| 29 | Người giới thiệu | 0 | 2 | 0 | Một phần |
+| 28 | Đối tác & phải trả | 1 | 2 | 0 | Một phần |
+| 29 | Người giới thiệu | 1 | 1 | 0 | Một phần |
 | 30 | Sổ thu chi | 0 | 0 | 3 | Chưa có |
 | 31 | Lãi lỗ | 0 | 0 | 1 | Chưa có |
 | 32 | Người dùng | 4 | 0 | 0 | Phần lớn đã có |
@@ -166,7 +166,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Kiểm trùng MST | ✅ | `A/crm/customers.service.ts` `kiemTrungMst` |
 | Trên form web: tên, MST, loại khách, loại hình, lĩnh vực, địa chỉ, đại diện, chức vụ, SĐT, email, VAT, kỳ kê khai, trạng thái, 3 người phụ trách, ghi chú | ✅ | `FormKhach` |
 | Mã định danh, XNK/phụ thu, có lao động, ngày bắt đầu, tình trạng DN, nguồn, CCCD/ngày/nơi cấp, tên DN dự kiến, đầu mối chính | ✅ | S36: `W/customers/form.tsx`, ẩn/hiện theo loại khách |
-| Đóng KPCĐ, hạn BHXH/KPCĐ, giấy phép, người giới thiệu, đối tác gửi dịch vụ, đầu mối gửi yêu cầu, khách do đối tác gửi, thư mục Drive | 🟡 | S36: đủ trừ người giới thiệu (chỉ xem mã, K18); giấy phép chỉ nhận link |
+| Đóng KPCĐ, hạn BHXH/KPCĐ, giấy phép, người giới thiệu, đối tác gửi dịch vụ, đầu mối gửi yêu cầu, khách do đối tác gửi, thư mục Drive | 🟡 | S36, S83 (chọn người giới thiệu); giấy phép chỉ nhận link |
 | Thông báo CQT, cơ quan thuế/BHXH quản lý (`KH_CoQuan`) | 🟡 | K08: bảng, API, ETL; web K09 |
 | Thêm/sửa dịch vụ khách đang dùng (mức phí riêng, kỳ thu, giảm giá, hạn thu, trạng thái) | ✅ | S36: `W/customers/dich-vu.tsx` (giá cần `KH_PHI`) |
 | Gắn/gỡ người liên hệ, vai trò, nhận thông báo | ✅ | S36: `W/customers/lien-he.tsx` |
@@ -193,7 +193,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 |---|---|---|
 | Danh sách, tìm, lọc người phụ trách | ✅ | `W/contacts/index.tsx`, `/v1/contacts` |
 | Họ tên, điện thoại, email, chức danh, địa chỉ, ghi chú, NV chăm sóc | ✅ | `/v1/contacts` |
-| Cờ người giới thiệu, lọc theo người giới thiệu | ❌ | |
+| Cờ người giới thiệu, lọc theo người giới thiệu | 🟡 | S83: nhãn trên danh sách, tên người giới thiệu ở chi tiết; chưa lọc được (`/v1/contacts` chưa có tham số) |
 | Nhiều DN mỗi người (xem) | ✅ | mục Doanh nghiệp ở trang chi tiết |
 | Sửa quan hệ theo DN (vai trò, nhận tin, loại tin, kênh) | ✅ | S36: ở hồ sơ khách; trang người liên hệ gắn thêm doanh nghiệp |
 | Liên kết Zalo theo người, gửi mã từ hồ sơ | ✅ | `W/zalo/lien-he.tsx`, `/v1/contacts/{id}/zalo` (mã liên kết, đổi mã, gỡ); chưa thử với OA thật |
@@ -393,16 +393,16 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Danh mục đối tác (tên, MST, địa chỉ, liên hệ, ngân hàng, nợ đầu kỳ, hoa hồng mặc định, trạng thái) | 🟡 | S82: `/v1/partners`, ETL `DoiTac`; chưa có web (K19) |
-| Đơn NCC, xác nhận qua Zalo, phải trả, thanh toán, đối chiếu, nhập đơn cũ | 🟡 | S82: phải trả, chi trả, nhận hoa hồng NCC, xác nhận khách đã trả NCC, đối chiếu (dữ liệu); chưa có web; chưa có gửi Zalo/email cho đối tác, PDF, nhập đơn cũ từ file |
-| Tài khoản vai trò Nhà cung cấp | 🟡 | S82: `users.doi_tac_id` chuyển từ `MaDT` và kiểm tồn tại; chưa có cổng đối tác |
+| Danh mục đối tác (tên, MST, địa chỉ, liên hệ, ngân hàng, nợ đầu kỳ, hoa hồng mặc định, trạng thái) | ✅ | S82: `/v1/partners`, ETL `DoiTac`; S83: `W/partners` (`features/doi-tac`) |
+| Đơn NCC, xác nhận qua Zalo, phải trả, thanh toán, đối chiếu, nhập đơn cũ | 🟡 | S82 + S83: phải trả, chi trả, nhận hoa hồng NCC, xác nhận khách đã trả NCC, đối chiếu (xuất Excel), khách gửi đối tác (xem, sửa; chưa tạo được lượt); chưa có gửi Zalo/email cho đối tác, PDF, nhập đơn cũ từ file |
+| Tài khoản vai trò Nhà cung cấp | 🟡 | S82: `users.doi_tac_id` chuyển từ `MaDT` và kiểm tồn tại; S83: chọn đối tác khi tạo, sửa tài khoản; chưa có cổng đối tác |
 
 ### 29. Người giới thiệu
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Danh mục (họ tên, SĐT, email, nghề, tỷ lệ, ngân hàng, trạng thái, tỷ lệ chờ duyệt, cách tính NCC thu trực tiếp) | 🟡 | S82: `/v1/referrers` (thêm nhanh theo SĐT), ETL `NguoiGioiThieu`; chưa có web |
-| Tính hoa hồng, duyệt, chốt kỳ, lịch sử chi, nhập cũ | 🟡 | S82: `/v1/commissions` (chốt, điều chỉnh, chi, hủy chốt), ETL `HoaHong`; chưa có web, chưa nhập cũ từ file |
+| Danh mục (họ tên, SĐT, email, nghề, tỷ lệ, ngân hàng, trạng thái, tỷ lệ chờ duyệt, cách tính NCC thu trực tiếp) | ✅ | S82: `/v1/referrers` (thêm nhanh theo SĐT), ETL `NguoiGioiThieu`; S83: `W/referrers`, ô chọn trên đơn và khách |
+| Tính hoa hồng, duyệt, chốt kỳ, lịch sử chi, nhập cũ | 🟡 | S82: `/v1/commissions`, ETL `HoaHong`; S83: `W/commissions` (chốt, điều chỉnh, chi, hủy chốt), duyệt tỷ lệ; chưa nhập cũ từ file |
 
 ### 30. Sổ thu chi
 
@@ -427,7 +427,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Tìm, lọc vai trò/trạng thái, thêm, sửa, khóa/mở, đặt lại mật khẩu, đăng nhập cuối | ✅ | `W/users/index.tsx`, `/v1/user-accounts` |
 | Trường: tên đăng nhập, họ tên, vai trò, mảng, quản lý trực tiếp, SĐT, email (mật khẩu tạm do hệ sinh, giữ cách mới) | ✅ | như trên |
 | Lọc theo mảng | ✅ | `W/users/index.tsx` (S54), API `?mang=` (S53) |
-| Liên kết DN (tài khoản khách), nhà cung cấp (tài khoản NCC) | ✅ | `W/users/index.tsx`, `lib/nguoi-dung.ts` (S54): tạo và sửa liên kết, chỉ Admin; mã đối tác nhập tay (uuid) vì chưa có bảng đối tác, API chưa kiểm tồn tại (K18) |
+| Liên kết DN (tài khoản khách), nhà cung cấp (tài khoản NCC) | ✅ | `W/users/index.tsx`, `lib/nguoi-dung.ts` (S54): tạo và sửa liên kết, chỉ Admin; chọn đối tác từ danh sách (S83) |
 
 ### 33. Sao lưu dữ liệu
 

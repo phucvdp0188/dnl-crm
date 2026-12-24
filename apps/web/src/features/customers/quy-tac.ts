@@ -36,6 +36,7 @@ export function tuKhach(k: S['Customer'] | undefined) {
     tinh_trang: k?.tinh_trang ?? '',
     trang_thai: k?.trang_thai ?? '',
     nguon_khach: k?.nguon_khach ?? '',
+    ngt_code: k?.ngt_code ?? '',
     la_doi_tac_gui: k?.la_doi_tac_gui ? 'true' : 'false',
     dau_moi_dt: k?.dau_moi_dt ?? '',
     kh_gui_id: k?.kh_gui_id ?? '',

@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ChonKhach, ChonLienHe, ChonNhanVien } from '../../components/chon';
+import { ChonKhach, ChonLienHe, ChonNguoiGioiThieu, ChonNhanVien } from '../../components/chon';
 import { Form, Nhom, O, OChon, OVan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { luaChon } from '../../lib/dinh-dang';
@@ -104,6 +104,7 @@ export function FormKhach({ k, xong }: { k?: S['Customer']; xong: (k: S['Custome
         {chonDs('tinh_trang', 'Tình trạng doanh nghiệp', luaChon('TINH_TRANG_DN'))}
         {chonDs('trang_thai', 'Trạng thái hợp tác', luaChon('TT_KH'))}
         {chonDs('nguon_khach', 'Nguồn khách', luaChon('NGUON_KH'))}
+        <ChonNguoiGioiThieu giaTri={v.ngt_code} doi={chon('ngt_code')} />
         <OChon
           ten="Là đối tác gửi dịch vụ"
           luaChon={LA_CO}

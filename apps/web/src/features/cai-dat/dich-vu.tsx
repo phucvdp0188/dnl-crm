@@ -7,7 +7,7 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { ChonKhach } from '../../components/chon';
+import { ChonDoiTac, ChonKhach } from '../../components/chon';
 import {
   Bang,
   Form,
@@ -54,6 +54,9 @@ function OTheoKieu({
   khoa: boolean;
 }) {
   const gt = v[o.k];
+  if (o.k === 'doi_tac_code') {
+    return <ChonDoiTac giaTri={gt} disabled={khoa} doi={(ma) => dat(o.k, ma)} />;
+  }
   switch (o.kieu) {
     case 'chon':
       return (

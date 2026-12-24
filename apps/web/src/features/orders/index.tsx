@@ -35,6 +35,8 @@ import type { S } from '../../lib/kieu';
 import { FormDuAn } from '../projects/form';
 import { layHetTrang, tenTepXuat } from '../../lib/xuat';
 import { FormDon } from './form';
+import { TenNguoiGioiThieu } from '../doi-tac/ten';
+import { NutNccDaThu } from './ncc';
 import { bangXuatDon } from './xuat';
 
 type TtDon = NonNullable<S['Order']['trang_thai']>;
@@ -275,6 +277,20 @@ export function ChiTietDon({ id }: { id: string }) {
                         <Link href={`/quotes/${d.bao_gia_id}`}>Xem báo giá</Link>
                       </Truong>
                     ) : null}
+                    <Truong ten="Người giới thiệu">
+                      {d.ngt_code ? <TenNguoiGioiThieu ma={d.ngt_code} /> : null}
+                    </Truong>
+                    {d.hhngt_gt ? (
+                      <Truong ten="Hoa hồng người giới thiệu (phần NCC thu)">
+                        {tien(d.hhngt_gt)}
+                      </Truong>
+                    ) : null}
+                    {d.tt_hoa_hong_ncc ? (
+                      <Truong ten="Hoa hồng NCC trả công ty">
+                        {tien(d.hoa_hong_ncc)} · đã nhận {tien(d.hhncc_da_nhan)} ·{' '}
+                        {nhan('TT_HHNCC', d.tt_hoa_hong_ncc)}
+                      </Truong>
+                    ) : null}
                     <Truong ten="Ghi chú">{d.ghi_chu}</Truong>
                   </CacTruong>
                 </The>
@@ -288,6 +304,23 @@ export function ChiTietDon({ id }: { id: string }) {
                       { ten: 'Đơn giá', so: true, o: (l) => tien(l.don_gia) },
                       { ten: 'VAT', so: true, o: (l) => tien(l.tien_vat) },
                       { ten: 'Thành tiền', so: true, o: (l) => tien(l.thanh_tien) },
+                      ...(d.dong.some((l) => l.cach_ban === 'gioi_thieu_ncc_thu')
+                        ? [
+                            {
+                              ten: 'Khách trả NCC',
+                              o: (l: S['OrderLine']) =>
+                                l.cach_ban === 'gioi_thieu_ncc_thu' ? (
+                                  <NutNccDaThu
+                                    donId={d.id}
+                                    dong={l}
+                                    suaDuoc={coQuyen('DH_SUA') && d.trang_thai !== 'huy'}
+                                  />
+                                ) : (
+                                  '—'
+                                ),
+                            },
+                          ]
+                        : []),
                     ]}
                   />
                 </The>
