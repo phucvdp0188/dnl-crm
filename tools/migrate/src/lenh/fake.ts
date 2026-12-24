@@ -10,7 +10,7 @@ import {
 import { Faker, base, en, vi } from '@faker-js/faker';
 import path from 'node:path';
 import { ghi_csv, ghi_manifest, tao_thu_muc, type Dong, type Manifest } from '../io.js';
-import { SHEET_LUU_TRU, TIEU_DE_SHEET, sheet_goc } from '../legacy/sheets.js';
+import { SHEET_LUU_TRU, SHEET_THAM_CHIEU, TIEU_DE_SHEET, sheet_goc } from '../legacy/sheets.js';
 import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
 import { BANG } from '../mapping/spec.js';
 import { trang_thai_tu_so } from './cong-no.js';
@@ -46,6 +46,8 @@ export interface BoDuLieuGia {
   cot_so: Map<string, Set<string>>;
   /** Ô cố ý ghi dạng số trong cột chuỗi (giả lập Sheets làm mất số 0), chỉ khi `loi`. */
   o_so_hoa: Array<{ sheet: string; code: string; cot: string }>;
+  /** Sheet chỉ đọc vài cột mã (`SHEET_THAM_CHIEU`), ghi ra cùng các sheet khác. */
+  tham_chieu: Map<string, Dong[]>;
 }
 
 const nhan = (ten: TenEnum) => Object.values(ENUM_NGHIEP_VU[ten].nhan_cua_ma);
@@ -1313,7 +1315,20 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
     cot_so.set(b.sheet, s);
   }
   for (const [chinh, lt] of Object.entries(SHEET_LUU_TRU)) cot_so.set(lt, cot_so.get(chinh)!);
-  return { sheet, seq, cot_so, o_so_hoa };
+  // Phiếu chi "Nhân viên" đầu tiên sinh từ đề xuất, tiếp theo là chi lương (không dùng faker để
+  // dữ liệu các sheet khác không đổi).
+  const chi_nv = tt
+    .filter((t) => t.Loai === 'Chi' && t.DoiTuong === 'Nhân viên')
+    .map((t) => t.MaTT!);
+  const tham_chieu = new Map<string, Dong[]>([
+    ['DeXuat', chi_nv.slice(0, 3).map((MaTT, i) => ({ MaDX: ma('DX', i + 1, 5), MaTT }))],
+    [
+      'KPI_Chot',
+      chi_nv.slice(3, 5).map((MaTT1, i) => ({ ID: ma('KC', i + 1, 5), MaTT1, MaTT2: '' })),
+    ],
+  ]);
+
+  return { sheet, seq, cot_so, o_so_hoa, tham_chieu };
 }
 
 function sinh_trao_doi(
@@ -1423,20 +1438,21 @@ export async function lenh_fake(tc: TuyChonFake & { ra: string; dinh_dang: 'xlsx
     sheet: {},
     ghi_chu: [`khach=${tc.khach}`, `seed=${tc.seed}`, ...(tc.loi ? ['co_loi'] : [])],
   };
-  const tieu_de = (ten: string) => TIEU_DE_SHEET[sheet_goc(ten)]!;
+  const tieu_de = (ten: string) => SHEET_THAM_CHIEU[ten] ?? TIEU_DE_SHEET[sheet_goc(ten)]!;
+  const tat_ca = new Map([...bo.sheet, ...bo.tham_chieu]);
   const seq_dong = [...bo.seq].map(([k, v]) => ({ khoa: `seq_${k}`, gia_tri: String(v) }));
   if (tc.dinh_dang === 'xlsx') {
     const file = path.join(tc.ra, 'dnl-fake.xlsx');
-    await ghi_xlsx(file, bo, tieu_de);
+    await ghi_xlsx(file, { ...bo, sheet: tat_ca }, tieu_de);
     ghi_csv(path.join(tc.ra, 'seq.csv'), ['khoa', 'gia_tri'], seq_dong);
   } else {
-    for (const [ten, ds] of bo.sheet) {
+    for (const [ten, ds] of tat_ca) {
       const sha = ghi_csv(path.join(tc.ra, `${ten}.csv`), tieu_de(ten), ds);
       manifest.sheet[ten] = { so_dong: ds.length, sha256: sha };
     }
     ghi_csv(path.join(tc.ra, 'seq.csv'), ['khoa', 'gia_tri'], seq_dong);
   }
-  for (const [ten, ds] of bo.sheet) {
+  for (const [ten, ds] of tat_ca) {
     manifest.sheet[ten] ??= { so_dong: ds.length, sha256: '' };
   }
   ghi_manifest(tc.ra, manifest);

@@ -31,12 +31,6 @@ type Hh = S['Commission'];
 /** Dòng bảng ở chi tiết người giới thiệu không kèm hai trường tên. */
 type DongHh = Omit<Hh, 'ten_ngt' | 'ten_nguoi_chot'> & { ten_ngt: string | null };
 
-/**
- * Hợp đồng ghi nhầm hai dấu `::` (K18) còn máy chủ nhận một dấu. Sửa `openapi.yaml` xong thì dòng này
- * báo lỗi kiểu: gọi thẳng đường dẫn rồi bỏ hằng này.
- */
-const DUONG_CHOT = '/v1/commissions:close' as '/v1/commissions::close';
-
 const useNguoiGt = () =>
   useQuery({
     queryKey: ['referrers', 'options'],
@@ -58,7 +52,7 @@ export function FormChot({ ngtCode, xong }: { ngtCode?: string; xong: () => void
   const m = useGhi(
     (body: S['CommissionClose'], khoa) =>
       lay(
-        api.POST(DUONG_CHOT, {
+        api.POST('/v1/commissions:close', {
           params: { header: { 'Idempotency-Key': khoa } },
           body,
         }),

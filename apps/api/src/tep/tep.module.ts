@@ -4,15 +4,24 @@ import { BaoCaoModule } from '../bao-cao/bao-cao.module.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
 import { OpsModule } from '../ops/ops.module.js';
 import { SalesModule } from '../sales/sales.module.js';
+import { ThuChiModule } from '../thu-chi/thu-chi.module.js';
 import { ViecDinhKyModule } from '../viec-dinh-ky/viec-dinh-ky.module.js';
 import { HoSoModule } from '../ho-so/ho-so.module.js';
 import { KhoFile } from './kho-file.js';
 import { FilesController } from './tep.controller.js';
 import { TepService } from './tep.service.js';
 
-/** File tải lên kho S3-compatible (ADR-003): chứng từ, báo cáo thuế, bản ký hợp đồng, công việc, dự án, gói HĐĐT. */
+/** File tải lên kho S3-compatible (ADR-003): chứng từ, báo cáo thuế, bản ký hợp đồng, công việc, dự án, gói HĐĐT, sổ thu chi. */
 @Module({
-  imports: [AuthModule, BaoCaoModule, OpsModule, SalesModule, ViecDinhKyModule, HoSoModule],
+  imports: [
+    AuthModule,
+    BaoCaoModule,
+    OpsModule,
+    SalesModule,
+    ViecDinhKyModule,
+    HoSoModule,
+    ThuChiModule,
+  ],
   controllers: [FilesController],
   providers: [TepService, KhoFile, IdempotencyService],
 })

@@ -652,6 +652,7 @@ export function transform(
     bang.get('fin.phan_bo_thanh_toan') ?? [],
     issues,
   );
+  hau_nguon_cu(bang.get('fin.thanh_toan') ?? [], sheets);
   hau_trung_lap_phi(bang.get('fin.cong_no') ?? [], issues);
   hau_trung_no_cu(bang.get('fin.cong_no') ?? [], issues);
   hau_rui_ro_trung(bang.get('fin.rui_ro_no') ?? [], issues);
@@ -686,6 +687,20 @@ export function transform(
     seq,
     issues,
   };
+}
+
+/** Phiếu chi do đề xuất hoặc chi lương sinh ra (`Sales.js:tc_source_`). */
+export function hau_nguon_cu(phieu: BanGhi[], sheets: Map<string, Sheet>): void {
+  const nguon = new Map<string, 'de_xuat' | 'kpi'>();
+  const gan = (sheet: string, cot: string, loai: 'de_xuat' | 'kpi') => {
+    for (const d of sheets.get(sheet)?.dong ?? []) {
+      for (const ma of (d[cot] ?? '').split(/[,;\s]+/)) if (ma) nguon.set(ma, loai);
+    }
+  };
+  gan('DeXuat', 'MaTT', 'de_xuat');
+  gan('KPI_Chot', 'MaTT1', 'kpi');
+  gan('KPI_Chot', 'MaTT2', 'kpi');
+  for (const p of phieu) p.nguon_cu = nguon.get(String(p.code)) ?? null;
 }
 
 export const TEN_MA_TRAN = 'sys.role_permissions.json';

@@ -18,7 +18,7 @@ import {
   type Sheet,
 } from '../io.js';
 import { SoIssue, type Issue } from '../issue.js';
-import { SHEET_LUU_TRU } from '../legacy/sheets.js';
+import { SHEET_LUU_TRU, SHEET_THAM_CHIEU } from '../legacy/sheets.js';
 import { che_dong_cai_dat } from '../mapping/cai-dat.js';
 import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
 
@@ -783,6 +783,14 @@ export function an_danh(
 
   const kq = new Map<string, Sheet>();
   for (const [ten, s] of sheets) {
+    const tham_chieu = SHEET_THAM_CHIEU[ten];
+    if (tham_chieu) {
+      // Chỉ cột mã; bỏ mọi cột khác nếu thư mục vào không do `extract` tạo.
+      const cot = s.cot.filter((c) => tham_chieu.includes(c));
+      const chi_ma = s.dong.map((d) => Object.fromEntries(cot.map((c) => [c, d[c] ?? ''])));
+      kq.set(ten, { ...s, cot, dong: chi_ma });
+      continue;
+    }
     const quy_tac = QUY_TAC[ten] ?? {};
     const dong: Dong[] = s.dong.map((d, i) => {
       const moi: Dong = { ...(ten === 'CH_DanhMuc' ? che_dong_cai_dat(d) : d) };

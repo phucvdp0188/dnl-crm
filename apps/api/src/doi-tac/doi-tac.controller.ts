@@ -29,6 +29,7 @@ import {
 } from './doi-tac.service.js';
 import {
   GioiThieuDtService,
+  PartnerReferralCreateBody,
   PartnerReferralPatchBody,
   PartnerReferralQuery,
 } from './gioi-thieu-dt.service.js';
@@ -382,7 +383,28 @@ export class CommissionsController {
 /** Lượt giới thiệu khách cho đối tác (`/v1/partner-referrals`). */
 @Controller('partner-referrals')
 export class PartnerReferralsController {
-  constructor(private readonly gtd: GioiThieuDtService) {}
+  constructor(
+    private readonly gtd: GioiThieuDtService,
+    private readonly idempotency: IdempotencyService,
+  ) {}
+
+  @Post()
+  @RequirePermission('DH_SUA')
+  async create(
+    @CurrentActor() actor: UserActor,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const input = parseBody(PartnerReferralCreateBody, body);
+    return this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 201,
+      run: (tx) => this.gtd.create(tx, actor, input, requestContext(req)),
+    });
+  }
 
   @Get()
   @RequirePermission('DH_XEM')

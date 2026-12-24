@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { kiem_tep, LOAI_TEP, tham_chieu_tep, type LoaiTep, type MaQuyen } from '@dnl/domain';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import { can, type UserActor } from '../auth/actor.js';
@@ -18,6 +18,7 @@ import { tepTin } from '../db/schema/index.js';
 import { ProjectsService } from '../ops/projects.service.js';
 import { TasksService } from '../ops/tasks.service.js';
 import { ContractsService } from '../sales/contracts.service.js';
+import { ThuChiService } from '../thu-chi/thu-chi.service.js';
 import { DocumentChecklistsService } from '../viec-dinh-ky/document-checklists.service.js';
 import { HAN_URL_TAI_LEN, HAN_URL_TAI_VE, KhoFile } from './kho-file.js';
 
@@ -37,6 +38,7 @@ const QUYEN: Record<LoaiTep, { doc: MaQuyen; ghi: MaQuyen }> = {
   // Mọi người mở được dự án đều đính file vào trao đổi (`da_post_`).
   du_an: { doc: 'DA_XEM', ghi: 'DA_XEM' },
   goi_hddt: { doc: 'KH_XEM', ghi: 'TK_SUA' },
+  thu_chi: { doc: 'CN_XEM', ghi: 'DT_QL' },
 };
 
 type Tep = typeof tepTin.$inferSelect;
@@ -56,6 +58,7 @@ export class TepService {
     private readonly congViec: TasksService,
     private readonly duAn: ProjectsService,
     private readonly goiHddt: GoiHddtService,
+    private readonly thuChi: ThuChiService,
   ) {}
 
   /** Kiểm mã quyền rồi phạm vi (ngoài phạm vi: 404) qua service sở hữu bản ghi. */
@@ -74,6 +77,7 @@ export class TepService {
     if (loai === 'cong_viec') return this.congViec.choTep(tx, actor, id);
     if (loai === 'du_an') return this.duAn.choTep(tx, actor, id);
     if (loai === 'goi_hddt') return this.goiHddt.choTep(tx, actor, id);
+    if (loai === 'thu_chi') return this.thuChi.choTep(tx, actor, id);
     return this.hopDong.choTep(tx, actor, id);
   }
 
@@ -127,7 +131,8 @@ export class TepService {
     this.kho.yeuCau();
     const dich = await this.doiTuong(tx, actor, input.loai, input.doi_tuong_id, 'ghi');
     if (dich.khong_tai) throw new ProblemError(409, 'khong_tai_duoc', dich.khong_tai);
-    if (!dich.khach_hang_id) {
+    // Phiếu thu chi không gắn khách: quyền xét theo phiếu.
+    if (!dich.khach_hang_id && input.loai !== 'thu_chi') {
       throw new ProblemError(409, 'khong_tai_duoc', 'Bản ghi chưa gắn khách hàng.');
     }
     const tep = kiem_tep(input);
@@ -137,7 +142,7 @@ export class TepService {
         khachHangId: dich.khach_hang_id,
         loai: input.loai,
         doiTuongId: input.doi_tuong_id,
-        khoa: `khach_hang/${dich.khach_hang_id}/${input.loai}/${randomUUID()}.${tep.duoi}`,
+        khoa: `${dich.khach_hang_id ? `khach_hang/${dich.khach_hang_id}` : 'noi_bo'}/${input.loai}/${randomUUID()}.${tep.duoi}`,
         tenGoc: tep.ten_file,
         contentType: tep.content_type,
         kichThuoc: input.kich_thuoc,
@@ -210,20 +215,23 @@ export class TepService {
   /** Mọi phiên bản đã tải xong của một bản ghi, mới nhất trước. */
   async list(actor: UserActor, query: z.infer<typeof FileQuery>) {
     const dich = await this.doiTuong(this.db, actor, query.loai, query.doi_tuong_id, 'doc');
-    const ds = dich.khach_hang_id
-      ? await this.db
-          .select()
-          .from(tepTin)
-          .where(
-            and(
-              eq(tepTin.loai, query.loai),
-              eq(tepTin.doiTuongId, query.doi_tuong_id),
-              eq(tepTin.khachHangId, dich.khach_hang_id),
-              eq(tepTin.trangThai, 'san_sang'),
-            ),
-          )
-          .orderBy(desc(tepTin.createdAt), desc(tepTin.id))
-      : [];
+    const ds =
+      dich.khach_hang_id || query.loai === 'thu_chi'
+        ? await this.db
+            .select()
+            .from(tepTin)
+            .where(
+              and(
+                eq(tepTin.loai, query.loai),
+                eq(tepTin.doiTuongId, query.doi_tuong_id),
+                dich.khach_hang_id
+                  ? eq(tepTin.khachHangId, dich.khach_hang_id)
+                  : isNull(tepTin.khachHangId),
+                eq(tepTin.trangThai, 'san_sang'),
+              ),
+            )
+            .orderBy(desc(tepTin.createdAt), desc(tepTin.id))
+        : [];
     return { rows: await this.views(this.db, ds) };
   }
 

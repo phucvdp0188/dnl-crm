@@ -224,8 +224,8 @@ Sau merge (chủ dự án):
 - [ ] Chạy lại kỳ đã chốt không đổi số; trùng SĐT liên kết đúng người.
 
 **K20 / K21 – Thu chi, lãi lỗ**
-- [ ] Một khoản chỉ vào sổ một lần (phiếu công nợ và phiếu khác).
-- [ ] Tiền thu không bị tính là doanh thu; so cùng kỳ đúng khi kỳ trống.
+- [x] Một khoản chỉ vào sổ một lần (phiếu công nợ và phiếu khác). (S84)
+- [x] Tiền thu không bị tính là doanh thu; so cùng kỳ đúng khi kỳ trống. (S84)
 - [ ] Một tháng khớp bảng DNL đã duyệt.
 
 ### Đợt C

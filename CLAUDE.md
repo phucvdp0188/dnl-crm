@@ -88,6 +88,8 @@ Thông tin công ty (S78): `GET`/`PATCH /v1/settings/company` (`CAIDAT`), `apps/
 
 Đối tác, người giới thiệu, hoa hồng (K18): `/v1/partners`, `/v1/referrers`, `/v1/commissions`, `/v1/partner-referrals`; module `apps/api/src/doi-tac`, quy tắc thuần ở `@dnl/domain` `doi-tac.ts`, `hoa-hong.ts` (golden `docs/input/golden/hoa-hong`). Quyền `DT_QL`, `HH_QL`, không lọc theo mảng. Phiếu có `doi_tuong = 'doi_tac'` (kể cả hoa hồng NCC gắn đơn, khách) không phải tiền của khách: mọi chỗ cộng tiền khách phải loại.
 
+Sổ thu chi, lãi lỗ (K20): `/v1/cash-entries` (xem `CN_XEM`, ghi `DT_QL`), `/v1/profit-loss` (`GIA_NHAP` hoặc `DT_QL`), module `apps/api/src/thu-chi`, quy tắc thuần ở `@dnl/domain` `thu-chi.ts`, `lai-lo.ts`. Một bảng `fin.thanh_toan`; trường được sửa, hủy tùy chứng từ gốc (`quyen_tren_phieu`), hủy là xóa mềm, mọi chỗ cộng tiền phải lọc `deleted_at`. Phiếu loại mới phải xét dòng lãi lỗ.
+
 Gia hạn dịch vụ có thời hạn và chữ ký số (S18): `/v1/term-services`, `/v1/digital-signatures`, `/v1/renewals` (không phải `/v1/extensions`, đó là gia hạn thanh toán); module `apps/api/src/gia-han-dich-vu`, quy tắc thuần ở `@dnl/domain` `gia-han-dich-vu.ts`. Job nhắc chỉ tạo việc và thông báo trong app, không gửi email. Mốc nhắc và ngưỡng tạo việc là cài đặt `GH_MocNhac`, `GH_NguongTaoViec` (`/v1/settings/renewals`, mặc định 60/30/15/7/0 và 30 ngày).
 
 Hồ sơ & dữ liệu (K08, menu 22): `/v1/tax-debts`, `/v1/insurance-debts` (nợ thuế, BHXH/KPCĐ; mảng Pháp lý không xem), `/v1/einvoice-packages`, `/v1/customers/{id}/agencies`, `/v1/monthly-invoices/missing`, `/v1/monthly-invoices:mark-none`; module `apps/api/src/ho-so`, quy tắc thuần ở `@dnl/domain` `ho-so.ts`, `hddt.ts`. Không lưu mật khẩu thuế, BHXH của khách.

@@ -745,6 +745,8 @@ Cơ quan thuế, BHXH… quản lý khách và tài khoản nộp tiền (K08). 
 | `TenDoiTuong` | `ten_doi_tuong` | text | `giu` |
 <!-- /sinh -->
 
+`fin.thanh_toan.nguon_cu` không có cột nguồn trên sheet `ThanhToan` (S84): suy từ hai sheet **chỉ đọc cột mã**, chưa chuyển (K22, K26). `DeXuat.MaTT` cho `de_xuat`, `KPI_Chot.MaTT1`/`MaTT2` cho `kpi`, còn lại null (`Sales.js:tc_source_`). `extract` chỉ ghi `MaDX, MaTT` và `ID, MaTT1, MaTT2`; nội dung đề xuất và số lương không rời file export. Thiếu một trong hai sheet thì có cảnh báo và phiếu chi đó sửa được số tiền tại sổ như phiếu thường.
+
 ### 4.16 DuAn → ops.du_an (+ ops.du_an_dong_don)
 
 <!-- sinh:bang:DuAn -->

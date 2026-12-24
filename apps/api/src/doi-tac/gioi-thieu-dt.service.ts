@@ -5,7 +5,8 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import type { UserActor } from '../auth/actor.js';
-import { invalid, notFound, tenNguoiDung, uuidRef } from '../common/chung.js';
+import { nextCode } from '../common/code-sequence.js';
+import { invalid, khachTrongPhamVi, notFound, tenNguoiDung, uuidRef } from '../common/chung.js';
 import { raApi } from '../common/cot.js';
 import { chiNhanVien } from '../common/du-lieu.js';
 import { versionConflict } from '../common/version.js';
@@ -22,6 +23,15 @@ export const PartnerReferralPatchBody = z.strictObject({
   ghi_chu: z.string().trim().max(500).optional(),
   /** Gắn đơn thì trạng thái thành "Khách đồng ý dùng". */
   don_hang_id: uuidRef,
+});
+/** Ghi nhận lượt đã gửi khách cho đối tác (`gtd_send_` kênh "Ghi nhận"): không gửi email, Zalo, không tạo đơn. */
+export const PartnerReferralCreateBody = z.strictObject({
+  khach_hang_id: z.uuid(),
+  doi_tac_codes: z.array(z.string().trim().min(1).max(40)).min(1).max(20),
+  dich_vu: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
+  noi_dung: z.string().trim().max(3000).optional(),
+  /** Bắt buộc `true`: khách đã đồng ý chuyển thông tin cho đối tác (NĐ 13/2023). */
+  dong_y_chia_se: z.boolean(),
 });
 export const PartnerReferralQuery = z.object({
   ma_dt: z.string().trim().max(40).optional(),
@@ -84,6 +94,64 @@ export class GioiThieuDtService {
       ma_don: don.find((d) => d.id === r.donHangId)?.code ?? null,
       ten_nguoi_gui: ten(r.nguoiGui),
     }));
+  }
+
+  async create(
+    tx: DbOrTx,
+    actor: UserActor,
+    input: z.infer<typeof PartnerReferralCreateBody>,
+    ctx: RequestContext,
+  ) {
+    chiNhanVien(actor);
+    const [kh] = await tx
+      .select({ id: khachHang.id, ten: khachHang.tenDn })
+      .from(khachHang)
+      .where(and(eq(khachHang.id, input.khach_hang_id), khachTrongPhamVi(this.scope, actor)));
+    if (!kh) throw notFound('Không tìm thấy khách hàng hoặc bạn không có quyền.');
+    if (!input.dong_y_chia_se) {
+      throw invalid('Cần xác nhận khách hàng đã đồng ý cho chuyển thông tin cho đối tác.');
+    }
+    const ma = [...new Set(input.doi_tac_codes)];
+    const dt = await tx
+      .select({ code: doiTac.code })
+      .from(doiTac)
+      .where(
+        and(
+          inArray(doiTac.code, ma),
+          isNull(doiTac.deletedAt),
+          sql`${doiTac.trangThai} is distinct from 'ngung'`,
+        ),
+      );
+    if (dt.length !== ma.length) throw invalid('Đối tác không tồn tại hoặc đã ngừng.');
+    const dv = input.dich_vu?.join(', ') || 'dịch vụ phù hợp';
+    const rows: Row[] = [];
+    for (const code of ma) {
+      const [row] = await tx
+        .insert(gioiThieuDt)
+        .values({
+          code: await nextCode(tx, 'sales.gioi_thieu_dt'),
+          ngayGui: new Date(),
+          khachHangId: kh.id,
+          doiTacCode: code,
+          dichVu: dv,
+          kenh: 'Ghi nhận',
+          nguoiGui: actor.id,
+          tieuDe: `Giới thiệu khách hàng ${kh.ten} – nhu cầu ${dv}`,
+          noiDung: input.noi_dung ?? null,
+          dongYChiaSe: true,
+          trangThai: 'da_gui',
+          ngayCapNhat: new Date(),
+          createdBy: actor.id,
+          updatedBy: actor.id,
+        })
+        .returning();
+      await this.audit.record(
+        { actor, action: 'gioi_thieu_dt.tao', entity: 'sales.gioi_thieu_dt', entityId: row!.id, after: row, ctx }, // prettier-ignore
+        tx,
+      );
+      rows.push(row!);
+    }
+    return { rows: await this.view(tx, rows) };
   }
 
   async list(actor: UserActor, query: z.infer<typeof PartnerReferralQuery>) {

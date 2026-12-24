@@ -56,8 +56,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 27 | Công nợ | 11 | 4 | 0 | Phần lớn đã có |
 | 28 | Đối tác & phải trả | 1 | 2 | 0 | Một phần |
 | 29 | Người giới thiệu | 1 | 1 | 0 | Một phần |
-| 30 | Sổ thu chi | 0 | 0 | 3 | Chưa có |
-| 31 | Lãi lỗ | 0 | 0 | 1 | Chưa có |
+| 30 | Sổ thu chi | 0 | 3 | 0 | Một phần |
+| 31 | Lãi lỗ | 0 | 1 | 0 | Một phần |
 | 32 | Người dùng | 4 | 0 | 0 | Phần lớn đã có |
 | 33 | Sao lưu dữ liệu | 1 | 1 | 2 | Một phần |
 | 34 | Cài đặt | 10 | 2 | 2 | Phần lớn đã có |
@@ -193,7 +193,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 |---|---|---|
 | Danh sách, tìm, lọc người phụ trách | ✅ | `W/contacts/index.tsx`, `/v1/contacts` |
 | Họ tên, điện thoại, email, chức danh, địa chỉ, ghi chú, NV chăm sóc | ✅ | `/v1/contacts` |
-| Cờ người giới thiệu, lọc theo người giới thiệu | 🟡 | S83: nhãn trên danh sách, tên người giới thiệu ở chi tiết; chưa lọc được (`/v1/contacts` chưa có tham số) |
+| Cờ người giới thiệu, lọc theo người giới thiệu | 🟡 | S83: nhãn trên danh sách, tên người giới thiệu ở chi tiết; S84: `/v1/contacts?la_ngt=&ngt_code=`; web chưa có ô lọc |
 | Nhiều DN mỗi người (xem) | ✅ | mục Doanh nghiệp ở trang chi tiết |
 | Sửa quan hệ theo DN (vai trò, nhận tin, loại tin, kênh) | ✅ | S36: ở hồ sơ khách; trang người liên hệ gắn thêm doanh nghiệp |
 | Liên kết Zalo theo người, gửi mã từ hồ sơ | ✅ | `W/zalo/lien-he.tsx`, `/v1/contacts/{id}/zalo` (mã liên kết, đổi mã, gỡ); chưa thử với OA thật |
@@ -394,7 +394,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
 | Danh mục đối tác (tên, MST, địa chỉ, liên hệ, ngân hàng, nợ đầu kỳ, hoa hồng mặc định, trạng thái) | ✅ | S82: `/v1/partners`, ETL `DoiTac`; S83: `W/partners` (`features/doi-tac`) |
-| Đơn NCC, xác nhận qua Zalo, phải trả, thanh toán, đối chiếu, nhập đơn cũ | 🟡 | S82 + S83: phải trả, chi trả, nhận hoa hồng NCC, xác nhận khách đã trả NCC, đối chiếu (xuất Excel), khách gửi đối tác (xem, sửa; chưa tạo được lượt); chưa có gửi Zalo/email cho đối tác, PDF, nhập đơn cũ từ file |
+| Đơn NCC, xác nhận qua Zalo, phải trả, thanh toán, đối chiếu, nhập đơn cũ | 🟡 | S82 + S83: phải trả, chi trả, nhận hoa hồng NCC, xác nhận khách đã trả NCC, đối chiếu (xuất Excel), khách gửi đối tác (xem, sửa; S84 thêm API ghi nhận lượt, web chưa có nút); chưa có gửi Zalo/email cho đối tác, PDF, nhập đơn cũ từ file |
 | Tài khoản vai trò Nhà cung cấp | 🟡 | S82: `users.doi_tac_id` chuyển từ `MaDT` và kiểm tồn tại; S83: chọn đối tác khi tạo, sửa tài khoản; chưa có cổng đối tác |
 
 ### 29. Người giới thiệu
@@ -408,15 +408,15 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Danh sách, lọc, Excel | ❌ | không có `GET` thu chi toàn hệ thống |
-| Phiếu thu/chi khác (loại, số tiền, ngày, hình thức, đối tượng, khoản mục, tệp, nội dung) | ❌ | bảng `fin.thanh_toan` đủ cột; API chỉ ghi thu/hoàn gắn đơn hoặc công nợ |
-| Hủy / điều chỉnh phiếu | ❌ | |
+| Danh sách, lọc, Excel | 🟡 | S84: `GET /v1/cash-entries` (lọc loại, đối tượng, hình thức, khoản mục, ngày, `q`; tổng thu, chi, tồn); web và Excel ở K21 |
+| Phiếu thu/chi khác (loại, số tiền, ngày, hình thức, đối tượng, khoản mục, tệp, nội dung) | 🟡 | S84: `POST /v1/cash-entries`, tệp loại `thu_chi`; web ở K21 |
+| Hủy / điều chỉnh phiếu | 🟡 | S84: `PATCH`, `POST /{id}:cancel` (xóa mềm, tính lại đơn và công nợ); web ở K21 |
 
 ### 31. Lãi lỗ
 
 | Tính năng | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Từ tháng–đến tháng, cùng kỳ, CSV; doanh thu theo nhóm, giảm trừ, giá vốn, lợi nhuận gộp, chi phí theo khoản mục, lợi nhuận, dòng tiền | ❌ | không có |
+| Từ tháng–đến tháng, cùng kỳ, CSV; doanh thu theo nhóm, giảm trừ, giá vốn, lợi nhuận gộp, chi phí theo khoản mục, lợi nhuận, dòng tiền | 🟡 | S84: `GET /v1/profit-loss` (golden `docs/golden-test-lai-lo.md`, chờ duyệt); web và CSV ở K21 |
 
 ## Hệ thống (32–36)
 

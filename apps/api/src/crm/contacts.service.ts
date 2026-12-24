@@ -43,6 +43,9 @@ export type ContactInput = z.infer<typeof ContactBody>;
 export const ContactQuery = z.object({
   q: z.string().trim().max(100).optional(),
   nguoi_phu_trach: z.uuid().optional(),
+  /** `true`: chỉ liên hệ đồng thời là người giới thiệu (`laNGT`). */
+  la_ngt: z.enum(['true', 'false']).optional(),
+  ngt_code: z.string().trim().max(40).optional(),
   ...pageQuery,
 });
 
@@ -112,6 +115,9 @@ export class ContactsService {
           isNull(lienHe.deletedAt),
           this.scope.contactCondition(actor),
           query.nguoi_phu_trach ? eq(lienHe.nguoiPhuTrach, query.nguoi_phu_trach) : undefined,
+          query.la_ngt === 'true' ? sql`coalesce(${lienHe.ngtCode}, '') <> ''` : undefined,
+          query.la_ngt === 'false' ? sql`coalesce(${lienHe.ngtCode}, '') = ''` : undefined,
+          query.ngt_code ? eq(lienHe.ngtCode, query.ngt_code) : undefined,
           q
             ? or(
                 ...[lienHe.code, lienHe.hoTen, lienHe.sdt, lienHe.email, lienHe.chucDanh].map((c) =>
