@@ -6,7 +6,7 @@
  * Khối hay thẻ thiếu quyền do API bỏ vắng; màn hình chỉ ẩn, không báo lỗi. Định nghĩa chỉ số: docs/handover/S50.md.
  */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { KetQua as TimKiem } from '../../components/tim-nhanh';
 import { LoiHop, The, TieuDe } from '../../components/ui';
 import { api, lay } from '../../lib/api';
@@ -26,14 +26,15 @@ import { TheChiSo } from './the-chi-so';
 export function TongQuan() {
   const me = useMe();
   const coQuyen = useQuyen();
-  const router = useRouter();
   const duong = usePathname();
   const sp = useSearchParams();
   const loc = docBoLoc(sp);
   const quanLy = coQuyen('BV_XEMCTY') || coQuyen('BV_XEMNHOM');
-  const doiLoc = (l: BoLoc) => {
-    const s = chuoiBoLoc(l);
-    router.replace(s ? `${duong}?${s}` : duong, { scroll: false });
+  // `loc` chậm một nhịp sau thao tác: dựng URL mới từ địa chỉ hiện tại và ghi ngay (`history.replaceState`, Next
+  // đồng bộ `useSearchParams`), nếu không hai lần đổi liên tiếp thì lần sau đè mất lần trước.
+  const doiLoc = (sua: (l: BoLoc) => BoLoc) => {
+    const s = chuoiBoLoc(sua(docBoLoc(new URLSearchParams(window.location.search))));
+    window.history.replaceState(null, '', s ? `${duong}?${s}` : duong);
   };
   const q = useQuery({
     queryKey: ['overview', loc],
@@ -52,7 +53,12 @@ export function TongQuan() {
           phu={`Xin chào, ${me.ho_ten}. Hôm nay ${ngay(homNay())}.${nvDangXem ? ` Đang xem: ${nvDangXem}.` : ''}`}
         />
       </div>
-      <ThanhBoLoc loc={loc} doi={doiLoc} coTheChonNv={quanLy} hienMang={mangRieng(me) === null} />
+      <ThanhBoLoc
+        loc={loc}
+        doi={(thay) => doiLoc((l) => ({ ...l, ...thay }))}
+        coTheChonNv={quanLy}
+        hienMang={mangRieng(me) === null}
+      />
       <LoiHop loi={q.error} />
       {!d && !q.error ? (
         <p className="mo" role="status">
@@ -69,7 +75,7 @@ export function TongQuan() {
           <KhachQuanLy
             k={d.khach_quan_ly}
             coTheChon={quanLy}
-            doiNv={(id) => doiLoc(doiNv(loc, id))}
+            doiNv={(id) => doiLoc((l) => doiNv(l, id))}
           />
           <KhoiDeXuat
             so={d.khach_quan_ly.de_xuat_hoan_thanh}
@@ -81,7 +87,7 @@ export function TongQuan() {
             rows={d.viec_gap}
             theoNv={d.theo_nhan_vien}
             nvChon={loc.nv}
-            doiNv={(id) => doiLoc(doiNv(loc, id))}
+            doiNv={(id) => doiLoc((l) => doiNv(l, id))}
           />
         </>
       ) : null}
