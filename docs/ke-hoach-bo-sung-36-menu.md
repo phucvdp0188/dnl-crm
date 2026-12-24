@@ -59,7 +59,7 @@ K12–K21 bắt buộc trước chuyển hẳn (riêng phần menu 11 làm sau; 
 | K16 | S50 | **API công nợ còn thiếu** (27, 13): danh sách phiếu thu, lập nhiều tháng, QR/đề nghị thanh toán, nhập nợ cũ, hóa đơn đầu ra, đối chiếu hàng loạt; email gia hạn hàng loạt; lỗi nhắc ở S24 | api, dom | email thật cần Q22 của S7-M3 | Opus, high |
 | K17 | S51 | **Web công nợ, gia hạn** (27, 13) | web | K16 | Sonnet, medium |
 | K18 | S52 (làm ở S82) | **Đối tác & người giới thiệu – domain + API** (28, 29): danh mục, phải trả, hoa hồng, chốt kỳ; etl `DoiTac`, `NguoiGioiThieu`, `HoaHong`, `GioiThieuDT` | dom, api, etl | C10; golden | Opus, xhigh |
-| K19 | S53 | **Web đối tác, người giới thiệu** (28, 29, 10) | web | K18 | Sonnet, medium |
+| K19 | S53 (làm ở S83) | **Web đối tác, người giới thiệu** (28, 29, 10) | web | K18 | Sonnet, medium |
 | K20 | S54 | **Sổ thu chi & Lãi lỗ – domain + API** (30, 31): phiếu khác, hủy/điều chỉnh, dòng lãi lỗ | dom, api | K18; C11; golden | Opus, xhigh |
 | K21 | S55 | **Web sổ thu chi, lãi lỗ** (30, 31) | web | K20 | Sonnet, medium |
 

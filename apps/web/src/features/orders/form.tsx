@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ChonKhach, ChonNhanVien } from '../../components/chon';
+import { ChonDoiTac, ChonKhach, ChonNguoiGioiThieu, ChonNhanVien } from '../../components/chon';
 import { Form, Nhom, O, OChon, OVan, XungDotPhienBan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
-import { luaChon, tien } from '../../lib/dinh-dang';
+import { luaChon, phanTichTien, tien } from '../../lib/dinh-dang';
 import { useDichVu, useGhi, useMe, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import {
@@ -77,7 +77,12 @@ export function FormDon({
   );
 
   function gui() {
-    const l = (!don && !khach ? 'Chọn khách hàng.' : null) ?? kiemDongDon(dong);
+    const l =
+      (!don && !khach ? 'Chọn khách hàng.' : null) ??
+      (phanTichTien(v.hhngt_gt).loi
+        ? 'Hoa hồng người giới thiệu phải là số nguyên không âm (VND).'
+        : null) ??
+      kiemDongDon(dong);
     setLoiWeb(l ? new Error(l) : null);
     if (l) return;
     if (don) {
@@ -138,6 +143,20 @@ export function FormDon({
             value={v.ty_le_hh}
             onChange={dat('ty_le_hh')}
             goiY="0–100; đơn phải có người giới thiệu."
+          />
+        ) : null}
+        <ChonNguoiGioiThieu
+          giaTri={v.ngt_code}
+          doi={(ma) => setV((x) => ({ ...x, ngt_code: ma }))}
+          trong={don ? '— Không có —' : '— Theo khách hàng —'}
+        />
+        {thayHh ? (
+          <O
+            ten="Hoa hồng người giới thiệu phần NCC thu (₫)"
+            inputMode="numeric"
+            value={v.hhngt_gt}
+            onChange={dat('hhngt_gt')}
+            goiY="Để trống là máy tính theo cách cài của người giới thiệu."
           />
         ) : null}
         <OVan ten="Ghi chú" value={v.ghi_chu} onChange={dat('ghi_chu')} />
@@ -260,10 +279,9 @@ export function FormDon({
                     value={d.don_gia_nhap}
                     onChange={(e) => doiDong(d.khoa, { don_gia_nhap: e.target.value })}
                   />
-                  <O
-                    ten="Đối tác"
-                    value={d.doi_tac_code}
-                    onChange={(e) => doiDong(d.khoa, { doi_tac_code: e.target.value })}
+                  <ChonDoiTac
+                    giaTri={d.doi_tac_code}
+                    doi={(v) => doiDong(d.khoa, { doi_tac_code: v })}
                   />
                   <O
                     ten="Hoa hồng NCC"

@@ -189,6 +189,9 @@ export function tuDon(d: S['Order'] | undefined, nguoi: string) {
     ma_van_don: d?.ma_van_don ?? '',
     ghi_chu: d?.ghi_chu ?? '',
     ty_le_hh: d?.ty_le_hh === null || d?.ty_le_hh === undefined ? '' : String(d.ty_le_hh),
+    ngt_code: d?.ngt_code ?? '',
+    // Chỉ số sửa tay mới hiện trong ô; để trống là máy chủ tính.
+    hhngt_gt: d?.hhngt_gt_tay && d.hhngt_gt !== null ? String(d.hhngt_gt ?? '') : '',
   };
 }
 export type DauDon = ReturnType<typeof tuDon>;
@@ -205,6 +208,8 @@ export function thanhDau(v: DauDon): S['OrderUpdate'] {
     ...(v.ty_le_hh.trim() && docSo(v.ty_le_hh) !== undefined
       ? { ty_le_hh: docSo(v.ty_le_hh)! }
       : {}),
+    ngt_code: v.ngt_code || null,
+    hhngt_gt: v.hhngt_gt.trim() ? tienHoacNull(v.hhngt_gt) : null,
   };
 }
 

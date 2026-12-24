@@ -10,6 +10,7 @@ import {
   CacTruong,
   Form,
   LoiHop,
+  Nhan,
   NutHop,
   O,
   OVan,
@@ -26,6 +27,7 @@ import { useDanhSach, useGhi, useMe, useQuyen, useTre } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
 import { FormGanDoanhNghiep, useSuaLienHe } from '../customers/lien-he';
+import { TenNguoiGioiThieu } from '../doi-tac/ten';
 import { useXemZalo, ZaloLienHe } from '../zalo/lien-he';
 
 export function DanhSachLienHe() {
@@ -63,7 +65,12 @@ export function DanhSachLienHe() {
             cot={[
               {
                 ten: 'Họ tên',
-                o: (r) => <Link href={`/contacts/${r.id}`}>{r.ho_ten ?? r.code}</Link>,
+                o: (r) => (
+                  <>
+                    <Link href={`/contacts/${r.id}`}>{r.ho_ten ?? r.code}</Link>
+                    {r.ngt_code ? <Nhan mau="chinh">Người giới thiệu</Nhan> : null}
+                  </>
+                ),
               },
               { ten: 'SĐT', o: (r) => r.sdt ?? '—' },
               { ten: 'Doanh nghiệp', o: (r) => r.doanh_nghiep ?? '—' },
@@ -171,6 +178,9 @@ export function ChiTietLienHe({ id }: { id: string }) {
               <Truong ten="Chức danh">{c.chuc_danh}</Truong>
               <Truong ten="Địa chỉ">{c.dia_chi}</Truong>
               <Truong ten="Phụ trách">{c.ten_nguoi_phu_trach}</Truong>
+              <Truong ten="Người giới thiệu">
+                {c.ngt_code ? <TenNguoiGioiThieu ma={c.ngt_code} /> : null}
+              </Truong>
               <Truong ten="Ghi chú">{c.ghi_chu}</Truong>
             </CacTruong>
           </The>

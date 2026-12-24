@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ChonKhach, ChonNhanVien } from '../../components/chon';
+import { ChonDoiTac, ChonKhach, ChonNhanVien } from '../../components/chon';
+import { TenDoiTac } from '../doi-tac/ten';
 import {
   Bang,
   CacTruong,
@@ -331,13 +332,12 @@ function FormTaoNguoiDung({ xong }: { xong: (kq: S['UserAccountSecret']) => void
           />
         ) : null}
         {v.vai_tro === 'NCC' ? (
-          <O
-            ten="Mã đối tác (uuid)"
+          <ChonDoiTac
+            theo="id"
+            trong="— Chọn đối tác —"
             required
-            autoComplete="off"
-            goiY="Chưa có bảng đối tác nên hệ thống chưa kiểm mã này có thật không."
-            value={v.doi_tac_id}
-            onChange={dat('doi_tac_id')}
+            giaTri={v.doi_tac_id}
+            doi={(id) => setV((x) => ({ ...x, doi_tac_id: id }))}
           />
         ) : null}
         {!laNhanVien ? (
@@ -423,11 +423,11 @@ function FormSuaNguoiDung({ u, xong }: { u: S['UserAccount']; xong: () => void }
         ) : null}
         {u.vai_tro === 'NCC' && me.vai_tro.code === 'AD' ? (
           <>
-            <O
-              ten="Mã đối tác (uuid)"
-              autoComplete="off"
-              value={v.doi_tac_id}
-              onChange={dat('doi_tac_id')}
+            <ChonDoiTac
+              theo="id"
+              trong="— Chọn đối tác —"
+              giaTri={v.doi_tac_id}
+              doi={(id) => setV((x) => ({ ...x, doi_tac_id: id }))}
             />
             <p className="rong mo">
               Đổi đối tác làm mọi phiên đang mở của tài khoản này bị đăng xuất.
@@ -589,7 +589,11 @@ export function ChiTietNguoiDung({ id }: { id: string }) {
                       <Link href={`/customers/${u.khach_hang_id}`}>Mở hồ sơ khách</Link>
                     </Truong>
                   ) : null}
-                  {u.doi_tac_id ? <Truong ten="Đối tác">{u.doi_tac_id}</Truong> : null}
+                  {u.doi_tac_id ? (
+                    <Truong ten="Đối tác">
+                      <TenDoiTac id={u.doi_tac_id} />
+                    </Truong>
+                  ) : null}
                   <Truong ten="Số điện thoại">{u.sdt}</Truong>
                   <Truong ten="Email">{u.email}</Truong>
                   <Truong ten="Phải đổi mật khẩu">{u.must_change_password ? 'Có' : 'Không'}</Truong>

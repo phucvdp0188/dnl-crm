@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ChonKhach } from '../../components/chon';
+import { ChonDoiTac, ChonKhach } from '../../components/chon';
 import {
   Bang,
   CacTruong,
@@ -243,7 +243,10 @@ function FormDv({
       />
       <O ten="Nhà cung cấp" maxLength={100} value={v.nha_cung_cap} onChange={dat('nha_cung_cap')} />
       {quyen.doiTac ? (
-        <O ten="Mã đối tác" maxLength={100} value={v.doi_tac_code} onChange={dat('doi_tac_code')} />
+        <ChonDoiTac
+          giaTri={v.doi_tac_code}
+          doi={(ma) => setV((x) => ({ ...x, doi_tac_code: ma }))}
+        />
       ) : null}
       <O ten="Số serial" maxLength={100} value={v.so_serial} onChange={dat('so_serial')} />
       <O ten="Từ ngày" type="date" value={v.tu_ngay} onChange={dat('tu_ngay')} />
