@@ -1,6 +1,6 @@
 # Golden test: Lãi lỗ và Sổ thu chi (K20)
 
-**Cần chủ dự án duyệt trước K21 (câu C11).** Dữ liệu dưới đây là dữ liệu bịa. Kết quả sinh bằng chính mã hệ cũ (`Manage.js:pl_report_`, `Sales.js:tc_source_`, `tc_save_`, `tc_delete_`) chạy trong `node:vm`, bản **3.16.26**. **Chưa đối chiếu với 3.16.28/29.**
+**Chủ dự án đã duyệt ngày 2026-12-25 (câu C11): giữ như hệ cũ.** Dữ liệu dưới đây là dữ liệu bịa. Kết quả sinh bằng chính mã hệ cũ (`Manage.js:pl_report_`, `Sales.js:tc_source_`, `tc_save_`, `tc_delete_`) chạy trong `node:vm`, bản **3.16.26**. **Chưa đối chiếu với 3.16.28/29.**
 
 - Sinh lại vector: `TZ=Asia/Ho_Chi_Minh node tools/legacy/golden-thu-chi/sinh.mjs` → `docs/input/golden/thu-chi/vector.jsonl` (20 ca).
 - Test: `packages/domain/src/thu-chi.golden.test.ts`.
@@ -51,9 +51,9 @@ Không vào doanh thu: nợ cũ nhập tay (CN5, 7.000.000); tiền khách trả
 
 Không vào chi phí: trả nhà cung cấp không khoản mục (PT8, 600.000), đã tính ở giá vốn.
 
-## Câu hỏi cho chủ dự án
+## Ba điểm đã chốt
 
-Hệ mới đang làm **giống hệ cũ** ở cả ba điểm. Muốn đổi điểm nào thì nói trước K21:
+Ngày 2026-12-25 chủ dự án chốt hệ mới làm **giống hệ cũ** ở cả ba điểm:
 
 1. Giảm trừ công nợ không trừ vào doanh thu (CN4: vẫn ghi 500.000).
 2. Đối tác hoàn tiền được tính là "Thu khác".
