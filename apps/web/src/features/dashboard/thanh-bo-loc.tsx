@@ -12,7 +12,8 @@ export function ThanhBoLoc({
   hienMang,
 }: {
   loc: BoLoc;
-  doi: (l: BoLoc) => void;
+  /** Chỉ gửi trường vừa đổi; trang trộn vào bộ lọc đang có trên URL. */
+  doi: (thay: Partial<BoLoc>) => void;
   /** Quản lý mới chọn được nhân viên; nhân viên luôn xem "của tôi". */
   coTheChonNv: boolean;
   /** Ẩn khi người dùng chỉ thuộc một mảng. */
@@ -24,27 +25,27 @@ export function ThanhBoLoc({
       aria-label="Bộ lọc Tổng quan"
       onSubmit={(e) => e.preventDefault()}
     >
-      {coTheChonNv ? <ChonNv gia_tri={loc.nv} doi={(nv) => doi({ ...loc, nv })} /> : null}
+      {coTheChonNv ? <ChonNv gia_tri={loc.nv} doi={(nv) => doi({ nv })} /> : null}
       {hienMang ? (
         <OChon
           ten="Mảng"
           trong="Tất cả mảng"
           luaChon={MANG}
           value={loc.mang}
-          onChange={(e) => doi({ ...loc, mang: e.target.value as '' | Mang })}
+          onChange={(e) => doi({ mang: e.target.value as '' | Mang })}
         />
       ) : null}
       <OChon
         ten="Trạng thái khách"
         luaChon={KHACH_TT}
         value={loc.khach_tt}
-        onChange={(e) => doi({ ...loc, khach_tt: e.target.value as KhachTt })}
+        onChange={(e) => doi({ khach_tt: e.target.value as KhachTt })}
       />
       <OChon
         ten="Kỳ"
         luaChon={KY_TQ}
         value={loc.ky}
-        onChange={(e) => doi({ ...loc, ky: e.target.value as KyTq, tu: '', den: '' })}
+        onChange={(e) => doi({ ky: e.target.value as KyTq, tu: '', den: '' })}
       />
       {loc.ky === 'tuy' ? (
         <>
@@ -52,13 +53,13 @@ export function ThanhBoLoc({
             ten="Từ ngày"
             type="date"
             value={loc.tu}
-            onChange={(e) => doi({ ...loc, tu: e.target.value })}
+            onChange={(e) => doi({ tu: e.target.value })}
           />
           <O
             ten="Đến ngày"
             type="date"
             value={loc.den}
-            onChange={(e) => doi({ ...loc, den: e.target.value })}
+            onChange={(e) => doi({ den: e.target.value })}
           />
         </>
       ) : null}

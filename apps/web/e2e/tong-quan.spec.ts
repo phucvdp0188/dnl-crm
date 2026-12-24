@@ -23,6 +23,32 @@ test.describe('Tổng quan', () => {
     await expect(the(page, 'Kết quả theo kỳ')).toBeVisible();
   });
 
+  test('đổi hai bộ lọc liên tiếp không mất lựa chọn đầu', async ({ page }) => {
+    await dangNhap(page);
+    await doiTai(page);
+    const ky = await chon(page, 'Kỳ').elementHandle();
+    const tt = await chon(page, 'Trạng thái khách').elementHandle();
+    // Đổi cả hai trong cùng một lượt của trình duyệt, trước khi trang kịp vẽ lại (`selectOption` không đảm bảo được).
+    await page.evaluate(
+      async (ds) => {
+        for (const [o, v] of ds) {
+          const s = o as HTMLSelectElement;
+          Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(s, v);
+          s.dispatchEvent(new Event('change', { bubbles: true }));
+          await Promise.resolve();
+        }
+      },
+      [
+        [ky, 'q0'],
+        [tt, 'tat_ca'],
+      ] as const,
+    );
+    await expect(page).toHaveURL(/khach_tt=tat_ca/);
+    await expect(page).toHaveURL(/ky=q0/);
+    await expect(chon(page, 'Kỳ')).toHaveValue('q0');
+    await expect(chon(page, 'Trạng thái khách')).toHaveValue('tat_ca');
+  });
+
   test('thẻ "Việc quá hạn" mở danh sách việc có đúng số dòng', async ({ page, playwright }) => {
     const admin = await Api.dangNhap(playwright, 'admin');
     const ov = (await admin.goi('GET', '/v1/overview')).body;
