@@ -782,6 +782,7 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 
 - Deploy lại staging (từ PR #131 đến PR của S80): build lại `api` và `web`. Chủ dự án chạy `nap-mau-van-ban` ngày 2026-12-23 (đủ mười mẫu, `MVB001` đã ghi đè). Sau deploy, nhập thông tin công ty và logo ở Cài đặt → Công ty, rồi tải thử báo giá và một hợp đồng.
 - Rà soát trước vận hành (S80): danh sách việc xếp nhóm, đề xuất chia phiên và việc của chủ dự án ở [`ra-soat-truoc-van-hanh.md`](ra-soat-truoc-van-hanh.md).
+- Công ty có dùng thu chi, hoa hồng, đối tác, lương trên hệ cũ (chủ dự án trả lời 2026-12-24), hệ mới chưa có. **Chờ chủ dự án** chọn xây trước hay làm tay; chưa đổi thứ tự phiên, phạm vi chuyển hẳn.
 - Trang Tổng quan mới (#127): xem ở chế độ sáng và tối (theo cài đặt máy) và thời gian đáp của `GET /v1/overview`.
 - Sau K17 (S60): bấm thử các màn công nợ mới trên staging; cần đăng nhập bằng Kế toán để xem nút đúng quyền. Xem [`handover/S60.md`](handover/S60.md).
 - Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).

@@ -85,7 +85,7 @@ C6, C7 chỉ chặn chuyển hẳn, không chặn pilot.
 Theo [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (đã sửa dòng cũ; các dòng khác chưa kiểm lại từng dòng). S80 không
 làm mục nào.
 
-**Ảnh hưởng ngay khi đưa vào dùng nếu công ty đang làm việc đó trên hệ cũ** (phải tiếp tục làm ngoài hệ mới):
+**Ảnh hưởng ngay khi đưa vào dùng** (phải tiếp tục làm ngoài hệ mới):
 
 | Menu | Thiếu | Trong lúc chờ |
 |---|---|---|
@@ -95,7 +95,8 @@ làm mục nào.
 | 19–21 KPI, lương | Chấm công, lương 3P, KPI, thù lao | Giữ bảng tính hiện tại |
 | 18 Đề xuất nội bộ | Tạm ứng, hoàn ứng, chi hộ, nghỉ phép | Giấy hoặc chat; chi hộ khách phải nhập tay vào công nợ nếu cần đòi |
 
-Cần chủ dự án xác nhận công ty có đang dùng các menu này hằng ngày không (câu C12 của runbook).
+Chủ dự án trả lời ngày 2026-12-24: công ty **có dùng** thu chi, hoa hồng, đối tác và lương trên hệ cũ. Chưa chọn xây các phần
+này trước khi chuyển hẳn hay làm tay ngoài hệ; thứ tự phiên ở mục 5 và phạm vi chuyển hẳn chưa đổi (câu C12 của runbook).
 
 **Chưa thấy cản việc hằng ngày:** 06 khách sắp mất Zalo, 07 chiến dịch ZNS, 14 khảo sát hài lòng, 25 báo cáo công việc
 nhân viên, 26 bàn giao (làm khi có người nghỉ), 35 hướng dẫn trong app, 36 kiểm toàn vẹn dữ liệu, 22 đọc tờ khai XML và
@@ -122,7 +123,8 @@ Phản hồi của pilot nên được xếp chen vào các đợt này.
    hợp đồng, quét mã VietQR bằng app ngân hàng.
 3. Quyết định mảng của người làm công nợ (C3) và ai giữ tài khoản Admin (C8 của runbook).
 4. Chạy UAT pilot theo phiếu kiểm; gom phản hồi.
-5. Trả lời: công ty có đang dùng menu 18–21, 28–31 không; C1–C7, C9, C11, C12, M2–M4; mẫu đối tác có đang dùng không.
+5. Chọn xây trước hay làm tay cho thu chi, hoa hồng, đối tác, lương (đã xác nhận đang dùng, 2026-12-24). Trả lời: đề xuất
+   nội bộ (menu 18) có đang dùng không; C1–C7, C9, C11, C12, M2–M4; mẫu đối tác có đang dùng không.
 6. Sửa DMARC `_dmarc.thongbao.mocongty.net` (`v=MARC1` thành `v=DMARC1`), gửi một thư thử trên staging; trả lời Q22
    trước khi bật gửi thật cho khách. Zalo OA: xác nhận mẫu ZNS đã duyệt.
 7. Website: đưa mã plugin "DNL Connector"; xác nhận giá chữ ký số trong khối "Dự toán".
