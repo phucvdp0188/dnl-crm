@@ -2,12 +2,13 @@
  * Đơn hàng và thu tiền, viết lại `Sales.js:don_save_`, `don_status_`, `don_pay_` (một đơn),
  * `don_refund_` (thêm kiểm tra phạm vi khách mà bản cũ thiếu), `Links.js:link_orderContract_`.
  * Ngoài phạm vi v1: thu một lần nhiều đơn, chặn đơn trùng (`link_dupCheck_`), theo dõi chữ ký số và
- * hóa đơn điện tử (`sale_syncAssets_`), báo nhà cung cấp, đổi người giới thiệu.
+ * hóa đơn điện tử (`sale_syncAssets_`), báo nhà cung cấp.
  */
 import {
   chi_thuoc_mang,
   den_ngay_mac_dinh,
   ENUM_NGHIEP_VU,
+  KHOAN_MUC_HOA_HONG_GT,
   kiem_doi_trang_thai_don,
   loai_hop_dong_theo_dich_vu,
   ngay_viet_nam,
@@ -34,6 +35,8 @@ import {
   uuidRef,
 } from '../common/chung.js';
 import { nextCode } from '../common/code-sequence.js';
+import { guiThongBao } from '../common/thong-bao.js';
+import { nguoiCoQuyen } from '../cong-no/cau-hinh-cn.js';
 import { raApi } from '../common/cot.js';
 import { moiNhatTruoc, truocCursor } from '../common/cursor-ma.js';
 import { pageQuery, paginate } from '../common/cursor.js';
@@ -41,7 +44,16 @@ import { chiNhanVien, vatMacDinh } from '../common/du-lieu.js';
 import { ProblemError } from '../common/problem.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { baoGia, donHang, hopDong, khachHang, thanhToan } from '../db/schema/index.js';
+import {
+  baoGia,
+  chiTietDon,
+  donHang,
+  hopDong,
+  khachHang,
+  nguoiGioiThieu,
+  thanhToan,
+  users,
+} from '../db/schema/index.js';
 import { mangDonHang } from '../scope/mang-sql.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { sanitize } from '../serialize/sanitize.js';
@@ -98,8 +110,12 @@ const dauDon = {
   don_vi_vc: text(200),
   ma_van_don: text(100),
   ghi_chu: text(2000),
+  /** Mã người giới thiệu; không gửi khi tạo thì theo khách. */
+  ngt_code: text(40),
   /** Chỉ người có GIA_NHAP hoặc HH_QL, và đơn có người giới thiệu. */
   ty_le_hh: z.number().min(0).max(100).optional(),
+  /** Hoa hồng người giới thiệu trên phần NCC thu, sửa tay; null là tính lại tự động. Cùng quyền như trên. */
+  hhngt_gt: z.number().int().min(0).max(999_999_999_999_999).nullable().optional(),
 };
 export const OrderCreateBody = z.strictObject({
   ...dauDon,
@@ -124,6 +140,10 @@ export const RefundBody = z.strictObject({
   ngay: z.iso.date().optional(),
   hinh_thuc: z.enum(E.HINH_THUC_TT.ma as [string, ...string[]]).optional(),
   ghi_chu: text(1000),
+});
+export const SupplierCollectedBody = z.strictObject({
+  /** Ngày NCC xác nhận khách đã trả; null là bỏ xác nhận. */
+  ngay: z.iso.date().nullable(),
 });
 export const OrderContractBody = z.strictObject({
   loai_hd: z.enum(E.LOAI_HD.ma as [string, ...string[]]).optional(),
@@ -208,12 +228,27 @@ export class OrdersService {
     }
   }
 
-  private kiemTyLe(actor: UserActor, dau: { ty_le_hh?: number }, ngtCode: string | null) {
-    if (dau.ty_le_hh === undefined) return;
+  private kiemTyLe(
+    actor: UserActor,
+    dau: { ty_le_hh?: number; hhngt_gt?: number | null },
+    ngtCode: string | null,
+  ) {
+    if (dau.ty_le_hh === undefined && dau.hhngt_gt === undefined) return;
     if (!can(actor, 'GIA_NHAP') && !can(actor, 'HH_QL')) {
       throw new ProblemError(403, 'forbidden', 'Bạn không có quyền sửa tỷ lệ hoa hồng.');
     }
     if (!ngtCode) throw invalid('Đơn không có người giới thiệu.');
+  }
+
+  /** Tỷ lệ mặc định của người giới thiệu (`don_save_`). `batBuoc`: mã do người dùng chọn thì phải có. */
+  private async tyLeMacDinh(tx: DbOrTx, ngtCode: string | null, batBuoc: boolean): Promise<string> {
+    if (!ngtCode) return '0';
+    const [n] = await tx
+      .select({ tyLe: nguoiGioiThieu.tyLeHh })
+      .from(nguoiGioiThieu)
+      .where(and(eq(nguoiGioiThieu.code, ngtCode), isNull(nguoiGioiThieu.deletedAt)));
+    if (!n && batBuoc) throw invalid(`Không tìm thấy người giới thiệu ${ngtCode}.`);
+    return n?.tyLe ?? '0';
   }
 
   private async view(tx: DbOrTx, actor: UserActor, row: DonHang) {
@@ -227,6 +262,8 @@ export class OrdersService {
           .where(eq(khachHang.id, row.khachHangId))
       : [];
     const dau = raApi(row, SO_DON);
+    // Phiếu hoa hồng NCC trả công ty cho biết giá vốn: chỉ người xem giá nhập hoặc quản lý đối tác.
+    const thayHoaHong = can(actor, 'GIA_NHAP') || can(actor, 'DT_QL');
     return {
       ...sanitize(actor, 'don_hang', dau),
       id: row.id,
@@ -246,21 +283,23 @@ export class OrdersService {
           return o;
         }),
       ),
-      thanh_toan: phieu.rows.map((p) => ({
-        id: p.id,
-        code: p.code,
-        loai: p.loai,
-        ngay_tt: p.ngayTt,
-        so_tien: p.soTien === null ? null : Number(p.soTien),
-        hinh_thuc: p.hinhThuc,
-        doi_tuong: p.doiTuong,
-        khoan_muc: p.khoanMuc,
-        nguoi_thu: p.nguoiThu,
-        ten_nguoi_thu: ten(p.nguoiThu),
-        link_chung_tu: p.linkChungTu,
-        ghi_chu: p.ghiChu,
-        created_at: p.createdAt.toISOString(),
-      })),
+      thanh_toan: phieu.rows
+        .filter((p) => thayHoaHong || p.khoanMuc !== KHOAN_MUC_HOA_HONG_GT)
+        .map((p) => ({
+          id: p.id,
+          code: p.code,
+          loai: p.loai,
+          ngay_tt: p.ngayTt,
+          so_tien: p.soTien === null ? null : Number(p.soTien),
+          hinh_thuc: p.hinhThuc,
+          doi_tuong: p.doiTuong,
+          khoan_muc: p.khoanMuc,
+          nguoi_thu: p.nguoiThu,
+          ten_nguoi_thu: ten(p.nguoiThu),
+          link_chung_tu: p.linkChungTu,
+          ghi_chu: p.ghiChu,
+          created_at: p.createdAt.toISOString(),
+        })),
     };
   }
 
@@ -342,7 +381,10 @@ export class OrdersService {
           kh.nvPhuTrach ||
           actor.id;
     await layNhanVien(tx, nguoi, 'Người phụ trách đơn');
-    this.kiemTyLe(actor, dau, kh.ngtCode);
+    const chon = dau.ngt_code !== undefined;
+    const ngtCode = chon ? (dau.ngt_code ?? null) : kh.ngtCode;
+    this.kiemTyLe(actor, dau, ngtCode);
+    const tyLeMacDinh = await this.tyLeMacDinh(tx, ngtCode, chon);
 
     const [row] = await tx
       .insert(donHang)
@@ -353,9 +395,9 @@ export class OrdersService {
         khachHangId: kh.id,
         ngayDangKy: dau.ngay_dang_ky ?? ngay_viet_nam(),
         nguoiPhuTrach: nguoi,
-        ngtCode: kh.ngtCode,
-        // Chưa có bảng người giới thiệu (S4b): tỷ lệ mặc định 0, người có quyền sửa tay.
-        tyLeHh: String(dau.ty_le_hh ?? 0),
+        ngtCode,
+        tyLeHh: dau.ty_le_hh === undefined ? tyLeMacDinh : String(dau.ty_le_hh),
+        ...(dau.hhngt_gt == null ? {} : { hhngtGt: String(dau.hhngt_gt), hhngtGtTay: 'Có' }),
         ngayGiao: dau.ngay_giao ?? null,
         hinhThucGiao: dau.hinh_thuc_giao ?? null,
         donViVc: dau.don_vi_vc ?? null,
@@ -422,7 +464,10 @@ export class OrdersService {
         }
         await layNhanVien(tx, dau.nguoi_phu_trach, 'Người phụ trách đơn');
       }
-      this.kiemTyLe(actor, dau, cur.ngtCode);
+      const ngtCode = dau.ngt_code === undefined ? cur.ngtCode : (dau.ngt_code ?? null);
+      const doiNgt = ngtCode !== cur.ngtCode;
+      this.kiemTyLe(actor, dau, ngtCode);
+      const tyLeMacDinh = doiNgt ? await this.tyLeMacDinh(tx, ngtCode, true) : undefined;
       if (dong) {
         await this.kiemKhachCuoi(tx, actor, dong);
         const [kh] = await tx
@@ -454,7 +499,13 @@ export class OrdersService {
         ...(dau.don_vi_vc !== undefined ? { donViVc: dau.don_vi_vc } : {}),
         ...(dau.ma_van_don !== undefined ? { maVanDon: dau.ma_van_don } : {}),
         ...(dau.ghi_chu !== undefined ? { ghiChu: dau.ghi_chu } : {}),
+        ...(doiNgt ? { ngtCode, tyLeHh: tyLeMacDinh } : {}),
         ...(dau.ty_le_hh !== undefined ? { tyLeHh: String(dau.ty_le_hh) } : {}),
+        ...(dau.hhngt_gt === undefined
+          ? {}
+          : dau.hhngt_gt === null
+            ? { hhngtGtTay: null }
+            : { hhngtGt: String(dau.hhngt_gt), hhngtGtTay: 'Có' }),
       };
       const row = await capNhatDon(tx, this.audit, {
         actor,
@@ -622,6 +673,89 @@ export class OrdersService {
       { loai: 'chi', soTien, ngay: ngayHoan, hinhThuc: input.hinh_thuc, ghiChu: input.ghi_chu },
       ctx,
     );
+  }
+
+  /** `gt_confirm0_`: NCC xác nhận khách đã trả tiền cho một dòng NCC thu trực tiếp. */
+  async confirmSupplierCollected(
+    tx: DbOrTx,
+    actor: UserActor,
+    id: string,
+    lineId: string,
+    input: z.infer<typeof SupplierCollectedBody>,
+    ctx: RequestContext,
+  ) {
+    const cur = await this.find(actor, id, tx, true);
+    const dong = await dongCuaDon(tx, id);
+    const l = dong.find((d) => d.id === lineId);
+    if (!l) throw notFound('Không tìm thấy dòng đơn.');
+    if (l.cachBan !== 'gioi_thieu_ncc_thu') {
+      throw new ProblemError(
+        409,
+        'khong_phai_ncc_thu',
+        'Dòng này không phải dịch vụ NCC thu trực tiếp.',
+      );
+    }
+    if (cur.trangThai === 'huy') throw new ProblemError(409, 'don_da_huy', 'Đơn đã hủy.');
+    if (input.ngay && input.ngay > ngay_viet_nam()) throw invalid('Ngày xác nhận ở tương lai.');
+    if (!input.ngay) {
+      const conXacNhan = dong
+        .filter((d) => d.cachBan === 'gioi_thieu_ncc_thu' && d.nccDaThu && d.id !== l.id)
+        .reduce((a, d) => a + Number(d.hhncc ?? 0), 0);
+      const nhan = (await phieuCuaDon(tx, id)).hh_da_nhan;
+      if (nhan > conXacNhan) {
+        throw new ProblemError(
+          409,
+          'da_nhan_hoa_hong',
+          'Đã nhận hoa hồng của NCC cho đơn này, không bỏ xác nhận được.',
+        );
+      }
+    }
+    const [toi] = await tx.select({ ten: users.hoTen }).from(users).where(eq(users.id, actor.id));
+    const [y, m, d] = (input.ngay ?? '').split('-');
+    const nhatKy = `${ngay_viet_nam()} ${toi?.ten ?? ''}: ${
+      input.ngay
+        ? `xác nhận khách đã thanh toán NCC ngày ${d}/${m}/${y}`
+        : 'bỏ xác nhận khách đã thanh toán'
+    }`;
+    await tx
+      .update(chiTietDon)
+      .set({
+        nccDaThu: input.ngay,
+        ghiChuNcc: [l.ghiChuNcc, nhatKy].filter(Boolean).join('\n'),
+        version: l.version + 1,
+        updatedAt: new Date(),
+        updatedBy: actor.id,
+      })
+      .where(eq(chiTietDon.id, l.id));
+    await this.audit.record(
+      {
+        actor,
+        action: input.ngay ? 'don_hang.ncc_xac_nhan_thu' : 'don_hang.ncc_bo_xac_nhan',
+        entity: 'sales.chi_tiet_don',
+        entityId: l.id,
+        before: { ncc_da_thu: l.nccDaThu },
+        after: { ncc_da_thu: input.ngay },
+        ctx,
+      },
+      tx,
+    );
+    const row = await capNhatDon(tx, this.audit, {
+      actor,
+      cur,
+      action: 'don_hang.ncc_thu',
+      ctx,
+    });
+    if (input.ngay) {
+      await guiThongBao(tx, {
+        den: [row.nguoiPhuTrach, ...(await nguoiCoQuyen(tx, 'DT_QL'))],
+        nguoiGui: actor.id,
+        loai: 'td',
+        tieuDe: `Khách đã thanh toán NCC: ${l.tenDv ?? l.maDv} – đơn ${row.code}`,
+        noiDung: `${toi?.ten ?? ''} xác nhận. Hoa hồng phải thu NCC: ${Number(l.hhncc ?? 0).toLocaleString('vi-VN')} đ.`,
+        link: `orders/${row.id}`,
+      });
+    }
+    return this.view(tx, actor, row);
   }
 
   /** `link_orderContract_`: đơn đã có hợp đồng thì trả hợp đồng đó. */

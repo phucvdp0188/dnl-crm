@@ -95,6 +95,8 @@ export class BanHangService {
         and(
           isNull(thanhToan.deletedAt),
           isNotNull(thanhToan.donHangId),
+          // Chỉ tiền của khách; hoa hồng NCC trả công ty cũng gắn đơn nhưng là phiếu của đối tác.
+          sql`coalesce(${thanhToan.doiTuong}, 'khach_hang') = 'khach_hang'`,
           between(thanhToan.ngayTt, tu, den),
           sql`exists (select 1 from sales.don_hang where sales.don_hang.id = ${thanhToan.donHangId}
             and ${this.donTrongPhamVi(actor)})`,

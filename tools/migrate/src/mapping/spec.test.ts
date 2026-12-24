@@ -5,6 +5,7 @@ import { TIEU_DE_SHEET } from '../legacy/sheets.js';
 import { phan_tich_quy_tac } from './quy-tac.js';
 import { BANG } from './spec.js';
 import { cap_nhat_tai_lieu } from './tai-lieu.js';
+import { BANG_CHA } from '../lenh/load.js';
 
 describe('spec ánh xạ', () => {
   it.each(BANG.map((b) => [b.sheet, b] as const))(
@@ -33,13 +34,13 @@ describe('spec ánh xạ', () => {
     },
   );
 
-  it('có đủ 40 sheet (CH_PhanQuyen xử lý riêng) và 8 bảng con', () => {
+  it('có đủ 44 sheet (CH_PhanQuyen xử lý riêng) và 9 bảng con', () => {
     expect(BANG.map((b) => b.sheet).sort()).toEqual(
       Object.keys(TIEU_DE_SHEET)
         .filter((s) => s !== 'CH_PhanQuyen')
         .sort(),
     );
-    expect(BANG.flatMap((b) => b.con ?? []).map((c) => c.dich)).toHaveLength(8);
+    expect(BANG.flatMap((b) => b.con ?? []).map((c) => c.dich)).toHaveLength(9);
   });
 });
 
@@ -67,5 +68,14 @@ describe('legacy/sheets.ts', () => {
     for (const [sheet, cot] of Object.entries(TIEU_DE_SHEET)) {
       expect(cot, sheet).toEqual(theo_sheet.get(sheet));
     }
+  });
+});
+
+describe('thứ tự nạp', () => {
+  it('BANG_CHA có đủ mọi bảng đích của spec', () => {
+    const thieu = BANG.map((b) => b.dich).filter(
+      (d) => !(BANG_CHA as readonly string[]).includes(d),
+    );
+    expect(thieu).toEqual([]);
   });
 });

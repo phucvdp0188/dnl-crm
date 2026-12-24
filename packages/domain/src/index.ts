@@ -23,6 +23,8 @@ export * from './hop-dong.js';
 export * from './cong-viec.js';
 export * from './du-an.js';
 export * from './don-hang.js';
+export * from './doi-tac.js';
+export * from './hoa-hong.js';
 export * from './chap-nhan.js';
 export * from './nguoi-dung.js';
 export * from './an-du-lieu.js';

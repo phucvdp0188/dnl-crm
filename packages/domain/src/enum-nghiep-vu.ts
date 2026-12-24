@@ -219,6 +219,16 @@ export const ENUM_NGHIEP_VU = {
   TT_VB: tao_enum(['Nháp', 'Đã gửi', 'Đã ký', 'Thay thế']),
   /** DonHang.BenThanhToan */
   BEN_THANH_TOAN: tao_enum(['', 'Bên A', 'Khách cuối']),
+  // K18: đối tác, người giới thiệu (Config.js:E)
+  TT_DT: tao_enum(['Đang hợp tác', 'Ngừng']),
+  TT_HH: tao_enum(['Chưa chi', 'Đã chi']),
+  TT_GTD: tao_enum(['Đã gửi', 'Đối tác đã liên hệ khách', 'Khách đồng ý dùng', 'Khách không dùng']),
+  HHGT_KIEU: tao_enum([
+    '% hoa hồng công ty nhận',
+    '% giá NCC bán',
+    'Số tiền mỗi đơn',
+    'Không tính',
+  ]),
   /** DonHang.CachThanhToan */
   CACH_THANH_TOAN: tao_enum(['', 'Trả trước từng vụ', 'Đối soát cuối tháng']),
   // Phí định kỳ, công nợ, đối chiếu, nhắc nợ (S7-CN, ADR-007) – xem `enum-cong-no.ts`.

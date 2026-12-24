@@ -142,6 +142,7 @@ async function kiem_tong_tien(
     cot_db: string,
     nhom_nguon: (d: Dong) => string,
     nhom_db: string,
+    co_khach = true,
   ) => {
     const nap = da_nap(bang);
     const a: TongNhom = new Map();
@@ -151,7 +152,8 @@ async function kiem_tong_tien(
     }
     const { rows } = await c.query<{ k: string; s: string | null }>(
       `select ${nhom_db} as k, sum(t.${cot_db})::text as s
-         from ${ten_bang(bang)} t left join crm.khach_hang kh on kh.id = t.khach_hang_id
+         from ${ten_bang(bang)} t
+         ${co_khach ? 'left join crm.khach_hang kh on kh.id = t.khach_hang_id' : ''}
         where t.code = any($1::text[]) group by 1`,
       [[...nap]],
     );
@@ -219,6 +221,56 @@ async function kiem_tong_tien(
     ma_kh,
     `coalesce(kh.code, '-')`,
   );
+
+  // Đối tác: phải trả (đầu kỳ, giá nhập trên đơn, đã chi) theo đối tác; hoa hồng theo người giới thiệu.
+  const theo = (cot: string) => (d: Dong) => (d[cot] ?? '').trim() || '-';
+  await kiem(
+    'DoiTac.CongNoDauKy',
+    'DoiTac',
+    'MaDT',
+    'crm.doi_tac',
+    'CongNoDauKy',
+    'cong_no_dau_ky',
+    theo('MaDT'),
+    't.code',
+    false,
+  );
+  await kiem(
+    'ChiTietDon.ThanhTienNhap',
+    'ChiTietDon',
+    'ID',
+    'sales.chi_tiet_don',
+    'ThanhTienNhap',
+    'thanh_tien_nhap',
+    theo('MaDT'),
+    `coalesce(t.doi_tac_code, '-')`,
+  );
+  await kiem(
+    'ThanhToan.MaDoiTuong',
+    'ThanhToan',
+    'MaTT',
+    'fin.thanh_toan',
+    'SoTien',
+    'so_tien',
+    theo('MaDoiTuong'),
+    `coalesce(t.ma_doi_tuong, '-')`,
+  );
+  for (const [cn, cd] of [
+    ['SoTienTinh', 'so_tien_tinh'],
+    ['SoTien', 'so_tien'],
+  ] as const) {
+    await kiem(
+      `HoaHong.${cn}`,
+      'HoaHong',
+      'MaHH',
+      'fin.hoa_hong',
+      cn,
+      cd,
+      theo('MaNGT'),
+      't.ngt_code',
+      false,
+    );
+  }
 
   // Công nợ: tổng theo kỳ × khách. `ConLai` là cột sinh nên để `kiem_cong_no` đối soát (cảnh báo).
   const ky_thu = (d: Dong) => chuan_ky_thu(d.Ky ?? '').gia_tri ?? '-';
@@ -291,13 +343,20 @@ async function kiem_tong_tien(
   }
 
   // Dòng báo giá và phân bổ thanh toán: tổng theo phiếu cha khớp JSON nguồn.
-  const con = async (ten: string, bang: string, cha: string, cot_cha: string, tf_con: string) => {
+  const con = async (
+    ten: string,
+    bang: string,
+    cha: string,
+    cot_cha: string,
+    tf_con: string,
+    cot_tien = 'so_tien',
+  ) => {
     const a: TongNhom = new Map();
     const code_cua = new Map((tf.get(cha) ?? []).map((d) => [String(d.id), String(d.code)]));
     for (const d of tf.get(tf_con) ?? [])
-      cong(a, code_cua.get(String(d[cot_cha]))!, d.so_tien as string | null);
+      cong(a, code_cua.get(String(d[cot_cha]))!, d[cot_tien] as string | null);
     const { rows } = await c.query<{ k: string; s: string }>(
-      `select p.code as k, sum(coalesce(t.so_tien, 0))::text as s from ${ten_bang(bang)} t
+      `select p.code as k, sum(coalesce(t.${cot_tien}, 0))::text as s from ${ten_bang(bang)} t
          join ${ten_bang(cha)} p on p.id = t."${cot_cha}" where p.code = any($1::text[]) group by 1`,
       [[...code_cua.values()]],
     );
@@ -311,6 +370,14 @@ async function kiem_tong_tien(
     'fin.thanh_toan',
     'thanh_toan_id',
     'fin.phan_bo_thanh_toan',
+  );
+  await con(
+    'HoaHong.ChiTiet',
+    'fin.hoa_hong_khoan',
+    'fin.hoa_hong',
+    'hoa_hong_id',
+    'fin.hoa_hong_khoan',
+    'hoa_hong',
   );
   {
     const a: TongNhom = new Map();
@@ -382,6 +449,9 @@ async function kiem_cong_thuc_don(
       co_nguoi_gioi_thieu: false,
       ty_le_hh: 0,
       hhngt_gt: 0,
+      hhngt_gt_tay: false,
+      hhgt_kieu: null,
+      hhgt_muc: null,
       dong: [
         { ...dong_rong, ncc_thu: false, thanh_tien: Number(d.tong_tien) },
         { ...dong_rong, ncc_thu: true, thanh_tien: Number(d.gia_tri_gt) },

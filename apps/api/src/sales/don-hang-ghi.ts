@@ -26,6 +26,7 @@ import {
   donHang,
   hopDong,
   khachHang,
+  nguoiGioiThieu,
   thanhToan,
 } from '../db/schema/index.js';
 
@@ -263,11 +264,21 @@ export async function tongDon(
 ) {
   const dong = await dongCuaDon(tx, cur.id);
   const phieu = await phieuCuaDon(tx, cur.id);
+  const ngtCode = patch.ngtCode !== undefined ? patch.ngtCode : cur.ngtCode;
+  const [ngt] = ngtCode
+    ? await tx
+        .select({ kieu: nguoiGioiThieu.hhgtKieu, muc: nguoiGioiThieu.hhgtMuc })
+        .from(nguoiGioiThieu)
+        .where(and(eq(nguoiGioiThieu.code, ngtCode), isNull(nguoiGioiThieu.deletedAt)))
+    : [];
   const t = tinh_don({
     trang_thai: patch.trangThai !== undefined ? patch.trangThai : cur.trangThai,
-    co_nguoi_gioi_thieu: !!cur.ngtCode,
+    co_nguoi_gioi_thieu: !!ngtCode,
     ty_le_hh: so(patch.tyLeHh !== undefined ? patch.tyLeHh : cur.tyLeHh),
-    hhngt_gt: so(cur.hhngtGt),
+    hhngt_gt: so(patch.hhngtGt !== undefined ? patch.hhngtGt : cur.hhngtGt),
+    hhngt_gt_tay: !!(patch.hhngtGtTay !== undefined ? patch.hhngtGtTay : cur.hhngtGtTay),
+    hhgt_kieu: ngt?.kieu ?? null,
+    hhgt_muc: ngt?.muc == null ? null : Number(ngt.muc),
     dong: dong.map((l) => ({
       ncc_thu: l.cachBan === 'gioi_thieu_ncc_thu',
       thanh_tien: so(l.thanhTien),
@@ -285,6 +296,7 @@ export async function tongDon(
     tongTien: String(t.tong_tien),
     tongGiaNhap: String(t.tong_gia_nhap),
     hoaHong: String(t.hoa_hong),
+    hhngtGt: String(t.hhngt_gt),
     loiNhuan: String(t.loi_nhuan),
     daThu: String(t.da_thu),
     conLai: String(t.con_lai),

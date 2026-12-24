@@ -22,6 +22,20 @@ function cn(p: Partial<CongNoSo> & { ma: string }): CongNoSo {
 }
 
 describe('so_chi_tiet', () => {
+  it('phiếu của đối tác (hoa hồng NCC gắn đơn) không vào sổ của khách', () => {
+    const phieu = {
+      ma: 'PT000001',
+      loai: 'thu' as const,
+      ngay: '2026-10-01',
+      so_tien: 100_000,
+      don_hang_id: 'DH1',
+      doi_tuong: 'doi_tac',
+    };
+    expect(so_chi_tiet({ cong_no: [], phieu: [phieu], hom_nay: HOM_NAY })).toEqual([]);
+    const khach = { ...phieu, doi_tuong: 'khach_hang' };
+    expect(so_chi_tiet({ cong_no: [], phieu: [khach], hom_nay: HOM_NAY })).toHaveLength(1);
+  });
+
   it('ngày phát sinh là ngày đầu kỳ; kỳ quý và kỳ năm lấy đầu quý, 01/01', () => {
     const ra = so_chi_tiet({
       cong_no: [

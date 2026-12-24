@@ -146,6 +146,10 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `LOAI_VB` | `bao_gia` ← Báo giá · `xac_nhan_don_hang` ← Xác nhận đơn hàng · `hop_dong` ← Hợp đồng · `phu_luc_hop_dong` ← Phụ lục hợp đồng · `de_nghi_thanh_toan` ← Đề nghị thanh toán · `de_nghi_tam_ung` ← Đề nghị tạm ứng · `bien_ban_thanh_ly_hop_dong` ← Biên bản thanh lý hợp đồng · `phieu_yeu_cau_dich_vu` ← Phiếu yêu cầu dịch vụ · `bien_ban_doi_soat` ← Biên bản đối soát · `giay_uy_quyen` ← Giấy ủy quyền |
 | `TT_VB` | `nhap` ← Nháp · `da_gui` ← Đã gửi · `da_ky` ← Đã ký · `thay_the` ← Thay thế |
 | `BEN_THANH_TOAN` | `ben_a` ← Bên A · `khach_cuoi` ← Khách cuối |
+| `TT_DT` | `dang_hop_tac` ← Đang hợp tác · `ngung` ← Ngừng |
+| `TT_HH` | `chua_chi` ← Chưa chi · `da_chi` ← Đã chi |
+| `TT_GTD` | `da_gui` ← Đã gửi · `doi_tac_da_lien_he_khach` ← Đối tác đã liên hệ khách · `khach_dong_y_dung` ← Khách đồng ý dùng · `khach_khong_dung` ← Khách không dùng |
+| `HHGT_KIEU` | `hoa_hong_cong_ty_nhan` ← % hoa hồng công ty nhận · `gia_ncc_ban` ← % giá NCC bán · `so_tien_moi_don` ← Số tiền mỗi đơn · `khong_tinh` ← Không tính |
 | `CACH_THANH_TOAN` | `tra_truoc_tung_vu` ← Trả trước từng vụ · `doi_soat_cuoi_thang` ← Đối soát cuối tháng |
 | `TT_CN` | `cho_so_lieu` ← Chờ số liệu · `chua_thu` ← Chưa thu · `thu_mot_phan` ← Thu 1 phần · `da_thu` ← Đã thu |
 | `NGUON_CN` | `phi_dinh_ky` ← Phí định kỳ · `no_cu` ← Nợ cũ · `nhap_tay` ← Nhập tay |
@@ -193,7 +197,7 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 - `VaiTro` → `role_id` qua `sys.roles.code` (`Nhân viên`→NV, `Trưởng nhóm`→TN, `Quản lý`→QL, `Admin`→AD, `Khách hàng`→KH, `Nhà cung cấp`→NCC). Nhãn khác → bỏ dòng. Cần `db:seed` trước.
 - `Mang`: `Tất cả`/trống → `tat_ca`, `Kế toán` → `ke_toan`, `Pháp lý` → `phap_ly`. `TrangThai`: `Hoạt động`/trống → `hoat_dong`, `Khóa` → `khoa`, nhãn lạ → `khoa` (an toàn) + cảnh báo.
 - `HoTen` trống → lấy tên đăng nhập. Tên đăng nhập trùng sau khi đổi chữ thường → bỏ dòng sau.
-- `MaDT` (tài khoản nhà cung cấp): bảng đối tác thuộc P7 nên chưa chuyển, ghi `thong_tin` `chua_chuyen`.
+- `MaDT` (tài khoản nhà cung cấp) → `users.doi_tac_id` (K18); mã không có trong `DoiTac` thì để trống, cảnh báo.
 - Nạp lại: không ghi đè `password_*` và `must_change_password` của người đã đăng nhập hệ mới (hash `argon2id`); `last_login_at` lấy mốc mới hơn.
 
 <!-- sinh:bang:NguoiDung -->
@@ -210,7 +214,7 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `QuanLyTrucTiep` | `quan_ly_truc_tiep` | uuid | `fk:sys.users` |
 | `Mang` | `mang` | text | `mang` |
 | `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang` |
-| `MaDT` | — | — | `bo` |
+| `MaDT` | `doi_tac_id` | uuid | `fk:crm.doi_tac` |
 | `TrangThai` | `status` | text | `trang_thai_nd` |
 | `LanDangNhapCuoi` | `last_login_at` | timestamptz | `thoi_diem` |
 | `DoiMK` | `must_change_password` | boolean | `co_khong:false` |
@@ -1511,6 +1515,110 @@ bỏ khỏi `ghi_chu`. Cùng `ref` ở hai cơ hội: giữ cơ hội có mã nh
 `WebKhoa` **không** chuyển: hệ mới dùng khóa mới ở env. **Thứ tự chuyển hẳn: nạp dữ liệu cũ trước, rồi mới đổi URL trong plugin**
 (ngược lại, `ref` trùng với dòng tạo trên hệ mới làm `load` dừng).
 
+### 4.46 DoiTac → crm.doi_tac
+
+Đối tác (K18). Công nợ phải trả không lưu: API tính từ đầu kỳ, giá nhập trên đơn và phiếu chi (`Sales.js:dt_debt_`). Ẩn danh thay tên, MST, địa chỉ, người đại diện, điện thoại, email, tài khoản ngân hàng, Zalo.
+
+<!-- sinh:bang:DoiTac -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaDT` | `code` | text | `giu!` |
+| `TenDT` | `ten_dt` | text | `giu!` |
+| `MST` | `mst` | text | `chuoi_so:mst` |
+| `DiaChi` | `dia_chi` | text | `giu` |
+| `NguoiDaiDien` | `nguoi_dai_dien` | text | `giu` |
+| `SDT` | `sdt` | text | `chuoi_so:sdt` |
+| `Email` | `email` | text | `giu` |
+| `NganHang` | `ngan_hang` | text | `giu` |
+| `SoTK` | `so_tk` | text | `giu` |
+| `ChuTK` | `chu_tk` | text | `giu` |
+| `CongNoDauKy` | `cong_no_dau_ky` | numeric(18,0) | `tien` |
+| `NgayDauKy` | `ngay_dau_ky` | date | `ngay` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_DT` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+| `HHGioiThieu` | `hh_gioi_thieu` | text | `giu` |
+| `ZaloUID` | `zalo_uid` | text | `giu` |
+| `ZaloTen` | `zalo_ten` | text | `giu` |
+| `ZaloTuongTacCuoi` | `zalo_tuong_tac_cuoi` | timestamptz | `thoi_diem` |
+<!-- /sinh -->
+
+### 4.47 NguoiGioiThieu → crm.nguoi_gioi_thieu
+
+Người giới thiệu (K18). `ChoDuyet` trống → không chờ duyệt.
+
+<!-- sinh:bang:NguoiGioiThieu -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaNGT` | `code` | text | `giu!` |
+| `HoTen` | `ho_ten` | text | `giu!` |
+| `SDT` | `sdt` | text | `chuoi_so:sdt` |
+| `Email` | `email` | text | `giu` |
+| `QuanHe` | `quan_he` | text | `giu` |
+| `TyLeHH` | `ty_le_hh` | numeric(5,2) | `phan_tram` |
+| `NganHang` | `ngan_hang` | text | `giu` |
+| `SoTK` | `so_tk` | text | `giu` |
+| `ChuTK` | `chu_tk` | text | `giu` |
+| `NgayTao` | `ngay_tao` | date | `ngay` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_DT` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+| `HHGT_Kieu` | `hhgt_kieu` | text | `enum:HHGT_KIEU` |
+| `HHGT_Muc` | `hhgt_muc` | numeric(18,2) | `so` |
+| `ChoDuyet` | `cho_duyet` | boolean | `co_khong:false` |
+| `ZaloUID` | `zalo_uid` | text | `giu` |
+| `ZaloTen` | `zalo_ten` | text | `giu` |
+| `ZaloTuongTacCuoi` | `zalo_tuong_tac_cuoi` | timestamptz | `thoi_diem` |
+<!-- /sinh -->
+
+### 4.48 GioiThieuDT → sales.gioi_thieu_dt
+
+Lịch sử giới thiệu khách cho đối tác (K18). Chỉ chuyển lịch sử, hệ mới chưa gửi email cho đối tác.
+
+<!-- sinh:bang:GioiThieuDT -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaGTD` | `code` | text | `giu!` |
+| `NgayGui` | `ngay_gui` | timestamptz | `thoi_diem` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang` |
+| `MaDT` | `doi_tac_code` | text | `ma_ngoai:DoiTac` |
+| `DichVu` | `dich_vu` | text | `giu` |
+| `Kenh` | `kenh` | text | `giu` |
+| `NguoiGui` | `nguoi_gui` | uuid | `fk:sys.users` |
+| `TieuDe` | `tieu_de` | text | `giu` |
+| `NoiDung` | `noi_dung` | text | `giu` |
+| `TaiLieu` | `tai_lieu` | text | `giu` |
+| `DongYChiaSe` | `dong_y_chia_se` | boolean | `co_khong:false` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_GTD` |
+| `GhiChuDT` | `ghi_chu_dt` | text | `giu` |
+| `NgayCapNhat` | `ngay_cap_nhat` | timestamptz | `thoi_diem` |
+| `MaDon` | `don_hang_id` | uuid | `fk:sales.don_hang` |
+<!-- /sinh -->
+
+### 4.49 HoaHong → fin.hoa_hong
+
+Hoa hồng đã chốt (K18). `ChiTiet` tách sang `fin.hoa_hong_khoan` (mục 5.9). `MaNGT` không có trong `NguoiGioiThieu` → bỏ dòng.
+
+<!-- sinh:bang:HoaHong -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaHH` | `code` | text | `giu!` |
+| `Ky` | `ky` | text | `giu` |
+| `TuNgay` | `tu_ngay` | date | `ngay` |
+| `DenNgay` | `den_ngay` | date | `ngay` |
+| `MaNGT` | `ngt_code` | text | `ma_ngoai:NguoiGioiThieu!` |
+| `SoDon` | `so_don` | integer | `so` |
+| `DoanhThuDaThu` | `doanh_thu_da_thu` | numeric(18,0) | `tien` |
+| `SoTienTinh` | `so_tien_tinh` | numeric(18,0) | `tien` |
+| `DieuChinh` | `dieu_chinh` | numeric(18,0) | `tien` |
+| `SoTien` | `so_tien` | numeric(18,0) | `tien` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_HH` |
+| `NgayChi` | `ngay_chi` | date | `ngay` |
+| `MaPhieuChi` | `phieu_chi_id` | uuid | `fk:fin.thanh_toan` |
+| `ChiTiet` | — | — | `tach:fin.hoa_hong_khoan` |
+| `NguoiChot` | `nguoi_chot` | uuid | `fk:sys.users` |
+| `NgayChot` | `ngay_chot` | timestamptz | `thoi_diem` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
 ## 5. Bảng con tách từ JSON
 
 Cột khóa ngoại về cha và `stt` không ghi trong bảng. Phần tử bị bỏ (tham chiếu bắt buộc mồ côi) ghi `loi` `bo_phan_tu`.
@@ -1627,6 +1735,20 @@ Chuỗi mã cách nhau dấu phẩy hoặc khoảng trắng. `NB…` là nợ b�
 |---|---|---|---|
 | `loai` | `loai` | text | `giu!` |
 | `id` | `khoan_no_id` | uuid | `giu!` |
+<!-- /sinh -->
+
+### 5.9 fin.hoa_hong_khoan ← HoaHong.ChiTiet
+
+Mảng JSON `[{t, d, b, r, h}]` (`Sales.js:hh_close_`): phiếu thu, đơn, cơ sở tính, tỷ lệ, hoa hồng. Mỗi phiếu thu chỉ nằm trong một lần chốt (ràng buộc duy nhất).
+
+<!-- sinh:con:fin.hoa_hong_khoan -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `t` | `phieu_code` | text | `giu!` |
+| `d` | `don_code` | text | `giu` |
+| `b` | `co_so` | numeric(18,0) | `tien` |
+| `r` | `ty_le` | numeric(5,2) | `phan_tram` |
+| `h` | `hoa_hong` | numeric(18,0) | `tien` |
 <!-- /sinh -->
 
 ## 6. Ẩn danh (anonymize)

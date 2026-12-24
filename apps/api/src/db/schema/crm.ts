@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
   type AnyPgColumn,
+  numeric,
 } from 'drizzle-orm/pg-core';
 import { cotChuan, enumText, kiemEnum, nguoiDung, phanTram, thoiDiem, tien } from './_chung.js';
 import { donHang } from './sales.js';
@@ -448,5 +449,69 @@ export const webLead = crm.table(
     uniqueIndex('web_lead_ref_uq').on(t.ref),
     index('web_lead_co_hoi_idx').on(t.coHoiId),
     index('web_lead_luc_idx').on(t.luc),
+  ],
+);
+
+/**
+ * DoiTac – đối tác, nhà cung cấp (K18). Cột ở bảng khác giữ mã chữ (`doi_tac_code`), không đặt khóa ngoại.
+ * Không lưu mật khẩu hay token của đối tác.
+ */
+export const doiTac = crm.table(
+  'doi_tac',
+  {
+    ...cotChuan(),
+    tenDt: text('ten_dt').notNull(),
+    mst: text('mst'),
+    diaChi: text('dia_chi'),
+    nguoiDaiDien: text('nguoi_dai_dien'),
+    sdt: text('sdt'),
+    email: text('email'),
+    nganHang: text('ngan_hang'),
+    soTk: text('so_tk'),
+    chuTk: text('chu_tk'),
+    /** Nợ phải trả đầu kỳ. */
+    congNoDauKy: tien('cong_no_dau_ky'),
+    /** Chỉ ghi nhận: công thức công nợ (`Sales.js:dt_debt_`) không dùng. */
+    ngayDauKy: date('ngay_dau_ky'),
+    trangThai: enumText('trang_thai'),
+    ghiChu: text('ghi_chu'),
+    /** Hoa hồng NCC trả công ty mặc định: "10%" hoặc số tiền. */
+    hhGioiThieu: text('hh_gioi_thieu'),
+    zaloUid: text('zalo_uid'),
+    zaloTen: text('zalo_ten'),
+    zaloTuongTacCuoi: thoiDiem('zalo_tuong_tac_cuoi'),
+  },
+  (t) => [kiemEnum('doi_tac', t.trangThai, 'TT_DT')],
+);
+
+/** NguoiGioiThieu – người giới thiệu (K18). Cột ở bảng khác giữ mã chữ (`ngt_code`). */
+export const nguoiGioiThieu = crm.table(
+  'nguoi_gioi_thieu',
+  {
+    ...cotChuan(),
+    hoTen: text('ho_ten').notNull(),
+    sdt: text('sdt'),
+    email: text('email'),
+    quanHe: text('quan_he'),
+    /** Trống: chưa có tỷ lệ. */
+    tyLeHh: phanTram('ty_le_hh'),
+    nganHang: text('ngan_hang'),
+    soTk: text('so_tk'),
+    chuTk: text('chu_tk'),
+    ngayTao: date('ngay_tao'),
+    trangThai: enumText('trang_thai'),
+    ghiChu: text('ghi_chu'),
+    /** Cách tính trên phần NCC thu trực tiếp; `hhgt_muc` là % hoặc số tiền mỗi đơn. */
+    hhgtKieu: enumText('hhgt_kieu'),
+    hhgtMuc: numeric('hhgt_muc', { precision: 18, scale: 2 }),
+    /** Tỷ lệ hoa hồng chờ quản lý duyệt (`ChoDuyet`). */
+    choDuyet: boolean('cho_duyet').notNull().default(false),
+    zaloUid: text('zalo_uid'),
+    zaloTen: text('zalo_ten'),
+    zaloTuongTacCuoi: thoiDiem('zalo_tuong_tac_cuoi'),
+  },
+  (t) => [
+    kiemEnum('nguoi_gioi_thieu', t.trangThai, 'TT_DT'),
+    kiemEnum('nguoi_gioi_thieu', t.hhgtKieu, 'HHGT_KIEU'),
   ],
 );

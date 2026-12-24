@@ -10066,6 +10066,893 @@ paths:
         '428':
           $ref: '#/components/responses/Problem'
 
+  /v1/partners/options:
+    {
+      'get':
+        {
+          'operationId': 'listPartnerOptions',
+          'summary': 'Đối tác cho ô chọn (nhân viên)',
+          'tags': ['partners'],
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/PartnerOptions' } },
+                    },
+                },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/partners:
+    {
+      'get':
+        {
+          'operationId': 'listPartners',
+          'summary': 'Đối tác kèm công nợ phải trả và hoa hồng phải thu (DT_QL)',
+          'tags': ['partners'],
+          'parameters':
+            [
+              { 'name': 'q', 'in': 'query', 'required': false, 'schema': { 'type': 'string' } },
+              {
+                'name': 'trang_thai',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'enum': ['dang_hop_tac', 'ngung'] },
+              },
+              {
+                'name': 'con_no',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'enum': ['true', 'false'] },
+              },
+              {
+                'name': 'con_hoa_hong',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'enum': ['true', 'false'] },
+              },
+              {
+                'name': 'tu',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'format': 'date' },
+              },
+              {
+                'name': 'den',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'format': 'date' },
+              },
+            ],
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/PartnerList' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+      'post':
+        {
+          'operationId': 'createPartner',
+          'summary': 'Thêm đối tác (DT_QL)',
+          'tags': ['partners'],
+          'parameters': [{ '$ref': '#/components/parameters/IdempotencyKey' }],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json': { 'schema': { '$ref': '#/components/schemas/PartnerWrite' } },
+                },
+            },
+          'responses':
+            {
+              '201':
+                {
+                  'description': 'Thành công',
+                  'headers': { 'ETag': { '$ref': '#/components/headers/ETag' } },
+                  'content':
+                    {
+                      'application/json': { 'schema': { '$ref': '#/components/schemas/Partner' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '409': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/partners/{id}:
+    {
+      'get':
+        {
+          'operationId': 'getPartner',
+          'summary': 'Chi tiết đối tác: dòng đơn, phiếu, công nợ, hoa hồng (DT_QL)',
+          'tags': ['partners'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              {
+                'name': 'tu',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'format': 'date' },
+              },
+              {
+                'name': 'den',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'format': 'date' },
+              },
+            ],
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'headers': { 'ETag': { '$ref': '#/components/headers/ETag' } },
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/PartnerDetail' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+      'patch':
+        {
+          'operationId': 'updatePartner',
+          'summary': 'Sửa đối tác (DT_QL)',
+          'tags': ['partners'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              { '$ref': '#/components/parameters/IfMatch' },
+            ],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json': { 'schema': { '$ref': '#/components/schemas/PartnerWrite' } },
+                },
+            },
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'headers': { 'ETag': { '$ref': '#/components/headers/ETag' } },
+                  'content':
+                    {
+                      'application/json': { 'schema': { '$ref': '#/components/schemas/Partner' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+              '409': { '$ref': '#/components/responses/Problem' },
+              '428': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+      'delete':
+        {
+          'operationId': 'deletePartner',
+          'summary': 'Xóa đối tác chưa dùng (DT_QL)',
+          'tags': ['partners'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              { '$ref': '#/components/parameters/IfMatch' },
+            ],
+          'responses':
+            {
+              '204': { 'description': 'Thành công' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+              '409': { '$ref': '#/components/responses/Problem' },
+              '428': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/partners/{id}:pay:
+    {
+      'post':
+        {
+          'operationId': 'payPartner',
+          'summary': 'Chi trả đối tác hoặc đối tác hoàn tiền (DT_QL)',
+          'tags': ['partners'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              { '$ref': '#/components/parameters/IdempotencyKey' },
+            ],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json':
+                    { 'schema': { '$ref': '#/components/schemas/PartnerPayCreate' } },
+                },
+            },
+          'responses':
+            {
+              '201':
+                {
+                  'description': 'Thành công',
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/PartnerPayResult' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/partners/{id}:receive-commission:
+    {
+      'post':
+        {
+          'operationId': 'receivePartnerCommission',
+          'summary': 'Nhận hoa hồng NCC, phân bổ đơn cũ trước (DT_QL)',
+          'tags': ['partners'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              { '$ref': '#/components/parameters/IdempotencyKey' },
+            ],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json':
+                    { 'schema': { '$ref': '#/components/schemas/ReceiveCommissionCreate' } },
+                },
+            },
+          'responses':
+            {
+              '201':
+                {
+                  'description': 'Thành công',
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/ReceiveCommissionResult' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+              '422': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/referrers/options:
+    {
+      'get':
+        {
+          'operationId': 'listReferrerOptions',
+          'summary': 'Người giới thiệu cho ô chọn (nhân viên); tỷ lệ chỉ cho GIA_NHAP hoặc HH_QL',
+          'tags': ['referrers'],
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/ReferrerOptions' } },
+                    },
+                },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/referrers:
+    {
+      'get':
+        {
+          'operationId': 'listReferrers',
+          'summary': 'Người giới thiệu kèm thống kê hoa hồng (HH_QL)',
+          'tags': ['referrers'],
+          'parameters':
+            [
+              { 'name': 'q', 'in': 'query', 'required': false, 'schema': { 'type': 'string' } },
+              {
+                'name': 'trang_thai',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'enum': ['dang_hop_tac', 'ngung'] },
+              },
+              {
+                'name': 'cho_duyet',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'enum': ['true', 'false'] },
+              },
+              {
+                'name': 'tu',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'format': 'date' },
+              },
+              {
+                'name': 'den',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'format': 'date' },
+              },
+            ],
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/ReferrerList' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+      'post':
+        {
+          'operationId': 'createReferrer',
+          'summary': 'Thêm người giới thiệu (HH_QL)',
+          'tags': ['referrers'],
+          'parameters': [{ '$ref': '#/components/parameters/IdempotencyKey' }],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json':
+                    { 'schema': { '$ref': '#/components/schemas/ReferrerWrite' } },
+                },
+            },
+          'responses':
+            {
+              '201':
+                {
+                  'description': 'Thành công',
+                  'headers': { 'ETag': { '$ref': '#/components/headers/ETag' } },
+                  'content':
+                    {
+                      'application/json': { 'schema': { '$ref': '#/components/schemas/Referrer' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '409': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/referrers::quick:
+    {
+      'post':
+        {
+          'operationId': 'quickReferrer',
+          'summary': 'Thêm nhanh từ ô chọn (CO_HOI, DH_SUA, KH_SUA, HH_QL hoặc HD_SUA)',
+          'tags': ['referrers'],
+          'parameters': [{ '$ref': '#/components/parameters/IdempotencyKey' }],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json':
+                    { 'schema': { '$ref': '#/components/schemas/ReferrerQuickCreate' } },
+                },
+            },
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/ReferrerQuickResult' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/referrers/{id}:
+    {
+      'get':
+        {
+          'operationId': 'getReferrer',
+          'summary': 'Chi tiết người giới thiệu (HH_QL)',
+          'tags': ['referrers'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              {
+                'name': 'tu',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'format': 'date' },
+              },
+              {
+                'name': 'den',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'format': 'date' },
+              },
+            ],
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'headers': { 'ETag': { '$ref': '#/components/headers/ETag' } },
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/ReferrerDetail' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+      'patch':
+        {
+          'operationId': 'updateReferrer',
+          'summary': 'Sửa người giới thiệu (HH_QL); nhập tỷ lệ là duyệt',
+          'tags': ['referrers'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              { '$ref': '#/components/parameters/IfMatch' },
+            ],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json':
+                    { 'schema': { '$ref': '#/components/schemas/ReferrerWrite' } },
+                },
+            },
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'headers': { 'ETag': { '$ref': '#/components/headers/ETag' } },
+                  'content':
+                    {
+                      'application/json': { 'schema': { '$ref': '#/components/schemas/Referrer' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+              '409': { '$ref': '#/components/responses/Problem' },
+              '428': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+      'delete':
+        {
+          'operationId': 'deleteReferrer',
+          'summary': 'Xóa người chưa dùng (HH_QL)',
+          'tags': ['referrers'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              { '$ref': '#/components/parameters/IfMatch' },
+            ],
+          'responses':
+            {
+              '204': { 'description': 'Thành công' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+              '409': { '$ref': '#/components/responses/Problem' },
+              '428': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/commissions:
+    {
+      'get':
+        {
+          'operationId': 'listCommissions',
+          'summary': 'Bảng hoa hồng đã chốt (HH_QL)',
+          'tags': ['commissions'],
+          'parameters':
+            [
+              {
+                'name': 'ngt_code',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string' },
+              },
+              {
+                'name': 'trang_thai',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'enum': ['chua_chi', 'da_chi'] },
+              },
+              { 'name': 'ky', 'in': 'query', 'required': false, 'schema': { 'type': 'string' } },
+            ],
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/CommissionList' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/commissions::close:
+    {
+      'post':
+        {
+          'operationId': 'closeCommissions',
+          'summary': 'Chốt hoa hồng theo kỳ (HH_QL)',
+          'description': 'Mỗi phiếu thu chỉ được chốt một lần.',
+          'tags': ['commissions'],
+          'parameters': [{ '$ref': '#/components/parameters/IdempotencyKey' }],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json':
+                    { 'schema': { '$ref': '#/components/schemas/CommissionClose' } },
+                },
+            },
+          'responses':
+            {
+              '201':
+                {
+                  'description': 'Thành công',
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/CommissionCloseResult' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '422': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/commissions/{id}:
+    {
+      'get':
+        {
+          'operationId': 'getCommission',
+          'summary': 'Bảng hoa hồng và các khoản thu (HH_QL)',
+          'tags': ['commissions'],
+          'parameters': [{ '$ref': '#/components/parameters/Id' }],
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'headers': { 'ETag': { '$ref': '#/components/headers/ETag' } },
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/CommissionDetail' } },
+                    },
+                },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+      'patch':
+        {
+          'operationId': 'adjustCommission',
+          'summary': 'Điều chỉnh khi chưa chi (HH_QL)',
+          'tags': ['commissions'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              { '$ref': '#/components/parameters/IfMatch' },
+            ],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json':
+                    { 'schema': { '$ref': '#/components/schemas/CommissionAdjust' } },
+                },
+            },
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'headers': { 'ETag': { '$ref': '#/components/headers/ETag' } },
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/Commission' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+              '409': { '$ref': '#/components/responses/Problem' },
+              '422': { '$ref': '#/components/responses/Problem' },
+              '428': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+      'delete':
+        {
+          'operationId': 'deleteCommission',
+          'summary': 'Hủy chốt khi chưa chi (HH_QL)',
+          'tags': ['commissions'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              { '$ref': '#/components/parameters/IfMatch' },
+            ],
+          'responses':
+            {
+              '204': { 'description': 'Thành công' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+              '409': { '$ref': '#/components/responses/Problem' },
+              '422': { '$ref': '#/components/responses/Problem' },
+              '428': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/commissions/{id}:pay:
+    {
+      'post':
+        {
+          'operationId': 'payCommission',
+          'summary': 'Chi hoa hồng, lập phiếu chi (HH_QL)',
+          'tags': ['commissions'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              { '$ref': '#/components/parameters/IdempotencyKey' },
+              { '$ref': '#/components/parameters/IfMatch' },
+            ],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json':
+                    { 'schema': { '$ref': '#/components/schemas/CommissionPay' } },
+                },
+            },
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'headers': { 'ETag': { '$ref': '#/components/headers/ETag' } },
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/Commission' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+              '409': { '$ref': '#/components/responses/Problem' },
+              '422': { '$ref': '#/components/responses/Problem' },
+              '428': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/partner-referrals:
+    {
+      'get':
+        {
+          'operationId': 'listPartnerReferrals',
+          'summary': 'Lượt giới thiệu khách cho đối tác, trong phạm vi khách (DH_XEM)',
+          'tags': ['partner-referrals'],
+          'parameters':
+            [
+              { 'name': 'ma_dt', 'in': 'query', 'required': false, 'schema': { 'type': 'string' } },
+              {
+                'name': 'khach_hang_id',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'format': 'uuid' },
+              },
+              {
+                'name': 'trang_thai',
+                'in': 'query',
+                'required': false,
+                'schema':
+                  {
+                    'type': 'string',
+                    'enum':
+                      [
+                        'da_gui',
+                        'doi_tac_da_lien_he_khach',
+                        'khach_dong_y_dung',
+                        'khach_khong_dung',
+                      ],
+                  },
+              },
+              {
+                'name': 'tu',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'format': 'date' },
+              },
+              {
+                'name': 'den',
+                'in': 'query',
+                'required': false,
+                'schema': { 'type': 'string', 'format': 'date' },
+              },
+            ],
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/PartnerReferralList' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/partner-referrals/{id}:
+    {
+      'patch':
+        {
+          'operationId': 'updatePartnerReferral',
+          'summary': 'Cập nhật lượt giới thiệu (DH_SUA)',
+          'tags': ['partner-referrals'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              { '$ref': '#/components/parameters/IfMatch' },
+            ],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json':
+                    { 'schema': { '$ref': '#/components/schemas/PartnerReferralUpdate' } },
+                },
+            },
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'headers': { 'ETag': { '$ref': '#/components/headers/ETag' } },
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/PartnerReferral' } },
+                    },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+              '409': { '$ref': '#/components/responses/Problem' },
+              '428': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
+  /v1/orders/{id}/lines/{lineId}:confirm-supplier-collected:
+    {
+      'post':
+        {
+          'operationId': 'confirmSupplierCollected',
+          'summary': 'NCC xác nhận khách đã trả (DH_SUA)',
+          'tags': ['orders'],
+          'parameters':
+            [
+              { '$ref': '#/components/parameters/Id' },
+              {
+                'name': 'lineId',
+                'in': 'path',
+                'required': true,
+                'schema': { 'type': 'string', 'format': 'uuid' },
+              },
+              { '$ref': '#/components/parameters/IdempotencyKey' },
+            ],
+          'requestBody':
+            {
+              'required': true,
+              'content':
+                {
+                  'application/json':
+                    { 'schema': { '$ref': '#/components/schemas/SupplierCollected' } },
+                },
+            },
+          'responses':
+            {
+              '200':
+                {
+                  'description': 'Thành công',
+                  'headers': { 'ETag': { '$ref': '#/components/headers/ETag' } },
+                  'content':
+                    { 'application/json': { 'schema': { '$ref': '#/components/schemas/Order' } } },
+                },
+              '400': { '$ref': '#/components/responses/Problem' },
+              '401': { '$ref': '#/components/responses/Problem' },
+              '403': { '$ref': '#/components/responses/Problem' },
+              '404': { '$ref': '#/components/responses/Problem' },
+              '409': { '$ref': '#/components/responses/Problem' },
+            },
+        },
+    }
 components:
   securitySchemes:
     bearerAuth:
@@ -12671,6 +13558,10 @@ components:
       description: 'Tạo: bắt buộc `ten_dn`. Sửa: chỉ gửi trường muốn đổi.'
       additionalProperties: false
       properties:
+        ngt_code:
+          type: [string, 'null']
+          maxLength: 40
+          description: Mã người giới thiệu.
         thu_muc_drive:
           type: [string, 'null']
           maxLength: 500
@@ -17162,6 +18053,14 @@ components:
             - string
             - 'null'
           maxLength: 2000
+        ngt_code:
+          type: [string, 'null']
+          maxLength: 40
+          description: Mã người giới thiệu; không gửi khi tạo thì theo khách.
+        hhngt_gt:
+          type: [integer, 'null']
+          minimum: 0
+          description: Cần GIA_NHAP hoặc HH_QL. Hoa hồng phần NCC thu sửa tay; null là tính lại tự động.
         ty_le_hh:
           type: number
           minimum: 0
@@ -17221,6 +18120,14 @@ components:
             - string
             - 'null'
           maxLength: 2000
+        ngt_code:
+          type: [string, 'null']
+          maxLength: 40
+          description: Mã người giới thiệu; không gửi khi tạo thì theo khách.
+        hhngt_gt:
+          type: [integer, 'null']
+          minimum: 0
+          description: Cần GIA_NHAP hoặc HH_QL. Hoa hồng phần NCC thu sửa tay; null là tính lại tự động.
         ty_le_hh:
           type: number
           minimum: 0
@@ -22936,3 +23843,1434 @@ components:
                   khach_hang_id: { type: string, format: uuid }
                   ky: { type: string }
                   so_dong_doi: { type: integer }
+    PartnerOptions:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['rows'],
+        'properties':
+          {
+            'rows':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required': ['id', 'code', 'ten_dt', 'trang_thai'],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'code': { 'type': 'string' },
+                        'ten_dt': { 'type': 'string' },
+                        'trang_thai':
+                          { 'type': ['string', 'null'], 'enum': ['dang_hop_tac', 'ngung', null] },
+                      },
+                  },
+              },
+          },
+      }
+    Partner:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required':
+          [
+            'id',
+            'code',
+            'version',
+            'created_at',
+            'updated_at',
+            'ten_dt',
+            'mst',
+            'dia_chi',
+            'nguoi_dai_dien',
+            'sdt',
+            'email',
+            'ngan_hang',
+            'so_tk',
+            'chu_tk',
+            'cong_no_dau_ky',
+            'ngay_dau_ky',
+            'trang_thai',
+            'ghi_chu',
+            'hh_gioi_thieu',
+          ],
+        'properties':
+          {
+            'id': { 'type': 'string', 'format': 'uuid' },
+            'code': { 'type': 'string' },
+            'version': { 'type': 'integer' },
+            'created_at': { 'type': 'string', 'format': 'date-time' },
+            'updated_at': { 'type': 'string', 'format': 'date-time' },
+            'ten_dt': { 'type': 'string' },
+            'mst': { 'type': ['string', 'null'] },
+            'dia_chi': { 'type': ['string', 'null'] },
+            'nguoi_dai_dien': { 'type': ['string', 'null'] },
+            'sdt': { 'type': ['string', 'null'] },
+            'email': { 'type': ['string', 'null'] },
+            'ngan_hang': { 'type': ['string', 'null'] },
+            'so_tk': { 'type': ['string', 'null'] },
+            'chu_tk': { 'type': ['string', 'null'] },
+            'cong_no_dau_ky': { 'type': ['integer', 'null'] },
+            'ngay_dau_ky': { 'type': ['string', 'null'], 'format': 'date' },
+            'trang_thai': { 'type': ['string', 'null'], 'enum': ['dang_hop_tac', 'ngung', null] },
+            'ghi_chu': { 'type': ['string', 'null'] },
+            'hh_gioi_thieu': { 'type': ['string', 'null'] },
+          },
+      }
+    PartnerList:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['rows', 'tong'],
+        'properties':
+          {
+            'rows':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required':
+                      [
+                        'id',
+                        'code',
+                        'version',
+                        'created_at',
+                        'updated_at',
+                        'ten_dt',
+                        'mst',
+                        'dia_chi',
+                        'nguoi_dai_dien',
+                        'sdt',
+                        'email',
+                        'ngan_hang',
+                        'so_tk',
+                        'chu_tk',
+                        'cong_no_dau_ky',
+                        'ngay_dau_ky',
+                        'trang_thai',
+                        'ghi_chu',
+                        'hh_gioi_thieu',
+                        'dau_ky',
+                        'phat_sinh',
+                        'da_tra',
+                        'con_lai',
+                        'hh_dau_ky',
+                        'hh_phat_sinh',
+                        'hh_da_nhan',
+                        'hh_con_lai',
+                      ],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'code': { 'type': 'string' },
+                        'version': { 'type': 'integer' },
+                        'created_at': { 'type': 'string', 'format': 'date-time' },
+                        'updated_at': { 'type': 'string', 'format': 'date-time' },
+                        'ten_dt': { 'type': 'string' },
+                        'mst': { 'type': ['string', 'null'] },
+                        'dia_chi': { 'type': ['string', 'null'] },
+                        'nguoi_dai_dien': { 'type': ['string', 'null'] },
+                        'sdt': { 'type': ['string', 'null'] },
+                        'email': { 'type': ['string', 'null'] },
+                        'ngan_hang': { 'type': ['string', 'null'] },
+                        'so_tk': { 'type': ['string', 'null'] },
+                        'chu_tk': { 'type': ['string', 'null'] },
+                        'cong_no_dau_ky': { 'type': ['integer', 'null'] },
+                        'ngay_dau_ky': { 'type': ['string', 'null'], 'format': 'date' },
+                        'trang_thai':
+                          { 'type': ['string', 'null'], 'enum': ['dang_hop_tac', 'ngung', null] },
+                        'ghi_chu': { 'type': ['string', 'null'] },
+                        'hh_gioi_thieu': { 'type': ['string', 'null'] },
+                        'dau_ky': { 'type': 'integer' },
+                        'phat_sinh': { 'type': 'integer' },
+                        'da_tra': { 'type': 'integer' },
+                        'con_lai': { 'type': 'integer' },
+                        'hh_dau_ky': { 'type': 'integer' },
+                        'hh_phat_sinh': { 'type': 'integer' },
+                        'hh_da_nhan': { 'type': 'integer' },
+                        'hh_con_lai': { 'type': 'integer' },
+                      },
+                  },
+              },
+            'tong':
+              {
+                'type': 'object',
+                'additionalProperties': false,
+                'required':
+                  [
+                    'dau_ky',
+                    'phat_sinh',
+                    'da_tra',
+                    'con_lai',
+                    'hh_phat_sinh',
+                    'hh_da_nhan',
+                    'hh_con_lai',
+                  ],
+                'properties':
+                  {
+                    'dau_ky': { 'type': 'integer' },
+                    'phat_sinh': { 'type': 'integer' },
+                    'da_tra': { 'type': 'integer' },
+                    'con_lai': { 'type': 'integer' },
+                    'hh_phat_sinh': { 'type': 'integer' },
+                    'hh_da_nhan': { 'type': 'integer' },
+                    'hh_con_lai': { 'type': 'integer' },
+                  },
+              },
+          },
+      }
+    PartnerDetail:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required':
+          [
+            'id',
+            'code',
+            'version',
+            'created_at',
+            'updated_at',
+            'ten_dt',
+            'mst',
+            'dia_chi',
+            'nguoi_dai_dien',
+            'sdt',
+            'email',
+            'ngan_hang',
+            'so_tk',
+            'chu_tk',
+            'cong_no_dau_ky',
+            'ngay_dau_ky',
+            'trang_thai',
+            'ghi_chu',
+            'hh_gioi_thieu',
+            'cong_no',
+            'dong',
+            'phieu',
+            'theo_thang',
+            'phieu_hoa_hong',
+            'cho_hoa_hong',
+            'lich_su',
+            'lich_su_tong',
+          ],
+        'properties':
+          {
+            'id': { 'type': 'string', 'format': 'uuid' },
+            'code': { 'type': 'string' },
+            'version': { 'type': 'integer' },
+            'created_at': { 'type': 'string', 'format': 'date-time' },
+            'updated_at': { 'type': 'string', 'format': 'date-time' },
+            'ten_dt': { 'type': 'string' },
+            'mst': { 'type': ['string', 'null'] },
+            'dia_chi': { 'type': ['string', 'null'] },
+            'nguoi_dai_dien': { 'type': ['string', 'null'] },
+            'sdt': { 'type': ['string', 'null'] },
+            'email': { 'type': ['string', 'null'] },
+            'ngan_hang': { 'type': ['string', 'null'] },
+            'so_tk': { 'type': ['string', 'null'] },
+            'chu_tk': { 'type': ['string', 'null'] },
+            'cong_no_dau_ky': { 'type': ['integer', 'null'] },
+            'ngay_dau_ky': { 'type': ['string', 'null'], 'format': 'date' },
+            'trang_thai': { 'type': ['string', 'null'], 'enum': ['dang_hop_tac', 'ngung', null] },
+            'ghi_chu': { 'type': ['string', 'null'] },
+            'hh_gioi_thieu': { 'type': ['string', 'null'] },
+            'cong_no':
+              {
+                'type': 'object',
+                'additionalProperties': false,
+                'required':
+                  [
+                    'dau_ky',
+                    'phat_sinh',
+                    'da_tra',
+                    'con_lai',
+                    'hh_dau_ky',
+                    'hh_phat_sinh',
+                    'hh_da_nhan',
+                    'hh_con_lai',
+                  ],
+                'properties':
+                  {
+                    'dau_ky': { 'type': 'integer' },
+                    'phat_sinh': { 'type': 'integer' },
+                    'da_tra': { 'type': 'integer' },
+                    'con_lai': { 'type': 'integer' },
+                    'hh_dau_ky': { 'type': 'integer' },
+                    'hh_phat_sinh': { 'type': 'integer' },
+                    'hh_da_nhan': { 'type': 'integer' },
+                    'hh_con_lai': { 'type': 'integer' },
+                  },
+              },
+            'dong':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required':
+                      [
+                        'id',
+                        'doi_tac',
+                        'don',
+                        'don_id',
+                        'ngay',
+                        'khach_hang_id',
+                        'ten_khach',
+                        'ten_dv',
+                        'so_luong',
+                        'don_gia_nhap',
+                        'thanh_tien',
+                        'tien_vat',
+                        'thanh_tien_nhap',
+                        'so_serial',
+                        'trang_thai_don',
+                        'ghi_chu',
+                        'trang_thai_ncc',
+                        'cach_ban',
+                        'ncc_thu',
+                        'hhncc',
+                        'hhncc_muc',
+                        'ncc_da_thu',
+                        'nguoi_phu_trach',
+                        'ngay_het_han',
+                        'gia_thu_khach',
+                      ],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'doi_tac': { 'type': 'string' },
+                        'don': { 'type': 'string' },
+                        'don_id': { 'type': 'string', 'format': 'uuid' },
+                        'ngay': { 'type': ['string', 'null'], 'format': 'date' },
+                        'khach_hang_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+                        'ten_khach': { 'type': ['string', 'null'] },
+                        'ten_dv': { 'type': ['string', 'null'] },
+                        'so_luong': { 'type': 'number' },
+                        'don_gia_nhap': { 'type': 'integer' },
+                        'thanh_tien': { 'type': 'integer' },
+                        'tien_vat': { 'type': 'integer' },
+                        'thanh_tien_nhap': { 'type': 'integer' },
+                        'so_serial': { 'type': ['string', 'null'] },
+                        'trang_thai_don': { 'type': ['string', 'null'] },
+                        'ghi_chu': { 'type': ['string', 'null'] },
+                        'trang_thai_ncc': { 'type': ['string', 'null'] },
+                        'cach_ban': { 'type': ['string', 'null'] },
+                        'ncc_thu': { 'type': 'boolean' },
+                        'hhncc': { 'type': 'integer' },
+                        'hhncc_muc': { 'type': ['string', 'null'] },
+                        'ncc_da_thu': { 'type': ['string', 'null'], 'format': 'date' },
+                        'nguoi_phu_trach': { 'type': ['string', 'null'], 'format': 'uuid' },
+                        'ngay_het_han': { 'type': ['string', 'null'], 'format': 'date' },
+                        'gia_thu_khach': { 'type': 'integer' },
+                      },
+                  },
+              },
+            'phieu':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required':
+                      [
+                        'id',
+                        'code',
+                        'doi_tac',
+                        'loai',
+                        'so_tien',
+                        'ngay',
+                        'don',
+                        'don_id',
+                        'hinh_thuc',
+                        'nguoi_thu',
+                        'link_chung_tu',
+                        'ghi_chu',
+                        'la_hoa_hong',
+                        'ten_nguoi_thu',
+                      ],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'code': { 'type': 'string' },
+                        'doi_tac': { 'type': 'string' },
+                        'loai': { 'type': ['string', 'null'], 'enum': ['thu', 'chi', null] },
+                        'so_tien': { 'type': 'integer' },
+                        'ngay': { 'type': ['string', 'null'], 'format': 'date' },
+                        'don': { 'type': ['string', 'null'] },
+                        'don_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+                        'hinh_thuc': { 'type': ['string', 'null'] },
+                        'nguoi_thu': { 'type': ['string', 'null'], 'format': 'uuid' },
+                        'link_chung_tu': { 'type': ['string', 'null'] },
+                        'ghi_chu': { 'type': ['string', 'null'] },
+                        'la_hoa_hong': { 'type': 'boolean' },
+                        'ten_nguoi_thu': { 'type': ['string', 'null'] },
+                      },
+                  },
+              },
+            'theo_thang':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required': ['ky', 'gia_tri'],
+                    'properties': { 'ky': { 'type': 'string' }, 'gia_tri': { 'type': 'integer' } },
+                  },
+              },
+            'phieu_hoa_hong':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required':
+                      [
+                        'id',
+                        'code',
+                        'doi_tac',
+                        'loai',
+                        'so_tien',
+                        'ngay',
+                        'don',
+                        'don_id',
+                        'hinh_thuc',
+                        'nguoi_thu',
+                        'link_chung_tu',
+                        'ghi_chu',
+                        'la_hoa_hong',
+                        'ten_nguoi_thu',
+                      ],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'code': { 'type': 'string' },
+                        'doi_tac': { 'type': 'string' },
+                        'loai': { 'type': ['string', 'null'], 'enum': ['thu', 'chi', null] },
+                        'so_tien': { 'type': 'integer' },
+                        'ngay': { 'type': ['string', 'null'], 'format': 'date' },
+                        'don': { 'type': ['string', 'null'] },
+                        'don_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+                        'hinh_thuc': { 'type': ['string', 'null'] },
+                        'nguoi_thu': { 'type': ['string', 'null'], 'format': 'uuid' },
+                        'link_chung_tu': { 'type': ['string', 'null'] },
+                        'ghi_chu': { 'type': ['string', 'null'] },
+                        'la_hoa_hong': { 'type': 'boolean' },
+                        'ten_nguoi_thu': { 'type': ['string', 'null'] },
+                      },
+                  },
+              },
+            'cho_hoa_hong':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required': ['don', 'ngay', 'xac_nhan', 'cho_xac_nhan', 'da_nhan', 'con_lai'],
+                    'properties':
+                      {
+                        'don': { 'type': 'string' },
+                        'ngay': { 'type': ['string', 'null'], 'format': 'date' },
+                        'xac_nhan': { 'type': 'integer' },
+                        'cho_xac_nhan': { 'type': 'integer' },
+                        'da_nhan': { 'type': 'integer' },
+                        'con_lai': { 'type': 'integer' },
+                      },
+                  },
+              },
+            'lich_su':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required':
+                      [
+                        'id',
+                        'doi_tac',
+                        'don',
+                        'don_id',
+                        'ngay',
+                        'khach_hang_id',
+                        'ten_khach',
+                        'ten_dv',
+                        'so_luong',
+                        'don_gia_nhap',
+                        'thanh_tien',
+                        'tien_vat',
+                        'thanh_tien_nhap',
+                        'so_serial',
+                        'trang_thai_don',
+                        'ghi_chu',
+                        'trang_thai_ncc',
+                        'cach_ban',
+                        'ncc_thu',
+                        'hhncc',
+                        'hhncc_muc',
+                        'ncc_da_thu',
+                        'nguoi_phu_trach',
+                        'ngay_het_han',
+                        'gia_thu_khach',
+                        'da_nhan',
+                        'ngay_nhan',
+                        'tinh_trang',
+                        'ten_nguoi_phu_trach',
+                      ],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'doi_tac': { 'type': 'string' },
+                        'don': { 'type': 'string' },
+                        'don_id': { 'type': 'string', 'format': 'uuid' },
+                        'ngay': { 'type': ['string', 'null'], 'format': 'date' },
+                        'khach_hang_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+                        'ten_khach': { 'type': ['string', 'null'] },
+                        'ten_dv': { 'type': ['string', 'null'] },
+                        'so_luong': { 'type': 'number' },
+                        'don_gia_nhap': { 'type': 'integer' },
+                        'thanh_tien': { 'type': 'integer' },
+                        'tien_vat': { 'type': 'integer' },
+                        'thanh_tien_nhap': { 'type': 'integer' },
+                        'so_serial': { 'type': ['string', 'null'] },
+                        'trang_thai_don': { 'type': ['string', 'null'] },
+                        'ghi_chu': { 'type': ['string', 'null'] },
+                        'trang_thai_ncc': { 'type': ['string', 'null'] },
+                        'cach_ban': { 'type': ['string', 'null'] },
+                        'ncc_thu': { 'type': 'boolean' },
+                        'hhncc': { 'type': 'integer' },
+                        'hhncc_muc': { 'type': ['string', 'null'] },
+                        'ncc_da_thu': { 'type': ['string', 'null'], 'format': 'date' },
+                        'nguoi_phu_trach': { 'type': ['string', 'null'], 'format': 'uuid' },
+                        'ngay_het_han': { 'type': ['string', 'null'], 'format': 'date' },
+                        'gia_thu_khach': { 'type': 'integer' },
+                        'da_nhan': { 'type': 'integer' },
+                        'ngay_nhan': { 'type': ['string', 'null'], 'format': 'date' },
+                        'tinh_trang':
+                          {
+                            'type': 'string',
+                            'enum':
+                              ['cho_ncc_xac_nhan', 'da_nhan', 'nhan_mot_phan', 'cho_nhan_hoa_hong'],
+                          },
+                        'ten_nguoi_phu_trach': { 'type': ['string', 'null'] },
+                      },
+                  },
+              },
+            'lich_su_tong':
+              {
+                'type': 'object',
+                'additionalProperties': false,
+                'required':
+                  [
+                    'so_don',
+                    'so_dong',
+                    'gia_thu_khach',
+                    'hhncc',
+                    'da_nhan',
+                    'con_lai',
+                    'cho_xac_nhan',
+                  ],
+                'properties':
+                  {
+                    'so_don': { 'type': 'integer' },
+                    'so_dong': { 'type': 'integer' },
+                    'gia_thu_khach': { 'type': 'integer' },
+                    'hhncc': { 'type': 'integer' },
+                    'da_nhan': { 'type': 'integer' },
+                    'con_lai': { 'type': 'integer' },
+                    'cho_xac_nhan': { 'type': 'integer' },
+                  },
+              },
+          },
+      }
+    PartnerWrite:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'properties':
+          {
+            'ten_dt': { 'type': ['string', 'null'], 'maxLength': 300 },
+            'mst': { 'type': ['string', 'null'], 'maxLength': 40 },
+            'dia_chi': { 'type': ['string', 'null'], 'maxLength': 500 },
+            'nguoi_dai_dien': { 'type': ['string', 'null'], 'maxLength': 200 },
+            'sdt': { 'type': ['string', 'null'], 'maxLength': 100 },
+            'email': { 'type': ['string', 'null'], 'maxLength': 300 },
+            'ngan_hang': { 'type': ['string', 'null'], 'maxLength': 200 },
+            'so_tk': { 'type': ['string', 'null'], 'maxLength': 40 },
+            'chu_tk': { 'type': ['string', 'null'], 'maxLength': 200 },
+            'cong_no_dau_ky': { 'type': 'integer' },
+            'ngay_dau_ky': { 'type': ['string', 'null'] },
+            'trang_thai': { 'type': ['string', 'null'], 'enum': ['dang_hop_tac', 'ngung', null] },
+            'ghi_chu': { 'type': ['string', 'null'], 'maxLength': 2000 },
+            'hh_gioi_thieu': { 'type': ['string', 'null'], 'maxLength': 40 },
+          },
+        'description': 'Tạo: bắt buộc `ten_dt`. Sửa: chỉ gửi trường muốn đổi.',
+      }
+    PartnerPayCreate:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['so_tien'],
+        'properties':
+          {
+            'so_tien': { 'type': 'integer', 'minimum': 1 },
+            'ngay': { 'type': 'string', 'format': 'date' },
+            'hinh_thuc': { 'type': 'string', 'enum': ['chuyen_khoan', 'tien_mat'] },
+            'ghi_chu': { 'type': ['string', 'null'], 'maxLength': 1000 },
+            'link_chung_tu': { 'type': ['string', 'null'], 'maxLength': 1000 },
+            'loai':
+              {
+                'type': 'string',
+                'enum': ['chi', 'thu'],
+                'default': 'chi',
+                'description': '`thu`: đối tác hoàn tiền.',
+              },
+          },
+      }
+    ReceiveCommissionCreate:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['so_tien'],
+        'properties':
+          {
+            'so_tien': { 'type': 'integer', 'minimum': 1 },
+            'ngay': { 'type': 'string', 'format': 'date' },
+            'hinh_thuc': { 'type': 'string', 'enum': ['chuyen_khoan', 'tien_mat'] },
+            'ghi_chu': { 'type': ['string', 'null'], 'maxLength': 1000 },
+            'link_chung_tu': { 'type': ['string', 'null'], 'maxLength': 1000 },
+            'ma_don': { 'type': 'string', 'maxLength': 40, 'description': 'Chỉ ghi cho một đơn.' },
+            'cho_phep_du':
+              {
+                'type': 'boolean',
+                'description': 'Phần dư thành khoản nhận trước, không gắn đơn.',
+              },
+          },
+      }
+    PartnerPayResult:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['phieu'],
+        'properties':
+          {
+            'phieu':
+              {
+                'type': 'object',
+                'additionalProperties': false,
+                'required': ['id', 'code', 'so_tien', 'don_hang_id'],
+                'properties':
+                  {
+                    'id': { 'type': 'string', 'format': 'uuid' },
+                    'code': { 'type': 'string' },
+                    'so_tien': { 'type': 'integer' },
+                    'don_hang_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+                  },
+              },
+          },
+      }
+    ReceiveCommissionResult:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['phieu', 'ma_don'],
+        'properties':
+          {
+            'phieu':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required': ['id', 'code', 'so_tien', 'don_hang_id'],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'code': { 'type': 'string' },
+                        'so_tien': { 'type': 'integer' },
+                        'don_hang_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+                      },
+                  },
+              },
+            'ma_don': { 'type': 'array', 'items': { 'type': 'string' } },
+          },
+      }
+    ReferrerOptions:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['rows'],
+        'properties':
+          {
+            'rows':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required':
+                      ['id', 'code', 'ho_ten', 'sdt', 'trang_thai', 'cho_duyet', 'ty_le_hh'],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'code': { 'type': 'string' },
+                        'ho_ten': { 'type': 'string' },
+                        'sdt': { 'type': ['string', 'null'] },
+                        'trang_thai':
+                          { 'type': ['string', 'null'], 'enum': ['dang_hop_tac', 'ngung', null] },
+                        'cho_duyet': { 'type': 'boolean' },
+                        'ty_le_hh': { 'type': ['number', 'null'] },
+                      },
+                  },
+              },
+          },
+      }
+    Referrer:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required':
+          [
+            'id',
+            'code',
+            'version',
+            'created_at',
+            'updated_at',
+            'ho_ten',
+            'sdt',
+            'email',
+            'quan_he',
+            'ty_le_hh',
+            'ngan_hang',
+            'so_tk',
+            'chu_tk',
+            'ngay_tao',
+            'trang_thai',
+            'ghi_chu',
+            'hhgt_kieu',
+            'hhgt_muc',
+            'cho_duyet',
+          ],
+        'properties':
+          {
+            'id': { 'type': 'string', 'format': 'uuid' },
+            'code': { 'type': 'string' },
+            'version': { 'type': 'integer' },
+            'created_at': { 'type': 'string', 'format': 'date-time' },
+            'updated_at': { 'type': 'string', 'format': 'date-time' },
+            'ho_ten': { 'type': 'string' },
+            'sdt': { 'type': ['string', 'null'] },
+            'email': { 'type': ['string', 'null'] },
+            'quan_he': { 'type': ['string', 'null'] },
+            'ty_le_hh': { 'type': ['number', 'null'] },
+            'ngan_hang': { 'type': ['string', 'null'] },
+            'so_tk': { 'type': ['string', 'null'] },
+            'chu_tk': { 'type': ['string', 'null'] },
+            'ngay_tao': { 'type': ['string', 'null'], 'format': 'date' },
+            'trang_thai': { 'type': ['string', 'null'], 'enum': ['dang_hop_tac', 'ngung', null] },
+            'ghi_chu': { 'type': ['string', 'null'] },
+            'hhgt_kieu':
+              {
+                'type': ['string', 'null'],
+                'enum':
+                  ['hoa_hong_cong_ty_nhan', 'gia_ncc_ban', 'so_tien_moi_don', 'khong_tinh', null],
+              },
+            'hhgt_muc': { 'type': ['number', 'null'] },
+            'cho_duyet': { 'type': 'boolean' },
+          },
+      }
+    ReferrerList:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['rows', 'tong'],
+        'properties':
+          {
+            'rows':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required':
+                      [
+                        'id',
+                        'code',
+                        'version',
+                        'created_at',
+                        'updated_at',
+                        'ho_ten',
+                        'sdt',
+                        'email',
+                        'quan_he',
+                        'ty_le_hh',
+                        'ngan_hang',
+                        'so_tk',
+                        'chu_tk',
+                        'ngay_tao',
+                        'trang_thai',
+                        'ghi_chu',
+                        'hhgt_kieu',
+                        'hhgt_muc',
+                        'cho_duyet',
+                        'so_khach',
+                        'so_don',
+                        'doanh_thu',
+                        'da_thu',
+                        'hoa_hong_tinh',
+                        'chua_chot',
+                        'da_chi',
+                        'cho_chi',
+                      ],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'code': { 'type': 'string' },
+                        'version': { 'type': 'integer' },
+                        'created_at': { 'type': 'string', 'format': 'date-time' },
+                        'updated_at': { 'type': 'string', 'format': 'date-time' },
+                        'ho_ten': { 'type': 'string' },
+                        'sdt': { 'type': ['string', 'null'] },
+                        'email': { 'type': ['string', 'null'] },
+                        'quan_he': { 'type': ['string', 'null'] },
+                        'ty_le_hh': { 'type': ['number', 'null'] },
+                        'ngan_hang': { 'type': ['string', 'null'] },
+                        'so_tk': { 'type': ['string', 'null'] },
+                        'chu_tk': { 'type': ['string', 'null'] },
+                        'ngay_tao': { 'type': ['string', 'null'], 'format': 'date' },
+                        'trang_thai':
+                          { 'type': ['string', 'null'], 'enum': ['dang_hop_tac', 'ngung', null] },
+                        'ghi_chu': { 'type': ['string', 'null'] },
+                        'hhgt_kieu':
+                          {
+                            'type': ['string', 'null'],
+                            'enum':
+                              [
+                                'hoa_hong_cong_ty_nhan',
+                                'gia_ncc_ban',
+                                'so_tien_moi_don',
+                                'khong_tinh',
+                                null,
+                              ],
+                          },
+                        'hhgt_muc': { 'type': ['number', 'null'] },
+                        'cho_duyet': { 'type': 'boolean' },
+                        'so_khach': { 'type': 'integer' },
+                        'so_don': { 'type': 'integer' },
+                        'doanh_thu': { 'type': 'integer' },
+                        'da_thu': { 'type': 'integer' },
+                        'hoa_hong_tinh': { 'type': 'integer' },
+                        'chua_chot': { 'type': 'integer' },
+                        'da_chi': { 'type': 'integer' },
+                        'cho_chi': { 'type': 'integer' },
+                      },
+                  },
+              },
+            'tong':
+              {
+                'type': 'object',
+                'additionalProperties': false,
+                'required':
+                  [
+                    'so_don',
+                    'doanh_thu',
+                    'da_thu',
+                    'hoa_hong_tinh',
+                    'chua_chot',
+                    'da_chi',
+                    'cho_chi',
+                  ],
+                'properties':
+                  {
+                    'so_don': { 'type': 'integer' },
+                    'doanh_thu': { 'type': 'integer' },
+                    'da_thu': { 'type': 'integer' },
+                    'hoa_hong_tinh': { 'type': 'integer' },
+                    'chua_chot': { 'type': 'integer' },
+                    'da_chi': { 'type': 'integer' },
+                    'cho_chi': { 'type': 'integer' },
+                  },
+              },
+          },
+      }
+    ReferrerDetail:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required':
+          [
+            'id',
+            'code',
+            'version',
+            'created_at',
+            'updated_at',
+            'ho_ten',
+            'sdt',
+            'email',
+            'quan_he',
+            'ty_le_hh',
+            'ngan_hang',
+            'so_tk',
+            'chu_tk',
+            'ngay_tao',
+            'trang_thai',
+            'ghi_chu',
+            'hhgt_kieu',
+            'hhgt_muc',
+            'cho_duyet',
+            'khach_hang',
+            'don_hang',
+            'khoan_thu',
+            'chua_chot',
+            'hoa_hong',
+          ],
+        'properties':
+          {
+            'id': { 'type': 'string', 'format': 'uuid' },
+            'code': { 'type': 'string' },
+            'version': { 'type': 'integer' },
+            'created_at': { 'type': 'string', 'format': 'date-time' },
+            'updated_at': { 'type': 'string', 'format': 'date-time' },
+            'ho_ten': { 'type': 'string' },
+            'sdt': { 'type': ['string', 'null'] },
+            'email': { 'type': ['string', 'null'] },
+            'quan_he': { 'type': ['string', 'null'] },
+            'ty_le_hh': { 'type': ['number', 'null'] },
+            'ngan_hang': { 'type': ['string', 'null'] },
+            'so_tk': { 'type': ['string', 'null'] },
+            'chu_tk': { 'type': ['string', 'null'] },
+            'ngay_tao': { 'type': ['string', 'null'], 'format': 'date' },
+            'trang_thai': { 'type': ['string', 'null'], 'enum': ['dang_hop_tac', 'ngung', null] },
+            'ghi_chu': { 'type': ['string', 'null'] },
+            'hhgt_kieu':
+              {
+                'type': ['string', 'null'],
+                'enum':
+                  ['hoa_hong_cong_ty_nhan', 'gia_ncc_ban', 'so_tien_moi_don', 'khong_tinh', null],
+              },
+            'hhgt_muc': { 'type': ['number', 'null'] },
+            'cho_duyet': { 'type': 'boolean' },
+            'khach_hang':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required':
+                      ['id', 'code', 'ten_dn', 'ngay_bat_dau', 'ten_nv_phu_trach', 'doanh_thu'],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'code': { 'type': 'string' },
+                        'ten_dn': { 'type': ['string', 'null'] },
+                        'ngay_bat_dau': { 'type': ['string', 'null'], 'format': 'date' },
+                        'ten_nv_phu_trach': { 'type': ['string', 'null'] },
+                        'doanh_thu': { 'type': 'integer' },
+                      },
+                  },
+              },
+            'don_hang':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required':
+                      [
+                        'id',
+                        'code',
+                        'ngay_dang_ky',
+                        'khach_hang_id',
+                        'ten_khach_hang',
+                        'tong_tien',
+                        'da_thu',
+                        'ty_le_hh',
+                        'trang_thai',
+                        'ten_nguoi_phu_trach',
+                      ],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'code': { 'type': 'string' },
+                        'ngay_dang_ky': { 'type': ['string', 'null'], 'format': 'date' },
+                        'khach_hang_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+                        'ten_khach_hang': { 'type': ['string', 'null'] },
+                        'tong_tien': { 'type': 'integer' },
+                        'da_thu': { 'type': 'integer' },
+                        'ty_le_hh': { 'type': 'number' },
+                        'trang_thai': { 'type': ['string', 'null'] },
+                        'ten_nguoi_phu_trach': { 'type': ['string', 'null'] },
+                      },
+                  },
+              },
+            'khoan_thu':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required':
+                      [
+                        'phieu',
+                        'don',
+                        'ngt_code',
+                        'khach',
+                        'ngay',
+                        'co_so',
+                        'ty_le',
+                        'hoa_hong',
+                        'da_chot',
+                        'phan_ncc',
+                      ],
+                    'properties':
+                      {
+                        'phieu': { 'type': 'string' },
+                        'don': { 'type': 'string' },
+                        'ngt_code': { 'type': 'string' },
+                        'khach': { 'type': ['string', 'null'] },
+                        'ngay': { 'type': ['string', 'null'], 'format': 'date' },
+                        'co_so': { 'type': 'integer' },
+                        'ty_le': { 'type': 'number' },
+                        'hoa_hong': { 'type': 'integer' },
+                        'da_chot': { 'type': ['string', 'null'] },
+                        'phan_ncc': { 'type': 'boolean' },
+                      },
+                  },
+              },
+            'chua_chot': { 'type': 'integer' },
+            'hoa_hong':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required':
+                      [
+                        'id',
+                        'code',
+                        'version',
+                        'created_at',
+                        'updated_at',
+                        'ky',
+                        'tu_ngay',
+                        'den_ngay',
+                        'ngt_code',
+                        'so_don',
+                        'doanh_thu_da_thu',
+                        'so_tien_tinh',
+                        'dieu_chinh',
+                        'so_tien',
+                        'trang_thai',
+                        'ngay_chi',
+                        'phieu_chi_id',
+                        'nguoi_chot',
+                        'ngay_chot',
+                        'ghi_chu',
+                      ],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'code': { 'type': 'string' },
+                        'version': { 'type': 'integer' },
+                        'created_at': { 'type': 'string', 'format': 'date-time' },
+                        'updated_at': { 'type': 'string', 'format': 'date-time' },
+                        'ky': { 'type': ['string', 'null'] },
+                        'tu_ngay': { 'type': ['string', 'null'], 'format': 'date' },
+                        'den_ngay': { 'type': ['string', 'null'], 'format': 'date' },
+                        'ngt_code': { 'type': 'string' },
+                        'so_don': { 'type': ['integer', 'null'] },
+                        'doanh_thu_da_thu': { 'type': ['integer', 'null'] },
+                        'so_tien_tinh': { 'type': ['integer', 'null'] },
+                        'dieu_chinh': { 'type': ['integer', 'null'] },
+                        'so_tien': { 'type': ['integer', 'null'] },
+                        'trang_thai':
+                          { 'type': ['string', 'null'], 'enum': ['chua_chi', 'da_chi', null] },
+                        'ngay_chi': { 'type': ['string', 'null'], 'format': 'date' },
+                        'phieu_chi_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+                        'nguoi_chot': { 'type': ['string', 'null'], 'format': 'uuid' },
+                        'ngay_chot': { 'type': ['string', 'null'], 'format': 'date-time' },
+                        'ghi_chu': { 'type': ['string', 'null'] },
+                      },
+                  },
+              },
+          },
+      }
+    ReferrerWrite:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'properties':
+          {
+            'ho_ten': { 'type': ['string', 'null'], 'maxLength': 200 },
+            'sdt': { 'type': ['string', 'null'], 'maxLength': 100 },
+            'email': { 'type': ['string', 'null'], 'maxLength': 300 },
+            'quan_he': { 'type': ['string', 'null'], 'maxLength': 200 },
+            'ty_le_hh': { 'type': ['number', 'null'], 'minimum': 0, 'maximum': 100 },
+            'ngan_hang': { 'type': ['string', 'null'], 'maxLength': 200 },
+            'so_tk': { 'type': ['string', 'null'], 'maxLength': 40 },
+            'chu_tk': { 'type': ['string', 'null'], 'maxLength': 200 },
+            'ngay_tao': { 'type': ['string', 'null'] },
+            'trang_thai': { 'type': ['string', 'null'], 'enum': ['dang_hop_tac', 'ngung', null] },
+            'ghi_chu': { 'type': ['string', 'null'], 'maxLength': 2000 },
+            'hhgt_kieu':
+              {
+                'type': ['string', 'null'],
+                'enum':
+                  ['hoa_hong_cong_ty_nhan', 'gia_ncc_ban', 'so_tien_moi_don', 'khong_tinh', null],
+              },
+            'hhgt_muc': { 'type': ['number', 'null'], 'minimum': 0 },
+            'them_lien_he':
+              {
+                'type': 'boolean',
+                'description': 'Thêm vào danh bạ; mặc định có khi tạo, không khi sửa.',
+              },
+          },
+        'description': 'Tạo: bắt buộc `ho_ten`. Sửa: chỉ gửi trường muốn đổi.',
+      }
+    ReferrerQuickCreate:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'properties':
+          {
+            'lien_he_id': { 'type': 'string', 'format': 'uuid' },
+            'ho_ten': { 'type': 'string', 'maxLength': 200 },
+            'sdt': { 'type': 'string', 'maxLength': 100 },
+            'email': { 'type': 'string', 'maxLength': 300 },
+            'ty_le_hh': { 'type': 'number', 'minimum': 0, 'maximum': 100 },
+            'ngan_hang': { 'type': ['string', 'null'], 'maxLength': 200 },
+            'so_tk': { 'type': ['string', 'null'], 'maxLength': 40 },
+            'chu_tk': { 'type': ['string', 'null'], 'maxLength': 200 },
+          },
+      }
+    ReferrerQuickResult:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['id', 'code', 'ho_ten', 'cho_duyet', 'ty_le_hh', 'da_co'],
+        'properties':
+          {
+            'id': { 'type': 'string', 'format': 'uuid' },
+            'code': { 'type': 'string' },
+            'ho_ten': { 'type': 'string' },
+            'cho_duyet': { 'type': 'boolean' },
+            'ty_le_hh': { 'type': ['number', 'null'] },
+            'da_co': { 'type': 'boolean' },
+          },
+      }
+    Commission:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required':
+          [
+            'id',
+            'code',
+            'version',
+            'created_at',
+            'updated_at',
+            'ky',
+            'tu_ngay',
+            'den_ngay',
+            'ngt_code',
+            'so_don',
+            'doanh_thu_da_thu',
+            'so_tien_tinh',
+            'dieu_chinh',
+            'so_tien',
+            'trang_thai',
+            'ngay_chi',
+            'phieu_chi_id',
+            'nguoi_chot',
+            'ngay_chot',
+            'ghi_chu',
+            'ten_ngt',
+            'ten_nguoi_chot',
+          ],
+        'properties':
+          {
+            'id': { 'type': 'string', 'format': 'uuid' },
+            'code': { 'type': 'string' },
+            'version': { 'type': 'integer' },
+            'created_at': { 'type': 'string', 'format': 'date-time' },
+            'updated_at': { 'type': 'string', 'format': 'date-time' },
+            'ky': { 'type': ['string', 'null'] },
+            'tu_ngay': { 'type': ['string', 'null'], 'format': 'date' },
+            'den_ngay': { 'type': ['string', 'null'], 'format': 'date' },
+            'ngt_code': { 'type': 'string' },
+            'so_don': { 'type': ['integer', 'null'] },
+            'doanh_thu_da_thu': { 'type': ['integer', 'null'] },
+            'so_tien_tinh': { 'type': ['integer', 'null'] },
+            'dieu_chinh': { 'type': ['integer', 'null'] },
+            'so_tien': { 'type': ['integer', 'null'] },
+            'trang_thai': { 'type': ['string', 'null'], 'enum': ['chua_chi', 'da_chi', null] },
+            'ngay_chi': { 'type': ['string', 'null'], 'format': 'date' },
+            'phieu_chi_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+            'nguoi_chot': { 'type': ['string', 'null'], 'format': 'uuid' },
+            'ngay_chot': { 'type': ['string', 'null'], 'format': 'date-time' },
+            'ghi_chu': { 'type': ['string', 'null'] },
+            'ten_ngt': { 'type': ['string', 'null'] },
+            'ten_nguoi_chot': { 'type': ['string', 'null'] },
+          },
+      }
+    CommissionList:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['rows', 'tong'],
+        'properties':
+          {
+            'rows': { 'type': 'array', 'items': { '$ref': '#/components/schemas/Commission' } },
+            'tong':
+              {
+                'type': 'object',
+                'additionalProperties': false,
+                'required': ['da_chi', 'chua_chi'],
+                'properties':
+                  { 'da_chi': { 'type': 'integer' }, 'chua_chi': { 'type': 'integer' } },
+              },
+          },
+      }
+    CommissionDetail:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required':
+          [
+            'id',
+            'code',
+            'version',
+            'created_at',
+            'updated_at',
+            'ky',
+            'tu_ngay',
+            'den_ngay',
+            'ngt_code',
+            'so_don',
+            'doanh_thu_da_thu',
+            'so_tien_tinh',
+            'dieu_chinh',
+            'so_tien',
+            'trang_thai',
+            'ngay_chi',
+            'phieu_chi_id',
+            'nguoi_chot',
+            'ngay_chot',
+            'ghi_chu',
+            'ten_ngt',
+            'ten_nguoi_chot',
+            'khoan',
+          ],
+        'properties':
+          {
+            'id': { 'type': 'string', 'format': 'uuid' },
+            'code': { 'type': 'string' },
+            'version': { 'type': 'integer' },
+            'created_at': { 'type': 'string', 'format': 'date-time' },
+            'updated_at': { 'type': 'string', 'format': 'date-time' },
+            'ky': { 'type': ['string', 'null'] },
+            'tu_ngay': { 'type': ['string', 'null'], 'format': 'date' },
+            'den_ngay': { 'type': ['string', 'null'], 'format': 'date' },
+            'ngt_code': { 'type': 'string' },
+            'so_don': { 'type': ['integer', 'null'] },
+            'doanh_thu_da_thu': { 'type': ['integer', 'null'] },
+            'so_tien_tinh': { 'type': ['integer', 'null'] },
+            'dieu_chinh': { 'type': ['integer', 'null'] },
+            'so_tien': { 'type': ['integer', 'null'] },
+            'trang_thai': { 'type': ['string', 'null'], 'enum': ['chua_chi', 'da_chi', null] },
+            'ngay_chi': { 'type': ['string', 'null'], 'format': 'date' },
+            'phieu_chi_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+            'nguoi_chot': { 'type': ['string', 'null'], 'format': 'uuid' },
+            'ngay_chot': { 'type': ['string', 'null'], 'format': 'date-time' },
+            'ghi_chu': { 'type': ['string', 'null'] },
+            'ten_ngt': { 'type': ['string', 'null'] },
+            'ten_nguoi_chot': { 'type': ['string', 'null'] },
+            'khoan':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required': ['phieu', 'don', 'co_so', 'ty_le', 'hoa_hong'],
+                    'properties':
+                      {
+                        'phieu': { 'type': 'string' },
+                        'don': { 'type': ['string', 'null'] },
+                        'co_so': { 'type': 'integer' },
+                        'ty_le': { 'type': 'number' },
+                        'hoa_hong': { 'type': 'integer' },
+                      },
+                  },
+              },
+          },
+      }
+    CommissionClose:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['den_ngay'],
+        'properties':
+          {
+            'tu_ngay': { 'type': 'string', 'format': 'date' },
+            'den_ngay': { 'type': 'string', 'format': 'date' },
+            'ky': { 'type': 'string', 'maxLength': 20 },
+            'ngt_code': { 'type': 'string', 'maxLength': 40 },
+            'dieu_chinh': { 'type': 'integer', 'description': 'Chỉ áp khi có `ngt_code`.' },
+            'ghi_chu': { 'type': ['string', 'null'], 'maxLength': 1000 },
+          },
+      }
+    CommissionCloseResult:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['rows'],
+        'properties':
+          { 'rows': { 'type': 'array', 'items': { '$ref': '#/components/schemas/Commission' } } },
+      }
+    CommissionAdjust:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['dieu_chinh'],
+        'properties':
+          {
+            'dieu_chinh': { 'type': 'integer' },
+            'ghi_chu': { 'type': ['string', 'null'], 'maxLength': 1000 },
+          },
+      }
+    CommissionPay:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'properties':
+          {
+            'ngay': { 'type': 'string', 'format': 'date' },
+            'hinh_thuc': { 'type': 'string', 'enum': ['chuyen_khoan', 'tien_mat'] },
+          },
+      }
+    PartnerReferral:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required':
+          [
+            'id',
+            'code',
+            'version',
+            'created_at',
+            'updated_at',
+            'ngay_gui',
+            'khach_hang_id',
+            'doi_tac_code',
+            'dich_vu',
+            'kenh',
+            'nguoi_gui',
+            'tieu_de',
+            'noi_dung',
+            'tai_lieu',
+            'dong_y_chia_se',
+            'trang_thai',
+            'ghi_chu_dt',
+            'ngay_cap_nhat',
+            'don_hang_id',
+            'ten_khach_hang',
+            'ten_doi_tac',
+            'ma_don',
+            'ten_nguoi_gui',
+          ],
+        'properties':
+          {
+            'id': { 'type': 'string', 'format': 'uuid' },
+            'code': { 'type': 'string' },
+            'version': { 'type': 'integer' },
+            'created_at': { 'type': 'string', 'format': 'date-time' },
+            'updated_at': { 'type': 'string', 'format': 'date-time' },
+            'ngay_gui': { 'type': ['string', 'null'], 'format': 'date-time' },
+            'khach_hang_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+            'doi_tac_code': { 'type': ['string', 'null'] },
+            'dich_vu': { 'type': ['string', 'null'] },
+            'kenh': { 'type': ['string', 'null'] },
+            'nguoi_gui': { 'type': ['string', 'null'], 'format': 'uuid' },
+            'tieu_de': { 'type': ['string', 'null'] },
+            'noi_dung': { 'type': ['string', 'null'] },
+            'tai_lieu': { 'type': ['string', 'null'] },
+            'dong_y_chia_se': { 'type': 'boolean' },
+            'trang_thai':
+              {
+                'type': ['string', 'null'],
+                'enum':
+                  [
+                    'da_gui',
+                    'doi_tac_da_lien_he_khach',
+                    'khach_dong_y_dung',
+                    'khach_khong_dung',
+                    null,
+                  ],
+              },
+            'ghi_chu_dt': { 'type': ['string', 'null'] },
+            'ngay_cap_nhat': { 'type': ['string', 'null'], 'format': 'date-time' },
+            'don_hang_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+            'ten_khach_hang': { 'type': ['string', 'null'] },
+            'ten_doi_tac': { 'type': ['string', 'null'] },
+            'ma_don': { 'type': ['string', 'null'] },
+            'ten_nguoi_gui': { 'type': ['string', 'null'] },
+          },
+      }
+    PartnerReferralList:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['rows'],
+        'properties':
+          {
+            'rows':
+              { 'type': 'array', 'items': { '$ref': '#/components/schemas/PartnerReferral' } },
+          },
+      }
+    PartnerReferralUpdate:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'properties':
+          {
+            'trang_thai':
+              {
+                'type': 'string',
+                'enum':
+                  ['da_gui', 'doi_tac_da_lien_he_khach', 'khach_dong_y_dung', 'khach_khong_dung'],
+              },
+            'ghi_chu': { 'type': 'string', 'maxLength': 500 },
+            'don_hang_id': { 'type': ['string', 'null'], 'format': 'uuid' },
+          },
+      }
+    SupplierCollected:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['ngay'],
+        'properties':
+          {
+            'ngay':
+              {
+                'type': ['string', 'null'],
+                'format': 'date',
+                'description': 'null là bỏ xác nhận.',
+              },
+          },
+      }

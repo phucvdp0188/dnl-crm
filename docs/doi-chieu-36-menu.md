@@ -23,7 +23,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **16 phần lớn đã có, 8 một phần, 12 chưa có**. Đếm theo dòng trong các bảng dưới: 137 ✅, 30 🟡, 49 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **16 phần lớn đã có, 10 một phần, 10 chưa có**. Đếm theo dòng trong các bảng dưới: 137 ✅, 35 🟡, 44 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
@@ -54,8 +54,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 25 | Báo cáo công việc (nhân viên) | 0 | 0 | 1 | Chưa có |
 | 26 | Bàn giao | 0 | 0 | 2 | Chưa có |
 | 27 | Công nợ | 11 | 4 | 0 | Phần lớn đã có |
-| 28 | Đối tác & phải trả | 0 | 0 | 3 | Chưa có |
-| 29 | Người giới thiệu | 0 | 0 | 2 | Chưa có |
+| 28 | Đối tác & phải trả | 0 | 3 | 0 | Một phần |
+| 29 | Người giới thiệu | 0 | 2 | 0 | Một phần |
 | 30 | Sổ thu chi | 0 | 0 | 3 | Chưa có |
 | 31 | Lãi lỗ | 0 | 0 | 1 | Chưa có |
 | 32 | Người dùng | 4 | 0 | 0 | Phần lớn đã có |
@@ -393,16 +393,16 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Danh mục đối tác (tên, MST, địa chỉ, liên hệ, ngân hàng, nợ đầu kỳ, hoa hồng mặc định, trạng thái) | ❌ | chỉ giữ mã `doi_tac_code`; `DoiTac` chưa chuyển |
-| Đơn NCC, xác nhận qua Zalo, phải trả, thanh toán, đối chiếu, nhập đơn cũ | ❌ | cột `trang_thai_ncc`, `hhncc*` chỉ DB/đơn |
-| Tài khoản vai trò Nhà cung cấp | ❌ | có vai trò `NCC`, không có cổng và liên kết |
+| Danh mục đối tác (tên, MST, địa chỉ, liên hệ, ngân hàng, nợ đầu kỳ, hoa hồng mặc định, trạng thái) | 🟡 | S82: `/v1/partners`, ETL `DoiTac`; chưa có web (K19) |
+| Đơn NCC, xác nhận qua Zalo, phải trả, thanh toán, đối chiếu, nhập đơn cũ | 🟡 | S82: phải trả, chi trả, nhận hoa hồng NCC, xác nhận khách đã trả NCC, đối chiếu (dữ liệu); chưa có web; chưa có gửi Zalo/email cho đối tác, PDF, nhập đơn cũ từ file |
+| Tài khoản vai trò Nhà cung cấp | 🟡 | S82: `users.doi_tac_id` chuyển từ `MaDT` và kiểm tồn tại; chưa có cổng đối tác |
 
 ### 29. Người giới thiệu
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Danh mục (họ tên, SĐT, email, nghề, tỷ lệ, ngân hàng, trạng thái, tỷ lệ chờ duyệt, cách tính NCC thu trực tiếp) | ❌ | chỉ mã `ngt_code`; `NguoiGioiThieu` 44 dòng chưa chuyển |
-| Tính hoa hồng, duyệt, chốt kỳ, lịch sử chi, nhập cũ | ❌ | `HoaHong` chưa chuyển; chỉ mã quyền `HH_QL` |
+| Danh mục (họ tên, SĐT, email, nghề, tỷ lệ, ngân hàng, trạng thái, tỷ lệ chờ duyệt, cách tính NCC thu trực tiếp) | 🟡 | S82: `/v1/referrers` (thêm nhanh theo SĐT), ETL `NguoiGioiThieu`; chưa có web |
+| Tính hoa hồng, duyệt, chốt kỳ, lịch sử chi, nhập cũ | 🟡 | S82: `/v1/commissions` (chốt, điều chỉnh, chi, hủy chốt), ETL `HoaHong`; chưa có web, chưa nhập cũ từ file |
 
 ### 30. Sổ thu chi
 

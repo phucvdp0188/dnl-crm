@@ -5,6 +5,7 @@ import { ProblemFilter } from './common/problem.js';
 import type { Env } from './config/env.js';
 import { CongNoModule } from './cong-no/cong-no.module.js';
 import { CrmModule } from './crm/crm.module.js';
+import { DoiTacModule } from './doi-tac/doi-tac.module.js';
 import { GiaHanDichVuModule } from './gia-han-dich-vu/gia-han-dich-vu.module.js';
 import { HealthController } from './health/health.controller.js';
 import { InfraModule } from './infra/infra.module.js';
@@ -45,6 +46,7 @@ export class AppModule {
         CaiDatModule,
         TichHopModule,
         HoSoModule,
+        DoiTacModule,
         TongQuanModule,
         ...extra,
       ],
