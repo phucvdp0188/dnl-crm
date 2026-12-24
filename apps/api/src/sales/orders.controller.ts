@@ -18,6 +18,7 @@ import {
   OrderStatusBody,
   PaymentBody,
   RefundBody,
+  SupplierCollectedBody,
 } from './orders.service.js';
 
 @Controller()
@@ -176,6 +177,32 @@ export class OrdersController {
       run: (tx) => this.orders.refund(tx, actor, orderId, input, requestContext(req)),
     });
     setETag(reply, out.don_hang.version);
+    return out;
+  }
+
+  /** NCC xác nhận khách đã trả cho dòng NCC thu trực tiếp; `ngay: null` là bỏ xác nhận. */
+  @Post('orders/:id/lines/:lineId([^:/]+)::confirm-supplier-collected')
+  @RequirePermission('DH_SUA')
+  async confirmSupplierCollected(
+    @CurrentActor() actor: UserActor,
+    @Param('id') id: string,
+    @Param('lineId') lineId: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const orderId = parseId(id);
+    const dong = parseId(lineId);
+    const input = parseBody(SupplierCollectedBody, body);
+    const out = await this.idempotency.execute({
+      actor,
+      req,
+      reply,
+      status: 200,
+      run: (tx) =>
+        this.orders.confirmSupplierCollected(tx, actor, orderId, dong, input, requestContext(req)),
+    });
+    setETag(reply, out.version as number);
     return out;
   }
 

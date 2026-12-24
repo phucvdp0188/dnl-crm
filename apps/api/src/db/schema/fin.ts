@@ -13,7 +13,16 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
-import { cotBangCon, cotChuan, enumText, kiemEnum, nguoiDung, thoiDiem, tien } from './_chung.js';
+import {
+  cotBangCon,
+  cotChuan,
+  enumText,
+  kiemEnum,
+  nguoiDung,
+  thoiDiem,
+  tien,
+  phanTram,
+} from './_chung.js';
 import { khachHang, khDichVu } from './crm.js';
 import { donHang } from './sales.js';
 
@@ -427,5 +436,52 @@ export const noBaoHiem = fin.table(
     kiemEnum('no_bao_hiem', t.trangThai, 'TT_NO_BH'),
     kiemEnum('no_bao_hiem', t.khoan, 'KHOAN_BH'),
     index('no_bao_hiem_khach_hang_idx').on(t.khachHangId),
+  ],
+);
+
+/** HoaHong – bảng hoa hồng người giới thiệu đã chốt (K18, `Sales.js:hh_close_`). */
+export const hoaHong = fin.table(
+  'hoa_hong',
+  {
+    ...cotChuan(),
+    ky: text('ky'),
+    tuNgay: date('tu_ngay'),
+    denNgay: date('den_ngay'),
+    ngtCode: text('ngt_code').notNull(),
+    soDon: integer('so_don'),
+    doanhThuDaThu: tien('doanh_thu_da_thu'),
+    soTienTinh: tien('so_tien_tinh'),
+    dieuChinh: tien('dieu_chinh'),
+    soTien: tien('so_tien'),
+    trangThai: enumText('trang_thai'),
+    ngayChi: date('ngay_chi'),
+    phieuChiId: uuid('phieu_chi_id').references((): AnyPgColumn => thanhToan.id),
+    nguoiChot: nguoiDung('nguoi_chot'),
+    ngayChot: thoiDiem('ngay_chot'),
+    ghiChu: text('ghi_chu'),
+  },
+  (t) => [kiemEnum('hoa_hong', t.trangThai, 'TT_HH'), index('hoa_hong_ngt_idx').on(t.ngtCode)],
+);
+
+/**
+ * Khoản thu đã tính trong một bảng hoa hồng (`HoaHong.ChiTiet`). `phieu_code` duy nhất: một phiếu chỉ được chốt
+ * một lần. Hủy chốt thì xóa hẳn các dòng này (nhật ký giữ lại).
+ */
+export const hoaHongKhoan = fin.table(
+  'hoa_hong_khoan',
+  {
+    ...cotBangCon(),
+    hoaHongId: uuid('hoa_hong_id')
+      .notNull()
+      .references((): AnyPgColumn => hoaHong.id),
+    phieuCode: text('phieu_code').notNull(),
+    donCode: text('don_code'),
+    coSo: tien('co_so'),
+    tyLe: phanTram('ty_le'),
+    hoaHong: tien('hoa_hong'),
+  },
+  (t) => [
+    unique('hoa_hong_khoan_hoa_hong_stt_uq').on(t.hoaHongId, t.stt),
+    unique('hoa_hong_khoan_phieu_uq').on(t.phieuCode),
   ],
 );

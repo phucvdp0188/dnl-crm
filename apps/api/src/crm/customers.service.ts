@@ -20,7 +20,14 @@ import { KhachTtQuery, kiemNv, MangQuery, NvQuery, trangThaiKhachSql } from '../
 import { ProblemError } from '../common/problem.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { caiDat, khachHang, lienHe, noBaoHiem, noThue } from '../db/schema/index.js';
+import {
+  caiDat,
+  khachHang,
+  lienHe,
+  nguoiGioiThieu,
+  noBaoHiem,
+  noThue,
+} from '../db/schema/index.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { idKhachQuanLy, NHOM_QL } from '../tong-quan/du-lieu-khach.js';
 import { sanitize } from '../serialize/sanitize.js';
@@ -75,6 +82,8 @@ export const CustomerBody = z.strictObject({
   trang_thai: maEnum(E.TT_KH.ma),
   loai_kh: maEnum(E.LOAI_KH.ma),
   nguon_khach: maEnum(E.NGUON_KH.ma),
+  /** Mã người giới thiệu. */
+  ngt_code: text(40),
   lien_he_id: uuidRef,
   nv_phu_trach: uuidRef,
   truong_nhom: uuidRef,
@@ -145,6 +154,7 @@ const COT = {
   trang_thai: 'trangThai',
   loai_kh: 'loaiKh',
   nguon_khach: 'nguonKhach',
+  ngt_code: 'ngtCode',
   lien_he_id: 'lienHeId',
   nv_phu_trach: 'nvPhuTrach',
   truong_nhom: 'truongNhom',
@@ -230,6 +240,14 @@ export interface TuCoHoi {
   email: string | null;
   lienHeId?: string | null;
   ngtCode?: string | null;
+}
+
+async function kiemNguoiGioiThieu(tx: DbOrTx, ma: string): Promise<void> {
+  const [n] = await tx
+    .select({ id: nguoiGioiThieu.id })
+    .from(nguoiGioiThieu)
+    .where(and(eq(nguoiGioiThieu.code, ma), isNull(nguoiGioiThieu.deletedAt)));
+  if (!n) throw invalid(`Không tìm thấy người giới thiệu ${ma}.`);
 }
 
 @Injectable()
@@ -392,6 +410,7 @@ export class CustomersService {
     const mst = chuan_mst(input.mst ?? '') || null;
     if (mst) await this.kiemTrungMst(tx, mst, null);
     if (input.lien_he_id) await this.kiemLienHe(tx, actor, input.lien_he_id);
+    if (input.ngt_code) await kiemNguoiGioiThieu(tx, input.ngt_code);
     // Ngoài phạm vi là 404.
     if (input.kh_gui_id) await this.find(actor, input.kh_gui_id, tx);
 
@@ -462,6 +481,9 @@ export class CustomersService {
       if (patch.mst !== undefined && (patch.mst ?? '') !== (cur.mst ?? '')) {
         patch.mst = chuan_mst(patch.mst ?? '') || null;
         if (patch.mst) await this.kiemTrungMst(tx, patch.mst, id);
+      }
+      if (patch.ngt_code && patch.ngt_code !== cur.ngtCode) {
+        await kiemNguoiGioiThieu(tx, patch.ngt_code);
       }
       if (patch.lien_he_id && patch.lien_he_id !== cur.lienHeId) {
         await this.kiemLienHe(tx, actor, patch.lien_he_id);

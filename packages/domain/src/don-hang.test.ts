@@ -108,6 +108,9 @@ describe('tổng đơn (Sales.js:don_calc_, don_ttStatus_)', () => {
     co_nguoi_gioi_thieu: false,
     ty_le_hh: 0,
     hhngt_gt: 0,
+    hhngt_gt_tay: false,
+    hhgt_kieu: null,
+    hhgt_muc: null,
     da_thu: 0,
     hh_da_nhan: 0,
   };
@@ -136,6 +139,7 @@ describe('tổng đơn (Sales.js:don_calc_, don_ttStatus_)', () => {
       co_nguoi_gioi_thieu: true,
       ty_le_hh: 10,
       hhngt_gt: 30_000,
+      hhngt_gt_tay: true,
       dong: [ban(2_000_000, 160_000, 500_000), ncc(1_000_000, 100_000, 100_000, true)],
       da_thu: 1_000_000,
       hh_da_nhan: 40_000,
@@ -155,6 +159,7 @@ describe('tổng đơn (Sales.js:don_calc_, don_ttStatus_)', () => {
       hhncc_da_xn: 100_000,
       hhncc_da_nhan: 40_000,
       tt_hoa_hong_ncc: 'nhan_mot_phan',
+      hhngt_gt: 30_000,
     });
   });
 
@@ -175,6 +180,23 @@ describe('tổng đơn (Sales.js:don_calc_, don_ttStatus_)', () => {
       dong: [ncc(1000, 100, 0)],
     });
     expect(t).toMatchObject({ trang_thai_tt: 'ncc_thu_truc_tiep', tong_tien: 0, hoa_hong: 0 });
+  });
+
+  it('hoa hồng NGT trên phần NCC theo cách tính của người giới thiệu', () => {
+    const t = (hhgt_kieu: string | null, hhgt_muc: number | null) =>
+      tinh_don({
+        ...co_ban,
+        co_nguoi_gioi_thieu: true,
+        ty_le_hh: 20,
+        hhgt_kieu,
+        hhgt_muc,
+        dong: [ncc(1_000_000, 100_000, 150_000)],
+      }).hhngt_gt;
+    expect(t(null, 99)).toBe(30_000);
+    expect(t('hoa_hong_cong_ty_nhan', 50)).toBe(75_000);
+    expect(t('gia_ncc_ban', 5)).toBe(50_000);
+    expect(t('so_tien_moi_don', 40_000)).toBe(40_000);
+    expect(t('khong_tinh', 10)).toBe(0);
   });
 
   it('đơn hủy: không còn lại, không lợi nhuận, không hoa hồng', () => {

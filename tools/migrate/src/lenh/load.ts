@@ -25,6 +25,9 @@ import {
 
 /** Bảng cha (có `code`) theo thứ tự nạp. FK hoãn tới cuối transaction nên thứ tự chỉ để dễ đọc log. */
 export const BANG_CHA = [
+  // Đối tác, người giới thiệu (K18): `sys.users.doi_tac_id` trỏ tới đối tác.
+  'crm.doi_tac',
+  'crm.nguoi_gioi_thieu',
   'sys.users',
   'sys.danh_muc',
   'sys.cai_dat',
@@ -50,6 +53,8 @@ export const BANG_CHA = [
   // `fin.cong_no` phải nạp trước `fin.thanh_toan` (phan_bo_thanh_toan.cong_no_id trỏ vào đây).
   'fin.cong_no',
   'fin.thanh_toan',
+  'fin.hoa_hong',
+  'sales.gioi_thieu_dt',
   'fin.doi_chieu',
   'fin.nhac_no',
   'fin.gia_han_tt',

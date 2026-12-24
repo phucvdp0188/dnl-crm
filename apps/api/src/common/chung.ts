@@ -76,6 +76,8 @@ export const khoaSdtHopLe = (sdt: string | null | undefined) => khoa_sdt(sdt) ||
 /** Khóa theo tên đến hết transaction: tuần tự hóa việc kiểm trùng rồi ghi (SĐT, MST). */
 export type TenKhoa =
   | 'lien_he.sdt'
+  /** Một lần chốt hoặc hủy chốt hoa hồng một lúc. */
+  | 'hoa_hong.chot'
   /** Một lead website một lúc (`Web.js` `withLock_`), để cùng `ref` không tạo hai cơ hội. */
   | 'web.lead'
   | 'khach_hang.mst'

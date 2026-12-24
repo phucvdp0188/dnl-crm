@@ -16,13 +16,15 @@ Quan hệ với tài liệu cũ: [`ke-hoach-hoan-thien.md`](ke-hoach-hoan-thien.
 
 ## 2. Danh sách phiên
 
-### Phạm vi chuyển hẳn (chốt 2026-12-16, C20; sửa 2026-12-23: K33 làm sau)
+### Phạm vi chuyển hẳn (chốt 2026-12-16, C20; sửa 2026-12-23: K33 làm sau; sửa 2026-12-24: K18–K21 bắt buộc)
 
 | Nhóm | Menu | Phiên |
 |---|---|---|
-| **Bắt buộc trước chuyển hẳn** | 01–05, 08–10, 12, 13, 15, 16, 17, 22, 23, 27, 32, 34; lead website, email, Zalo gửi khách | K01–K17, lát c–g, rồi lát h |
-| **Tạm làm tay (Excel)**, làm sau chuyển hẳn | 18, 19–21, 25, 26, 28, 29, 30, 31 | K18–K27 |
+| **Bắt buộc trước chuyển hẳn** | 01–05, 08–10, 12, 13, 15, 16, 17, 22, 23, 27, **28–31**, 32, 34; lead website, email, Zalo gửi khách | K01–K21, lát c–g, rồi lát h |
+| **Tạm làm tay (Excel)**, làm sau chuyển hẳn | 18, 19–21, 25, 26 (KPI và lương 19–21 làm tay vài tháng đầu) | K22–K27 |
 | **Làm sau** | 06, 07, 11, 14, 24, 33, 35, 36 | K28–K31, K34, K35; phần menu 11 của K14, K15; màn trao đổi (24) của lát g; K33 (phần đọc tờ khai, C12, thông báo nộp của menu 22, rút khỏi bắt buộc 2026-12-23) |
+
+Chốt 2026-12-24: công ty dùng thu chi, hoa hồng, đối tác, lương hằng ngày trên hệ cũ; chủ dự án chọn **xây K18–K21 trước ngày chuyển hẳn** (thay phần "tạm làm tay" của C20 cho menu 28–31); KPI và lương vẫn làm tay trước. Pilot trên staging không phải đợi.
 
 K32 đã bỏ. Menu 23 đã gần đủ, không có phiên riêng: hai dòng 🟡 kiểm khi UAT. Lát d vẫn tạo `crm.trao_doi` tối thiểu như kế hoạch S7-M3.
 
@@ -46,7 +48,7 @@ Model theo `KE_HOACH` 7.3. `api` = `apps/api` + `packages/contracts`; `web` = `a
 
 ### Đợt B – bán hàng, tài chính
 
-K12–K17 bắt buộc trước chuyển hẳn (riêng phần menu 11 làm sau). K18–K21 làm sau chuyển hẳn, trong lúc đó làm tay.
+K12–K21 bắt buộc trước chuyển hẳn (riêng phần menu 11 làm sau; K18–K21 chốt 2026-12-24).
 
 | Mã | Số gợi ý | Phạm vi (menu) | Sửa | Phụ thuộc | Model |
 |---|---|---|---|---|---|
@@ -56,7 +58,7 @@ K12–K17 bắt buộc trước chuyển hẳn (riêng phần menu 11 làm sau).
 | K15 | S49 | **Web bán hàng** (09, 11, 12, 15): màn tổng quan bán hàng, form đơn/báo giá đủ trường, nhập/xuất, hợp đồng | web | K14 | Sonnet, medium |
 | K16 | S50 | **API công nợ còn thiếu** (27, 13): danh sách phiếu thu, lập nhiều tháng, QR/đề nghị thanh toán, nhập nợ cũ, hóa đơn đầu ra, đối chiếu hàng loạt; email gia hạn hàng loạt; lỗi nhắc ở S24 | api, dom | email thật cần Q22 của S7-M3 | Opus, high |
 | K17 | S51 | **Web công nợ, gia hạn** (27, 13) | web | K16 | Sonnet, medium |
-| K18 | S52 | **Đối tác & người giới thiệu – domain + API** (28, 29): danh mục, phải trả, hoa hồng, chốt kỳ; etl `DoiTac`, `NguoiGioiThieu`, `HoaHong`, `GioiThieuDT` | dom, api, etl | C10; golden | Opus, xhigh |
+| K18 | S52 (làm ở S82) | **Đối tác & người giới thiệu – domain + API** (28, 29): danh mục, phải trả, hoa hồng, chốt kỳ; etl `DoiTac`, `NguoiGioiThieu`, `HoaHong`, `GioiThieuDT` | dom, api, etl | C10; golden | Opus, xhigh |
 | K19 | S53 | **Web đối tác, người giới thiệu** (28, 29, 10) | web | K18 | Sonnet, medium |
 | K20 | S54 | **Sổ thu chi & Lãi lỗ – domain + API** (30, 31): phiếu khác, hủy/điều chỉnh, dòng lãi lỗ | dom, api | K18; C11; golden | Opus, xhigh |
 | K21 | S55 | **Web sổ thu chi, lãi lỗ** (30, 31) | web | K20 | Sonnet, medium |
@@ -104,7 +106,7 @@ Cổng khách và cổng NCC không có menu riêng trong đặc tả (khảo s�
 - Đợt A: `K01 → K02`, `K03 → K04`, `K06 → K07`, `K08 → K09`, rồi `K10 → K11`. K05 chạy bất cứ lúc nào không có phiên web khác.
 - Hàng đợi `apps/api` (tuần tự): K01 → K03 → K06 → K08 → K10; các lát tích hợp xen vào theo ưu tiên của chủ dự án (C19).
 - Đợt B cần K01 xong. K20 sau K18 vì lãi lỗ cần giá vốn và hoa hồng.
-- Đường găng tới chuyển hẳn: K01–K17, lát c–g, lát h. K18–K31, K33, K34, K35 không nằm trên đường này.
+- Đường găng tới chuyển hẳn: K01–K17, lát c–g, lát h. K18–K21 cũng nằm trên đường này (chốt 2026-12-24); K22–K31, K33, K34, K35 không nằm.
 - Trước ngày chuyển hẳn: chủ dự án xuất bản mã hệ cũ mới (C1) và đối chiếu các dòng ghi "chưa đối chiếu".
 
 ## 3. Checklist chung (mọi phiên)
@@ -272,7 +274,7 @@ Lát c–h dùng điều kiện nghiệm thu ở `s07-m3-ke-hoach.md` mục 3.
 | C8 | Giữ cách đánh số của hệ cũ. Văn bản đã gửi muốn sửa thì tạo phiên bản mới; bản đã ký thì khóa, thay đổi bằng phụ lục. Chủ dự án gom mẫu đang dùng thật, xóa hết thông tin khách, để ngoài repo (K14). |
 | C13 | Golden test KPI dùng cấu hình lương mặc định của mã cũ (`Kpi.js:l3p_mau_`) và nhân viên giả, chạy công thức cũ lấy kết quả chuẩn. Chỉ chứng minh tính giống mã cũ; trước khi dùng thật DNL đối chiếu một kỳ (K25). |
 | C15 | Bỏ K32. Mật khẩu thuế, BHXH lưu trong trình quản lý mật khẩu, không đưa vào app. |
-| C20 | Theo bảng "Phạm vi chuyển hẳn" ở mục 2. |
+| C20 | Theo bảng "Phạm vi chuyển hẳn" ở mục 2 (sửa 2026-12-24: K18–K21 bắt buộc). |
 | C21 | Sau khi gộp màn khóa sổ vào "Nhập liệu PMKT" (K07), tài khoản mảng Pháp lý **không còn xem, khóa hay mở khóa sổ** trên web: **chấp nhận** (chủ dự án, 2026-12-16; PR #92). |
 
 ### 5.2 Còn mở

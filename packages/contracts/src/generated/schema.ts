@@ -4791,6 +4791,289 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/partners/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đối tác cho ô chọn (nhân viên) */
+        get: operations["listPartnerOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đối tác kèm công nợ phải trả và hoa hồng phải thu (DT_QL) */
+        get: operations["listPartners"];
+        put?: never;
+        /** Thêm đối tác (DT_QL) */
+        post: operations["createPartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết đối tác: dòng đơn, phiếu, công nợ, hoa hồng (DT_QL) */
+        get: operations["getPartner"];
+        put?: never;
+        post?: never;
+        /** Xóa đối tác chưa dùng (DT_QL) */
+        delete: operations["deletePartner"];
+        options?: never;
+        head?: never;
+        /** Sửa đối tác (DT_QL) */
+        patch: operations["updatePartner"];
+        trace?: never;
+    };
+    "/v1/partners/{id}:pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chi trả đối tác hoặc đối tác hoàn tiền (DT_QL) */
+        post: operations["payPartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partners/{id}:receive-commission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhận hoa hồng NCC, phân bổ đơn cũ trước (DT_QL) */
+        post: operations["receivePartnerCommission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/referrers/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Người giới thiệu cho ô chọn (nhân viên); tỷ lệ chỉ cho GIA_NHAP hoặc HH_QL */
+        get: operations["listReferrerOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/referrers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Người giới thiệu kèm thống kê hoa hồng (HH_QL) */
+        get: operations["listReferrers"];
+        put?: never;
+        /** Thêm người giới thiệu (HH_QL) */
+        post: operations["createReferrer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/referrers::quick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thêm nhanh từ ô chọn (CO_HOI, DH_SUA, KH_SUA, HH_QL hoặc HD_SUA) */
+        post: operations["quickReferrer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/referrers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết người giới thiệu (HH_QL) */
+        get: operations["getReferrer"];
+        put?: never;
+        post?: never;
+        /** Xóa người chưa dùng (HH_QL) */
+        delete: operations["deleteReferrer"];
+        options?: never;
+        head?: never;
+        /** Sửa người giới thiệu (HH_QL); nhập tỷ lệ là duyệt */
+        patch: operations["updateReferrer"];
+        trace?: never;
+    };
+    "/v1/commissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng hoa hồng đã chốt (HH_QL) */
+        get: operations["listCommissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commissions::close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chốt hoa hồng theo kỳ (HH_QL)
+         * @description Mỗi phiếu thu chỉ được chốt một lần.
+         */
+        post: operations["closeCommissions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commissions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng hoa hồng và các khoản thu (HH_QL) */
+        get: operations["getCommission"];
+        put?: never;
+        post?: never;
+        /** Hủy chốt khi chưa chi (HH_QL) */
+        delete: operations["deleteCommission"];
+        options?: never;
+        head?: never;
+        /** Điều chỉnh khi chưa chi (HH_QL) */
+        patch: operations["adjustCommission"];
+        trace?: never;
+    };
+    "/v1/commissions/{id}:pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chi hoa hồng, lập phiếu chi (HH_QL) */
+        post: operations["payCommission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner-referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lượt giới thiệu khách cho đối tác, trong phạm vi khách (DH_XEM) */
+        get: operations["listPartnerReferrals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner-referrals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cập nhật lượt giới thiệu (DH_SUA) */
+        patch: operations["updatePartnerReferral"];
+        trace?: never;
+    };
+    "/v1/orders/{id}/lines/{lineId}:confirm-supplier-collected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** NCC xác nhận khách đã trả (DH_SUA) */
+        post: operations["confirmSupplierCollected"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6006,6 +6289,8 @@ export interface components {
         };
         /** @description Tạo: bắt buộc `ten_dn`. Sửa: chỉ gửi trường muốn đổi. */
         CustomerInput: {
+            /** @description Mã người giới thiệu. */
+            ngt_code?: string | null;
             thu_muc_drive?: string | null;
             /** @description null: theo mặc định (có khi có lao động). */
             dong_kpcd?: boolean | null;
@@ -7441,6 +7726,10 @@ export interface components {
             don_vi_vc?: string | null;
             ma_van_don?: string | null;
             ghi_chu?: string | null;
+            /** @description Mã người giới thiệu; không gửi khi tạo thì theo khách. */
+            ngt_code?: string | null;
+            /** @description Cần GIA_NHAP hoặc HH_QL. Hoa hồng phần NCC thu sửa tay; null là tính lại tự động. */
+            hhngt_gt?: number | null;
             /** @description Cần GIA_NHAP hoặc HH_QL; đơn phải có người giới thiệu. */
             ty_le_hh?: number;
             /** Format: uuid */
@@ -7459,6 +7748,10 @@ export interface components {
             don_vi_vc?: string | null;
             ma_van_don?: string | null;
             ghi_chu?: string | null;
+            /** @description Mã người giới thiệu; không gửi khi tạo thì theo khách. */
+            ngt_code?: string | null;
+            /** @description Cần GIA_NHAP hoặc HH_QL. Hoa hồng phần NCC thu sửa tay; null là tính lại tự động. */
+            hhngt_gt?: number | null;
             /** @description Cần GIA_NHAP hoặc HH_QL; đơn phải có người giới thiệu. */
             ty_le_hh?: number;
             dong?: components["schemas"]["OrderLineInput"][];
@@ -11042,6 +11335,709 @@ export interface components {
                     so_dong_doi: number;
                 }[];
             };
+        };
+        PartnerOptions: {
+            rows: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                ten_dt: string;
+                /** @enum {string|null} */
+                trang_thai: "dang_hop_tac" | "ngung" | null;
+            }[];
+        };
+        Partner: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            ten_dt: string;
+            mst: string | null;
+            dia_chi: string | null;
+            nguoi_dai_dien: string | null;
+            sdt: string | null;
+            email: string | null;
+            ngan_hang: string | null;
+            so_tk: string | null;
+            chu_tk: string | null;
+            cong_no_dau_ky: number | null;
+            /** Format: date */
+            ngay_dau_ky: string | null;
+            /** @enum {string|null} */
+            trang_thai: "dang_hop_tac" | "ngung" | null;
+            ghi_chu: string | null;
+            hh_gioi_thieu: string | null;
+        };
+        PartnerList: {
+            rows: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                version: number;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                updated_at: string;
+                ten_dt: string;
+                mst: string | null;
+                dia_chi: string | null;
+                nguoi_dai_dien: string | null;
+                sdt: string | null;
+                email: string | null;
+                ngan_hang: string | null;
+                so_tk: string | null;
+                chu_tk: string | null;
+                cong_no_dau_ky: number | null;
+                /** Format: date */
+                ngay_dau_ky: string | null;
+                /** @enum {string|null} */
+                trang_thai: "dang_hop_tac" | "ngung" | null;
+                ghi_chu: string | null;
+                hh_gioi_thieu: string | null;
+                dau_ky: number;
+                phat_sinh: number;
+                da_tra: number;
+                con_lai: number;
+                hh_dau_ky: number;
+                hh_phat_sinh: number;
+                hh_da_nhan: number;
+                hh_con_lai: number;
+            }[];
+            tong: {
+                dau_ky: number;
+                phat_sinh: number;
+                da_tra: number;
+                con_lai: number;
+                hh_phat_sinh: number;
+                hh_da_nhan: number;
+                hh_con_lai: number;
+            };
+        };
+        PartnerDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            ten_dt: string;
+            mst: string | null;
+            dia_chi: string | null;
+            nguoi_dai_dien: string | null;
+            sdt: string | null;
+            email: string | null;
+            ngan_hang: string | null;
+            so_tk: string | null;
+            chu_tk: string | null;
+            cong_no_dau_ky: number | null;
+            /** Format: date */
+            ngay_dau_ky: string | null;
+            /** @enum {string|null} */
+            trang_thai: "dang_hop_tac" | "ngung" | null;
+            ghi_chu: string | null;
+            hh_gioi_thieu: string | null;
+            cong_no: {
+                dau_ky: number;
+                phat_sinh: number;
+                da_tra: number;
+                con_lai: number;
+                hh_dau_ky: number;
+                hh_phat_sinh: number;
+                hh_da_nhan: number;
+                hh_con_lai: number;
+            };
+            dong: {
+                /** Format: uuid */
+                id: string;
+                doi_tac: string;
+                don: string;
+                /** Format: uuid */
+                don_id: string;
+                /** Format: date */
+                ngay: string | null;
+                /** Format: uuid */
+                khach_hang_id: string | null;
+                ten_khach: string | null;
+                ten_dv: string | null;
+                so_luong: number;
+                don_gia_nhap: number;
+                thanh_tien: number;
+                tien_vat: number;
+                thanh_tien_nhap: number;
+                so_serial: string | null;
+                trang_thai_don: string | null;
+                ghi_chu: string | null;
+                trang_thai_ncc: string | null;
+                cach_ban: string | null;
+                ncc_thu: boolean;
+                hhncc: number;
+                hhncc_muc: string | null;
+                /** Format: date */
+                ncc_da_thu: string | null;
+                /** Format: uuid */
+                nguoi_phu_trach: string | null;
+                /** Format: date */
+                ngay_het_han: string | null;
+                gia_thu_khach: number;
+            }[];
+            phieu: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                doi_tac: string;
+                /** @enum {string|null} */
+                loai: "thu" | "chi" | null;
+                so_tien: number;
+                /** Format: date */
+                ngay: string | null;
+                don: string | null;
+                /** Format: uuid */
+                don_id: string | null;
+                hinh_thuc: string | null;
+                /** Format: uuid */
+                nguoi_thu: string | null;
+                link_chung_tu: string | null;
+                ghi_chu: string | null;
+                la_hoa_hong: boolean;
+                ten_nguoi_thu: string | null;
+            }[];
+            theo_thang: {
+                ky: string;
+                gia_tri: number;
+            }[];
+            phieu_hoa_hong: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                doi_tac: string;
+                /** @enum {string|null} */
+                loai: "thu" | "chi" | null;
+                so_tien: number;
+                /** Format: date */
+                ngay: string | null;
+                don: string | null;
+                /** Format: uuid */
+                don_id: string | null;
+                hinh_thuc: string | null;
+                /** Format: uuid */
+                nguoi_thu: string | null;
+                link_chung_tu: string | null;
+                ghi_chu: string | null;
+                la_hoa_hong: boolean;
+                ten_nguoi_thu: string | null;
+            }[];
+            cho_hoa_hong: {
+                don: string;
+                /** Format: date */
+                ngay: string | null;
+                xac_nhan: number;
+                cho_xac_nhan: number;
+                da_nhan: number;
+                con_lai: number;
+            }[];
+            lich_su: {
+                /** Format: uuid */
+                id: string;
+                doi_tac: string;
+                don: string;
+                /** Format: uuid */
+                don_id: string;
+                /** Format: date */
+                ngay: string | null;
+                /** Format: uuid */
+                khach_hang_id: string | null;
+                ten_khach: string | null;
+                ten_dv: string | null;
+                so_luong: number;
+                don_gia_nhap: number;
+                thanh_tien: number;
+                tien_vat: number;
+                thanh_tien_nhap: number;
+                so_serial: string | null;
+                trang_thai_don: string | null;
+                ghi_chu: string | null;
+                trang_thai_ncc: string | null;
+                cach_ban: string | null;
+                ncc_thu: boolean;
+                hhncc: number;
+                hhncc_muc: string | null;
+                /** Format: date */
+                ncc_da_thu: string | null;
+                /** Format: uuid */
+                nguoi_phu_trach: string | null;
+                /** Format: date */
+                ngay_het_han: string | null;
+                gia_thu_khach: number;
+                da_nhan: number;
+                /** Format: date */
+                ngay_nhan: string | null;
+                /** @enum {string} */
+                tinh_trang: "cho_ncc_xac_nhan" | "da_nhan" | "nhan_mot_phan" | "cho_nhan_hoa_hong";
+                ten_nguoi_phu_trach: string | null;
+            }[];
+            lich_su_tong: {
+                so_don: number;
+                so_dong: number;
+                gia_thu_khach: number;
+                hhncc: number;
+                da_nhan: number;
+                con_lai: number;
+                cho_xac_nhan: number;
+            };
+        };
+        /** @description Tạo: bắt buộc `ten_dt`. Sửa: chỉ gửi trường muốn đổi. */
+        PartnerWrite: {
+            ten_dt?: string | null;
+            mst?: string | null;
+            dia_chi?: string | null;
+            nguoi_dai_dien?: string | null;
+            sdt?: string | null;
+            email?: string | null;
+            ngan_hang?: string | null;
+            so_tk?: string | null;
+            chu_tk?: string | null;
+            cong_no_dau_ky?: number;
+            ngay_dau_ky?: string | null;
+            /** @enum {string|null} */
+            trang_thai?: "dang_hop_tac" | "ngung" | null;
+            ghi_chu?: string | null;
+            hh_gioi_thieu?: string | null;
+        };
+        PartnerPayCreate: {
+            so_tien: number;
+            /** Format: date */
+            ngay?: string;
+            /** @enum {string} */
+            hinh_thuc?: "chuyen_khoan" | "tien_mat";
+            ghi_chu?: string | null;
+            link_chung_tu?: string | null;
+            /**
+             * @description `thu`: đối tác hoàn tiền.
+             * @default chi
+             * @enum {string}
+             */
+            loai: "chi" | "thu";
+        };
+        ReceiveCommissionCreate: {
+            so_tien: number;
+            /** Format: date */
+            ngay?: string;
+            /** @enum {string} */
+            hinh_thuc?: "chuyen_khoan" | "tien_mat";
+            ghi_chu?: string | null;
+            link_chung_tu?: string | null;
+            /** @description Chỉ ghi cho một đơn. */
+            ma_don?: string;
+            /** @description Phần dư thành khoản nhận trước, không gắn đơn. */
+            cho_phep_du?: boolean;
+        };
+        PartnerPayResult: {
+            phieu: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                so_tien: number;
+                /** Format: uuid */
+                don_hang_id: string | null;
+            };
+        };
+        ReceiveCommissionResult: {
+            phieu: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                so_tien: number;
+                /** Format: uuid */
+                don_hang_id: string | null;
+            }[];
+            ma_don: string[];
+        };
+        ReferrerOptions: {
+            rows: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                ho_ten: string;
+                sdt: string | null;
+                /** @enum {string|null} */
+                trang_thai: "dang_hop_tac" | "ngung" | null;
+                cho_duyet: boolean;
+                ty_le_hh: number | null;
+            }[];
+        };
+        Referrer: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            ho_ten: string;
+            sdt: string | null;
+            email: string | null;
+            quan_he: string | null;
+            ty_le_hh: number | null;
+            ngan_hang: string | null;
+            so_tk: string | null;
+            chu_tk: string | null;
+            /** Format: date */
+            ngay_tao: string | null;
+            /** @enum {string|null} */
+            trang_thai: "dang_hop_tac" | "ngung" | null;
+            ghi_chu: string | null;
+            /** @enum {string|null} */
+            hhgt_kieu: "hoa_hong_cong_ty_nhan" | "gia_ncc_ban" | "so_tien_moi_don" | "khong_tinh" | null;
+            hhgt_muc: number | null;
+            cho_duyet: boolean;
+        };
+        ReferrerList: {
+            rows: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                version: number;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                updated_at: string;
+                ho_ten: string;
+                sdt: string | null;
+                email: string | null;
+                quan_he: string | null;
+                ty_le_hh: number | null;
+                ngan_hang: string | null;
+                so_tk: string | null;
+                chu_tk: string | null;
+                /** Format: date */
+                ngay_tao: string | null;
+                /** @enum {string|null} */
+                trang_thai: "dang_hop_tac" | "ngung" | null;
+                ghi_chu: string | null;
+                /** @enum {string|null} */
+                hhgt_kieu: "hoa_hong_cong_ty_nhan" | "gia_ncc_ban" | "so_tien_moi_don" | "khong_tinh" | null;
+                hhgt_muc: number | null;
+                cho_duyet: boolean;
+                so_khach: number;
+                so_don: number;
+                doanh_thu: number;
+                da_thu: number;
+                hoa_hong_tinh: number;
+                chua_chot: number;
+                da_chi: number;
+                cho_chi: number;
+            }[];
+            tong: {
+                so_don: number;
+                doanh_thu: number;
+                da_thu: number;
+                hoa_hong_tinh: number;
+                chua_chot: number;
+                da_chi: number;
+                cho_chi: number;
+            };
+        };
+        ReferrerDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            ho_ten: string;
+            sdt: string | null;
+            email: string | null;
+            quan_he: string | null;
+            ty_le_hh: number | null;
+            ngan_hang: string | null;
+            so_tk: string | null;
+            chu_tk: string | null;
+            /** Format: date */
+            ngay_tao: string | null;
+            /** @enum {string|null} */
+            trang_thai: "dang_hop_tac" | "ngung" | null;
+            ghi_chu: string | null;
+            /** @enum {string|null} */
+            hhgt_kieu: "hoa_hong_cong_ty_nhan" | "gia_ncc_ban" | "so_tien_moi_don" | "khong_tinh" | null;
+            hhgt_muc: number | null;
+            cho_duyet: boolean;
+            khach_hang: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                ten_dn: string | null;
+                /** Format: date */
+                ngay_bat_dau: string | null;
+                ten_nv_phu_trach: string | null;
+                doanh_thu: number;
+            }[];
+            don_hang: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** Format: date */
+                ngay_dang_ky: string | null;
+                /** Format: uuid */
+                khach_hang_id: string | null;
+                ten_khach_hang: string | null;
+                tong_tien: number;
+                da_thu: number;
+                ty_le_hh: number;
+                trang_thai: string | null;
+                ten_nguoi_phu_trach: string | null;
+            }[];
+            khoan_thu: {
+                phieu: string;
+                don: string;
+                ngt_code: string;
+                khach: string | null;
+                /** Format: date */
+                ngay: string | null;
+                co_so: number;
+                ty_le: number;
+                hoa_hong: number;
+                da_chot: string | null;
+                phan_ncc: boolean;
+            }[];
+            chua_chot: number;
+            hoa_hong: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                version: number;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                updated_at: string;
+                ky: string | null;
+                /** Format: date */
+                tu_ngay: string | null;
+                /** Format: date */
+                den_ngay: string | null;
+                ngt_code: string;
+                so_don: number | null;
+                doanh_thu_da_thu: number | null;
+                so_tien_tinh: number | null;
+                dieu_chinh: number | null;
+                so_tien: number | null;
+                /** @enum {string|null} */
+                trang_thai: "chua_chi" | "da_chi" | null;
+                /** Format: date */
+                ngay_chi: string | null;
+                /** Format: uuid */
+                phieu_chi_id: string | null;
+                /** Format: uuid */
+                nguoi_chot: string | null;
+                /** Format: date-time */
+                ngay_chot: string | null;
+                ghi_chu: string | null;
+            }[];
+        };
+        /** @description Tạo: bắt buộc `ho_ten`. Sửa: chỉ gửi trường muốn đổi. */
+        ReferrerWrite: {
+            ho_ten?: string | null;
+            sdt?: string | null;
+            email?: string | null;
+            quan_he?: string | null;
+            ty_le_hh?: number | null;
+            ngan_hang?: string | null;
+            so_tk?: string | null;
+            chu_tk?: string | null;
+            ngay_tao?: string | null;
+            /** @enum {string|null} */
+            trang_thai?: "dang_hop_tac" | "ngung" | null;
+            ghi_chu?: string | null;
+            /** @enum {string|null} */
+            hhgt_kieu?: "hoa_hong_cong_ty_nhan" | "gia_ncc_ban" | "so_tien_moi_don" | "khong_tinh" | null;
+            hhgt_muc?: number | null;
+            /** @description Thêm vào danh bạ; mặc định có khi tạo, không khi sửa. */
+            them_lien_he?: boolean;
+        };
+        ReferrerQuickCreate: {
+            /** Format: uuid */
+            lien_he_id?: string;
+            ho_ten?: string;
+            sdt?: string;
+            email?: string;
+            ty_le_hh?: number;
+            ngan_hang?: string | null;
+            so_tk?: string | null;
+            chu_tk?: string | null;
+        };
+        ReferrerQuickResult: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            ho_ten: string;
+            cho_duyet: boolean;
+            ty_le_hh: number | null;
+            da_co: boolean;
+        };
+        Commission: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            ky: string | null;
+            /** Format: date */
+            tu_ngay: string | null;
+            /** Format: date */
+            den_ngay: string | null;
+            ngt_code: string;
+            so_don: number | null;
+            doanh_thu_da_thu: number | null;
+            so_tien_tinh: number | null;
+            dieu_chinh: number | null;
+            so_tien: number | null;
+            /** @enum {string|null} */
+            trang_thai: "chua_chi" | "da_chi" | null;
+            /** Format: date */
+            ngay_chi: string | null;
+            /** Format: uuid */
+            phieu_chi_id: string | null;
+            /** Format: uuid */
+            nguoi_chot: string | null;
+            /** Format: date-time */
+            ngay_chot: string | null;
+            ghi_chu: string | null;
+            ten_ngt: string | null;
+            ten_nguoi_chot: string | null;
+        };
+        CommissionList: {
+            rows: components["schemas"]["Commission"][];
+            tong: {
+                da_chi: number;
+                chua_chi: number;
+            };
+        };
+        CommissionDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            ky: string | null;
+            /** Format: date */
+            tu_ngay: string | null;
+            /** Format: date */
+            den_ngay: string | null;
+            ngt_code: string;
+            so_don: number | null;
+            doanh_thu_da_thu: number | null;
+            so_tien_tinh: number | null;
+            dieu_chinh: number | null;
+            so_tien: number | null;
+            /** @enum {string|null} */
+            trang_thai: "chua_chi" | "da_chi" | null;
+            /** Format: date */
+            ngay_chi: string | null;
+            /** Format: uuid */
+            phieu_chi_id: string | null;
+            /** Format: uuid */
+            nguoi_chot: string | null;
+            /** Format: date-time */
+            ngay_chot: string | null;
+            ghi_chu: string | null;
+            ten_ngt: string | null;
+            ten_nguoi_chot: string | null;
+            khoan: {
+                phieu: string;
+                don: string | null;
+                co_so: number;
+                ty_le: number;
+                hoa_hong: number;
+            }[];
+        };
+        CommissionClose: {
+            /** Format: date */
+            tu_ngay?: string;
+            /** Format: date */
+            den_ngay: string;
+            ky?: string;
+            ngt_code?: string;
+            /** @description Chỉ áp khi có `ngt_code`. */
+            dieu_chinh?: number;
+            ghi_chu?: string | null;
+        };
+        CommissionCloseResult: {
+            rows: components["schemas"]["Commission"][];
+        };
+        CommissionAdjust: {
+            dieu_chinh: number;
+            ghi_chu?: string | null;
+        };
+        CommissionPay: {
+            /** Format: date */
+            ngay?: string;
+            /** @enum {string} */
+            hinh_thuc?: "chuyen_khoan" | "tien_mat";
+        };
+        PartnerReferral: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            ngay_gui: string | null;
+            /** Format: uuid */
+            khach_hang_id: string | null;
+            doi_tac_code: string | null;
+            dich_vu: string | null;
+            kenh: string | null;
+            /** Format: uuid */
+            nguoi_gui: string | null;
+            tieu_de: string | null;
+            noi_dung: string | null;
+            tai_lieu: string | null;
+            dong_y_chia_se: boolean;
+            /** @enum {string|null} */
+            trang_thai: "da_gui" | "doi_tac_da_lien_he_khach" | "khach_dong_y_dung" | "khach_khong_dung" | null;
+            ghi_chu_dt: string | null;
+            /** Format: date-time */
+            ngay_cap_nhat: string | null;
+            /** Format: uuid */
+            don_hang_id: string | null;
+            ten_khach_hang: string | null;
+            ten_doi_tac: string | null;
+            ma_don: string | null;
+            ten_nguoi_gui: string | null;
+        };
+        PartnerReferralList: {
+            rows: components["schemas"]["PartnerReferral"][];
+        };
+        PartnerReferralUpdate: {
+            /** @enum {string} */
+            trang_thai?: "da_gui" | "doi_tac_da_lien_he_khach" | "khach_dong_y_dung" | "khach_khong_dung";
+            ghi_chu?: string;
+            /** Format: uuid */
+            don_hang_id?: string | null;
+        };
+        SupplierCollected: {
+            /**
+             * Format: date
+             * @description null là bỏ xác nhận.
+             */
+            ngay: string | null;
         };
     };
     responses: {
@@ -21175,6 +22171,749 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             428: components["responses"]["Problem"];
+        };
+    };
+    listPartnerOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerOptions"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listPartners: {
+        parameters: {
+            query?: {
+                q?: string;
+                trang_thai?: "dang_hop_tac" | "ngung";
+                con_no?: "true" | "false";
+                con_hoa_hong?: "true" | "false";
+                tu?: string;
+                den?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createPartner: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerWrite"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Partner"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getPartner: {
+        parameters: {
+            query?: {
+                tu?: string;
+                den?: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deletePartner: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updatePartner: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerWrite"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Partner"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    payPartner: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerPayCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerPayResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    receivePartnerCommission: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiveCommissionCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiveCommissionResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    listReferrerOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferrerOptions"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listReferrers: {
+        parameters: {
+            query?: {
+                q?: string;
+                trang_thai?: "dang_hop_tac" | "ngung";
+                cho_duyet?: "true" | "false";
+                tu?: string;
+                den?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferrerList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createReferrer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferrerWrite"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Referrer"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    quickReferrer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferrerQuickCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferrerQuickResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getReferrer: {
+        parameters: {
+            query?: {
+                tu?: string;
+                den?: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferrerDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteReferrer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateReferrer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferrerWrite"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Referrer"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listCommissions: {
+        parameters: {
+            query?: {
+                ngt_code?: string;
+                trang_thai?: "chua_chi" | "da_chi";
+                ky?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    closeCommissions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommissionClose"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionCloseResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getCommission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionDetail"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteCommission: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    adjustCommission: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommissionAdjust"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Commission"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    payCommission: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommissionPay"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Commission"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listPartnerReferrals: {
+        parameters: {
+            query?: {
+                ma_dt?: string;
+                khach_hang_id?: string;
+                trang_thai?: "da_gui" | "doi_tac_da_lien_he_khach" | "khach_dong_y_dung" | "khach_khong_dung";
+                tu?: string;
+                den?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerReferralList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updatePartnerReferral: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerReferralUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerReferral"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    confirmSupplierCollected: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierCollected"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
 }

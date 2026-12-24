@@ -90,9 +90,11 @@ export function so_chi_tiet(p: {
   hom_nay: string;
 }): DongSo[] {
   const dong: DongSo[] = [];
+  // Phiếu của đối tác (kể cả hoa hồng NCC, có gắn đơn và khách) không phải tiền của khách.
+  const phieu = p.phieu.filter((t) => t.doi_tuong !== 'doi_tac');
   /** Tổng đã phân bổ từ phiếu cho từng mã công nợ, để tìm phần "đã thu khi lập". */
   const da_phan_bo = new Map<string, number>();
-  for (const t of p.phieu) {
+  for (const t of phieu) {
     for (const pb of t.phan_bo ?? []) {
       da_phan_bo.set(
         pb.cong_no_ma,
@@ -102,7 +104,7 @@ export function so_chi_tiet(p: {
   }
 
   const don_da_huy = new Set((p.don_hang ?? []).filter((d) => d.da_huy).map((d) => d.ma));
-  for (const t of p.phieu) {
+  for (const t of phieu) {
     const tien = lam_tron_dong(t.so_tien);
     if (!tien) continue;
     // Phiếu của đơn đã hủy không vào sổ (như hệ cũ).
@@ -192,7 +194,7 @@ export function so_chi_tiet(p: {
       nhan: { kieu: 'don_hang', don_hang_id: d.ma },
     });
     // Hệ cũ trừ cả phiếu hoàn tiền (`chi`) khi so với `da_thu` của đơn.
-    const co_phieu = p.phieu
+    const co_phieu = phieu
       .filter((t) => t.don_hang_id === d.ma)
       .reduce((a, t) => a + (t.loai === 'thu' ? 1 : -1) * lam_tron_dong(t.so_tien), 0);
     const chenh = lam_tron_dong(d.da_thu) - co_phieu;

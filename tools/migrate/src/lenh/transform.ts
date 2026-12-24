@@ -234,17 +234,6 @@ function chuyen_nguoi_dung(dong: Dong, ban_ghi: BanGhi, ctx: NguCanh): string | 
       thong_diep: 'Trạng thái không hợp lệ, khóa tài khoản cho an toàn',
     });
   }
-  if ((dong.MaDT ?? '').trim() !== '') {
-    ctx.issues.them({
-      muc_do: 'thong_tin',
-      bang: ctx.sheet,
-      code: ctx.code,
-      cot: 'MaDT',
-      gia_tri: dong.MaDT,
-      ma_loi: 'chua_chuyen',
-      thong_diep: 'Tài khoản nhà cung cấp: MaDT chưa chuyển (bảng đối tác thuộc P7)',
-    });
-  }
   return undefined;
 }
 

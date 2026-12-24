@@ -48,7 +48,7 @@ import { pageQuery, paginate } from '../common/cursor.js';
 import { ProblemError } from '../common/problem.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { khachHang, roles, userPermissions, users } from '../db/schema/index.js';
+import { doiTac, khachHang, roles, userPermissions, users } from '../db/schema/index.js';
 
 const MANG = ['tat_ca', 'ke_toan', 'phap_ly'] as const;
 const MOI_VAI_TRO = ['NV', 'TN', 'QL', 'AD', 'KH', 'NCC'] as const;
@@ -336,6 +336,14 @@ export class UserAccountsService {
     }
   }
 
+  private async kiemDoiTac(tx: DbOrTx, id: string) {
+    const [d] = await tx
+      .select({ id: doiTac.id })
+      .from(doiTac)
+      .where(and(eq(doiTac.id, id), isNull(doiTac.deletedAt)));
+    if (!d) throw invalid('doi_tac_khong_ton_tai', 'Không tìm thấy đối tác để gắn tài khoản.');
+  }
+
   private async kiemKhach(tx: DbOrTx, id: string): Promise<void> {
     const [k] = await tx
       .select({ id: khachHang.id })
@@ -437,6 +445,7 @@ export class UserAccountsService {
     this.kiemMang(nl, null, mangMoi);
     if (!laNhanVien) this.kiemQuyenLienKet(nl);
     if (input.khach_hang_id) await this.kiemKhach(tx, input.khach_hang_id);
+    if (input.doi_tac_id) await this.kiemDoiTac(tx, input.doi_tac_id);
     const [trung] = await tx
       .select({ id: users.id })
       .from(users)
@@ -512,6 +521,10 @@ export class UserAccountsService {
         this.kiemQuyenLienKet(nl);
       }
       if (input.khach_hang_id) await this.kiemKhach(tx, input.khach_hang_id);
+      // Chỉ kiểm khi đổi, để tài khoản cũ đang gắn đối tác đã mất vẫn sửa được thông tin khác.
+      if (input.doi_tac_id && input.doi_tac_id !== cur.doiTacId) {
+        await this.kiemDoiTac(tx, input.doi_tac_id);
+      }
 
       const vaiTroMoi = input.vai_tro ?? vaiTroCu;
       const roleIdMoi = vaiTroMoi === vaiTroCu ? cur.roleId : await this.roleId(tx, vaiTroMoi);

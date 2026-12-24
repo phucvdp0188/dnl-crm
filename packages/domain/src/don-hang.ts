@@ -4,6 +4,7 @@
  * Mã trạng thái theo `ENUM_NGHIEP_VU.TT_DON`, `TT_TT_DON`, `TT_HHNCC`.
  */
 import { lam_tron_tien, ti_le_vat } from './bao-gia.js';
+import { hoa_hong_ngt_phan_ncc } from './hoa-hong.js';
 import { cong_ngay } from './ky.js';
 import { cong_thang } from './lich-lam-viec.js';
 import { LoiNghiepVu } from './loi.js';
@@ -122,18 +123,20 @@ export interface TongDon {
   hhncc_da_xn: number;
   hhncc_da_nhan: number;
   tt_hoa_hong_ncc: string | null;
+  hhngt_gt: number;
 }
 
-/**
- * `don_calc_`. Khác hệ cũ (chủ dự án chốt ở S4b): chưa có bảng người giới thiệu nên hoa hồng
- * người giới thiệu trên phần NCC (`hhngt_gt`) không tính lại mà dùng giá trị đang lưu.
- */
+/** `don_calc_`. */
 export function tinh_don(p: {
   trang_thai: string | null;
   co_nguoi_gioi_thieu: boolean;
   ty_le_hh: number;
-  /** `hhngt_gt` đang lưu. */
+  /** `hhngt_gt` đang lưu, chỉ dùng khi đã sửa tay (`HHNGT_GT_Tay`). */
   hhngt_gt: number;
+  hhngt_gt_tay: boolean;
+  /** Cách tính riêng của người giới thiệu cho phần NCC (`HHGT_Kieu`, `HHGT_Muc`). */
+  hhgt_kieu: string | null;
+  hhgt_muc: number | null;
   dong: readonly DongDonDaLuu[];
   da_thu: number;
   /** Hoa hồng NCC công ty đã nhận (`gt_nhan_`). */
@@ -143,11 +146,13 @@ export function tinh_don(p: {
   let vat = 0;
   let nhap = 0;
   let gt = 0;
+  let gtHang = 0;
   let hhNcc = 0;
   let hhXn = 0;
   for (const l of p.dong) {
     if (l.ncc_thu) {
       gt += l.thanh_tien + l.tien_vat;
+      gtHang += l.thanh_tien;
       hhNcc += l.hhncc;
       if (l.ncc_da_thu) hhXn += l.hhncc;
     } else {
@@ -160,7 +165,17 @@ export function tinh_don(p: {
   const tong = hang + vat;
   const tinh_hh = p.co_nguoi_gioi_thieu && !huy;
   const hh = tinh_hh ? lam_tron_tien((hang * (p.ty_le_hh || 0)) / 100) : 0;
-  const hhGt = tinh_hh && hhNcc > 0 ? p.hhngt_gt || 0 : 0;
+  const hhGt = !(tinh_hh && hhNcc > 0)
+    ? 0
+    : p.hhngt_gt_tay
+      ? p.hhngt_gt || 0
+      : hoa_hong_ngt_phan_ncc({
+          kieu: p.hhgt_kieu,
+          muc: p.hhgt_muc,
+          ty_le_don: p.ty_le_hh,
+          hoa_hong_ncc: hhNcc,
+          gia_tri_hang: gtHang,
+        });
   if (huy) {
     hhNcc = 0;
     hhXn = 0;
@@ -192,6 +207,7 @@ export function tinh_don(p: {
     hhncc_da_xn: hhXn,
     hhncc_da_nhan: p.hh_da_nhan,
     tt_hoa_hong_ncc,
+    hhngt_gt: hhGt,
   };
 }
 

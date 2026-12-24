@@ -463,3 +463,29 @@ export const hopDongPhuLuc = sales.table(
     index('hop_dong_phu_luc_hop_dong_idx').on(t.hopDongId),
   ],
 );
+
+/** GioiThieuDT – lượt gửi hồ sơ khách cho đối tác (K18). Bản này chỉ xem và cập nhật kết quả. */
+export const gioiThieuDt = sales.table(
+  'gioi_thieu_dt',
+  {
+    ...cotChuan(),
+    ngayGui: thoiDiem('ngay_gui'),
+    khachHangId: uuid('khach_hang_id').references((): AnyPgColumn => khachHang.id),
+    doiTacCode: text('doi_tac_code'),
+    dichVu: text('dich_vu'),
+    kenh: text('kenh'),
+    nguoiGui: nguoiDung('nguoi_gui'),
+    tieuDe: text('tieu_de'),
+    noiDung: text('noi_dung'),
+    taiLieu: text('tai_lieu'),
+    dongYChiaSe: boolean('dong_y_chia_se').notNull().default(false),
+    trangThai: enumText('trang_thai'),
+    ghiChuDt: text('ghi_chu_dt'),
+    ngayCapNhat: thoiDiem('ngay_cap_nhat'),
+    donHangId: uuid('don_hang_id').references((): AnyPgColumn => donHang.id),
+  },
+  (t) => [
+    kiemEnum('gioi_thieu_dt', t.trangThai, 'TT_GTD'),
+    index('gioi_thieu_dt_khach_hang_idx').on(t.khachHangId),
+  ],
+);

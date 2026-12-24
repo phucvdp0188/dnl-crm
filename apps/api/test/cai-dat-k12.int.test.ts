@@ -3,7 +3,13 @@ import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { cau_hinh_mang, dat_cau_hinh_mang, MANG_MAC_DINH, thuoc_mang } from '@dnl/domain';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { auditLog, mangNghiepVu, rolePermissions, roles } from '../src/db/schema/index.js';
+import {
+  auditLog,
+  doiTac as doiTacTable,
+  mangNghiepVu,
+  rolePermissions,
+  roles,
+} from '../src/db/schema/index.js';
 import { createCrmWorld, type CrmWorld, type Res } from './support/crm.js';
 import { expectSchema } from './support/openapi.js';
 
@@ -521,7 +527,17 @@ describe('liên kết tài khoản khách, nhà cung cấp', () => {
       doi_tac_id: null,
       mang: 'tat_ca',
     });
-    const doiTac = randomUUID();
+    // Đối tác phải có thật.
+    loi(
+      await tao({ username: 'ncc.moi', ho_ten: 'NCC mới', vai_tro: 'NCC', doi_tac_id: randomUUID() }), // prettier-ignore
+      400,
+      'doi_tac_khong_ton_tai',
+    );
+    const [dt] = await w.tdb.db
+      .insert(doiTacTable)
+      .values({ code: 'DT001', tenDt: 'Đối tác Thử' })
+      .returning({ id: doiTacTable.id });
+    const doiTac = dt!.id;
     const n = await tao({
       username: 'ncc.moi',
       ho_ten: 'NCC mới',
