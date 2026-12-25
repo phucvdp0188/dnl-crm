@@ -315,6 +315,10 @@ describe('OpenAPI khớp API', () => {
     );
   });
 
+  it('đường dẫn không chứa `::` (cú pháp route Nest)', () => {
+    expect(Object.keys(spec.paths).filter((p) => p.includes('::'))).toEqual([]);
+  });
+
   it('enum MaQuyen trùng 50 mã của domain, VaiTro trùng 6 vai trò', () => {
     expect(schemas.MaQuyen!.enum).toEqual([...MA_QUYEN]);
     expect((schemas.VaiTro!.properties!.code as Schema).enum).toEqual(MA_VAI_TRO);
