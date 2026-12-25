@@ -92,6 +92,14 @@ trước** (hoặc 3 tỷ đồng nếu mức kia thấp hơn); vi phạm khác 
 - Chính sách giữ file và bucket lock (runbook mục 16.3) phải khớp với nghĩa vụ xóa.
 - Mẫu biên bản và quy trình báo vi phạm trong 72 giờ.
 
+## 7. Bản sao lưu file (thêm 2026-12-25, K30)
+
+Bản sao file khách dự kiến đặt ở **nhà cung cấp thứ hai** ở nước ngoài (ví dụ Backblaze B2), mã hóa trước khi gửi
+(`rclone crypt`, khóa do DNL giữ) và **giữ mãi**, khóa đích không có quyền xóa (runbook mục 9.1). Chưa bật. Hỏi thêm:
+
+10. Nơi sao lưu thứ hai có phải kê khai thêm trong hồ sơ chuyển dữ liệu ra nước ngoài không, dù dữ liệu đã mã hóa?
+11. Giữ mãi bản sao có trái nghĩa vụ xóa hoặc thời hạn lưu trữ không? Cần thời hạn giữ bao lâu?
+
 ## Nguồn
 
 Truy cập ngày 14/12/2026.

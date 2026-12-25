@@ -1,0 +1,18 @@
+[Unit]
+Description=DNL CRM - sao lưu tệp đính kèm (rclone, mã hóa)
+Documentation=file:///opt/dnl-crm/docs/runbook-staging.md
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/dnl-crm
+ExecStart=/opt/dnl-crm/ops/staging/backup-files.sh
+# Báo "đã chạy xong" (tùy chọn), như dnl-backup.service.
+ExecStartPost=-/bin/sh -c 'U=$$(grep -m1 "^HC_FILES_URL=" /opt/dnl-crm/.env.staging | cut -d= -f2-); [ -z "$$U" ] || /usr/bin/curl -fsS -m 10 --retry 2 "$$U" > /dev/null'
+# Lỗi hoặc quá giờ thì báo ngay cho dead-man switch, không đợi hết chu kỳ.
+ExecStopPost=-/bin/sh -c '[ "$$SERVICE_RESULT" = success ] && exit 0; U=$$(grep -m1 "^HC_FILES_URL=" /opt/dnl-crm/.env.staging | cut -d= -f2-); [ -z "$$U" ] || /usr/bin/curl -fsS -m 10 --retry 2 "$$U/fail" > /dev/null'
+# Lần đầu phải chép toàn bộ kho.
+TimeoutStartSec=21600
+StandardOutput=journal
+StandardError=journal

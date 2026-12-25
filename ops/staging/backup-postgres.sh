@@ -31,6 +31,17 @@ set -a
 source "$ENV_FILE"
 set +a
 
+# Ghi kết quả (ok/loi) vào database để màn Sức khỏe hệ thống thấy và job hằng ngày báo Admin. Đặt trước các
+# bước kiểm để lỗi cấu hình cũng được ghi. Ghi không được thì chỉ cảnh báo, không đổi kết quả sao lưu.
+ghi_ket_qua() {
+  local rc=$? kq=ok
+  [[ $rc -eq 0 ]] || kq=loi
+  docker compose -f "$COMPOSE_FILE" exec -T api node dist/cli.js sao-luu:ghi db "$kq" </dev/null ||
+    echo "Không ghi được trạng thái sao lưu vào database" >&2
+  exit "$rc"
+}
+trap ghi_ket_qua EXIT
+
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/dnl}"
 BACKUP_KEEP="${BACKUP_KEEP:-7}"
 BACKUP_PASSPHRASE_FILE="${BACKUP_PASSPHRASE_FILE:-/etc/dnl/backup.pass}"

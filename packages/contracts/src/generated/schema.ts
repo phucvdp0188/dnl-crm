@@ -5759,6 +5759,145 @@ export interface paths {
         patch: operations["updateHandoverSettings"];
         trace?: never;
     };
+    "/v1/help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hướng dẫn trong app và tin "Có gì mới" (nhân viên)
+         * @description Chỉ trả mục vai trò của bạn được xem (`Ux.js:help_okFor_`). Người có `CAIDAT` thấy thêm mục đang ẩn (`an`). Nội dung là chữ có cú pháp nhỏ ("- ", "1. ", "## ", **đậm**, `nút`), không phải HTML.
+         */
+        get: operations["listHelp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/help/{ma}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bài của một màn, cho nút ? (nhân viên)
+         * @description Không có bài, bài đang ẩn hoặc không dành cho vai trò của bạn thì 404.
+         */
+        get: operations["getHelpTopic"];
+        /**
+         * Sửa, ẩn hoặc thêm một mục hướng dẫn (CAIDAT)
+         * @description Mục đã có bản sửa (`version` khác null) phải gửi `If-Match`; mục chưa sửa thì không gửi. Gửi lại cùng nội dung không ghi thêm nhật ký.
+         */
+        put: operations["saveHelpTopic"];
+        post?: never;
+        /** Khôi phục nội dung mặc định, hoặc xóa mục tự thêm (CAIDAT) */
+        delete: operations["resetHelpTopic"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/help-news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thêm tin "Có gì mới" (CAIDAT) */
+        post: operations["createHelpNews"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/help-news/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Gỡ một tin đã thêm (CAIDAT) */
+        delete: operations["hideHelpNews"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sức khỏe hệ thống (CAIDAT)
+         * @description Chỉ tính khi gọi. Chỉ trả chế độ và có/không, không trả URL, khóa, DSN hay chuỗi kết nối.
+         */
+        get: operations["getSystemHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system-health/data-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kiểm toàn vẹn dữ liệu, chỉ đọc (CAIDAT)
+         * @description Theo `Health.js:hl_data_`. Không tự sửa gì. Mỗi nhóm tối đa 50 ví dụ; không trả giá trị CCCD, MST, SĐT.
+         */
+        get: operations["getDataChecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system-health/file-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đối chiếu một lô tối đa 100 tệp với kho (CAIDAT)
+         * @description `HEAD` từng object và so kích thước; chỉ đọc. Còn tệp thì `next_cursor` khác null, gọi tiếp bằng cursor đó.
+         */
+        get: operations["getFileChecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -13675,6 +13814,138 @@ export interface components {
         HandoverSettingsPatch: {
             bao_cao_bat_buoc?: components["schemas"]["StaffReportPeriodType"][];
             cam_ket?: string | null;
+        };
+        /**
+         * @description `quan_ly` gồm Trưởng nhóm, Quản lý, Admin.
+         * @enum {string}
+         */
+        HelpAudience: "tat_ca" | "nhan_vien" | "quan_ly" | "admin";
+        HelpTopic: {
+            ma: string;
+            tieu_de: string;
+            vai_tro: components["schemas"]["HelpAudience"];
+            noi_dung: string;
+            an: boolean;
+            /** @description Có bài mặc định để khôi phục. */
+            co_mac_dinh: boolean;
+            da_sua: boolean;
+            version: number | null;
+            sua_boi: string | null;
+            /** Format: date-time */
+            sua_luc: string | null;
+        };
+        HelpTopicInput: {
+            tieu_de: string;
+            vai_tro: components["schemas"]["HelpAudience"];
+            noi_dung: string;
+            /** @default false */
+            an: boolean;
+        };
+        HelpNews: {
+            /**
+             * Format: uuid
+             * @description Null với tin mặc định (không gỡ được).
+             */
+            id: string | null;
+            phien_ban: string;
+            /** @description yyyy-MM */
+            ngay: string;
+            noi_dung: string;
+        };
+        HelpNewsInput: {
+            noi_dung: string;
+            /** @description Trống thì lấy tháng hiện tại. */
+            phien_ban?: string;
+        };
+        HelpList: {
+            muc: components["schemas"]["HelpTopic"][];
+            tin: components["schemas"]["HelpNews"][];
+            duoc_sua: boolean;
+        };
+        BackupStatus: {
+            /**
+             * @description Quá hạn là hơn 36 giờ.
+             * @enum {string}
+             */
+            trang_thai: "chua_ghi_nhan" | "ok" | "loi" | "qua_han";
+            /** Format: date-time */
+            lan_cuoi: string | null;
+            /** @enum {string|null} */
+            ket_qua: "ok" | "loi" | null;
+            /** Format: date-time */
+            thanh_cong_cuoi: string | null;
+        };
+        SystemHealth: {
+            phien_ban: string | null;
+            database: {
+                dung_luong_byte: number;
+                so_migration: number;
+                /** @description Các bảng nhiều dòng nhất; số dòng là ước tính của Postgres. */
+                bang: {
+                    ten: string;
+                    so_dong: number;
+                }[];
+            };
+            /** @enum {string} */
+            redis: "ok" | "fail";
+            job_hang_ngay: {
+                /** Format: date-time */
+                lan_cuoi: string | null;
+                /** @description Đã từng chạy mà hơn 36 giờ chưa chạy lại. */
+                qua_han: boolean;
+                buoc_loi: string[];
+            };
+            cong_tac_job: components["schemas"]["JobSwitches"];
+            tin_di: {
+                dang_cho: number;
+                loi_7_ngay: number;
+            };
+            /** @enum {string} */
+            email_che_do: "tat" | "gia" | "danh_sach" | "that";
+            /** @enum {string} */
+            zalo_che_do: "tat" | "gia" | "that";
+            /** @description Đã cấu hình kho tệp. */
+            kho_tep: boolean;
+            sentry: boolean;
+            sao_luu: {
+                db: components["schemas"]["BackupStatus"];
+                tep: components["schemas"]["BackupStatus"];
+            };
+        };
+        DataChecks: {
+            /** Format: date-time */
+            kiem_luc: string;
+            /** @description Chỉ nhóm có lỗi, mức cao trước. */
+            nhom: {
+                ma: string;
+                ten: string;
+                /** @enum {string} */
+                muc: "cao" | "trung_binh";
+                so: number;
+                vi_du: components["schemas"]["DataCheckExample"][];
+            }[];
+        };
+        DataCheckExample: {
+            /** @description Bảng của bản ghi, ví dụ `crm.khach_hang`, `fin.cong_no`. */
+            doi_tuong: string;
+            /** Format: uuid */
+            id: string;
+            ma: string | null;
+            ten: string | null;
+        };
+        FileChecks: {
+            so_da_kiem: number;
+            next_cursor: string | null;
+            loi: {
+                /** Format: uuid */
+                id: string;
+                loai: string;
+                ten_goc: string;
+                /** Format: uuid */
+                doi_tuong_id: string;
+                /** @enum {string} */
+                loi: "mat" | "lech_kich_thuoc";
+            }[];
         };
     };
     responses: {
@@ -26351,6 +26622,237 @@ export interface operations {
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    listHelp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getHelpTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ma: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpTopic"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    saveHelpTopic: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description `"<version>"` của bản sửa đang có. */
+                "If-Match"?: string;
+            };
+            path: {
+                ma: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelpTopicInput"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpTopic"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    resetHelpTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ma: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xóa bản sửa. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createHelpNews: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelpNewsInput"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpNews"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    hideHelpNews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã gỡ. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getSystemHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemHealth"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getDataChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChecks"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getFileChecks: {
+        parameters: {
+            query?: {
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileChecks"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
         };
     };
 }

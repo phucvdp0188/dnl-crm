@@ -769,6 +769,8 @@ K23 (báo cáo công việc, bàn giao, menu 25, 26; S93): API, domain, ETL, web
 
 Đối chiếu mã 3.16.30 (S94): công thức tiền không đổi; chỗ chặn chuyển hẳn A1–A5, A8 đã sửa (S96, S98); A6 để K35; A10–A13 ghi vào runbook chuyển hẳn (chưa làm).
 
+K30 (hướng dẫn, sức khỏe hệ thống, sao lưu tệp; S100): API, domain, ops; còn web (K31). Staging cần `db:migrate` (0038) và chép lại các file systemd (runbook mục 9.1). K30 không thành điều kiện chuyển hẳn. Xem [`handover/S100.md`](handover/S100.md).
+
 Thứ tự tiếp theo: các việc trước chuyển hẳn ở 8.3, 8.4 và lát h. Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
 ### 8.3 Việc ngoài các phiên (chưa xong, đều cần trước chuyển hẳn)

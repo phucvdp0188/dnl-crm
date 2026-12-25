@@ -10,6 +10,8 @@ import { DeXuatModule } from './de-xuat/de-xuat.module.js';
 import { DoiTacModule } from './doi-tac/doi-tac.module.js';
 import { ThuChiModule } from './thu-chi/thu-chi.module.js';
 import { GiaHanDichVuModule } from './gia-han-dich-vu/gia-han-dich-vu.module.js';
+import { HuongDanModule } from './huong-dan/huong-dan.module.js';
+import { SucKhoeModule } from './suc-khoe/suc-khoe.module.js';
 import { HealthController } from './health/health.controller.js';
 import { InfraModule } from './infra/infra.module.js';
 import { OpsModule } from './ops/ops.module.js';
@@ -54,6 +56,8 @@ export class AppModule {
         DeXuatModule,
         BanGiaoModule,
         TongQuanModule,
+        HuongDanModule,
+        SucKhoeModule,
         ...extra,
       ],
       controllers: [HealthController],

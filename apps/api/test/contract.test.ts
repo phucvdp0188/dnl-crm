@@ -345,6 +345,13 @@ describe('OpenAPI khớp API', () => {
         '/v1/task-emails',
         '/v1/task-emails:bulk-send',
         '/v1/settings/task-emails',
+        '/v1/help',
+        '/v1/help/{ma}',
+        '/v1/help-news',
+        '/v1/help-news/{id}',
+        '/v1/system-health',
+        '/v1/system-health/data-checks',
+        '/v1/system-health/file-checks',
       ].sort(),
     );
   });
