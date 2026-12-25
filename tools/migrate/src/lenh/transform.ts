@@ -390,6 +390,9 @@ function chuyen_con(con: BangConSpec, dong: Dong, id_cha: string, ctx: NguCanh):
   return kq;
 }
 
+/** `ZaloZNS.js:zns_ensure_` (3.16.30) tự ghi vào `CH_PhanQuyen`; hệ mới chưa có chức năng ZNS. */
+const QUYEN_CHUA_CHUYEN = new Set(['ZNS_CD', 'ZNS_DUYET']);
+
 function chuyen_ma_tran_quyen(sheet: Sheet | undefined, issues: SoIssue): MaTranQuyen | null {
   if (!sheet) return null;
   const vai_tro: Record<VaiTroCoCot, Set<MaQuyen>> = {
@@ -403,6 +406,17 @@ function chuyen_ma_tran_quyen(sheet: Sheet | undefined, issues: SoIssue): MaTran
   for (const dong of sheet.dong) {
     const ma = (dong.ChucNang ?? '').trim();
     if (ma === '') continue;
+    if (QUYEN_CHUA_CHUYEN.has(ma)) {
+      issues.them({
+        muc_do: 'thong_tin',
+        bang: 'CH_PhanQuyen',
+        code: ma,
+        cot: 'ChucNang',
+        ma_loi: 'quyen_chua_chuyen',
+        thong_diep: 'Quyền chiến dịch ZNS chưa có ở hệ mới, không chuyển',
+      });
+      continue;
+    }
     if (!(MA_QUYEN as readonly string[]).includes(ma)) {
       issues.them({
         muc_do: 'loi',

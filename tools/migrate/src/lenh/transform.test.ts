@@ -271,3 +271,24 @@ describe('giá trị gặp trong dữ liệu thật', () => {
     expect(kq.issues.dem('loi')).toBe(0);
   });
 });
+
+describe('mã quyền ZNS của hệ cũ 3.16.30 (ZaloZNS.js:zns_ensure_)', () => {
+  const bo = sinh_du_lieu_gia({ khach: 10, seed: 11 });
+  const truoc = transform(thanh_sheet(bo), new Map());
+  bo.sheet
+    .get('CH_PhanQuyen')!
+    .push(
+      { ChucNang: 'ZNS_CD', MoTa: 'Chiến dịch ZNS', Quản_lý: 'Có' },
+      { ChucNang: 'ZNS_DUYET', MoTa: 'Duyệt ZNS' },
+    );
+  const sau = transform(thanh_sheet(bo), new Map());
+
+  it('bỏ qua ở mức thông tin, không đổi ma trận', () => {
+    const zns = sau.issues.ds.filter((i) => i.code?.startsWith('ZNS_'));
+    expect(zns.map((i) => [i.code, i.muc_do, i.ma_loi])).toEqual([
+      ['ZNS_CD', 'thong_tin', 'quyen_chua_chuyen'],
+      ['ZNS_DUYET', 'thong_tin', 'quyen_chua_chuyen'],
+    ]);
+    expect(sau.ma_tran_quyen).toEqual(truoc.ma_tran_quyen);
+  });
+});

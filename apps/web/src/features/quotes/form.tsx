@@ -256,7 +256,11 @@ export function FormBaoGia({
         onChange={dat('linh_vuc')}
       />
       <O ten="Chức vụ người đại diện" value={v.chuc_vu_ndd} onChange={dat('chuc_vu_ndd')} />
-      <O ten="Tên doanh nghiệp dự kiến" value={v.ten_dn_du_kien} onChange={dat('ten_dn_du_kien')} />
+      <O
+        ten="Tên doanh nghiệp / hộ kinh doanh dự kiến"
+        value={v.ten_dn_du_kien}
+        onChange={dat('ten_dn_du_kien')}
+      />
       <O ten="Số CCCD" value={v.cccd} onChange={dat('cccd')} />
       <O ten="Ngày cấp CCCD" type="date" value={v.ngay_cap_cccd} onChange={dat('ngay_cap_cccd')} />
       <O ten="Nơi cấp CCCD" value={v.noi_cap_cccd} onChange={dat('noi_cap_cccd')} />

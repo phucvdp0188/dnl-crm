@@ -109,6 +109,15 @@ const XET_RANG_MAC_DINH =
   'Bên A có nhu cầu sử dụng dịch vụ {{TenDichVu}}; Bên B là đơn vị có chức năng và kinh nghiệm cung cấp dịch vụ tư vấn pháp lý, kế toán, thuế cho doanh nghiệp. Trên cơ sở tự nguyện và bình đẳng, hai Bên thống nhất ký kết Hợp đồng với các nội dung sau.';
 
 const XET_RANG_NHOM: readonly (readonly [RegExp, string])[] = [
+  // Hộ kinh doanh (3.16.29) phải đứng trước hai đoạn doanh nghiệp.
+  [
+    /(thành lập|đăng ký mới|mở)[^|]*(hộ kinh doanh|\bHKD\b)|(hộ kinh doanh|\bHKD\b)[^|]*(thành lập|đăng ký mới)/i,
+    'Bên A có nhu cầu đăng ký thành lập hộ kinh doanh và cần Bên B tư vấn, soạn thảo hồ sơ và thực hiện thủ tục đăng ký hộ kinh doanh tại cơ quan đăng ký kinh doanh có thẩm quyền theo quy định pháp luật',
+  ],
+  [
+    /(thay đổi|bổ sung|điều chỉnh|tạm ngừng|chấm dứt|giải thể)[^|]*(hộ kinh doanh|\bHKD\b)|(hộ kinh doanh|\bHKD\b)[^|]*(thay đổi|tạm ngừng|chấm dứt|giải thể)/i,
+    'Bên A có nhu cầu thực hiện thủ tục đăng ký thay đổi / tạm ngừng / chấm dứt hoạt động hộ kinh doanh và cần Bên B tư vấn, chuẩn bị hồ sơ và thực hiện thủ tục tại cơ quan đăng ký kinh doanh có thẩm quyền',
+  ],
   [
     /thành lập/i,
     'Bên A có nhu cầu thành lập doanh nghiệp và cần Bên B tư vấn, soạn thảo hồ sơ và thực hiện thủ tục đăng ký doanh nghiệp theo quy định của Luật Doanh nghiệp',

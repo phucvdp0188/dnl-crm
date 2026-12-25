@@ -38,7 +38,7 @@ export function HoSoKhach({ d }: { d: S['Customer360'] }) {
       ) : null}
       {caNhan || k.noi_cap_cccd ? <Truong ten="Nơi cấp CCCD">{k.noi_cap_cccd}</Truong> : null}
       {caNhan || k.ten_dn_du_kien ? (
-        <Truong ten="Doanh nghiệp dự kiến">{k.ten_dn_du_kien}</Truong>
+        <Truong ten="Doanh nghiệp / hộ kinh doanh dự kiến">{k.ten_dn_du_kien}</Truong>
       ) : null}
       <Truong ten="Địa chỉ">{k.dia_chi}</Truong>
       <Truong ten="Người đại diện">

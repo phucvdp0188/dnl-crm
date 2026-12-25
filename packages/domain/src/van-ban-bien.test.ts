@@ -8,6 +8,7 @@ import {
   noi_dung_ck_van_ban,
   thong_tin_chuyen_khoan,
   tinh_tam_ung,
+  xet_rang_tu_dong,
 } from './van-ban-bien.js';
 
 describe('tạm ứng và chuyển khoản (Docs.js:doc_ctx_)', () => {
@@ -76,5 +77,43 @@ describe('chon_mau theo MaGoc', () => {
   });
   it('nhãn nhóm khớp mã nhóm dịch vụ', () => {
     expect(chon(null, ['ke_toan'])).toBe('M3');
+  });
+});
+
+describe('"Xét rằng" theo nhóm dịch vụ (Docs.js:HD_XR_NHOM)', () => {
+  const xet = (ten_dv: string) =>
+    xet_rang_tu_dong({
+      hien_trang: null,
+      mau_cai_dat: '',
+      dich_vu: [
+        {
+          ma_dv: 'X',
+          ten_dv,
+          nhom: 'Pháp lý',
+          hd_xet_rang: null,
+          tv_de_xuat: null,
+          tv_luu_y: null,
+          tv_cong_viec: null,
+          tv_noi_nop: null,
+          tv_cam_ket_hoan: null,
+        },
+      ],
+    });
+
+  it.each(['Thành lập hộ kinh doanh', 'Đăng ký mới HKD', 'Hộ kinh doanh đăng ký mới'])(
+    '%s',
+    (ten) => {
+      expect(xet(ten)).toContain('đăng ký thành lập hộ kinh doanh');
+      expect(xet(ten)).not.toContain('Luật Doanh nghiệp');
+    },
+  );
+  it.each(['Thay đổi đăng ký hộ kinh doanh', 'Tạm ngừng HKD', 'Hộ kinh doanh giải thể'])(
+    '%s',
+    (ten) => {
+      expect(xet(ten)).toContain('thay đổi / tạm ngừng / chấm dứt hoạt động hộ kinh doanh');
+    },
+  );
+  it('thành lập công ty giữ đoạn doanh nghiệp', () => {
+    expect(xet('Thành lập công ty TNHH')).toContain('Luật Doanh nghiệp');
   });
 });
