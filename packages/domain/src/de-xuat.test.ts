@@ -1,6 +1,8 @@
 /** Quy tắc đề xuất không có trong hệ cũ (chủ dự án duyệt 2026-12-25). */
 import { describe, expect, it } from 'vitest';
 import {
+  dung_cap_duyet,
+  type NguoiDanhBa,
   TRU_TAM_UNG,
   can_chi_tien,
   can_chon_tam_ung,
@@ -105,5 +107,35 @@ describe('ai xem được đề xuất', () => {
   it('người chi chỉ thấy khi đã duyệt hoặc đã chi', () => {
     expect(duoc_xem(d, { ...u, dx_chi: true })).toBe(false);
     expect(duoc_xem({ ...d, trang_thai: 'da_duyet' }, { ...u, dx_chi: true })).toBe(true);
+  });
+});
+
+describe('Quản lý duy nhất tự gửi (chủ dự án chốt 2026-12-25)', () => {
+  const nguoi = (id: string, vai_tro: NguoiDanhBa['vai_tro'], hoat_dong = true): NguoiDanhBa => ({
+    id,
+    vai_tro,
+    hoat_dong,
+    quyen: new Set(),
+    quan_ly_truc_tiep: null,
+  });
+  const luong = [{ ten: '', ai: 'QLTT' }];
+  const nguoiDuyet = (req: string, ds: NguoiDanhBa[]) =>
+    dung_cap_duyet(luong, req, ds)
+      .filter((s) => !s.kq)
+      .flatMap((s) => s.nguoi);
+
+  it('chuyển cho mọi Admin đang hoạt động', () => {
+    const ds = [nguoi('ql', 'QL'), nguoi('a1', 'AD'), nguoi('a2', 'AD'), nguoi('a3', 'AD', false)];
+    expect(nguoiDuyet('ql', ds)).toEqual(['a1', 'a2']);
+  });
+
+  it('còn Quản lý khác thì chuyển Quản lý đó, không chuyển Admin', () => {
+    const ds = [nguoi('ql', 'QL'), nguoi('ql2', 'QL'), nguoi('a1', 'AD')];
+    expect(nguoiDuyet('ql', ds)).toEqual(['ql2']);
+  });
+
+  it('không còn ai khác để duyệt thì giữ như cũ: không có cấp chờ', () => {
+    expect(nguoiDuyet('ql', [nguoi('ql', 'QL'), nguoi('a1', 'AD', false)])).toEqual([]);
+    expect(nguoiDuyet('a1', [nguoi('a1', 'AD')])).toEqual([]);
   });
 });
