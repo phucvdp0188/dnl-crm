@@ -31,6 +31,7 @@ export const TRANG_CAI_DAT = [
   { href: '/settings/permissions', ten: 'Ma trận quyền', canQuyen: true },
   { href: '/settings/renewals', ten: 'Nhắc gia hạn', canQuyen: true },
   { href: '/settings/request-types', ten: 'Loại đề xuất', canQuyen: true },
+  { href: '/settings/handover', ten: 'Bàn giao, BC công việc', canQuyen: true },
   { href: '/settings/payment-account', ten: 'Tài khoản nhận tiền', canQuyen: true },
   { href: '/settings/email', ten: 'Email', canQuyen: true },
   { href: '/settings/task-emails', ten: 'Email khách', canQuyen: true },
