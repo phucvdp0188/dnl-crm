@@ -292,3 +292,35 @@ describe('mã quyền ZNS của hệ cũ 3.16.30 (ZaloZNS.js:zns_ensure_)', () =
     expect(sau.ma_tran_quyen).toEqual(truoc.ma_tran_quyen);
   });
 });
+
+describe('trạng thái giới thiệu đối tác 3.16.30 (Config.js:E.TT_GTD)', () => {
+  const nhan = [
+    'Đã gửi',
+    'Đối tác đã nhận',
+    'Cần bổ sung hồ sơ',
+    'Đối tác đã liên hệ khách',
+    'Đã gửi báo giá',
+    'Khách đồng ý dùng',
+    'Đã bàn giao',
+    'Vướng mắc',
+    'Khách không dùng',
+    'Không nhận được',
+  ];
+  const bo = sinh_du_lieu_gia({ khach: 10, seed: 13 });
+  const mau = bo.sheet.get('GioiThieuDT')![0]!;
+  bo.sheet.set(
+    'GioiThieuDT',
+    nhan.map((tt, i) => ({ ...mau, MaGTD: `GTD0000${i}`, TrangThai: tt })),
+  );
+  const kq = transform(thanh_sheet(bo), new Map());
+
+  it('giữ đủ 10 trạng thái, không enum_la', () => {
+    const tt = kq.bang.get('sales.gioi_thieu_dt')!.map((d) => d.trang_thai);
+    expect(tt).toHaveLength(10);
+    expect(tt).not.toContain(null);
+    expect(new Set(tt).size).toBe(10);
+    expect(kq.issues.ds.filter((i) => i.bang === 'GioiThieuDT' && i.ma_loi === 'enum_la')).toEqual(
+      [],
+    );
+  });
+});

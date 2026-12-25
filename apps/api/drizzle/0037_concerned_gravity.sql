@@ -1,0 +1,2 @@
+ALTER TABLE "sales"."gioi_thieu_dt" DROP CONSTRAINT "gioi_thieu_dt_trang_thai_chk";--> statement-breakpoint
+ALTER TABLE "sales"."gioi_thieu_dt" ADD CONSTRAINT "gioi_thieu_dt_trang_thai_chk" CHECK ("sales"."gioi_thieu_dt"."trang_thai" in ('da_gui', 'doi_tac_da_nhan', 'can_bo_sung_ho_so', 'doi_tac_da_lien_he_khach', 'da_gui_bao_gia', 'khach_dong_y_dung', 'da_ban_giao', 'vuong_mac', 'khach_khong_dung', 'khong_nhan_duoc'));

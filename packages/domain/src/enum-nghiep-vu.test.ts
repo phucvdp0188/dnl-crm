@@ -45,6 +45,8 @@ const TEN_KHAI_BAO_TAI_CHO = new Set<TenEnum>([
   'HANH_DONG_KHOA_SO',
   // S55: văn bản sinh từ mẫu, mới ở hệ mới.
   'TT_VB',
+  // 3.16.30 đổi danh sách, schema-legacy.md còn là 3.16.26: ghim ở khối `TT_GTD` cuối file.
+  'TT_GTD',
 ]);
 
 describe('ENUM_NGHIEP_VU', () => {
@@ -91,5 +93,34 @@ describe('ENUM_NGHIEP_VU', () => {
   it('ma_khong_dau', () => {
     expect(ma_khong_dau('Đối soát cuối tháng')).toBe('doi_soat_cuoi_thang');
     expect(ma_khong_dau('Giới thiệu – NCC thu trực tiếp')).toBe('gioi_thieu_ncc_thu_truc_tiep');
+  });
+});
+
+describe('TT_GTD (Config.js:E.TT_GTD, 3.16.30)', () => {
+  it('đủ 10 trạng thái theo đúng thứ tự hệ cũ', () => {
+    expect(ENUM_NGHIEP_VU.TT_GTD.ma).toEqual([
+      'da_gui',
+      'doi_tac_da_nhan',
+      'can_bo_sung_ho_so',
+      'doi_tac_da_lien_he_khach',
+      'da_gui_bao_gia',
+      'khach_dong_y_dung',
+      'da_ban_giao',
+      'vuong_mac',
+      'khach_khong_dung',
+      'khong_nhan_duoc',
+    ]);
+    expect(Object.values(ENUM_NGHIEP_VU.TT_GTD.nhan_cua_ma)).toEqual([
+      'Đã gửi',
+      'Đối tác đã nhận',
+      'Cần bổ sung hồ sơ',
+      'Đối tác đã liên hệ khách',
+      'Đã gửi báo giá',
+      'Khách đồng ý dùng',
+      'Đã bàn giao',
+      'Vướng mắc',
+      'Khách không dùng',
+      'Không nhận được',
+    ]);
   });
 });

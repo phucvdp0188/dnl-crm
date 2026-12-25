@@ -222,7 +222,19 @@ export const ENUM_NGHIEP_VU = {
   // K18: đối tác, người giới thiệu (Config.js:E)
   TT_DT: tao_enum(['Đang hợp tác', 'Ngừng']),
   TT_HH: tao_enum(['Chưa chi', 'Đã chi']),
-  TT_GTD: tao_enum(['Đã gửi', 'Đối tác đã liên hệ khách', 'Khách đồng ý dùng', 'Khách không dùng']),
+  // `Config.js:E.TT_GTD` (3.16.30)
+  TT_GTD: tao_enum([
+    'Đã gửi',
+    'Đối tác đã nhận',
+    'Cần bổ sung hồ sơ',
+    'Đối tác đã liên hệ khách',
+    'Đã gửi báo giá',
+    'Khách đồng ý dùng',
+    'Đã bàn giao',
+    'Vướng mắc',
+    'Khách không dùng',
+    'Không nhận được',
+  ]),
   HHGT_KIEU: tao_enum([
     '% hoa hồng công ty nhận',
     '% giá NCC bán',

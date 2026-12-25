@@ -245,4 +245,38 @@ describe('giới thiệu khách cho đối tác', () => {
   it('danh sách theo phạm vi khách', async () => {
     hopLe('PartnerReferralList', await w.call('NV1', 'GET', '/v1/partner-referrals'));
   });
+
+  it('nhận cả sáu trạng thái mới của hệ cũ 3.16.30', async () => {
+    const tao = hopLe(
+      'PartnerReferralList',
+      await w.call('QL', 'POST', '/v1/partner-referrals', {
+        body: { khach_hang_id: w.kh.K1, doi_tac_codes: ['DT001'], dong_y_chia_se: true },
+      }),
+      201,
+    ) as { rows: Array<{ id: string; version: number }> };
+    const { id } = tao.rows[0]!;
+    let { version } = tao.rows[0]!;
+    for (const trang_thai of [
+      'doi_tac_da_nhan',
+      'can_bo_sung_ho_so',
+      'da_gui_bao_gia',
+      'da_ban_giao',
+      'vuong_mac',
+      'khong_nhan_duoc',
+    ]) {
+      const r = hopLe(
+        'PartnerReferral',
+        await w.call('QL', 'PATCH', `/v1/partner-referrals/${id}`, {
+          version,
+          body: { trang_thai },
+        }),
+      ) as { trang_thai: string; version: number };
+      expect(r.trang_thai).toBe(trang_thai);
+      version = r.version;
+      hopLe(
+        'PartnerReferralList',
+        await w.call('QL', 'GET', `/v1/partner-referrals?trang_thai=${trang_thai}`),
+      );
+    }
+  });
 });

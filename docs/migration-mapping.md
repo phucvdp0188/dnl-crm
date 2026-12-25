@@ -148,7 +148,7 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `BEN_THANH_TOAN` | `ben_a` ← Bên A · `khach_cuoi` ← Khách cuối |
 | `TT_DT` | `dang_hop_tac` ← Đang hợp tác · `ngung` ← Ngừng |
 | `TT_HH` | `chua_chi` ← Chưa chi · `da_chi` ← Đã chi |
-| `TT_GTD` | `da_gui` ← Đã gửi · `doi_tac_da_lien_he_khach` ← Đối tác đã liên hệ khách · `khach_dong_y_dung` ← Khách đồng ý dùng · `khach_khong_dung` ← Khách không dùng |
+| `TT_GTD` | `da_gui` ← Đã gửi · `doi_tac_da_nhan` ← Đối tác đã nhận · `can_bo_sung_ho_so` ← Cần bổ sung hồ sơ · `doi_tac_da_lien_he_khach` ← Đối tác đã liên hệ khách · `da_gui_bao_gia` ← Đã gửi báo giá · `khach_dong_y_dung` ← Khách đồng ý dùng · `da_ban_giao` ← Đã bàn giao · `vuong_mac` ← Vướng mắc · `khach_khong_dung` ← Khách không dùng · `khong_nhan_duoc` ← Không nhận được |
 | `HHGT_KIEU` | `hoa_hong_cong_ty_nhan` ← % hoa hồng công ty nhận · `gia_ncc_ban` ← % giá NCC bán · `so_tien_moi_don` ← Số tiền mỗi đơn · `khong_tinh` ← Không tính |
 | `CACH_THANH_TOAN` | `tra_truoc_tung_vu` ← Trả trước từng vụ · `doi_soat_cuoi_thang` ← Đối soát cuối tháng |
 | `TT_DX` | `cho_duyet` ← Chờ duyệt · `can_bo_sung` ← Cần bổ sung · `da_duyet` ← Đã duyệt · `da_chi` ← Đã chi · `tu_choi` ← Từ chối · `da_huy` ← Đã hủy |
