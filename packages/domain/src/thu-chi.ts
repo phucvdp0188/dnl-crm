@@ -44,7 +44,7 @@ export interface PhieuNguon {
   khoan_muc: string | null;
   doi_tuong: string | null;
   ghi_chu: string | null;
-  /** Đề xuất, KPI chuyển từ hệ cũ (`thanh_toan.nguon_cu`). */
+  /** Phiếu của đề xuất nội bộ (cả hệ mới) hoặc chốt KPI chuyển từ hệ cũ (`thanh_toan.nguon_cu`). */
   nguon_cu: string | null;
   /** Là phiếu chi của một bảng hoa hồng người giới thiệu. */
   la_chi_hoa_hong: boolean;

@@ -1,3 +1,4 @@
+import { bao_cao_lai_lo } from './lai-lo.js';
 import { describe, expect, it } from 'vitest';
 import { thang_ghi_nhan } from './lai-lo.js';
 import { chuan_doi_tuong, chuan_khoan_muc, chuan_ly_do, quyen_tren_phieu } from './thu-chi.js';
@@ -51,5 +52,34 @@ describe('thang_ghi_nhan', () => {
     expect(thang_ghi_nhan('2026')).toHaveLength(12);
     expect(thang_ghi_nhan('2026-05-09')).toEqual(['2026-05']);
     expect(thang_ghi_nhan('sai')).toEqual([]);
+  });
+});
+
+describe('lãi lỗ: phiếu của đề xuất', () => {
+  it('nhân viên nộp lại tạm ứng thừa thì giảm chi phí, không thành doanh thu', () => {
+    const phieu = (loai: 'thu' | 'chi', so_tien: number, khoan_muc: string | null) => ({
+      ngay: '2026-12-10',
+      loai,
+      so_tien,
+      khoan_muc,
+      doi_tuong: 'nhan_vien',
+      ghi_chu: null,
+      co_don: false,
+      co_phan_bo: false,
+      co_khach: false,
+      nguon_cu: 'de_xuat',
+      la_chi_hoa_hong: false,
+    });
+    const r = bao_cao_lai_lo({
+      tu: '2026-12',
+      den: '2026-12',
+      hom_nay: '2026-12-25',
+      cong_no: [],
+      dong_don: [],
+      phieu: [phieu('chi', 1000, null), phieu('thu', 400, 'Hoàn ứng')],
+    });
+    expect(r.doanh_thu).toEqual([]);
+    expect(r.chi_phi.map((d) => [d.ten, d.tong])).toEqual([['Đề xuất nội bộ', 600]]);
+    expect(r.tong).toMatchObject({ dt: 0, cp: 600, ln: -600, thu: 400, chi: 1000 });
   });
 });

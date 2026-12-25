@@ -191,6 +191,11 @@ function gom(
       cong(o.cp, ten, v);
     } else {
       o.thu += v;
+      // Nhân viên nộp lại tạm ứng thừa: giảm chi phí đã tính lúc chi, không phải doanh thu (khác hệ cũ).
+      if (nguon_phieu(t) === 'de_xuat') {
+        cong(o.cp, NHAN_NGUON_PHIEU.de_xuat, -v);
+        continue;
+      }
       if (t.khoan_muc === KHOAN_MUC_HOA_HONG_GT) {
         cong(o.dt, 'Hoa hồng từ NCC', v);
         continue;

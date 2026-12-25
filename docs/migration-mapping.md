@@ -151,6 +151,9 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `TT_GTD` | `da_gui` ← Đã gửi · `doi_tac_da_lien_he_khach` ← Đối tác đã liên hệ khách · `khach_dong_y_dung` ← Khách đồng ý dùng · `khach_khong_dung` ← Khách không dùng |
 | `HHGT_KIEU` | `hoa_hong_cong_ty_nhan` ← % hoa hồng công ty nhận · `gia_ncc_ban` ← % giá NCC bán · `so_tien_moi_don` ← Số tiền mỗi đơn · `khong_tinh` ← Không tính |
 | `CACH_THANH_TOAN` | `tra_truoc_tung_vu` ← Trả trước từng vụ · `doi_soat_cuoi_thang` ← Đối soát cuối tháng |
+| `TT_DX` | `cho_duyet` ← Chờ duyệt · `can_bo_sung` ← Cần bổ sung · `da_duyet` ← Đã duyệt · `da_chi` ← Đã chi · `tu_choi` ← Từ chối · `da_huy` ← Đã hủy |
+| `CHE_DO_DX` | `noi_tiep` ← Nối tiếp · `song_song` ← Song song |
+| `NHOM_DX` | `nhan_su` ← Nhân sự · `tai_chinh` ← Tài chính · `hanh_chinh` ← Hành chính · `nghiep_vu` ← Nghiệp vụ · `khac` ← Khác |
 | `TT_CN` | `cho_so_lieu` ← Chờ số liệu · `chua_thu` ← Chưa thu · `thu_mot_phan` ← Thu 1 phần · `da_thu` ← Đã thu |
 | `NGUON_CN` | `phi_dinh_ky` ← Phí định kỳ · `no_cu` ← Nợ cũ · `nhap_tay` ← Nhập tay |
 | `LOAI_KY` | `thang` ← Tháng · `quy` ← Quý · `nam` ← Năm |
