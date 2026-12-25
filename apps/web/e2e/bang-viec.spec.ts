@@ -46,6 +46,62 @@ async function quet(page: Page, ten: string) {
   ).toEqual([]);
 }
 
+test('bảng việc: đổi liên tiếp nhân viên, kiểu xem, tháng không mất lựa chọn trước', async ({
+  page,
+  playwright,
+}) => {
+  // Nút đổi kiểu xem chỉ có khi người đang xem có khách trong tháng.
+  const admin = await Api.dangNhap(playwright, 'admin');
+  let coKhach = '';
+  for (const u of UNG_VIEN.NV) {
+    const a = await Api.dangNhap(playwright, u);
+    const b = await admin.goi('GET', `/v1/work-board?ky=2026-11&nhan_vien_id=${a.me.id}`);
+    if (b.body.hang?.length) coKhach = a.me.id;
+    await a.dong();
+    if (coKhach) break;
+  }
+  await admin.dong();
+  expect(coKhach, 'cần một nhân viên có khách').toBeTruthy();
+
+  await dangNhapBang(page, 'admin');
+  await page.goto(`/work-board?ky=2026-11&nhan_vien_id=${coKhach}`);
+  const nhanVien = chon(page, 'Nhân viên');
+  await expect(nhanVien).toHaveValue(coKhach);
+  await expect(nut(page, 'Lưới gọn')).toBeVisible();
+  const nv = await nhanVien.locator('option').evaluateAll(
+    (ds, cu) =>
+      ds
+        .map((d) => (d as HTMLOptionElement).value)
+        .filter((v) => v && v !== cu)
+        .pop(),
+    coKhach,
+  );
+  expect(nv).toBeTruthy();
+  const oNv = await nhanVien.elementHandle();
+  const oKieu = await nut(page, 'Lưới gọn').elementHandle();
+  const oThang = await o(page, 'Tháng').elementHandle();
+  // Đổi cả ba trong cùng một lượt của trình duyệt, trước khi trang kịp vẽ lại.
+  await page.evaluate(
+    async ([s, nut_, thang, id]) => {
+      const gan = (el: Element, lop: { prototype: object }, v: string) =>
+        Object.getOwnPropertyDescriptor(lop.prototype, 'value')!.set!.call(el, v);
+      gan(s as Element, HTMLSelectElement, id as string);
+      (s as Element).dispatchEvent(new Event('change', { bubbles: true }));
+      await Promise.resolve();
+      (nut_ as HTMLButtonElement).click();
+      await Promise.resolve();
+      gan(thang as Element, HTMLInputElement, '2026-10');
+      (thang as Element).dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    [oNv, oKieu, oThang, nv] as const,
+  );
+  await expect(page).toHaveURL(/ky=2026-10/);
+  await expect(page).toHaveURL(new RegExp(`nhan_vien_id=${nv}`));
+  await expect(page).toHaveURL(/xem=gon/);
+  await expect(nhanVien).toHaveValue(nv!);
+  await expect(o(page, 'Tháng')).toHaveValue('2026-10');
+});
+
 test.describe.serial('bảng việc và khóa sổ', () => {
   let bo: Bo;
   let traMang: { id: string; mang: string } | null = null;
@@ -435,18 +491,20 @@ test.describe.serial('bảng việc và khóa sổ', () => {
     await page.goto('/work-board?ky=2026-11');
     const thang = o(page, 'Tháng');
     await expect(thang).toHaveValue('2026-11');
-    // Gõ xong tháng là URL đổi sang `2026-03`; giữ điều hướng đó lại để nó tới giữa lúc đang gõ năm.
-    let daGiu = 0;
-    await page.route(/\/work-board\?(.*&)?ky=2026-03/, async (route) => {
-      daGiu++;
-      await new Promise((xong) => setTimeout(xong, 600));
-      await route.continue();
+    // Gõ xong tháng rồi gõ tiếp sang năm trước khi trang nhận tháng vừa gửi từ URL.
+    await thang.evaluate(async (el: HTMLInputElement) => {
+      const gan = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      for (const v of ['2026-03', '0002-03']) {
+        gan.call(el, v);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        await Promise.resolve();
+      }
     });
-    await thang.focus();
-    await page.keyboard.type('03');
-    await page.keyboard.press('Tab');
-    await page.keyboard.type('2025', { delay: 250 });
-    expect(daGiu).toBeGreaterThan(0);
+    await expect(page).toHaveURL(/ky=2026-03/);
+    await expect(page.getByText(/· tháng 03\/2026/)).toBeVisible();
+    await expect(thang).toHaveValue('0002-03');
+    // Gõ xong năm thì URL theo.
+    await thang.fill('2025-03');
     await expect(page).toHaveURL(/ky=2025-03/);
     await expect(thang).toHaveValue('2025-03');
 
