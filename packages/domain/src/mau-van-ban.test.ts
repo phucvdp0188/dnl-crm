@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bao_dam_mau_hop_le,
+  bien_ten_du_kien,
   dong_ben_khach,
   dung_van_ban,
   kiem_mau,
@@ -114,5 +115,71 @@ describe('dong_ben_khach (DN, hộ kinh doanh, cá nhân)', () => {
     expect(ds.map((d) => d.nhan)).toContain('Doanh nghiệp dự kiến thành lập');
     expect(ds.map((d) => d.nhan)).not.toContain('Mã số thuế');
     expect(ds.find((d) => d.nhan.startsWith('Cấp'))?.gia_tri).toBe('02/01/2020 CA');
+  });
+});
+
+describe('tên dự kiến: doanh nghiệp hay hộ kinh doanh (Docs.js:kh_docVars_ 3.16.29)', () => {
+  it.each([
+    'Hộ kinh doanh Minh Anh',
+    '  hộ KD Minh Anh',
+    'HKD Minh Anh',
+    'Hộ cá thể Minh Anh',
+    'Hộ gia đình kinh doanh Minh Anh',
+    'Hộ kinh doanh Minh Anh'.normalize('NFD'),
+  ])('hộ kinh doanh: %s', (ten) => {
+    const b = bien_ten_du_kien('ca_nhan', ten);
+    expect(b.TenHKDDuKien).toBe(ten.trim());
+    expect(b.TenDNDuKienDN).toBe('');
+    expect(b.TenDNDuKien).toBe(ten.trim());
+  });
+  it('doanh nghiệp', () => {
+    expect(bien_ten_du_kien('ca_nhan', 'Công ty TNHH Minh Anh')).toEqual({
+      TenDNDuKien: 'Công ty TNHH Minh Anh',
+      TenDNDuKienDN: 'Công ty TNHH Minh Anh',
+      TenHKDDuKien: '',
+    });
+  });
+  it.each([
+    ['doanh_nghiep', 'HKD A'],
+    ['ca_nhan', null],
+    ['ca_nhan', '  '],
+  ])('%s, %s: cả ba trống', (loai, ten) => {
+    expect(bien_ten_du_kien(loai, ten)).toEqual({
+      TenDNDuKien: '',
+      TenDNDuKienDN: '',
+      TenHKDDuKien: '',
+    });
+  });
+  it.each([
+    ['Công ty TNHH A', 'doanh nghiệp **'],
+    ['Hộ kinh doanh A', 'hộ kinh doanh **'],
+  ])('mẫu đã tách hai dòng 10.3 (%s) còn đúng một dòng', (ten) => {
+    const mau = [
+      '?{{TenDNDuKienDN}} 10.3. Người thành lập doanh nghiệp **{{TenDNDuKienDN}}**.',
+      '?{{TenHKDDuKien}} 10.3. Đăng ký hộ kinh doanh **{{TenHKDDuKien}}**.',
+    ].join('\n');
+    const dong = dung_van_ban(mau, bien_ten_du_kien('ca_nhan', ten));
+    expect(dong).toHaveLength(1);
+    expect(JSON.stringify(dong)).toContain(ten);
+  });
+  it('nhãn Bên A theo loại tên dự kiến (Docs.js:kh_benRows_)', () => {
+    const k = {
+      loai_kh: 'ca_nhan',
+      ten: 'Nguyễn A',
+      ten_dn_du_kien: 'HKD Minh Anh',
+      mst: null,
+      dia_chi: null,
+      dai_dien: null,
+      chuc_vu: null,
+      sdt: null,
+      email: null,
+      cccd: null,
+      ngay_cap_cccd: null,
+      noi_cap_cccd: null,
+    };
+    expect(dong_ben_khach(k)).toContainEqual({
+      nhan: 'Hộ kinh doanh dự kiến thành lập',
+      gia_tri: 'HKD Minh Anh',
+    });
   });
 });

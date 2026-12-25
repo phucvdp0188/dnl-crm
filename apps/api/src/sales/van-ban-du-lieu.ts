@@ -5,6 +5,7 @@
  */
 import {
   bang_ho_so,
+  bien_ten_du_kien,
   cam_ket,
   chon_dong_gia,
   de_xuat_theo_dich_vu,
@@ -291,7 +292,7 @@ export async function gomDuLieu(tx: DbOrTx, p: NguonDuLieu) {
     TenKHHoa: (bienKhach.ten ?? '').toUpperCase(),
     MST: bienKhach.mst ?? '',
     NguoiDaiDienKH: bienKhach.dai_dien ?? (loaiKh === 'ca_nhan' ? (bienKhach.ten ?? '') : ''),
-    TenDNDuKien: loaiKh === 'ca_nhan' ? (bienKhach.ten_dn_du_kien ?? '') : '',
+    ...bien_ten_du_kien(loaiKh, bienKhach.ten_dn_du_kien),
     NhanBenKhach:
       loai_vb === 'hop_dong' || laPl || loai_vb === 'bien_ban_thanh_ly_hop_dong'
         ? 'Bên A'

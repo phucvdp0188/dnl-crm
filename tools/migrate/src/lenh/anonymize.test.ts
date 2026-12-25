@@ -292,3 +292,34 @@ describe('việc định kỳ, báo cáo thuế (S7-M2)', () => {
     expect(an_o(bo, 'ket_qua_gui', 'Lỗi: hộp thư a@x.vn đầy')).toMatch(/^Lỗi: (?!.*x\.vn)/);
   });
 });
+
+describe('cột ngoài SCHEMA (đối chiếu 3.16.30, A8)', () => {
+  const dong = { MaGTD: 'GTD00001', Serial: 'SERIAL-THAT-123' };
+  const issues = new SoIssue('anonymize');
+  const kq = an_danh(
+    new Map([
+      sheet('GioiThieuDT', [dong]),
+      sheet('CongViec_LT', [{ MaCV: 'CV000001', CotMoi: 'chữ thật' }]),
+    ]),
+    KHOA,
+    'matkhau-thu-123',
+    issues,
+  );
+
+  it.each([
+    ['GioiThieuDT', 'Serial', 'MaGTD'],
+    ['CongViec_LT', 'CotMoi', 'MaCV'],
+  ])('%s: bỏ cột lạ %s, giữ %s', (ten, la, giu) => {
+    const s = kq.get(ten)!;
+    expect(s.cot).toEqual([giu]);
+    expect(s.dong[0]).not.toHaveProperty(la);
+  });
+
+  it('mỗi cột bỏ một cảnh báo, không chép giá trị', () => {
+    expect(issues.ds.filter((i) => i.ma_loi === 'bo_cot_la').map((i) => i.cot)).toEqual([
+      'Serial',
+      'CotMoi',
+    ]);
+    expect(JSON.stringify(issues.ds)).not.toContain('SERIAL-THAT');
+  });
+});

@@ -236,7 +236,8 @@ Không theo dạng cột-cột: mỗi dòng là một mã quyền, mỗi cột v
 - `NhanVien`/`TruongNhom`/`QuanLy`/`KhachHang` = `Có` → có dòng `(role NV/TN/QL/KH, ChucNang)`. Quyền của bốn vai trò này trong DB được đặt **đúng bằng** sheet (thêm thiếu, xóa thừa).
 - `AD` có mọi quyền, `NCC` không có quyền nào (`Config.js:PERMISSIONS`).
 - `MoTa` → `sys.permissions.mo_ta`.
-- Mã không thuộc 42 mã → `loi` `ma_quyen_la`, bỏ qua. Mã lặp lại (sheet thật có 6 dòng trùng, V6): cùng giá trị → `canh_bao`, khác giá trị → `loi`; giữ dòng đầu. Mã thiếu trên sheet → dùng ma trận mặc định, `canh_bao`.
+- `ZNS_CD`, `ZNS_DUYET` (3.16.30, chiến dịch ZNS chưa có ở hệ mới) → `thong_tin` `quyen_chua_chuyen`, bỏ qua.
+- Mã khác không thuộc 42 mã → `loi` `ma_quyen_la`, bỏ qua. Mã lặp lại (sheet thật có 6 dòng trùng, V6): cùng giá trị → `canh_bao`, khác giá trị → `loi`; giữ dòng đầu. Mã thiếu trên sheet → dùng ma trận mặc định, `canh_bao`.
 
 ### 4.3 CH_DanhMuc → sys.danh_muc, sys.cai_dat
 
@@ -1884,7 +1885,7 @@ Khóa `ANON_KEY` (≥ 32 ký tự, không commit), HMAC-SHA256: cùng giá trị
 
 `gia_tri` trong `issues.jsonl` của extract là giá trị gốc nên bị xóa khi chép sang thư mục ẩn danh.
 
-Giá trị gốc mất số 0 đầu thì bản giả cũng mất số 0, để transform vẫn thấy lỗi định dạng như trên dữ liệu thật. Bảng `CH_*` giữ nguyên (D11). Danh sách cột đầy đủ: `tools/migrate/src/lenh/anonymize.ts` (`COT_AN_DANH`). Với các sheet của S7-M2, mọi cột phải được khai là ẩn (`COT_AN_DANH`) hoặc giữ nguyên (`COT_GIU_NGUYEN`); test kiểm.
+Giá trị gốc mất số 0 đầu thì bản giả cũng mất số 0, để transform vẫn thấy lỗi định dạng như trên dữ liệu thật. Cột không có trong `TIEU_DE_SHEET` (cột hệ cũ thêm sau 3.16.26, cột tự thêm) bị **bỏ** khỏi bộ ẩn danh, ghi `canh_bao` `bo_cot_la`; file export gốc vẫn giữ. Bảng `CH_*` giữ nguyên (D11). Danh sách cột đầy đủ: `tools/migrate/src/lenh/anonymize.ts` (`COT_AN_DANH`). Với các sheet của S7-M2, mọi cột phải được khai là ẩn (`COT_AN_DANH`) hoặc giữ nguyên (`COT_GIU_NGUYEN`); test kiểm.
 
 ## 7. Verify
 

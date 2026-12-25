@@ -305,6 +305,22 @@ export interface BenKhach {
   noi_cap_cccd: string | null;
 }
 
+/** `Docs.js:KH_RE_HKD`. */
+const RE_HO_KINH_DOANH = /^\s*(hộ kinh doanh|hộ kd\b|hkd\b|hộ cá thể|hộ gia đình kinh doanh)/i;
+
+export const la_ten_ho_kinh_doanh = (ten: string | null | undefined) =>
+  RE_HO_KINH_DOANH.test((ten ?? '').normalize('NFC'));
+
+/**
+ * `Docs.js:kh_docVars_` (3.16.29): tên dự kiến chỉ có ở khách cá nhân; mẫu tách điều khoản người
+ * thành lập theo `TenDNDuKienDN` / `TenHKDDuKien`, mẫu cũ vẫn dùng `TenDNDuKien`.
+ */
+export function bien_ten_du_kien(loai_kh: string | null, ten_dn_du_kien: string | null) {
+  const ten = loai_kh === 'ca_nhan' ? (ten_dn_du_kien ?? '').trim() : '';
+  const hkd = la_ten_ho_kinh_doanh(ten);
+  return { TenDNDuKien: ten, TenDNDuKienDN: hkd ? '' : ten, TenHKDDuKien: hkd ? ten : '' };
+}
+
 const ngay_vn = (n: string | null) => (n ? n.split('-').reverse().join('/') : '');
 
 /**
@@ -322,7 +338,8 @@ export function dong_ben_khach(k: BenKhach): { nhan: string; gia_tri: string }[]
   const ds: { nhan: string; gia_tri: string }[] = [];
   if (k.loai_kh === 'ca_nhan') {
     them('Ông/Bà', k.ten, ds);
-    them('Doanh nghiệp dự kiến thành lập', k.ten_dn_du_kien, ds);
+    const loai_du_kien = la_ten_ho_kinh_doanh(k.ten_dn_du_kien) ? 'Hộ kinh doanh' : 'Doanh nghiệp';
+    them(`${loai_du_kien} dự kiến thành lập`, k.ten_dn_du_kien, ds);
     them('CCCD', k.cccd, ds);
     if (k.ngay_cap_cccd || k.noi_cap_cccd) {
       them('Cấp ngày / nơi cấp', `${ngay_vn(k.ngay_cap_cccd)} ${k.noi_cap_cccd ?? ''}`.trim(), ds);

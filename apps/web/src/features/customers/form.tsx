@@ -74,7 +74,7 @@ export function FormKhach({ k, xong }: { k?: S['Customer']; xong: (k: S['Custome
         {chuT('cccd', 'Số CCCD', { inputMode: 'numeric' })}
         {chuT('ngay_cap_cccd', 'Ngày cấp CCCD', { type: 'date' })}
         {chuT('noi_cap_cccd', 'Nơi cấp CCCD')}
-        {chuT('ten_dn_du_kien', 'Tên doanh nghiệp dự kiến thành lập')}
+        {chuT('ten_dn_du_kien', 'Tên doanh nghiệp / hộ kinh doanh dự kiến thành lập')}
         {chonDs('loai_hinh', 'Loại hình', luaChon('LOAI_HINH'))}
         {chonDs('linh_vuc', 'Lĩnh vực', luaChon('LINH_VUC'))}
       </Nhom>

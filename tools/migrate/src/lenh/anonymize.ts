@@ -18,7 +18,7 @@ import {
   type Sheet,
 } from '../io.js';
 import { SoIssue, type Issue } from '../issue.js';
-import { SHEET_LUU_TRU, SHEET_THAM_CHIEU } from '../legacy/sheets.js';
+import { SHEET_LUU_TRU, SHEET_THAM_CHIEU, TIEU_DE_SHEET, sheet_goc } from '../legacy/sheets.js';
 import { che_dong_cai_dat } from '../mapping/cai-dat.js';
 import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
 
@@ -890,6 +890,18 @@ export function an_danh(
       continue;
     }
     const quy_tac = QUY_TAC[ten] ?? {};
+    // Cột ngoài SCHEMA đã port không có quy tắc ẩn danh: bỏ, vì có thể mang chữ thật.
+    const mong_doi = TIEU_DE_SHEET[sheet_goc(ten)];
+    const cot_la = mong_doi ? s.cot.filter((c) => !mong_doi.includes(c)) : [];
+    for (const c of cot_la) {
+      issues.them({
+        muc_do: 'canh_bao',
+        bang: ten,
+        cot: c,
+        ma_loi: 'bo_cot_la',
+        thong_diep: 'Cột không có trong SCHEMA, bỏ khỏi bộ ẩn danh',
+      });
+    }
     const dong: Dong[] = s.dong.map((d, i) => {
       const moi: Dong = { ...(ten === 'CH_DanhMuc' ? che_dong_cai_dat(d) : d) };
       for (const [cot, loai] of Object.entries(quy_tac)) {
@@ -925,9 +937,10 @@ export function an_danh(
           if (!/^[0-9a-f]{16}$/i.test((d.Salt ?? '').trim())) moi.Salt = d.Salt ?? '';
         }
       }
+      for (const c of cot_la) delete moi[c];
       return moi;
     });
-    kq.set(ten, { ten, cot: s.cot, dong });
+    kq.set(ten, { ten, cot: s.cot.filter((c) => !cot_la.includes(c)), dong });
   }
   return kq;
 }
