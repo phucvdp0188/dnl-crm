@@ -5,6 +5,7 @@ import { ProblemFilter } from './common/problem.js';
 import type { Env } from './config/env.js';
 import { CongNoModule } from './cong-no/cong-no.module.js';
 import { CrmModule } from './crm/crm.module.js';
+import { DeXuatModule } from './de-xuat/de-xuat.module.js';
 import { DoiTacModule } from './doi-tac/doi-tac.module.js';
 import { ThuChiModule } from './thu-chi/thu-chi.module.js';
 import { GiaHanDichVuModule } from './gia-han-dich-vu/gia-han-dich-vu.module.js';
@@ -49,6 +50,7 @@ export class AppModule {
         HoSoModule,
         DoiTacModule,
         ThuChiModule,
+        DeXuatModule,
         TongQuanModule,
         ...extra,
       ],

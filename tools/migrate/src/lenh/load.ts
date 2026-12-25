@@ -80,6 +80,10 @@ export const BANG_CHA = [
   'ops.cong_viec_email_kh',
   'ops.cong_viec_binh_luan',
   'ops.du_an_binh_luan',
+  // Đề xuất nội bộ (K22).
+  'ops.loai_de_xuat',
+  'ops.de_xuat',
+  'ops.de_xuat_binh_luan',
   // Zalo (S7-M3 lát d): lịch sử tin Zalo và trao đổi với khách.
   'crm.zalo_su_kien',
   'crm.trao_doi',
@@ -299,9 +303,36 @@ async function upsert_con(
 /** Thay khóa tất định bằng khóa đang có trong DB khi một mã đã tồn tại với id khác. */
 function doi_khoa(ds: BanGhi[], map: Map<string, string>): void {
   if (map.size === 0) return;
-  const doi = (v: unknown): unknown =>
-    typeof v === 'string' && map.has(v) ? map.get(v) : Array.isArray(v) ? v.map(doi) : v;
+  // Đệ quy cả object: id người, khách nằm trong `buoc`, `du_lieu` của đề xuất.
+  const doi = (v: unknown): unknown => {
+    if (typeof v === 'string') return map.get(v) ?? v;
+    if (Array.isArray(v)) return v.map(doi);
+    if (v === null || typeof v !== 'object') return v;
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, doi(x)]));
+  };
   for (const d of ds) for (const k of Object.keys(d)) d[k] = doi(d[k]);
+}
+
+/**
+ * Mã đã có trong DB với id khác khóa tất định (seed tạo trước) → dùng id đang có, ở mọi chỗ trỏ tới.
+ * `verify` gọi cùng hàm này để so đúng khóa đã nạp.
+ */
+export async function doi_theo_ma_da_co(
+  c: pg.ClientBase,
+  du_lieu: ReadonlyMap<string, BanGhi[]>,
+): Promise<void> {
+  const doi = new Map<string, string>();
+  for (const b of BANG_CHA) {
+    const ds = du_lieu.get(b) ?? [];
+    if (ds.length === 0) continue;
+    const { rows } = await c.query<{ code: string; id: string }>(
+      `select code, id from ${ten_bang(b)} where code = any($1::text[])`,
+      [ds.map((d) => String(d.code))],
+    );
+    const id_cua = new Map(ds.map((d) => [String(d.code), String(d.id)]));
+    for (const r of rows) if (id_cua.get(r.code) !== r.id) doi.set(id_cua.get(r.code)!, r.id);
+  }
+  for (const ds of du_lieu.values()) doi_khoa(ds, doi);
 }
 
 async function nap_ma_tran(c: pg.ClientBase, mt: MaTranQuyen): Promise<number> {
@@ -510,19 +541,7 @@ export async function lenh_load(tc: TuyChonLoad): Promise<KetQuaLoad> {
       }
       if (tc.nguon) await nap_staging(c, tc.nguon);
 
-      // Mã đã có trong DB với id khác khóa tất định → dùng id đang có.
-      const doi = new Map<string, string>();
-      for (const b of BANG_CHA) {
-        const ds = du_lieu.get(b)!;
-        if (ds.length === 0) continue;
-        const { rows } = await c.query<{ code: string; id: string }>(
-          `select code, id from ${ten_bang(b)} where code = any($1::text[])`,
-          [ds.map((d) => String(d.code))],
-        );
-        const id_cua = new Map(ds.map((d) => [String(d.code), String(d.id)]));
-        for (const r of rows) if (id_cua.get(r.code) !== r.id) doi.set(id_cua.get(r.code)!, r.id);
-      }
-      for (const ds of du_lieu.values()) doi_khoa(ds, doi);
+      await doi_theo_ma_da_co(c, du_lieu);
 
       const da_xoa = await xoa_cai_dat_cam(c);
       for (const b of BANG_CHA) thong_ke[b] = await upsert_cha(c, b, du_lieu.get(b)!);

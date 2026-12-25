@@ -18,6 +18,7 @@ import { tepTin } from '../db/schema/index.js';
 import { ProjectsService } from '../ops/projects.service.js';
 import { TasksService } from '../ops/tasks.service.js';
 import { ContractsService } from '../sales/contracts.service.js';
+import { DeXuatViewService } from '../de-xuat/de-xuat-view.service.js';
 import { ThuChiService } from '../thu-chi/thu-chi.service.js';
 import { DocumentChecklistsService } from '../viec-dinh-ky/document-checklists.service.js';
 import { HAN_URL_TAI_LEN, HAN_URL_TAI_VE, KhoFile } from './kho-file.js';
@@ -39,7 +40,11 @@ const QUYEN: Record<LoaiTep, { doc: MaQuyen; ghi: MaQuyen }> = {
   du_an: { doc: 'DA_XEM', ghi: 'DA_XEM' },
   goi_hddt: { doc: 'KH_XEM', ghi: 'TK_SUA' },
   thu_chi: { doc: 'CN_XEM', ghi: 'DT_QL' },
+  // Ai xem được đề xuất thì xem và đính chứng từ.
+  de_xuat: { doc: 'DX_TAO', ghi: 'DX_TAO' },
 };
+
+const KHONG_CAN_KHACH: readonly LoaiTep[] = ['thu_chi', 'de_xuat'];
 
 type Tep = typeof tepTin.$inferSelect;
 
@@ -59,6 +64,7 @@ export class TepService {
     private readonly duAn: ProjectsService,
     private readonly goiHddt: GoiHddtService,
     private readonly thuChi: ThuChiService,
+    private readonly deXuat: DeXuatViewService,
   ) {}
 
   /** Kiểm mã quyền rồi phạm vi (ngoài phạm vi: 404) qua service sở hữu bản ghi. */
@@ -78,6 +84,7 @@ export class TepService {
     if (loai === 'du_an') return this.duAn.choTep(tx, actor, id);
     if (loai === 'goi_hddt') return this.goiHddt.choTep(tx, actor, id);
     if (loai === 'thu_chi') return this.thuChi.choTep(tx, actor, id);
+    if (loai === 'de_xuat') return this.deXuat.choTep(tx, actor, id);
     return this.hopDong.choTep(tx, actor, id);
   }
 
@@ -131,8 +138,8 @@ export class TepService {
     this.kho.yeuCau();
     const dich = await this.doiTuong(tx, actor, input.loai, input.doi_tuong_id, 'ghi');
     if (dich.khong_tai) throw new ProblemError(409, 'khong_tai_duoc', dich.khong_tai);
-    // Phiếu thu chi không gắn khách: quyền xét theo phiếu.
-    if (!dich.khach_hang_id && input.loai !== 'thu_chi') {
+    // Phiếu thu chi, đề xuất không gắn khách: quyền xét theo phiếu.
+    if (!dich.khach_hang_id && !KHONG_CAN_KHACH.includes(input.loai)) {
       throw new ProblemError(409, 'khong_tai_duoc', 'Bản ghi chưa gắn khách hàng.');
     }
     const tep = kiem_tep(input);
@@ -216,7 +223,7 @@ export class TepService {
   async list(actor: UserActor, query: z.infer<typeof FileQuery>) {
     const dich = await this.doiTuong(this.db, actor, query.loai, query.doi_tuong_id, 'doc');
     const ds =
-      dich.khach_hang_id || query.loai === 'thu_chi'
+      dich.khach_hang_id || KHONG_CAN_KHACH.includes(query.loai)
         ? await this.db
             .select()
             .from(tepTin)

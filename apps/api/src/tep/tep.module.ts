@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { DeXuatModule } from '../de-xuat/de-xuat.module.js';
 import { BaoCaoModule } from '../bao-cao/bao-cao.module.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
 import { OpsModule } from '../ops/ops.module.js';
@@ -21,6 +22,7 @@ import { TepService } from './tep.service.js';
     ViecDinhKyModule,
     HoSoModule,
     ThuChiModule,
+    DeXuatModule,
   ],
   controllers: [FilesController],
   providers: [TepService, KhoFile, IdempotencyService],

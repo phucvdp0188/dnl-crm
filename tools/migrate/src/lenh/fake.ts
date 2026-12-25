@@ -10,6 +10,7 @@ import {
 import { Faker, base, en, vi } from '@faker-js/faker';
 import path from 'node:path';
 import { ghi_csv, ghi_manifest, tao_thu_muc, type Dong, type Manifest } from '../io.js';
+import { ma_de_xuat, sinh_de_xuat, SO_DE_XUAT } from './fake-de-xuat.js';
 import { SHEET_LUU_TRU, SHEET_THAM_CHIEU, TIEU_DE_SHEET, sheet_goc } from '../legacy/sheets.js';
 import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
 import { BANG } from '../mapping/spec.js';
@@ -1320,8 +1321,15 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   const chi_nv = tt
     .filter((t) => t.Loai === 'Chi' && t.DoiTuong === 'Nhân viên')
     .map((t) => t.MaTT!);
+  sinh_de_xuat(
+    sheet,
+    sheet
+      .get('NguoiDung')!
+      .filter((u) => ['Nhân viên', 'Trưởng nhóm', 'Quản lý'].includes(u.VaiTro!))
+      .map((u) => u.MaND!),
+    chi_nv.slice(0, 3),
+  );
   const tham_chieu = new Map<string, Dong[]>([
-    ['DeXuat', chi_nv.slice(0, 3).map((MaTT, i) => ({ MaDX: ma('DX', i + 1, 5), MaTT }))],
     [
       'KPI_Chot',
       chi_nv.slice(3, 5).map((MaTT1, i) => ({ ID: ma('KC', i + 1, 5), MaTT1, MaTT2: '' })),
@@ -1356,13 +1364,13 @@ function sinh_trao_doi(
   sheet.set(
     'TraoDoiNB',
     Array.from({ length: 30 }, (_, i) => {
-      // Cứ 10 dòng có một dòng của đề xuất nội bộ: ETL bỏ qua.
+      // Cứ 10 dòng có một dòng của đề xuất nội bộ: ETL chuyển sang trao đổi đề xuất.
       const la_dx = i % 10 === 9;
       return {
         ...dong_rong('TraoDoiNB'),
         ID: ma_so('TD', i, 7),
         Loai: la_dx ? 'DX' : 'CV',
-        MaDT: la_dx ? ma_so('DX', i, 5) : chon(viec).MaCV!,
+        MaDT: la_dx ? ma_de_xuat(i % SO_DE_XUAT) : chon(viec).MaCV!,
         ...chung(),
         NhacTen: i % 4 === 0 ? chon(nguoi) : '',
       };

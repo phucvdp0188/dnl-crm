@@ -44,7 +44,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 15 | Hợp đồng & báo giá | 9 | 1 | 0 | Phần lớn đã có |
 | 16 | Công việc | 13 | 0 | 1 | Phần lớn đã có |
 | 17 | Dự án | 5 | 3 | 0 | Phần lớn đã có |
-| 18 | Đề xuất nội bộ | 0 | 0 | 3 | Chưa có |
+| 18 | Đề xuất nội bộ | 1 | 2 | 0 | Một phần |
 | 19 | Hiệu suất | 0 | 1 | 1 | Một phần |
 | 20 | KPI & thù lao | 0 | 0 | 2 | Chưa có |
 | 21 | KPI kế toán | 0 | 1 | 1 | Một phần |
@@ -296,9 +296,9 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| 8 loại đề xuất với trường riêng (điều chỉnh sổ, chi hộ, công tác, tạm ứng, hoàn ứng, mua sắm, nghỉ phép, khác) + đính kèm | ❌ | không có bảng/API/web; chỉ mã quyền `DX_*` (`D/phan-quyen.ts`) |
-| Luồng duyệt theo cấp, trả về, Excel | ❌ | `CH_LoaiDeXuat` chưa chuyển |
-| Chi hộ → ghi phải thu khách (không ghi trùng) | ❌ | |
+| 8 loại đề xuất với trường riêng (điều chỉnh sổ, chi hộ, công tác, tạm ứng, hoàn ứng, mua sắm, nghỉ phép, khác) + đính kèm | 🟡 | API, ETL (S88); loại "điều chỉnh sổ" seed tạm đến khi chuyển dữ liệu; chưa có web (K24) |
+| Luồng duyệt theo cấp, trả về, Excel | 🟡 | duyệt, từ chối, trả về, chuyển tiếp, trao đổi: API (S88); chưa có web, Excel (K24) |
+| Chi hộ → ghi phải thu khách (không ghi trùng) | ✅ | `/v1/requests/{id}:pay`, `apps/api/test/de-xuat.int.test.ts` (S88) |
 
 ### 19. Hiệu suất
 

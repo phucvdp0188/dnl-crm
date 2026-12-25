@@ -748,7 +748,7 @@ Cơ quan thuế, BHXH… quản lý khách và tài khoản nộp tiền (K08). 
 | `TenDoiTuong` | `ten_doi_tuong` | text | `giu` |
 <!-- /sinh -->
 
-`fin.thanh_toan.nguon_cu` không có cột nguồn trên sheet `ThanhToan` (S84): suy từ hai sheet **chỉ đọc cột mã**, chưa chuyển (K22, K26). `DeXuat.MaTT` cho `de_xuat`, `KPI_Chot.MaTT1`/`MaTT2` cho `kpi`, còn lại null (`Sales.js:tc_source_`). `extract` chỉ ghi `MaDX, MaTT` và `ID, MaTT1, MaTT2`; nội dung đề xuất và số lương không rời file export. Thiếu một trong hai sheet thì có cảnh báo và phiếu chi đó sửa được số tiền tại sổ như phiếu thường.
+`fin.thanh_toan.nguon_cu` không có cột nguồn trên sheet `ThanhToan` (S84): `DeXuat.MaTT` cho `de_xuat`, `KPI_Chot.MaTT1`/`MaTT2` cho `kpi`, còn lại null (`Sales.js:tc_source_`). `KPI_Chot` là sheet **chỉ đọc cột mã**, chưa chuyển (K26): `extract` chỉ ghi `ID, MaTT1, MaTT2`, số lương không rời file export. Thiếu sheet thì có cảnh báo và phiếu chi đó sửa được số tiền tại sổ như phiếu thường.
 
 ### 4.16 DuAn → ops.du_an (+ ops.du_an_dong_don)
 
@@ -1398,7 +1398,7 @@ Mốc "đã báo khách" của ô Thông báo nợ. `CongViec.MaNo` tách riêng
 
 ### 4.40 TraoDoiNB → ops.cong_viec_binh_luan
 
-Chỉ chuyển dòng `Loai=CV`. Dòng `Loai=DX` (trao đổi của đề xuất nội bộ) bỏ qua, ghi `thong_tin` `bo_dong`; chuyển cùng phiếu đề xuất sau. Dòng trỏ công việc không còn là `loi`. `verify` (mục `binh_luan`) so số trao đổi của từng việc với số dòng nguồn. File Drive giữ nguyên link.
+Bảng dưới là dòng `Loai=CV`. Dòng `Loai=DX` (trao đổi của đề xuất nội bộ) sang `ops.de_xuat_binh_luan`, `MaDT` trỏ `ops.de_xuat` (§ đề xuất nội bộ). Dòng trỏ công việc, đề xuất không còn là `loi`. `verify` (mục `binh_luan`) so số trao đổi của từng việc, đề xuất với số dòng nguồn. File Drive giữ nguyên link.
 
 <!-- sinh:bang:TraoDoiNB -->
 | Nguồn | Đích | Kiểu đích | Quy tắc |
@@ -1411,6 +1411,58 @@ Chỉ chuyển dòng `Loai=CV`. Dòng `Loai=DX` (trao đổi của đề xuất 
 | `NoiDung` | `noi_dung` | text | `giu` |
 | `FileDinhKem` | `file_dinh_kem` | text | `giu` |
 | `NhacTen` | `nhac_ten` | uuid[] | `ds_ma:sys.users` |
+<!-- /sinh -->
+
+### 4.40b Đề xuất nội bộ: CH_LoaiDeXuat → ops.loai_de_xuat, DeXuat → ops.de_xuat
+
+Xử lý riêng ở `lenh/de-xuat.ts`:
+
+- Mã nhân viên, khách trong `Buoc`, `LuongDuyet` (`ND:`), `DuLieu` (trường `kh`, `user`) đổi sang id; `ROLE:<tên vai trò>` sang mã; kết quả cấp duyệt sang `duyet`, `tu_choi`, `tra_ve`, `bo_qua`.
+- `chi_ho`, `can_chi` của phiếu lấy theo loại. `vai_tam_ung` của **loại** suy từ biểu mẫu (lựa chọn "Trừ vào tạm ứng" → hoàn ứng; tên "Tạm ứng" → tạm ứng); của **phiếu cũ** để null: không nối ngược tạm ứng – hoàn ứng (chủ dự án 2026-12-25).
+- `MaCN`, `MaTT` nối sang `fin.cong_no`, `fin.thanh_toan`.
+- Các loại `db:seed` tạo sẵn được ghi vào `mig.load_ledger`, nên `load` ghi đè bằng định nghĩa thật; loại không có trong nguồn bị xóa mềm.
+- Ẩn danh: tiêu đề, ghi chú, lý do trong bước duyệt, chữ tự do và dãy số dài (số tài khoản) trong `DuLieu`; giữ các lựa chọn của biểu mẫu.
+
+<!-- sinh:bang:CH_LoaiDeXuat -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaLoai` | `code` | text | `giu!` |
+| `TenLoai` | `ten_loai` | text | `giu!` |
+| `Nhom` | `nhom` | text | `enum:NHOM_DX` |
+| `Icon` | `icon` | text | `giu` |
+| `MoTa` | `mo_ta` | text | `giu` |
+| `Truong` | `truong` | jsonb | `json` |
+| `LuongDuyet` | `luong_duyet` | jsonb | `json` |
+| `CheDo` | `che_do` | text | `enum:CHE_DO_DX` |
+| `ChiHo` | `chi_ho` | boolean | `co_khong:false` |
+| `CanChi` | `can_chi` | boolean | `co_khong:false` |
+| `KichHoat` | `kich_hoat` | boolean | `co_khong:true` |
+| `ThuTu` | `thu_tu` | integer | `so` |
+<!-- /sinh -->
+
+<!-- sinh:bang:DeXuat -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaDX` | `code` | text | `giu!` |
+| `MaLoai` | `loai_id` | uuid | `fk:ops.loai_de_xuat!` |
+| `TenLoai` | `ten_loai` | text | `giu` |
+| `TieuDe` | `tieu_de` | text | `giu` |
+| `NguoiTao` | `nguoi_tao` | uuid | `fk:sys.users` |
+| `NgayTao` | `ngay_gui` | timestamptz | `thoi_diem` |
+| `DuLieu` | `du_lieu` | jsonb | `json` |
+| `SoTien` | `so_tien` | numeric(18,0) | `tien` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang` |
+| `TuNgay` | `tu_ngay` | date | `ngay` |
+| `DenNgay` | `den_ngay` | date | `ngay` |
+| `CheDo` | `che_do` | text | `enum:CHE_DO_DX` |
+| `Buoc` | `buoc` | jsonb | `json` |
+| `NguoiDuyet` | `nguoi_duyet` | uuid[] | `ds_ma:sys.users` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_DX!` |
+| `NgayXong` | `ngay_xong` | timestamptz | `thoi_diem` |
+| `MaCN` | `cong_no_id` | uuid | `fk:fin.cong_no` |
+| `MaTT` | `phieu_chi_id` | uuid | `fk:fin.thanh_toan` |
+| `FileDinhKem` | `file_dinh_kem` | text | `giu` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
 <!-- /sinh -->
 
 ### 4.41 DuAn_TraoDoi → ops.du_an_binh_luan

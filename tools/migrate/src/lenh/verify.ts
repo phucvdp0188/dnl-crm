@@ -20,7 +20,7 @@ import {
   type NguonBangViec,
 } from './bang-viec-du-lieu.js';
 import { trang_thai_tu_so } from './cong-no.js';
-import { BANG_CHA, BANG_CON, tim_trung_ma } from './load.js';
+import { BANG_CHA, BANG_CON, tim_trung_ma, doi_theo_ma_da_co } from './load.js';
 import {
   TEN_ISSUES,
   TEN_MA_TRAN,
@@ -58,7 +58,11 @@ async function kiem_so_dong(
 ): Promise<MucKiem> {
   const loi: string[] = [];
   const bang_cua_sheet = (sheet: string, dich: string) =>
-    sheet === 'CH_DanhMuc' ? ['sys.danh_muc', 'sys.cai_dat'] : [dich];
+    sheet === 'CH_DanhMuc'
+      ? ['sys.danh_muc', 'sys.cai_dat']
+      : sheet === 'TraoDoiNB'
+        ? [dich, 'ops.de_xuat_binh_luan']
+        : [dich];
   const kiem_ma = async (x: string) => {
     const codes = (tf.get(x) ?? []).map((d) => String(d.code));
     const { rows } = await c.query<{ co: number; thua: number }>(
@@ -914,15 +918,19 @@ async function kiem_viec_dinh_ky(
 }
 
 /** Khóa ngoại dạng mảng (Postgres không ràng buộc) và mã tham chiếu không có FK. */
-/** Số trao đổi trên mỗi việc, dự án khớp số dòng nguồn (trao đổi của đề xuất `DX` không chuyển). */
+/** Số trao đổi trên mỗi việc, dự án, đề xuất khớp số dòng nguồn. */
 async function kiem_binh_luan(c: pg.ClientBase, nguon: Map<string, Sheet>): Promise<MucKiem> {
   const loi: string[] = [];
   const chi_tiet: string[] = [];
   for (const [sheet, bang, cha, cot_cha, cot_nguon] of [
     ['TraoDoiNB', 'ops.cong_viec_binh_luan', 'ops.cong_viec', 'cong_viec_id', 'MaDT'],
+    ['TraoDoiNB', 'ops.de_xuat_binh_luan', 'ops.de_xuat', 'de_xuat_id', 'MaDT'],
     ['DuAn_TraoDoi', 'ops.du_an_binh_luan', 'ops.du_an', 'du_an_id', 'MaDA'],
   ] as const) {
-    const ds = lay_sheet(nguon, sheet).filter((d) => (d.Loai ?? '').trim() !== 'DX');
+    const cuaDeXuat = bang === 'ops.de_xuat_binh_luan';
+    const ds = lay_sheet(nguon, sheet).filter(
+      (d) => ((d.Loai ?? '').trim() === 'DX') === cuaDeXuat,
+    );
     const can: TongNhom = new Map();
     for (const d of ds) cong(can, (d[cot_nguon] ?? '').trim(), '1');
     const { rows } = await c.query<{ k: string; s: string }>(
@@ -948,6 +956,7 @@ async function kiem_khoa_ngoai(c: pg.ClientBase, issues: SoIssue): Promise<MucKi
     ['ops.cong_viec', 'nguoi_phoi_hop', 'sys.users'],
     ['ops.cong_viec', 'cho_viec', 'ops.cong_viec'],
     ['ops.mau_cong_viec', 'chi_khach', 'crm.khach_hang'],
+    ['ops.de_xuat', 'nguoi_duyet', 'sys.users'],
   ];
   for (const [bang, cot, dich] of mang) {
     const { rows } = await c.query<{ n: number }>(
@@ -1324,6 +1333,7 @@ export async function lenh_verify(tc: TuyChonVerify): Promise<KetQuaVerify> {
     const muc: MucKiem[] = [];
     try {
       await c.query(`set timezone = 'Asia/Ho_Chi_Minh'`);
+      await doi_theo_ma_da_co(c, tf);
       muc.push(await kiem_trung_ma(c, tf));
       muc.push(await kiem_so_dong(c, nguon, tf, tk));
       muc.push(await kiem_tong_tien(c, nguon, tf));

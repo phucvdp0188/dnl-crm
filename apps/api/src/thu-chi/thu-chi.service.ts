@@ -48,6 +48,7 @@ import { dongBoSauGhiTien } from '../cong-no/rui-ro.service.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
 import {
   congNo,
+  deXuat,
   doiTac,
   donHang,
   hoaHong,
@@ -413,8 +414,13 @@ export class ThuChiService {
           .from(congNo)
           .where(and(inArray(congNo.id, idCn), theoCn))
       : [];
+    const [dx] = await tx
+      .select({ id: deXuat.id, code: deXuat.code })
+      .from(deXuat)
+      .where(or(eq(deXuat.phieuChiId, p.id), eq(deXuat.phieuThuId, p.id)));
     return {
       ...sanitize(actor, 'thanh_toan', view!),
+      de_xuat: dx ?? null,
       muc_sua: sua ? quyen.muc_sua : null,
       duoc_huy: sua && quyen.duoc_huy,
       can_ly_do: sua && quyen.can_ly_do,

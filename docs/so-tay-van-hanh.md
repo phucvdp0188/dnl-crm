@@ -761,6 +761,8 @@ và không tính vào bảng dưới.
 
 K33 (trong chặng 5) đã rút khỏi phạm vi bắt buộc trước chuyển hẳn, làm sau (chủ dự án chốt 2026-12-23, câu M1 của [`runbook-cutover.md`](runbook-cutover.md)).
 
+K22 (đề xuất nội bộ, menu 18; S88): ngày 2026-12-25 chủ dự án yêu cầu làm ngay. K22 **không** vì thế thành điều kiện chuyển hẳn. API, domain, ETL đã mở PR, chờ merge; còn web (K24). Xem [`handover/S88.md`](handover/S88.md).
+
 Thứ tự tiếp theo: merge K21 (S85), rồi các việc trước chuyển hẳn ở 8.3, 8.4 và lát h. Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
 ### 8.3 Việc ngoài các phiên (chưa xong, đều cần trước chuyển hẳn)
@@ -803,6 +805,7 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 
 **Chờ chủ dự án**
 
+- Sau khi merge S88: chạy `db:migrate` và `db:seed` trên staging. Trả lời: Quản lý duy nhất không có quản lý trực tiếp thì đề xuất của họ tự duyệt như hệ cũ, hay để Admin duyệt?
 - Runbook cutover M2 (hệ cũ có tự gửi email gia hạn không), M3 (link cổng khách trong thư), M4 (mẫu thật dùng khối PDF nào).
 - Đưa mã plugin "DNL Connector" (repo không có) để làm việc Q23 ở trên.
 - Người đại diện và chức vụ để in ở khối ký.

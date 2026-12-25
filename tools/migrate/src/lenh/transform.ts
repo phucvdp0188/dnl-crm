@@ -1,4 +1,5 @@
 import { MA_QUYEN, MA_TRAN_MAC_DINH, type MaQuyen } from '@dnl/domain';
+import { chuyen_de_xuat, chuyen_loai_de_xuat, COT_BINH_LUAN_DX } from './de-xuat.js';
 import path from 'node:path';
 import { chuan_mat_khau, chuan_mot_la_true, salt_hop_le, tach_danh_sach } from '../chuan-hoa.js';
 import { chuyen_mang_nghiep_vu, hau_mang_nghiep_vu } from './mang-nghiep-vu.js';
@@ -479,6 +480,7 @@ export function transform(
   );
 
   const bang = new Map<string, BanGhi[]>();
+  bang.set('ops.de_xuat_binh_luan', []);
   const them = (ten: string, b: BanGhi) => {
     const ds = bang.get(ten) ?? [];
     ds.push(b);
@@ -502,17 +504,21 @@ export function transform(
       const ban_ghi: BanGhi = { id, code };
       let bo: string | undefined;
 
-      // Bình luận của đề xuất nội bộ chuyển cùng phiếu đề xuất, không thuộc đợt này.
+      // Trao đổi của đề xuất đi cùng phiếu đề xuất, sang bảng riêng.
       if (spec.sheet === 'TraoDoiNB' && (dong.Loai ?? '').trim() === 'DX') {
-        tk.so_bo++;
-        issues.them({
-          muc_do: 'thong_tin',
-          bang: spec.sheet,
-          code,
-          cot: 'Loai',
-          ma_loi: BO_DONG,
-          thong_diep: 'Trao đổi của đề xuất nội bộ, chưa chuyển',
-        });
+        const bl: BanGhi = { id: id_cua_ma('ops.de_xuat_binh_luan', code), code };
+        for (const cot of COT_BINH_LUAN_DX) {
+          const r = chuyen_o(cot, dong[cot[0]] ?? '', ctx);
+          if (r.bo_dong) {
+            bo = r.bo_dong;
+            break;
+          }
+          bl[cot[1]!] = r.gia_tri ?? null;
+        }
+        if (bo) {
+          tk.so_bo++;
+          issues.them({ muc_do: 'loi', bang: spec.sheet, code, ma_loi: BO_DONG, thong_diep: bo });
+        } else them('ops.de_xuat_binh_luan', bl);
         continue;
       }
 
@@ -537,6 +543,11 @@ export function transform(
       if (!bo && spec.sheet === 'ZaloLog') bo = chuyen_zalo_log(ban_ghi, dong, ctx);
       if (!bo && spec.sheet === 'CH_MangNghiepVu') bo = chuyen_mang_nghiep_vu(ban_ghi, dong, ctx);
       if (!bo && spec.sheet === 'TraoDoi') bo = chuyen_trao_doi(ban_ghi, dong, ctx);
+      if (!bo && spec.sheet === 'CH_LoaiDeXuat') chuyen_loai_de_xuat(ban_ghi, ctx);
+      if (!bo && spec.sheet === 'DeXuat') {
+        const loai = new Map((bang.get('ops.loai_de_xuat') ?? []).map((l) => [String(l.id), l]));
+        bo = chuyen_de_xuat(ban_ghi, ctx, loai);
+      }
       if (bo) {
         tk.so_bo++;
         issues.them({ muc_do: 'loi', bang: spec.sheet, code, ma_loi: BO_DONG, thong_diep: bo });

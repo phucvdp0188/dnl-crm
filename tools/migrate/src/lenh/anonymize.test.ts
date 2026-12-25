@@ -241,6 +241,7 @@ describe('việc định kỳ, báo cáo thuế (S7-M2)', () => {
       // S7-M3 lát d
       'ZaloLog',
       'TraoDoi',
+      'DeXuat',
     ];
     expect(Object.keys(COT_GIU_NGUYEN).sort()).toEqual(s7m2.sort());
   });

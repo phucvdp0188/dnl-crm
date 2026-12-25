@@ -482,6 +482,42 @@ export const TIEU_DE_SHEET: Readonly<Record<string, readonly string[]>> = {
     'DoiChieuTK',
   ],
   DuAn_TraoDoi: ['ID', 'MaDA', 'ThoiGian', 'MaND', 'NoiDung', 'FileDinhKem'],
+  CH_LoaiDeXuat: [
+    'MaLoai',
+    'TenLoai',
+    'Nhom',
+    'Icon',
+    'MoTa',
+    'Truong',
+    'LuongDuyet',
+    'CheDo',
+    'ChiHo',
+    'CanChi',
+    'KichHoat',
+    'ThuTu',
+  ],
+  DeXuat: [
+    'MaDX',
+    'MaLoai',
+    'TenLoai',
+    'TieuDe',
+    'NguoiTao',
+    'NgayTao',
+    'DuLieu',
+    'SoTien',
+    'MaKH',
+    'TuNgay',
+    'DenNgay',
+    'CheDo',
+    'Buoc',
+    'NguoiDuyet',
+    'TrangThai',
+    'NgayXong',
+    'MaCN',
+    'MaTT',
+    'FileDinhKem',
+    'GhiChu',
+  ],
   TraoDoiNB: ['ID', 'Loai', 'MaDT', 'ThoiGian', 'MaND', 'NoiDung', 'FileDinhKem', 'NhacTen'],
   CH_MauVanBan: [
     'ID',
@@ -961,12 +997,11 @@ export const TIEU_DE_SHEET: Readonly<Record<string, readonly string[]>> = {
 export const SHEET_PILOT = Object.keys(TIEU_DE_SHEET);
 
 /**
- * Sheet **chỉ đọc vài cột mã** để suy dữ liệu cho bảng khác, chưa được chuyển (K22, K26).
- * Cột không liệt kê (nội dung đề xuất, lương) không bao giờ rời file export.
- * `MaTT*` cho biết phiếu chi sinh từ đề xuất hay chi lương (`Sales.js:tc_source_`).
+ * Sheet **chỉ đọc vài cột mã** để suy dữ liệu cho bảng khác, chưa được chuyển (K26).
+ * Cột không liệt kê (lương) không bao giờ rời file export.
+ * `MaTT*` cho biết phiếu chi sinh từ chi lương (`Sales.js:tc_source_`).
  */
 export const SHEET_THAM_CHIEU: Readonly<Record<string, readonly string[]>> = {
-  DeXuat: ['MaDX', 'MaTT'],
   KPI_Chot: ['ID', 'MaTT1', 'MaTT2'],
 };
 

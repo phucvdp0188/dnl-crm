@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { createDb, createPool, type Db } from '../../src/db/client.js';
 import { runMigrations } from '../../src/db/migrate.js';
+import { seedLoaiDeXuat } from '../../src/db/seed-loai-de-xuat.js';
 import { seedRbac } from '../../src/db/seed.js';
 import { ADMIN_DATABASE_URL } from './test-env.js';
 
@@ -31,7 +32,10 @@ export async function createTestDatabase(options: { seed?: boolean } = {}): Prom
   await runMigrations(url.toString());
   const pool = createPool(url.toString());
   const db = createDb(pool);
-  if (options.seed !== false) await seedRbac(db);
+  if (options.seed !== false) {
+    await seedRbac(db);
+    await seedLoaiDeXuat(db);
+  }
   return {
     url: url.toString(),
     db,

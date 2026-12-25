@@ -11219,6 +11219,456 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
 
+  /v1/request-types:
+    get:
+      operationId: listRequestTypes
+      summary: 'Loại đề xuất đang dùng; người có CAIDAT thấy cả loại đã ngừng'
+      tags: [requests]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RequestTypeList' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createRequestType
+      summary: Thêm loại đề xuất (CAIDAT)
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestTypeCreate' }
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RequestType' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/request-types/{id}:
+    patch:
+      operationId: updateRequestType
+      summary: Sửa loại đề xuất, đề xuất đã gửi không đổi (CAIDAT)
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestTypeUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RequestType' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/requests:
+    get:
+      operationId: listRequests
+      summary: 'Đề xuất theo hộp; hộp chờ duyệt, chờ chi cũ trước, còn lại mới trước'
+      tags: [requests]
+      parameters:
+        - name: hop
+          in: query
+          required: false
+          schema: { type: string, enum: [cho, gui, xuly, chi, tat] }
+        - name: trang_thai
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/RequestStatus' }
+        - name: loai_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: nguoi_tao
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: khach_hang_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: tu
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: den
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 100 }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternalRequestList' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createRequest
+      summary: Gửi đề xuất (DX_TAO)
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InternalRequestCreate' }
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternalRequest' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/requests/advances:
+    get:
+      operationId: listAdvances
+      summary: 'Tạm ứng đã chi còn dư của mình; DX_CHI xem được của người khác'
+      tags: [requests]
+      parameters:
+        - name: nguoi_tao
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdvanceList' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/requests/{id}:
+    get:
+      operationId: getRequest
+      summary: Một đề xuất, kèm quyền của người gọi
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternalRequest' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: resubmitRequest
+      summary: 'Bổ sung và gửi lại đề xuất bị trả về, duyệt lại từ đầu (DX_TAO)'
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InternalRequestUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternalRequest' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/requests/{id}:approve:
+    post:
+      operationId: approveRequest
+      summary: Duyệt cấp đang chờ mình
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestNote' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternalRequest' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/requests/{id}:reject:
+    post:
+      operationId: rejectRequest
+      summary: 'Từ chối, bắt buộc lý do'
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestNote' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternalRequest' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/requests/{id}:return:
+    post:
+      operationId: returnRequest
+      summary: 'Trả về để bổ sung, bắt buộc nội dung'
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestNote' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternalRequest' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/requests/{id}:forward:
+    post:
+      operationId: forwardRequest
+      summary: Chuyển tiếp cấp đang chờ mình cho người khác
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestForward' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternalRequest' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/requests/{id}:cancel:
+    post:
+      operationId: cancelRequest
+      summary: 'Người đề xuất rút; DX_CHI hủy đề xuất đã duyệt chưa chi (bắt buộc lý do)'
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestNote' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternalRequest' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/requests/{id}:pay:
+    post:
+      operationId: payRequest
+      summary: 'Xác nhận đã chi, lập phiếu và nợ chi hộ (DX_CHI)'
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestPay' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternalRequest' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/requests/{id}:reverse-payment:
+    post:
+      operationId: reverseRequestPayment
+      summary: 'Đảo việc đã chi, đưa về Đã duyệt (DX_CHI)'
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestReverse' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternalRequest' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/requests/{id}/forward-targets:
+    get:
+      operationId: listRequestForwardTargets
+      summary: Người chọn được để chuyển tiếp
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RequestForwardTargets' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/requests/{id}/comments:
+    get:
+      operationId: listRequestComments
+      summary: Trao đổi trên đề xuất và người nhắc được
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommentList' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createRequestComment
+      summary: Viết trao đổi
+      tags: [requests]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommentCreate' }
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Comment' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth:
@@ -12448,7 +12898,7 @@ components:
     FileOwner:
       description: Loại bản ghi nhận tệp ở API; gồm `FileTarget` và gói hóa đơn điện tử (K08).
       type: string
-      enum: [chung_tu, bao_cao, hop_dong, cong_viec, du_an, goi_hddt, thu_chi]
+      enum: [chung_tu, bao_cao, hop_dong, cong_viec, du_an, goi_hddt, thu_chi, de_xuat]
     FileCreate:
       type: object
       required: [loai, doi_tuong_id, ten_file, kich_thuoc]
@@ -25682,6 +26132,9 @@ components:
         duoc_huy: { type: boolean }
         can_ly_do: { type: boolean }
         phan_bo: { type: array, items: { $ref: '#/components/schemas/CashEntryAllocation' } }
+        de_xuat:
+          description: Đề xuất đã lập phiếu này (chỉ ở chi tiết).
+          oneOf: [{ $ref: '#/components/schemas/CashEntryRequestRef' }, { type: 'null' }]
     CashEntryAllocation:
       type: object
       additionalProperties: false
@@ -25830,3 +26283,400 @@ components:
         tong: { $ref: '#/components/schemas/ProfitLossTotals' }
         tong_so_sanh: { $ref: '#/components/schemas/ProfitLossTotals' }
         ghi_chu: { type: string }
+    RequestStatus:
+      type: string
+      enum: [cho_duyet, can_bo_sung, da_duyet, da_chi, tu_choi, da_huy]
+    RequestField:
+      type: object
+      additionalProperties: false
+      required: [k, t, type]
+      properties:
+        k: { type: string, description: Mã trường, khóa trong du_lieu }
+        t: { type: string }
+        type: { type: string, enum: [text, textarea, number, money, date, select, kh, user] }
+        req: { type: boolean }
+        opts: { type: string, description: Lựa chọn cách nhau bằng xuống dòng hoặc dấu chấm phẩy }
+        ph: { type: string }
+    RequestLevel:
+      type: object
+      additionalProperties: false
+      required: [ten, ai]
+      properties:
+        ten: { type: string }
+        ai:
+          { type: string, description: 'QLTT, QLTT2, ROLE:<vai trò>, PERM:<mã quyền>, ND:<id,id>' }
+    RequestType:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          ten_loai,
+          nhom,
+          icon,
+          mo_ta,
+          truong,
+          luong_duyet,
+          che_do,
+          chi_ho,
+          can_chi,
+          vai_tam_ung,
+          kich_hoat,
+          thu_tu,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        ten_loai: { type: string, minLength: 1, maxLength: 100 }
+        nhom: { type: string, enum: [nhan_su, tai_chinh, hanh_chinh, nghiep_vu, khac] }
+        icon: { type: [string, 'null'] }
+        mo_ta: { type: [string, 'null'] }
+        truong: { type: array, items: { $ref: '#/components/schemas/RequestField' } }
+        luong_duyet: { type: array, items: { $ref: '#/components/schemas/RequestLevel' } }
+        che_do: { type: string, enum: [noi_tiep, song_song] }
+        chi_ho: { type: boolean }
+        can_chi: { type: boolean }
+        vai_tam_ung: { type: [string, 'null'], enum: [tam_ung, hoan_ung, null] }
+        kich_hoat: { type: boolean }
+        thu_tu: { type: [integer, 'null'] }
+    RequestTypeList:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/RequestType' } }
+    RequestTypeCreate:
+      type: object
+      additionalProperties: false
+      required: [ten_loai, nhom, truong, luong_duyet]
+      properties:
+        ten_loai: { type: string, minLength: 1, maxLength: 100 }
+        nhom: { type: string, enum: [nhan_su, tai_chinh, hanh_chinh, nghiep_vu, khac] }
+        icon: { type: [string, 'null'] }
+        mo_ta: { type: [string, 'null'] }
+        truong: { type: array, items: { $ref: '#/components/schemas/RequestField' } }
+        luong_duyet: { type: array, items: { $ref: '#/components/schemas/RequestLevel' } }
+        che_do: { type: string, enum: [noi_tiep, song_song] }
+        chi_ho: { type: boolean }
+        can_chi: { type: boolean }
+        vai_tam_ung: { type: [string, 'null'], enum: [tam_ung, hoan_ung, null] }
+        kich_hoat: { type: boolean }
+        thu_tu: { type: [integer, 'null'] }
+    RequestTypeUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        ten_loai: { type: string, minLength: 1, maxLength: 100 }
+        nhom: { type: string, enum: [nhan_su, tai_chinh, hanh_chinh, nghiep_vu, khac] }
+        icon: { type: [string, 'null'] }
+        mo_ta: { type: [string, 'null'] }
+        truong: { type: array, items: { $ref: '#/components/schemas/RequestField' } }
+        luong_duyet: { type: array, items: { $ref: '#/components/schemas/RequestLevel' } }
+        che_do: { type: string, enum: [noi_tiep, song_song] }
+        chi_ho: { type: boolean }
+        can_chi: { type: boolean }
+        vai_tam_ung: { type: [string, 'null'], enum: [tam_ung, hoan_ung, null] }
+        kich_hoat: { type: boolean }
+        thu_tu: { type: [integer, 'null'] }
+    InternalRequestSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          loai_id,
+          ten_loai,
+          icon,
+          tieu_de,
+          nguoi_tao,
+          ten_nguoi_tao,
+          ngay_gui,
+          so_tien,
+          khach_hang_id,
+          ten_khach,
+          tu_ngay,
+          den_ngay,
+          trang_thai,
+          ngay_xong,
+          nguoi_duyet,
+          ten_nguoi_duyet,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        loai_id: { type: string, format: uuid }
+        ten_loai: { type: string }
+        icon: { type: [string, 'null'] }
+        tieu_de: { type: string }
+        nguoi_tao: { type: [string, 'null'], format: uuid }
+        ten_nguoi_tao: { type: [string, 'null'] }
+        ngay_gui: { type: [string, 'null'], format: date-time }
+        so_tien: { type: [integer, 'null'] }
+        khach_hang_id: { type: [string, 'null'], format: uuid }
+        ten_khach: { type: [string, 'null'] }
+        tu_ngay: { type: [string, 'null'], format: date }
+        den_ngay: { type: [string, 'null'], format: date }
+        trang_thai: { $ref: '#/components/schemas/RequestStatus' }
+        ngay_xong: { type: [string, 'null'], format: date-time }
+        nguoi_duyet: { type: array, items: { type: string, format: uuid } }
+        ten_nguoi_duyet: { type: array, items: { type: string } }
+    InternalRequestList:
+      type: object
+      additionalProperties: false
+      required: [hop, dem, rows, next_cursor, tong]
+      properties:
+        hop: { type: string, enum: [cho, gui, xuly, chi, tat] }
+        dem: { $ref: '#/components/schemas/RequestCounts' }
+        rows: { type: array, items: { $ref: '#/components/schemas/InternalRequestSummary' } }
+        next_cursor: { type: [string, 'null'] }
+        tong: { $ref: '#/components/schemas/RequestTotals' }
+    RequestCounts:
+      type: object
+      additionalProperties: false
+      required: [cho, gui, xuly, chi, tat]
+      properties:
+        cho: { type: integer }
+        gui: { type: integer }
+        xuly: { type: integer }
+        chi: { type: integer }
+        tat: { type: integer }
+    RequestTotals:
+      type: object
+      additionalProperties: false
+      required: [so_de_xuat, so_tien]
+      properties:
+        so_de_xuat: { type: integer }
+        so_tien: { type: integer }
+    RequestStep:
+      type: object
+      additionalProperties: false
+      required: [ten, nguoi, ten_nguoi, kq, gc, by, ten_by, at, chuyen_tiep]
+      properties:
+        ten: { type: string }
+        nguoi: { type: array, items: { type: string, format: uuid } }
+        ten_nguoi: { type: array, items: { type: string } }
+        kq: { type: string, enum: ['', duyet, tu_choi, tra_ve, bo_qua] }
+        gc: { type: string }
+        by: { type: [string, 'null'], format: uuid }
+        ten_by: { type: [string, 'null'] }
+        at: { type: [string, 'null'] }
+        chuyen_tiep: { type: array, items: { $ref: '#/components/schemas/RequestForwardEntry' } }
+    RequestForwardEntry:
+      type: object
+      additionalProperties: false
+      required: [from, to, at, gc, ten_from, ten_to]
+      properties:
+        from: { type: string, format: uuid }
+        to: { type: string, format: uuid }
+        at: { type: string }
+        gc: { type: string }
+        ten_from: { type: [string, 'null'] }
+        ten_to: { type: [string, 'null'] }
+    RequestDebt:
+      type: object
+      additionalProperties: false
+      required: [id, code, so_tien, da_thu, con_lai]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        so_tien: { type: integer }
+        da_thu: { type: integer }
+        con_lai: { type: integer }
+    RequestVoucher:
+      type: object
+      additionalProperties: false
+      required: [id, code, so_tien, ngay_tt]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        so_tien: { type: integer }
+        ngay_tt: { type: [string, 'null'], format: date }
+    RequestAdvanceRef:
+      type: object
+      additionalProperties: false
+      required: [id, code, so_tien]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        so_tien: { type: [integer, 'null'] }
+    RequestPermissions:
+      type: object
+      additionalProperties: false
+      required: [duyet, sua, rut, chi, huy_da_duyet, dao]
+      properties:
+        duyet: { type: boolean }
+        sua: { type: boolean }
+        rut: { type: boolean }
+        chi: { type: boolean }
+        huy_da_duyet: { type: boolean }
+        dao: { type: boolean }
+    InternalRequest:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          loai_id,
+          ten_loai,
+          icon,
+          tieu_de,
+          nguoi_tao,
+          ten_nguoi_tao,
+          ngay_gui,
+          so_tien,
+          khach_hang_id,
+          ten_khach,
+          tu_ngay,
+          den_ngay,
+          trang_thai,
+          ngay_xong,
+          nguoi_duyet,
+          ten_nguoi_duyet,
+          che_do,
+          chi_ho,
+          can_chi,
+          vai_tam_ung,
+          loai,
+          du_lieu,
+          du_lieu_ten,
+          buoc,
+          file_dinh_kem,
+          ghi_chu,
+          cong_no,
+          phieu_chi,
+          phieu_thu,
+          tam_ung,
+          so_tru_tam_ung,
+          so_thu_tam_ung,
+          con_du_tam_ung,
+          quyen,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        loai_id: { type: string, format: uuid }
+        ten_loai: { type: string }
+        icon: { type: [string, 'null'] }
+        tieu_de: { type: string }
+        nguoi_tao: { type: [string, 'null'], format: uuid }
+        ten_nguoi_tao: { type: [string, 'null'] }
+        ngay_gui: { type: [string, 'null'], format: date-time }
+        so_tien: { type: [integer, 'null'] }
+        khach_hang_id: { type: [string, 'null'], format: uuid }
+        ten_khach: { type: [string, 'null'] }
+        tu_ngay: { type: [string, 'null'], format: date }
+        den_ngay: { type: [string, 'null'], format: date }
+        trang_thai: { $ref: '#/components/schemas/RequestStatus' }
+        ngay_xong: { type: [string, 'null'], format: date-time }
+        nguoi_duyet: { type: array, items: { type: string, format: uuid } }
+        ten_nguoi_duyet: { type: array, items: { type: string } }
+        che_do: { type: string, enum: [noi_tiep, song_song] }
+        chi_ho: { type: boolean }
+        can_chi: { type: boolean }
+        vai_tam_ung: { type: [string, 'null'], enum: [tam_ung, hoan_ung, null] }
+        loai: { $ref: '#/components/schemas/RequestType' }
+        du_lieu: { type: object, additionalProperties: { type: [string, number, 'null'] } }
+        du_lieu_ten: { type: object, additionalProperties: { type: string } }
+        buoc: { type: array, items: { $ref: '#/components/schemas/RequestStep' } }
+        file_dinh_kem: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+        cong_no: { oneOf: [{ $ref: '#/components/schemas/RequestDebt' }, { type: 'null' }] }
+        phieu_chi: { oneOf: [{ $ref: '#/components/schemas/RequestVoucher' }, { type: 'null' }] }
+        phieu_thu: { oneOf: [{ $ref: '#/components/schemas/RequestVoucher' }, { type: 'null' }] }
+        tam_ung: { oneOf: [{ $ref: '#/components/schemas/RequestAdvanceRef' }, { type: 'null' }] }
+        so_tru_tam_ung: { type: [integer, 'null'] }
+        so_thu_tam_ung: { type: [integer, 'null'] }
+        con_du_tam_ung: { type: [integer, 'null'] }
+        quyen: { $ref: '#/components/schemas/RequestPermissions' }
+    InternalRequestCreate:
+      type: object
+      additionalProperties: false
+      required: [loai_id, du_lieu]
+      properties:
+        loai_id: { type: string, format: uuid }
+        tieu_de: { type: [string, 'null'], maxLength: 200, description: Trống thì tự dựng }
+        du_lieu: { type: object, additionalProperties: { type: [string, number, 'null'] } }
+        tam_ung_id: { type: [string, 'null'], format: uuid }
+        file_dinh_kem: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+    InternalRequestUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        tieu_de: { type: [string, 'null'] }
+        du_lieu: { type: object, additionalProperties: { type: [string, number, 'null'] } }
+        tam_ung_id: { type: [string, 'null'], format: uuid }
+        file_dinh_kem: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+    RequestNote:
+      type: object
+      additionalProperties: false
+      properties:
+        ghi_chu: { type: string, maxLength: 1000 }
+    RequestForward:
+      type: object
+      additionalProperties: false
+      required: [den]
+      properties:
+        den: { type: string, format: uuid }
+        ghi_chu: { type: string, maxLength: 1000 }
+    RequestPay:
+      type: object
+      additionalProperties: false
+      properties:
+        ngay: { type: [string, 'null'], format: date }
+        hinh_thuc: { type: string, enum: [chuyen_khoan, tien_mat] }
+        quyet_toan_het: { type: boolean }
+        ghi_chu: { type: string, maxLength: 500 }
+    RequestReverse:
+      type: object
+      additionalProperties: false
+      required: [ly_do]
+      properties:
+        ly_do: { type: string, minLength: 1, maxLength: 300 }
+    RequestForwardTargets:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/RequestForwardTarget' } }
+    RequestForwardTarget:
+      type: object
+      additionalProperties: false
+      required: [id, ho_ten]
+      properties:
+        id: { type: string, format: uuid }
+        ho_ten: { type: string }
+    Advance:
+      type: object
+      additionalProperties: false
+      required: [id, code, tieu_de, ngay_gui, so_tien, con_du]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        tieu_de: { type: string }
+        ngay_gui: { type: [string, 'null'], format: date-time }
+        so_tien: { type: integer }
+        con_du: { type: integer }
+    AdvanceList:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/Advance' } }
+    CashEntryRequestRef:
+      type: object
+      additionalProperties: false
+      required: [id, code]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }

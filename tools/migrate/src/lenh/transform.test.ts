@@ -42,12 +42,11 @@ describe('transform trên dữ liệu giả sạch', () => {
   const ban_ghi = (b: string) => kq.bang.get(b) ?? [];
   const theo_code = (b: string, code: string) => ban_ghi(b).find((d) => d.code === code) as BanGhi;
 
-  it('không có lỗi, chỉ bỏ cài đặt không được chuyển và trao đổi đề xuất', () => {
+  it('không có lỗi, chỉ bỏ cài đặt không được chuyển', () => {
     expect(kq.issues.ds.filter((i) => i.muc_do === 'loi')).toEqual([]);
     for (const [sheet, tk] of Object.entries(kq.thong_ke)) {
       // 6 cài đặt của bộ giả ngoài danh sách (`mapping/cai-dat.ts`), gồm hai bí mật.
-      // Bộ giả có 3 dòng `TraoDoiNB` của đề xuất (`Loai=DX`), chưa chuyển.
-      expect(tk.so_bo, sheet).toBe({ CH_DanhMuc: 6, TraoDoiNB: 3 }[sheet] ?? 0);
+      expect(tk.so_bo, sheet).toBe({ CH_DanhMuc: 6 }[sheet] ?? 0);
     }
   });
 
@@ -191,12 +190,13 @@ describe('trao đổi trên công việc, dự án', () => {
   bo.sheet.get('DuAn_TraoDoi')![0]!.MaDA = 'DA9999';
   const kq = transform(thanh_sheet(bo), new Map());
 
-  it('nối đúng việc, người được nhắc; bỏ dòng đề xuất', () => {
+  it('nối đúng việc, người được nhắc; dòng đề xuất sang bảng riêng', () => {
     const b = kq.bang.get('ops.cong_viec_binh_luan')!.find((d) => d.code === mot!.ID)!;
     expect(b.cong_viec_id).toBe(id_cua_ma('ops.cong_viec', mot!.MaDT!));
     expect(b.nhac_ten).toEqual([id_cua_ma('sys.users', 'ND001'), id_cua_ma('sys.users', 'ND002')]);
     expect(b.nguoi).toBeNull();
-    expect(kq.thong_ke.TraoDoiNB!.so_bo).toBe(4);
+    expect(kq.thong_ke.TraoDoiNB!.so_bo).toBe(1);
+    expect(kq.bang.get('ops.de_xuat_binh_luan')).toHaveLength(3);
     expect(kq.bang.get('ops.cong_viec_binh_luan')).toHaveLength(26);
   });
 
@@ -242,7 +242,7 @@ describe('transform trên dữ liệu lỗi có chủ đích', () => {
     const bo = kq.issues.ds.filter((i) => i.ma_loi === 'bo_dong').length;
     const tk = Object.values(kq.thong_ke).reduce((s, t) => s + t.so_bo, 0);
     expect(bo).toBe(tk);
-    expect(tk).toBe(7 + 6 + 3); // 6 cài đặt không được chuyển, 3 trao đổi của đề xuất
+    expect(tk).toBe(7 + 6); // 6 cài đặt không được chuyển
   });
 
   it('người dùng có salt hỏng vẫn được chuyển nhưng không có mật khẩu', () => {
