@@ -211,11 +211,11 @@ docker compose -f <compose> exec -T postgres psql -U dnl -d dnl_crm -c 'drop sch
 |---|---|---|---|
 | `NhacNo_CauHinh` (`bat`) | Tắt | Màn Công nợ → nhắc nợ, hoặc `PUT /v1/settings/dunning` | Có |
 | `RuiRoNo_CauHinh` (`bat`) | Tắt | Màn Công nợ → rủi ro, hoặc `PUT /v1/settings/debt-risk` | Có |
-| `LapPhiTuDong` | Tắt | `PATCH /v1/settings/jobs` (S87; chưa có màn) | Có |
-| `SinhViecTuDong` | Tắt | `PATCH /v1/settings/jobs` (S87; chưa có màn) | Có |
-| `NhacBaoCaoTuDong` | Tắt | `PATCH /v1/settings/jobs` (S87; chưa có màn) | Có |
-| `NhacGiaHanTuDong` | Tắt | `PATCH /v1/settings/jobs` (S87; chưa có màn) | Có |
-| `NhacHddtTuDong` | Tắt | `PATCH /v1/settings/jobs` (S87; chưa có màn) | Có |
+| `LapPhiTuDong` | Tắt | Cài đặt → Việc tự động (`PATCH /v1/settings/jobs`) | Có |
+| `SinhViecTuDong` | Tắt | Cài đặt → Việc tự động (`PATCH /v1/settings/jobs`) | Có |
+| `NhacBaoCaoTuDong` | Tắt | Cài đặt → Việc tự động (`PATCH /v1/settings/jobs`) | Có |
+| `NhacGiaHanTuDong` | Tắt | Cài đặt → Việc tự động (`PATCH /v1/settings/jobs`) | Có |
+| `NhacHddtTuDong` | Tắt | Cài đặt → Việc tự động (`PATCH /v1/settings/jobs`) | Có |
 | `EmailCV_TuDong` | Tắt | Cài đặt → Email khách (`PATCH /v1/settings/task-emails`) | Không |
 | `ZaloGiuKetNoi` | Tắt | Cài đặt → Zalo (`PATCH /v1/integrations/zalo`) | Không |
 | `ZaloNhacNo` | Tắt | Cài đặt → Zalo | Không |
@@ -227,9 +227,8 @@ Quyền `CAIDAT`. Xem công tắc:
 docker compose -f <compose> exec -T postgres psql -U dnl -d dnl_crm -c "select ten, gia_tri from sys.cai_dat where ten in ('NhacNo_CauHinh','RuiRoNo_CauHinh','LapPhiTuDong','SinhViecTuDong','NhacBaoCaoTuDong','NhacGiaHanTuDong','NhacHddtTuDong','EmailCV_TuDong','ZaloGiuKetNoi','ZaloNhacNo','WebBat') and deleted_at is null;"
 ```
 
-Năm công tắc từ `LapPhiTuDong` đến `NhacHddtTuDong` bật qua `PATCH /v1/settings/jobs` (tài khoản có `CAIDAT`; thân chỉ
-gồm công tắc cần đổi, trong `lap_phi`, `sinh_viec`, `nhac_bao_cao`, `nhac_gia_han`, `nhac_hddt`, ví dụ
-`{"lap_phi": true}`). Thay đổi được ghi nhật ký (`cai_dat.cong_tac_job`). Chưa có màn web; câu SQL dưới đây chỉ còn dùng
+Năm công tắc từ `LapPhiTuDong` đến `NhacHddtTuDong` bật ở Cài đặt → Việc tự động (S101; tài khoản có `CAIDAT`, bật có
+hỏi xác nhận, được ghi nhật ký `cai_dat.cong_tac_job`). Câu SQL dưới đây chỉ còn dùng
 cho khóa không có API (mục 4.3), thay cả hai chỗ tên khóa và giá trị, và ghi vào biên bản vì không có nhật ký:
 
 ```bash
@@ -420,7 +419,7 @@ Chỉ ghi **tên** biến. Giá trị do CDA hoặc VH tự điền trên máy c
 
 | # | Lỗ hổng | Ảnh hưởng | Tạm xử lý | Gợi ý |
 |---|---|---|---|---|
-| G1 | Đã sửa phần API (S87): `GET`/`PATCH /v1/settings/jobs`, có nhật ký. Chưa có màn web | Bật phải gọi API | Mục 4.2 | Một lát web |
+| G1 | Đã sửa phần API (S87): `GET`/`PATCH /v1/settings/jobs`, có nhật ký. Đã sửa phần web (S101): Cài đặt → Việc tự động | — | Mục 4.2 | — |
 | G2 | ETL không chuyển `Zalo*`, `EmailCV_*`, `EmailDuTru`, `KhGiayPhep_SoNgay`, `KPCD_TyLe`. ADR-010 (S43) và `gui-khach/cau-hinh.ts` ghi bảng kênh `ZaloKenhKH` "đã chuyển dữ liệu", không đúng | Hành vi gửi khác hệ cũ mà không ai biết | Nhập tay (mục 4.3) | Thêm khóa vào `cai-dat.ts`, hoặc sửa ADR |
 | G3 | `verify` không kiểm `EmailCV_TuDong`, `ZaloGiuKetNoi`, `ZaloNhacNo`; `migration-mapping.md` mục 4.3 còn ghi "bốn công tắc" | Thấp (ETL không chuyển các khóa này) | Câu SQL xem công tắc | Sửa tài liệu |
 | G4 | Kế hoạch lát h (mục 2.4) không nói khách từ website giữa lúc chụp bản sao và lúc đổi URL | Mất khách | Bước W5 | — |

@@ -71,6 +71,7 @@ test('Cài đặt Zalo: sửa cấu hình gửi và lưu', async ({ page }, info
   await expect(page.getByText('Số ngày cửa sổ phải là số nguyên từ 1 đến 30.')).toBeVisible();
   await page.getByRole('textbox', { name: 'Cửa sổ tư vấn (ngày)' }).fill('6');
   await nut(page, 'Lưu cấu hình').click();
+  await nut(page.getByRole('dialog', { name: 'Xác nhận bật' }), 'Xác nhận bật').click();
   await expect(page.getByText('Đã lưu cấu hình gửi.')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('checkbox', { name: /Nhắc nợ qua Zalo/ })).toBeChecked();

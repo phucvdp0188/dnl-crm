@@ -2,7 +2,17 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Bang, Form, Nhan, NutHop, O, OVan, The, XungDotPhienBan } from '../../components/ui';
+import {
+  Bang,
+  Form,
+  HopThoai,
+  Nhan,
+  NutHop,
+  O,
+  OVan,
+  The,
+  XungDotPhienBan,
+} from '../../components/ui';
 import { api, khop, lay } from '../../lib/api';
 import { homNay, tien } from '../../lib/dinh-dang';
 import { useGhi, useQuyen } from '../../lib/hooks';
@@ -28,6 +38,8 @@ export function TheHoaDonThang({ khachId }: { khachId: string }) {
       lay(api.GET('/v1/monthly-invoices', { params: { query: { khach_hang_id: khachId } } })),
   });
   const sua = coQuyen('HS_SUA');
+  // Hộp xóa nằm ngoài bảng: dòng biến mất sau khi xóa mà kết quả tính lại vẫn phải hiện.
+  const [dangXoa, setDangXoa] = useState<S['MonthlyInvoice'] | null>(null);
   return (
     <The ten="Hóa đơn phát sinh theo tháng">
       {sua ? (
@@ -60,16 +72,94 @@ export function TheHoaDonThang({ khachId }: { khachId: string }) {
                 {
                   ten: 'Thao tác',
                   o: (h: S['MonthlyInvoice']) => (
-                    <NutHop nut="Sửa hóa đơn" ten={`Sửa hóa đơn tháng ${h.ky}`}>
-                      {(dong) => <FormHoaDon khachId={khachId} hd={h} xong={dong} />}
-                    </NutHop>
+                    <span className="nhom-nut">
+                      <NutHop nut="Sửa hóa đơn" ten={`Sửa hóa đơn tháng ${h.ky}`}>
+                        {(dong) => <FormHoaDon khachId={khachId} hd={h} xong={dong} />}
+                      </NutHop>
+                      <button type="button" className="nguy-hiem" onClick={() => setDangXoa(h)}>
+                        Xóa hóa đơn
+                      </button>
+                    </span>
                   ),
                 },
               ]
             : []),
         ]}
       />
+      <HopThoai
+        ten={`Xóa hóa đơn tháng ${dangXoa?.ky ?? ''}`}
+        mo={!!dangXoa}
+        dong={() => setDangXoa(null)}
+      >
+        {dangXoa ? <FormXoaHoaDon hd={dangXoa} xong={() => setDangXoa(null)} /> : null}
+      </HopThoai>
     </The>
+  );
+}
+
+function FormXoaHoaDon({ hd, xong }: { hd: S['MonthlyInvoice']; xong: () => void }) {
+  const [kq, setKq] = useState<S['MonthlyInvoiceResult'] | null>(null);
+  const xoa = useGhi(
+    () =>
+      lay(
+        api.DELETE('/v1/monthly-invoices/{id}', {
+          params: { path: { id: hd.id }, header: { 'If-Match': khop(hd.version) } },
+        }),
+      ),
+    (r) => setKq(r),
+  );
+  if (kq) return <KetQuaTinhLai cau={`Đã xóa hóa đơn tháng ${hd.ky}`} kq={kq} xong={xong} />;
+  return (
+    <Form
+      nut="Xóa và tính lại công nợ"
+      dangGui={xoa.isPending}
+      loi={xoa.error}
+      onGui={() => xoa.mutate()}
+    >
+      <p className="rong">
+        Xóa số hóa đơn tháng {hd.ky}? Công nợ của khách được tính lại; phí bậc thang của tháng đó
+        quay về “chờ số liệu”.
+      </p>
+    </Form>
+  );
+}
+
+function KetQuaTinhLai({
+  cau,
+  kq,
+  xong,
+}: {
+  cau: string;
+  kq: S['MonthlyInvoiceResult'];
+  xong: () => void;
+}) {
+  const tt = tomTatTinhLai(kq.tinh_lai);
+  return (
+    <div role="status">
+      <p>
+        {cau}. Công nợ của khách đã được tính lại
+        {tt
+          ? `: ${tt.so_dong_doi} dòng đổi, chênh lệch tổng tiền ${tien(tt.chenh_tong_tien)}.`
+          : '.'}
+      </p>
+      {kq.tinh_lai && tt && tt.so_dong_doi > 0 ? (
+        <Bang
+          moTa="Dòng công nợ thay đổi"
+          rows={kq.tinh_lai.dong.filter((d) => d.thay_doi)}
+          cot={[
+            { ten: 'Mã', o: (d) => d.code },
+            { ten: 'Kỳ', o: (d) => d.ky },
+            { ten: 'Tổng cũ', so: true, o: (d) => tien(d.cu.tong_tien) },
+            { ten: 'Tổng mới', so: true, o: (d) => tien(d.moi.tong_tien) },
+          ]}
+        />
+      ) : null}
+      <div className="nhom-nut">
+        <button type="button" className="chinh" onClick={xong}>
+          Đóng
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -123,34 +213,9 @@ function FormHoaDon({
           ),
     (r) => setKq(r),
   );
-  const tt = tomTatTinhLai(kq?.tinh_lai);
   if (kq) {
     return (
-      <div role="status">
-        <p>
-          Đã lưu hóa đơn tháng {kq.hoa_don_thang?.ky}. Công nợ của khách đã được tính lại
-          {tt
-            ? `: ${tt.so_dong_doi} dòng đổi, chênh lệch tổng tiền ${tien(tt.chenh_tong_tien)}.`
-            : '.'}
-        </p>
-        {kq.tinh_lai && tt && tt.so_dong_doi > 0 ? (
-          <Bang
-            moTa="Dòng công nợ thay đổi"
-            rows={kq.tinh_lai.dong.filter((d) => d.thay_doi)}
-            cot={[
-              { ten: 'Mã', o: (d) => d.code },
-              { ten: 'Kỳ', o: (d) => d.ky },
-              { ten: 'Tổng cũ', so: true, o: (d) => tien(d.cu.tong_tien) },
-              { ten: 'Tổng mới', so: true, o: (d) => tien(d.moi.tong_tien) },
-            ]}
-          />
-        ) : null}
-        <div className="nhom-nut">
-          <button type="button" className="chinh" onClick={xong}>
-            Đóng
-          </button>
-        </div>
-      </div>
+      <KetQuaTinhLai cau={`Đã lưu hóa đơn tháng ${kq.hoa_don_thang?.ky}`} kq={kq} xong={xong} />
     );
   }
   return (

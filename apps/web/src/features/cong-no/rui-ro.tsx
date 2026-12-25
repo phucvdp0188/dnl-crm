@@ -22,6 +22,7 @@ import {
   Truong,
   ThanhLoc,
   SoChinh,
+  useXacNhan,
 } from '../../components/ui';
 import { api, khop, lay } from '../../lib/api';
 import { homNay, luaChon, ngay, nhan, thoiDiem, tien } from '../../lib/dinh-dang';
@@ -562,35 +563,45 @@ function FormCauHinh({ c, xong }: { c: S['DebtRiskConfig']; xong: () => void }) 
       {nhanO}
     </label>
   );
+  const xacNhan = useXacNhan();
   return (
-    <Form
-      nut="Lưu cấu hình"
-      dangGui={m.isPending}
-      voHieu={!hopLe}
-      loi={m.error}
-      onGui={() => {
-        if (!hopLe) return;
-        m.mutate({ ...c, ...co, ...Object.fromEntries(doc) } as S['DebtRiskConfig']);
-      }}
-    >
-      {o('bat', 'Bật theo dõi rủi ro nợ phí (quét hằng ngày, tự đóng hồ sơ khi khách trả)')}
-      {o('gui_tb', 'Gửi thông báo nợ cho khách khi lên mức (cần cổng gửi email)')}
-      {o('tao_viec', 'Tạo việc cho người phụ trách khi lên mức')}
-      {O_RUI_RO.map((x) => (
-        <O
-          key={x.ma}
-          ten={x.nhan}
-          inputMode="numeric"
-          required
-          goiY={
-            soTrongKhoang(so[x.ma] ?? '', x.tu, x.den) === null
-              ? `Số từ ${x.tu} đến ${x.den}.`
-              : undefined
-          }
-          value={so[x.ma]}
-          onChange={(e) => setSo((s) => ({ ...s, [x.ma]: e.target.value }))}
-        />
-      ))}
-    </Form>
+    <>
+      <Form
+        nut="Lưu cấu hình"
+        dangGui={m.isPending}
+        voHieu={!hopLe}
+        loi={m.error}
+        onGui={() => {
+          if (!hopLe) return;
+          const body = { ...c, ...co, ...Object.fromEntries(doc) } as S['DebtRiskConfig'];
+          const lyDo = [];
+          if (co.bat && !c.bat)
+            lyDo.push('Bật theo dõi rủi ro nợ phí: việc hằng ngày sẽ mở và đóng hồ sơ rủi ro.');
+          if (co.gui_tb && !c.gui_tb)
+            lyDo.push('Bật gửi thông báo nợ: khách sẽ nhận thư khi hồ sơ lên mức.');
+          xacNhan.hoi(lyDo, () => m.mutate(body));
+        }}
+      >
+        {o('bat', 'Bật theo dõi rủi ro nợ phí (quét hằng ngày, tự đóng hồ sơ khi khách trả)')}
+        {o('gui_tb', 'Gửi thông báo nợ cho khách khi lên mức (cần cổng gửi email)')}
+        {o('tao_viec', 'Tạo việc cho người phụ trách khi lên mức')}
+        {O_RUI_RO.map((x) => (
+          <O
+            key={x.ma}
+            ten={x.nhan}
+            inputMode="numeric"
+            required
+            goiY={
+              soTrongKhoang(so[x.ma] ?? '', x.tu, x.den) === null
+                ? `Số từ ${x.tu} đến ${x.den}.`
+                : undefined
+            }
+            value={so[x.ma]}
+            onChange={(e) => setSo((s) => ({ ...s, [x.ma]: e.target.value }))}
+          />
+        ))}
+      </Form>
+      {xacNhan.hop}
+    </>
   );
 }

@@ -142,7 +142,7 @@ export class Api {
   }
 
   async goi(
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     duong: string,
     data?: unknown,
     them: Record<string, string> = {},

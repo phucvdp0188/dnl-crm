@@ -796,14 +796,13 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 - Sau S64: bấm thử Email khách trên staging (chi tiết công việc, gửi hàng loạt, cài đặt). Xem [`handover/S64.md`](handover/S64.md).
 - Sau S68: đặt `WEB_KET_NOI_KHOA` trên staging, thử bằng `web:ky-thu` (runbook mục 19) rồi xem Cài đặt → Website. Xem [`handover/S68.md`](handover/S68.md).
 
-- Trước chuyển hẳn (S69, [`runbook-cutover.md`](runbook-cutover.md) mục 10): màn bật công tắc job (G1: API đã có ở S87, còn web; xem [`handover/S87.md`](handover/S87.md)); ETL chuyển cài đặt `Zalo*`, `EmailCV_*` hoặc sửa ADR-010 (G2); sửa hàng rào hoặc tài liệu Zalo `gia` trên staging (G8); khối PDF (G10): S71 đã vẽ 16 khối, còn ba khối mẫu đối tác và logo; khối chưa vẽ nay in dòng đỏ và API trả `canh_bao`. Xem [`handover/S69.md`](handover/S69.md).
+- Trước chuyển hẳn (S69, [`runbook-cutover.md`](runbook-cutover.md) mục 10): ETL chuyển cài đặt `Zalo*`, `EmailCV_*` hoặc sửa ADR-010 (G2); sửa hàng rào hoặc tài liệu Zalo `gia` trên staging (G8); khối PDF (G10): S71 đã vẽ 16 khối, còn ba khối mẫu đối tác và logo; khối chưa vẽ nay in dòng đỏ và API trả `canh_bao`. Xem [`handover/S69.md`](handover/S69.md).
 
 - Q23 (chốt 2026-12-23, phương án c): đổi nút gửi của hai UX Block "Dự toán" sang plugin, giữ phần tính dự toán, **trước Go** ([`runbook-cutover.md`](runbook-cutover.md) bước T10). Chưa chắc action `dnlc_lead` nhận được dữ liệu dự toán, phải xem mã plugin trước.
 
-- Văn bản (S71, S73): web chưa hiện `canh_bao`, và chỉ lập văn bản từ màn hợp đồng; chín thiếu sót của bộ dựng ghi ở [`handover/S73.md`](handover/S73.md) (dấu gạch đầu dòng, ngắt trang khối ký, biên bản thanh lý không tự lấy số liệu…).
+- Văn bản (S71, S73): chỉ lập văn bản từ màn hợp đồng; chín thiếu sót của bộ dựng ghi ở [`handover/S73.md`](handover/S73.md) (dấu gạch đầu dòng, ngắt trang khối ký, biên bản thanh lý không tự lấy số liệu…).
 - Trên staging: nhập cài đặt `DiaDanh`, xuất thử PDF từng mẫu (bộ mẫu đã nạp).
 - Soạn báo giá và các màn xử lý đặc thù chưa chia nhóm hộp thoại, biểu mẫu (S70, S74).
-- Sau S87 (web): màn công tắc job (sáu từ S93); ô chọn nhà cung cấp trên dòng báo giá "NCC thu trực tiếp". Xem [`handover/S87.md`](handover/S87.md).
 
 **Chờ chủ dự án**
 

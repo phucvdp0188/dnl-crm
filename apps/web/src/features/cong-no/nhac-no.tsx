@@ -16,6 +16,7 @@ import {
   The,
   ThongBaoTot,
   TieuDe,
+  useXacNhan,
 } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { homNay, ngay, nhan, thoiDiem, tien } from '../../lib/dinh-dang';
@@ -256,63 +257,73 @@ function FormCauHinh({ c, xong }: { c: S['DunningConfig']; xong: () => void }) {
   const hopLe = moc !== null && hanDon !== null && toiDa !== null;
   const dat = (k: 'moc' | 'han_don' | 'toi_da_thang') => (e: { target: { value: string } }) =>
     setV((x) => ({ ...x, [k]: e.target.value }));
+  const xacNhan = useXacNhan();
   return (
-    <Form
-      nut="Lưu cấu hình"
-      dangGui={m.isPending}
-      voHieu={!hopLe}
-      loi={m.error}
-      onGui={() =>
-        hopLe &&
-        m.mutate({
-          bat: v.bat,
-          kem_qr: v.kem_qr,
-          moc,
-          han_don: hanDon,
-          toi_da_thang: toiDa,
-        })
-      }
-    >
-      <p className="mo rong" role="note">
-        Chưa có cổng gửi email: bật lên khách vẫn chưa nhận thư.
-      </p>
-      <label className="rong">
-        <input
-          type="checkbox"
-          checked={v.bat}
-          onChange={(e) => setV((x) => ({ ...x, bat: e.target.checked }))}
-        />{' '}
-        Bật nhắc nợ tự động
-      </label>
-      <label className="rong">
-        <input
-          type="checkbox"
-          checked={v.kem_qr}
-          onChange={(e) => setV((x) => ({ ...x, kem_qr: e.target.checked }))}
-        />{' '}
-        Kèm mã QR chuyển khoản
-      </label>
-      <O
-        ten="Mốc nhắc (số ngày quá hạn)"
-        required
-        goiY={moc ? 'Cách nhau bằng dấu phẩy.' : 'Mốc phải là số từ 1 đến 365, tối đa 10 mốc.'}
-        value={v.moc}
-        onChange={dat('moc')}
-      />
-      <O
-        ten="Hạn trả của đơn hàng (ngày)"
-        inputMode="numeric"
-        required
-        value={v.han_don}
-        onChange={dat('han_don')}
-      />
-      <O
-        ten="Tối đa thư mỗi khách một tháng"
-        inputMode="numeric"
-        required
-        value={v.toi_da_thang}
-        onChange={dat('toi_da_thang')}
-      />
-    </Form>
+    <>
+      <Form
+        nut="Lưu cấu hình"
+        dangGui={m.isPending}
+        voHieu={!hopLe}
+        loi={m.error}
+        onGui={() => {
+          if (!hopLe) return;
+          const body = {
+            bat: v.bat,
+            kem_qr: v.kem_qr,
+            moc,
+            han_don: hanDon,
+            toi_da_thang: toiDa,
+          };
+          xacNhan.hoi(
+            v.bat && !c.bat
+              ? ['Bật nhắc nợ tự động: việc hằng ngày sẽ gửi thư nhắc nợ cho khách quá hạn.']
+              : [],
+            () => m.mutate(body),
+          );
+        }}
+      >
+        <p className="mo rong" role="note">
+          Chưa có cổng gửi email: bật lên khách vẫn chưa nhận thư.
+        </p>
+        <label className="rong">
+          <input
+            type="checkbox"
+            checked={v.bat}
+            onChange={(e) => setV((x) => ({ ...x, bat: e.target.checked }))}
+          />{' '}
+          Bật nhắc nợ tự động
+        </label>
+        <label className="rong">
+          <input
+            type="checkbox"
+            checked={v.kem_qr}
+            onChange={(e) => setV((x) => ({ ...x, kem_qr: e.target.checked }))}
+          />{' '}
+          Kèm mã QR chuyển khoản
+        </label>
+        <O
+          ten="Mốc nhắc (số ngày quá hạn)"
+          required
+          goiY={moc ? 'Cách nhau bằng dấu phẩy.' : 'Mốc phải là số từ 1 đến 365, tối đa 10 mốc.'}
+          value={v.moc}
+          onChange={dat('moc')}
+        />
+        <O
+          ten="Hạn trả của đơn hàng (ngày)"
+          inputMode="numeric"
+          required
+          value={v.han_don}
+          onChange={dat('han_don')}
+        />
+        <O
+          ten="Tối đa thư mỗi khách một tháng"
+          inputMode="numeric"
+          required
+          value={v.toi_da_thang}
+          onChange={dat('toi_da_thang')}
+        />
+      </Form>
+      {xacNhan.hop}
+    </>
   );
 }

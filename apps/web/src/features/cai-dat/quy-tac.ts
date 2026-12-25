@@ -22,6 +22,7 @@ import type { Me } from '../../lib/phien';
 export const TRANG_CAI_DAT = [
   { href: '/settings/holidays', ten: 'Ngày nghỉ', canQuyen: false },
   { href: '/settings/company', ten: 'Công ty', canQuyen: true },
+  { href: '/settings/jobs', ten: 'Việc tự động', canQuyen: true },
   { href: '/settings/approval-workflows', ten: 'Quy trình duyệt', canQuyen: false },
   { href: '/settings/work-board', ten: 'Cột Bảng việc', canQuyen: true },
   { href: '/settings/services', ten: 'Dịch vụ và giá', canQuyen: true },
@@ -282,7 +283,7 @@ export const NHOM_O_DV: { ten: string; o: ODv[] }[] = [
     o: [
       { k: 'cach_ban', ten: 'Cách bán', kieu: 'chon', enum: 'CACH_BAN' },
       { k: 'don_gia_nhap', ten: 'Đơn giá nhập (₫)', kieu: 'tien', nhay: true },
-      { k: 'doi_tac_code', ten: 'Mã đối tác', kieu: 'chu', toiDa: 50, nhay: true },
+      { k: 'doi_tac_code', ten: 'Nhà cung cấp mặc định', kieu: 'chu', toiDa: 50, nhay: true },
       { k: 'hh_gioi_thieu', ten: 'Hoa hồng giới thiệu', kieu: 'chu', toiDa: 50, nhay: true },
       { k: 'hoa_hong_nv', ten: 'Hoa hồng nhân viên (₫)', kieu: 'tien', nhay: true },
     ],

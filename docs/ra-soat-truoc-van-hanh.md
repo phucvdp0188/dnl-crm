@@ -44,16 +44,16 @@ C6, C7 chỉ chặn chuyển hẳn, không chặn pilot.
 
 | # | Việc | Tái hiện | Vai | Công | Loại |
 |---|---|---|---|---|---|
-| N1 | Soạn báo giá không chọn được nhà cung cấp: dịch vụ cách bán "Giới thiệu – NCC thu trực tiếp" mà chưa có NCC mặc định thì lưu báo lỗi "chọn nhà cung cấp…". S87: API đã có NCC mặc định (`dich_vu.doi_tac_code`, ô "Mã đối tác" ở Cài đặt → Dịch vụ; câu "không có ô" trước đây sai) và nay kiểm mã đối tác. Còn thiếu ô chọn trên dòng báo giá | Báo giá mới → thêm dịch vụ loại này chưa có NCC mặc định → Lưu. Tạm xử lý: đặt "Mã đối tác" ở dịch vụ | Kinh doanh | S | Web |
-| N2 | Năm công tắc job (lập phí, sinh việc định kỳ, nhắc báo cáo, nhắc gia hạn, nhắc hóa đơn điện tử): S87 đã có API `/v1/settings/jobs` có nhật ký; còn thiếu màn | G1; [`handover/S87.md`](handover/S87.md) | Admin | S | Web |
-| N3 | Web không hiện cảnh báo `canh_bao` khi lập văn bản còn thiếu khối hoặc biến | Lập văn bản từ mẫu có khối chưa vẽ | Kinh doanh | S | Web |
+| N1 | Đã sửa (S101): dòng "NCC thu trực tiếp" có ô "Nhà cung cấp"; nhãn ở Cài đặt → Dịch vụ là "Nhà cung cấp mặc định". | — | Kinh doanh | S | Web |
+| N2 | Đã sửa (S101): Cài đặt → Việc tự động; bật công tắc phải xác nhận. | — | Admin | S | Web |
+| N3 | Đã sửa (S101): hiện cảnh báo khi lập và khi sửa văn bản. | — | Kinh doanh | S | Web |
 | N4 | Chỉ lập văn bản từ màn hợp đồng; chín thiếu sót của bộ dựng PDF | [`handover/S73.md`](handover/S73.md) | Kinh doanh | L | API + web |
 | N5 | Chưa xuất Excel danh sách khách | Khách hàng: không có nút xuất | Quản lý | M | API + web |
 | N6 | Chưa nhập hàng loạt chứng từ; nhập bảng kê hóa đơn tháng lớn còn chậm | K09 | Kế toán | L | API + web |
 | N7 | Không tạo khách ngay trên đơn, không nhập đơn từ file, không chọn người giới thiệu | K15, [`handover/S56.md`](handover/S56.md) | Kinh doanh | L | API + web |
 | N8 | ETL không chuyển cài đặt `Zalo*`, `EmailCV_*` và vài khóa khác: hành vi gửi có thể khác hệ cũ | G2 | VH | M | ETL |
 | N9 | Link "cổng khách" trong thư trỏ về trang đăng nhập nhân viên | G9, M3: sửa mẫu thư trước khi bật gửi | Khách | S | Cài đặt |
-| N10 | API có mà không có màn: xóa hóa đơn tháng nhập sai, xóa cơ quan quản lý của khách | Hồ sơ → Hóa đơn; thẻ cơ quan trên khách: không có nút xóa | Kế toán | S | Web |
+| N10 | Đã sửa (S101): nút xóa hóa đơn tháng (hồ sơ khách → Dịch vụ) và cơ quan quản lý (Hồ sơ & dữ liệu). | — | Kế toán | S | Web |
 
 ### 2.3 Điều chỉnh khi vận hành
 

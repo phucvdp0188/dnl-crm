@@ -4,7 +4,7 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Form, O, Tai, The, ThongBaoTot, TieuDe } from '../../components/ui';
+import { Form, O, Tai, The, ThongBaoTot, TieuDe, useXacNhan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
@@ -28,6 +28,7 @@ function FormCaiDatEmail({ c }: { c: S['TaskEmailSettings'] }) {
     setLoiNhap(null);
     luu.reset();
   };
+  const xacNhan = useXacNhan();
   return (
     <>
       <Form
@@ -38,7 +39,13 @@ function FormCaiDatEmail({ c }: { c: S['TaskEmailSettings'] }) {
           const moi = bodyCaiDat(v);
           if (!moi) return setLoiNhap(new Error('Có ô số ngoài khoảng cho phép.'));
           const body = thayDoi(moi, bodyCaiDat(goc)!);
-          if (Object.keys(body).length) luu.mutate(body);
+          if (!Object.keys(body).length) return;
+          xacNhan.hoi(
+            body.tu_dong
+              ? ['Bật tự động gửi: việc hằng ngày sẽ gửi thư cho khách theo mẫu việc "Tự động".']
+              : [],
+            () => luu.mutate(body),
+          );
         }}
       >
         <div className="rong">
@@ -61,6 +68,7 @@ function FormCaiDatEmail({ c }: { c: S['TaskEmailSettings'] }) {
           />
         ))}
       </Form>
+      {xacNhan.hop}
       {luu.isSuccess ? <ThongBaoTot>Đã lưu cài đặt.</ThongBaoTot> : null}
     </>
   );

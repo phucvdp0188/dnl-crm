@@ -55,7 +55,7 @@ function OTheoKieu({
 }) {
   const gt = v[o.k];
   if (o.k === 'doi_tac_code') {
-    return <ChonDoiTac giaTri={gt} disabled={khoa} doi={(ma) => dat(o.k, ma)} />;
+    return <ChonDoiTac ten={o.ten} giaTri={gt} disabled={khoa} doi={(ma) => dat(o.k, ma)} />;
   }
   switch (o.kieu) {
     case 'chon':

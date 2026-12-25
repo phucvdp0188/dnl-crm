@@ -3,53 +3,16 @@
 /** Cài đặt của menu 25, 26: loại báo cáo bắt buộc, công tắc nhắc, cam kết, mẫu danh mục hồ sơ. */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import {
-  Form,
-  Gap,
-  LoiHop,
-  O,
-  OChon,
-  OVan,
-  Tai,
-  The,
-  ThongBaoTot,
-  TieuDe,
-} from '../../components/ui';
+import { Form, Gap, O, OChon, OVan, Tai, The, ThongBaoTot, TieuDe } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { luaChon } from '../../lib/dinh-dang';
 import { useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { KhongCoQuyen } from '../bang-viec/chung';
 import { TabCaiDat } from './chung';
+import { CongTacJob } from './viec-tu-dong';
 
 type Loai = S['StaffReportPeriodType'];
-
-function CongTacNhac() {
-  const q = useQuery({
-    queryKey: ['settings', 'jobs'],
-    queryFn: () => lay(api.GET('/v1/settings/jobs')),
-  });
-  const m = useGhi((body: S['JobSwitchesPatch']) => lay(api.PATCH('/v1/settings/jobs', { body })));
-  return (
-    <The ten="Nhắc nộp báo cáo công việc">
-      <Tai q={q}>
-        {(c) => (
-          <label className="o-tick">
-            <input
-              type="checkbox"
-              checked={c.nhac_bao_cao_nv}
-              disabled={m.isPending}
-              onChange={(e) => m.mutate({ nhac_bao_cao_nv: e.target.checked })}
-            />{' '}
-            Nhắc nhân viên nộp báo cáo trong app
-          </label>
-        )}
-      </Tai>
-      <p className="mo">Chạy cùng việc nền hằng ngày; chỉ tạo thông báo, không gửi email.</p>
-      <LoiHop loi={m.error} />
-    </The>
-  );
-}
 
 function FormChung({ c }: { c: S['HandoverSettings'] }) {
   const [batBuoc, setBatBuoc] = useState<Loai[]>(c.bao_cao_bat_buoc);
@@ -273,7 +236,9 @@ function NoiDung() {
   });
   return (
     <>
-      <CongTacNhac />
+      <The ten="Nhắc nộp báo cáo công việc">
+        <CongTacJob truong={['nhac_bao_cao_nv']} />
+      </The>
       <The ten="Báo cáo và biên bản">
         <Tai q={chung}>{(c) => <FormChung c={c} />}</Tai>
       </The>

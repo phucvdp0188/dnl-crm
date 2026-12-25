@@ -82,9 +82,14 @@ export function TabCoQuan() {
                   {
                     ten: 'Thao tác',
                     o: (r: Dong) => (
-                      <NutHop nut="Sửa" ten="Sửa cơ quan quản lý">
-                        {(dong) => <FormCoQuan khachId={khach} r={r} xong={dong} />}
-                      </NutHop>
+                      <span className="nhom-nut">
+                        <NutHop nut="Sửa" ten="Sửa cơ quan quản lý">
+                          {(dong) => <FormCoQuan khachId={khach} r={r} xong={dong} />}
+                        </NutHop>
+                        <NutHop nut="Xóa" ten="Xóa cơ quan quản lý" nguyHiem>
+                          {(dong) => <FormXoa r={r} xong={dong} />}
+                        </NutHop>
+                      </span>
                     ),
                   },
                 ]
@@ -93,6 +98,25 @@ export function TabCoQuan() {
         />
       ) : null}
     </The>
+  );
+}
+
+function FormXoa({ r, xong }: { r: Dong; xong: () => void }) {
+  const xoa = useGhi(
+    () =>
+      lay(
+        api.DELETE('/v1/customer-agencies/{id}', {
+          params: { path: { id: r.id }, header: { 'If-Match': khop(r.version) } },
+        }),
+      ),
+    xong,
+  );
+  return (
+    <Form nut="Xóa cơ quan" dangGui={xoa.isPending} loi={xoa.error} onGui={() => xoa.mutate()}>
+      <p className="rong">
+        Xóa “{r.ten_co_quan ?? r.loai ?? 'cơ quan này'}” cùng tài khoản nộp tiền khỏi hồ sơ khách?
+      </p>
+    </Form>
   );
 }
 
