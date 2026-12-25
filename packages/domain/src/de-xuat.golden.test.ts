@@ -65,6 +65,18 @@ const KQ: Record<string, string> = {
 };
 const loaiMoi = (ma: string) => LOAI_DE_XUAT_MAC_DINH.find((l) => l.code === ma)!;
 
+/**
+ * Khác hệ cũ (chủ dự án chốt 2026-12-25, "Chuyển cho Admin"): `QL1` là Quản lý duy nhất tự gửi thì
+ * thêm cấp cho Admin `AD1`, hệ cũ tự duyệt. Liệt kê đúng từng ca; ca khác vẫn phải khớp mã cũ.
+ */
+const CAP_CHUYEN_ADMIN = [
+  'cap-hai_cap-QL1',
+  'cap-qltt-QL1',
+  'cap-cap_tren-QL1',
+  'cap-khong_ai-QL1',
+];
+const LUONG_CHUYEN_ADMIN = 'khong-nguoi-duyet';
+
 describe('golden đề xuất: định nghĩa loại', () => {
   it.each(theo('dx_mauMacDinh_'))('$id', (v) => {
     for (const cu of v.ket_qua) {
@@ -87,14 +99,17 @@ describe('golden đề xuất: định nghĩa loại', () => {
 describe('golden đề xuất: cấp duyệt', () => {
   it.each(theo('dx_buildSteps_'))('$id', (v) => {
     const ra = dung_cap_duyet(luongMoi(v.args.luong), v.args.req, danhBa(v.du_lieu));
-    expect(ra.map((s) => ({ ten: s.ten, nguoi: s.nguoi, kq: s.kq, gc: s.gc }))).toEqual(
-      v.ket_qua.map((s: any) => ({
+    expect(ra.map((s) => ({ ten: s.ten, nguoi: s.nguoi, kq: s.kq, gc: s.gc }))).toEqual([
+      ...v.ket_qua.map((s: any) => ({
         ten: s.ten,
         nguoi: s.nguoi,
         kq: KQ[s.kq],
         gc: s.gc ?? '',
       })),
-    );
+      ...(CAP_CHUYEN_ADMIN.includes(v.id)
+        ? [{ ten: 'Ban giám đốc / Quản lý', nguoi: ['AD1'], kq: '', gc: '' }]
+        : []),
+    ]);
   });
 });
 
@@ -201,7 +216,7 @@ function chayLuong(v: any) {
 }
 
 describe('golden đề xuất: cả luồng', () => {
-  it.each(theo('luong'))('$id', (v) => {
+  it.each(theo('luong').filter((v) => v.id !== LUONG_CHUYEN_ADMIN))('$id', (v) => {
     if (v.ket_qua.loi) {
       expect(() => chayLuong(v)).toThrow(v.ket_qua.loi);
       return;
@@ -217,5 +232,10 @@ describe('golden đề xuất: cả luồng', () => {
     );
     // Khác hệ cũ ở thời điểm ghi (khi chi, không phải khi duyệt); nội dung khoản nợ giống nhau.
     expect(no).toEqual(v.ket_qua.CongNo);
+  });
+  it(`${LUONG_CHUYEN_ADMIN}: khác hệ cũ, chờ Admin thay vì tự duyệt`, () => {
+    const v = theo('luong').find((x) => x.id === LUONG_CHUYEN_ADMIN)!;
+    expect(v.ket_qua.buoc[0].TrangThai).toBe('Đã duyệt');
+    expect(chayLuong(v).anh[0]).toMatchObject({ TrangThai: 'cho_duyet', NguoiDuyet: ['AD1'] });
   });
 });

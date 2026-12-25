@@ -377,7 +377,11 @@ describe('tạm ứng, hoàn ứng', () => {
   });
 
   it('không tự xác nhận chi; gửi lại cùng Idempotency-Key chỉ tạo một phiếu', async () => {
-    const cuaQl = await gui('QL', 'LDX002', tamUng(10_000));
+    // Khác hệ cũ: Quản lý duy nhất tự gửi thì Admin duyệt, không tự duyệt.
+    const choAd = await gui('QL', 'LDX002', tamUng(10_000));
+    expect(choAd).toMatchObject({ trang_thai: 'cho_duyet', nguoi_duyet: [w.id.AD] });
+    expect((await lenh('QL', choAd, 'approve')).status).toBe(400);
+    const cuaQl = await lam('AD', choAd, 'approve');
     expect(cuaQl.trang_thai).toBe('da_duyet');
     const r = await lenh('QL', cuaQl, 'pay');
     expect(r.status).toBe(400);

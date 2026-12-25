@@ -104,6 +104,9 @@ const TEN_CAP: Readonly<Record<string, string>> = {
 /**
  * `dx_buildSteps_`: bỏ qua cấp không có người hoặc chỉ có chính người đề xuất; không còn cấp nào thì
  * Quản lý, rồi Admin. Vẫn không có ai thì đề xuất được duyệt ngay.
+ *
+ * Khác hệ cũ (chủ dự án chốt 2026-12-25): người đề xuất là Quản lý duy nhất thì chuyển Admin. Hệ cũ
+ * chỉ hỏi Admin khi không có Quản lý nào, nên đề xuất đó tự duyệt.
  */
 export function dung_cap_duyet(
   luong: readonly CapDuyet[],
@@ -126,9 +129,10 @@ export function dung_cap_duyet(
     };
   });
   if (!buoc.some((s) => !s.kq)) {
-    let adm = nguoi_duyet_cua('ROLE:QL', nguoi_de_xuat, danh_ba);
-    if (!adm.length) adm = nguoi_duyet_cua('ROLE:AD', nguoi_de_xuat, danh_ba);
-    adm = adm.filter((x) => x !== nguoi_de_xuat);
+    const nguoi_khac = (ai: string) =>
+      nguoi_duyet_cua(ai, nguoi_de_xuat, danh_ba).filter((x) => x !== nguoi_de_xuat);
+    let adm = nguoi_khac('ROLE:QL');
+    if (!adm.length) adm = nguoi_khac('ROLE:AD');
     if (adm.length) {
       buoc.push({ ten: TEN_CAP['ROLE:QL']!, ai: 'ROLE:QL', nguoi: adm, kq: '', gc: '' });
     }
