@@ -31,6 +31,7 @@ const MENU: [string, string | null][] = [
   ['Nhập liệu PMKT', 'KH_XEM'],
   ['Báo cáo & duyệt', 'KH_XEM'],
   ['Hồ sơ & dữ liệu', 'KH_XEM'],
+  ['Đề xuất nội bộ', 'DX_TAO'],
   ['Công nợ', 'CN_XEM'],
   ['Đối tác', 'DT_QL'],
   ['Người giới thiệu', 'HH_QL'],

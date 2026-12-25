@@ -265,6 +265,11 @@ export function ChiTietPhieu({
                   </>
                 ) : null}
               </Truong>
+              <Truong ten="Đề xuất">
+                {p.de_xuat ? (
+                  <Link href={`/requests/${p.de_xuat.id}`}>{p.de_xuat.code}</Link>
+                ) : null}
+              </Truong>
               <Truong ten="Đơn hàng">
                 {p.don_hang_id ? (
                   <Link href={`/orders/${p.don_hang_id}`}>{p.ma_don ?? 'Xem đơn'}</Link>

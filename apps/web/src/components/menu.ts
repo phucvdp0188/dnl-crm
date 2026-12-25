@@ -63,6 +63,13 @@ export const MENU: MucMenu[] = [
     quyen: 'KH_XEM',
     khongPhapLy: true,
   },
+  {
+    href: '/requests',
+    ten: 'Đề xuất nội bộ',
+    icon: 'phieu',
+    nhom: 'Triển khai',
+    quyen: 'DX_TAO',
+  },
   { href: '/receivables', ten: 'Công nợ', icon: 'tien', nhom: 'Tài chính', quyen: 'CN_XEM' },
   { href: '/partners', ten: 'Đối tác', icon: 'toa', nhom: 'Tài chính', quyen: 'DT_QL' },
   {

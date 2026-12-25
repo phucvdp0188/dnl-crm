@@ -7,7 +7,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 - **Đặc tả:** `DNL_CRM_Dac_ta_36_menu_V2.md` (ngoài repo; khảo sát app Apps Script ngày 2026-12-15, giao diện 3.16.28, máy chủ 3.16.29).
 - **Mã đối chiếu:** `origin/main` tại `6ac1b93` (sau PR #82). Đối chiếu bằng cách **đọc mã**, không chạy app, không bấm thử, không đọc dữ liệu khách. Nhãn ✅ nghĩa là "có mã", chưa phải "đã nghiệm thu".
 - **Cập nhật S80 (2026-12-24, `5afa5c3`):** sửa các dòng đã cũ (menu 02, 08, 10, 24, 34) và đếm lại bảng tổng hợp. Danh sách tính năng chưa làm và mức ảnh hưởng: [`ra-soat-truoc-van-hanh.md`](ra-soat-truoc-van-hanh.md).
-- **Cập nhật S92 (2026-12-25, `8bda32b`):** các dòng menu 18, 28–31 đã được phiên S82–S90 ghi; sửa dòng menu 30 sau S90 và đếm lại số tổng. Menu 18 mới có API, web đang làm.
+- **Cập nhật S92 (2026-12-25, `8bda32b`):** các dòng menu 18, 28–31 đã được phiên S82–S90 ghi; sửa dòng menu 30 sau S90 và đếm lại số tổng. Menu 18 mới có API, web đang làm. Web menu 18 xong ở S95 (menu 18 lên "Phần lớn đã có", số tổng đã đếm lại).
 - **Trạng thái:** ✅ đã có · 🟡 một phần · ❌ thiếu. "Chỉ DB" = có bảng/cột (và ETL nếu tab cũ đã chuyển) nhưng chưa có API/web.
 - **Viết tắt đường dẫn:**
 
@@ -24,7 +24,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **18 phần lớn đã có, 11 một phần, 7 chưa có**. Đếm theo dòng trong các bảng dưới: 144 ✅, 36 🟡, 36 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **19 phần lớn đã có, 10 một phần, 7 chưa có**. Đếm theo dòng trong các bảng dưới: 145 ✅, 35 🟡, 36 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
@@ -45,7 +45,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 15 | Hợp đồng & báo giá | 9 | 1 | 0 | Phần lớn đã có |
 | 16 | Công việc | 13 | 0 | 1 | Phần lớn đã có |
 | 17 | Dự án | 5 | 3 | 0 | Phần lớn đã có |
-| 18 | Đề xuất nội bộ | 1 | 2 | 0 | Một phần |
+| 18 | Đề xuất nội bộ | 2 | 1 | 0 | Phần lớn đã có |
 | 19 | Hiệu suất | 0 | 1 | 1 | Một phần |
 | 20 | KPI & thù lao | 0 | 0 | 2 | Chưa có |
 | 21 | KPI kế toán | 0 | 1 | 1 | Một phần |
@@ -297,8 +297,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| 8 loại đề xuất với trường riêng (điều chỉnh sổ, chi hộ, công tác, tạm ứng, hoàn ứng, mua sắm, nghỉ phép, khác) + đính kèm | 🟡 | API, ETL (S88); loại "điều chỉnh sổ" seed tạm đến khi chuyển dữ liệu; chưa có web (K24) |
-| Luồng duyệt theo cấp, trả về, Excel | 🟡 | duyệt, từ chối, trả về, chuyển tiếp, trao đổi: API (S88); chưa có web, Excel (K24) |
+| 8 loại đề xuất với trường riêng (điều chỉnh sổ, chi hộ, công tác, tạm ứng, hoàn ứng, mua sắm, nghỉ phép, khác) + đính kèm | 🟡 | API, ETL (S88), web `/requests` (S95); loại "điều chỉnh sổ" seed tạm đến khi chuyển dữ liệu |
+| Luồng duyệt theo cấp, trả về, Excel | ✅ | duyệt, từ chối, trả về, chuyển tiếp, trao đổi: API (S88), web và xuất Excel (S95) |
 | Chi hộ → ghi phải thu khách (không ghi trùng) | ✅ | `/v1/requests/{id}:pay`, `apps/api/test/de-xuat.int.test.ts` (S88) |
 
 ### 19. Hiệu suất

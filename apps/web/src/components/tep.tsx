@@ -97,7 +97,7 @@ export function DsTep({
 }
 
 /** Mọi bản đã tải của bản ghi, kể cả bản đã bỏ khỏi trường: không bản nào bị ghi đè hay xóa. */
-function BangPhienBan({
+export function DsMoiFile({
   loai,
   doiTuongId,
   dangDung,
@@ -142,7 +142,7 @@ export function PhienBan({
 }) {
   return (
     <NutHop nut="Các phiên bản" ten={`Phiên bản file: ${ten}`}>
-      {() => <BangPhienBan {...p} />}
+      {() => <DsMoiFile {...p} />}
     </NutHop>
   );
 }
@@ -167,6 +167,7 @@ export function OTep({
   required,
   sai,
   goiY,
+  chiTai,
 }: {
   ten: string;
   loai: LoaiTep;
@@ -179,6 +180,8 @@ export function OTep({
   required?: boolean;
   sai?: boolean;
   goiY?: string;
+  /** Chỉ có ô tải: file không gắn vào trường nào, xem ở danh sách file của bản ghi. */
+  chiTai?: boolean;
 }) {
   const id = useId();
   const qc = useQueryClient();
@@ -217,7 +220,7 @@ export function OTep({
   };
   return (
     <div className="rong o-tai">
-      {mot && tep.length ? (
+      {chiTai ? null : mot && tep.length ? (
         <strong>{ten}</strong>
       ) : mot ? (
         <O {...chung} required={required} onChange={(e) => doi(() => e.target.value)} />
@@ -278,7 +281,9 @@ export function OTep({
               for (const m of moi) void tai(m);
             }}
           />
-          <small className="mo">Tối đa 20 MB mỗi file. File gắn vào bản ghi khi bạn bấm lưu.</small>
+          <small className="mo">
+            Tối đa 20 MB mỗi file.{chiTai ? '' : ' File gắn vào bản ghi khi bạn bấm lưu.'}
+          </small>
         </div>
       )}
       {muc.length ? (
