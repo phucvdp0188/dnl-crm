@@ -3398,6 +3398,27 @@ export interface paths {
         patch: operations["updateCompanyProfile"];
         trace?: never;
     };
+    "/v1/settings/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Công tắc các bước tự động của jobs:daily (CAIDAT) */
+        get: operations["getJobSwitches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Bật, tắt công tắc của jobs:daily (CAIDAT)
+         * @description Chỉ gửi công tắc cần đổi; phản hồi là trạng thái cả năm. Có hiệu lực từ lần chạy job kế tiếp. PATCH tự lặp lại an toàn; chỉ thay đổi thật mới ghi nhật ký. Nhắc nợ, rủi ro nợ, email theo công việc và Zalo có API riêng.
+         */
+        patch: operations["updateJobSwitches"];
+        trace?: never;
+    };
     "/v1/integrations/wordpress": {
         parameters: {
             query?: never;
@@ -6521,6 +6542,7 @@ export interface components {
             chu_ky_thu?: string | null;
             kich_hoat?: boolean;
             don_gia_nhap?: number | null;
+            /** @description Nhà cung cấp mặc định của báo giá, đơn hàng. Mã mới ghi phải có trong danh mục đối tác. */
             doi_tac_code?: string | null;
             thue_vat_ban?: string | null;
             loai_sp?: string | null;
@@ -6555,6 +6577,7 @@ export interface components {
             chu_ky_thu?: string | null;
             kich_hoat?: boolean;
             don_gia_nhap?: number | null;
+            /** @description Nhà cung cấp mặc định của báo giá, đơn hàng. Mã mới ghi phải có trong danh mục đối tác. */
             doi_tac_code?: string | null;
             thue_vat_ban?: string | null;
             loai_sp?: string | null;
@@ -11143,6 +11166,25 @@ export interface components {
             bin: string;
             so_tai_khoan: string;
             chu_tai_khoan?: string;
+        };
+        JobSwitches: {
+            /** @description Lập phí dịch vụ định kỳ vào công nợ. */
+            lap_phi: boolean;
+            /** @description Sinh công việc định kỳ. */
+            sinh_viec: boolean;
+            /** @description Nhắc hạn nộp báo cáo. */
+            nhac_bao_cao: boolean;
+            /** @description Nhắc gia hạn chữ ký số và dịch vụ có thời hạn. */
+            nhac_gia_han: boolean;
+            /** @description Nhắc mua thêm hóa đơn điện tử. */
+            nhac_hddt: boolean;
+        };
+        JobSwitchesPatch: {
+            lap_phi?: boolean;
+            sinh_viec?: boolean;
+            nhac_bao_cao?: boolean;
+            nhac_gia_han?: boolean;
+            nhac_hddt?: boolean;
         };
         CompanyProfile: {
             ten: string;
@@ -19498,6 +19540,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyProfile"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getJobSwitches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobSwitches"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateJobSwitches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobSwitchesPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobSwitches"];
                 };
             };
             400: components["responses"]["Problem"];

@@ -211,11 +211,11 @@ docker compose -f <compose> exec -T postgres psql -U dnl -d dnl_crm -c 'drop sch
 |---|---|---|---|
 | `NhacNo_CauHinh` (`bat`) | Tắt | Màn Công nợ → nhắc nợ, hoặc `PUT /v1/settings/dunning` | Có |
 | `RuiRoNo_CauHinh` (`bat`) | Tắt | Màn Công nợ → rủi ro, hoặc `PUT /v1/settings/debt-risk` | Có |
-| `LapPhiTuDong` | Tắt | **SQL** (G1) | Có |
-| `SinhViecTuDong` | Tắt | **SQL** | Có |
-| `NhacBaoCaoTuDong` | Tắt | **SQL** | Có |
-| `NhacGiaHanTuDong` | Tắt | **SQL** | Có |
-| `NhacHddtTuDong` | Tắt | **SQL** | Có |
+| `LapPhiTuDong` | Tắt | `PATCH /v1/settings/jobs` (S87; chưa có màn) | Có |
+| `SinhViecTuDong` | Tắt | `PATCH /v1/settings/jobs` (S87; chưa có màn) | Có |
+| `NhacBaoCaoTuDong` | Tắt | `PATCH /v1/settings/jobs` (S87; chưa có màn) | Có |
+| `NhacGiaHanTuDong` | Tắt | `PATCH /v1/settings/jobs` (S87; chưa có màn) | Có |
+| `NhacHddtTuDong` | Tắt | `PATCH /v1/settings/jobs` (S87; chưa có màn) | Có |
 | `EmailCV_TuDong` | Tắt | Cài đặt → Email khách (`PATCH /v1/settings/task-emails`) | Không |
 | `ZaloGiuKetNoi` | Tắt | Cài đặt → Zalo (`PATCH /v1/integrations/zalo`) | Không |
 | `ZaloNhacNo` | Tắt | Cài đặt → Zalo | Không |
@@ -227,10 +227,13 @@ Quyền `CAIDAT`. Xem công tắc:
 docker compose -f <compose> exec -T postgres psql -U dnl -d dnl_crm -c "select ten, gia_tri from sys.cai_dat where ten in ('NhacNo_CauHinh','RuiRoNo_CauHinh','LapPhiTuDong','SinhViecTuDong','NhacBaoCaoTuDong','NhacGiaHanTuDong','NhacHddtTuDong','EmailCV_TuDong','ZaloGiuKetNoi','ZaloNhacNo','WebBat') and deleted_at is null;"
 ```
 
-Bật một công tắc chỉ có SQL (thay cả hai chỗ tên khóa; tắt thì ghi `false`). Ghi vào biên bản vì không có nhật ký trong hệ:
+Năm công tắc từ `LapPhiTuDong` đến `NhacHddtTuDong` bật qua `PATCH /v1/settings/jobs` (tài khoản có `CAIDAT`; thân chỉ
+gồm công tắc cần đổi, trong `lap_phi`, `sinh_viec`, `nhac_bao_cao`, `nhac_gia_han`, `nhac_hddt`, ví dụ
+`{"lap_phi": true}`). Thay đổi được ghi nhật ký (`cai_dat.cong_tac_job`). Chưa có màn web; câu SQL dưới đây chỉ còn dùng
+cho khóa không có API (mục 4.3), thay cả hai chỗ tên khóa và giá trị, và ghi vào biên bản vì không có nhật ký:
 
 ```bash
-docker compose -f <compose> exec -T postgres psql -U dnl -d dnl_crm -c "insert into sys.cai_dat (code, ten, gia_tri) values ('LapPhiTuDong','LapPhiTuDong','true') on conflict (code) do update set gia_tri = excluded.gia_tri, deleted_at = null, version = sys.cai_dat.version + 1, updated_at = now();"
+docker compose -f <compose> exec -T postgres psql -U dnl -d dnl_crm -c "insert into sys.cai_dat (code, ten, gia_tri) values ('<KHOA>','<KHOA>','<GIA_TRI>') on conflict (code) do update set gia_tri = excluded.gia_tri, deleted_at = null, version = sys.cai_dat.version + 1, updated_at = now();"
 ```
 
 `load` lại sẽ **tắt lại** nhắc nợ và rủi ro nợ: bật lại sau mọi lần nạp.
@@ -297,7 +300,7 @@ Trên staging, **chỉ dữ liệu ẩn danh**:
 |---|---|---|---|
 | D1 | CDA | Xuất `.xlsx` mới, `extract` → `anonymize` → `transform` (`runbook-staging.md` mục 7.1). Sau `verify`, xóa schema `staging` và thư mục `etl-data` | 0 lỗi `loi` |
 | D2 | VH | Sao lưu database staging (mục 9 của runbook staging), tạo database trắng, `migrate`, `seed` | Sao lưu giải mã được |
-| D3 | VH + CDA | Bước 8–11 (không cần cờ `--cho-phep-du-lieu-that`), mục 4.3, mục 5, J1, bật thử một công tắc SQL rồi tắt | `verify` PASS trước khi bật |
+| D3 | VH + CDA | Bước 8–11 (không cần cờ `--cho-phep-du-lieu-that`), mục 4.3, mục 5, J1, bật thử một công tắc (mục 4.2) rồi tắt | `verify` PASS trước khi bật |
 | D4 | VH | Website: `WEB_KET_NOI_KHOA` riêng của staging; `web:ky-thu ping`, `lead`, `woo`, `track`. **Không** trỏ website thật vào staging | Cơ hội giả, thông báo đến người nhận |
 | D5 | VH + CDA | Email: `EMAIL_CHE_DO=danh_sach` (mọi thư chuyển về hộp CDA), thư thử và một thư công việc | SPF, DKIM, DMARC `PASS` |
 | D6 | CDA | Zalo: staging **không nối OA thật** và hiện **không chạy được chế độ `gia`** (G8). Đọc to đợt Zalo và Z6 trên giấy; có OA thử nghiệm thì tập trên một môi trường không phải staging | Ghi rõ trong biên bản |
@@ -417,7 +420,7 @@ Chỉ ghi **tên** biến. Giá trị do CDA hoặc VH tự điền trên máy c
 
 | # | Lỗ hổng | Ảnh hưởng | Tạm xử lý | Gợi ý |
 |---|---|---|---|---|
-| G1 | `LapPhiTuDong`, `SinhViecTuDong`, `NhacBaoCaoTuDong`, `NhacGiaHanTuDong`, `NhacHddtTuDong` chỉ được **đọc** trong `apps/api`: không API, không màn để bật | Bật bằng SQL, không nhật ký | SQL ở mục 4.2 | Một lát API + web |
+| G1 | Đã sửa phần API (S87): `GET`/`PATCH /v1/settings/jobs`, có nhật ký. Chưa có màn web | Bật phải gọi API | Mục 4.2 | Một lát web |
 | G2 | ETL không chuyển `Zalo*`, `EmailCV_*`, `EmailDuTru`, `KhGiayPhep_SoNgay`, `KPCD_TyLe`. ADR-010 (S43) và `gui-khach/cau-hinh.ts` ghi bảng kênh `ZaloKenhKH` "đã chuyển dữ liệu", không đúng | Hành vi gửi khác hệ cũ mà không ai biết | Nhập tay (mục 4.3) | Thêm khóa vào `cai-dat.ts`, hoặc sửa ADR |
 | G3 | `verify` không kiểm `EmailCV_TuDong`, `ZaloGiuKetNoi`, `ZaloNhacNo`; `migration-mapping.md` mục 4.3 còn ghi "bốn công tắc" | Thấp (ETL không chuyển các khóa này) | Câu SQL xem công tắc | Sửa tài liệu |
 | G4 | Kế hoạch lát h (mục 2.4) không nói khách từ website giữa lúc chụp bản sao và lúc đổi URL | Mất khách | Bước W5 | — |

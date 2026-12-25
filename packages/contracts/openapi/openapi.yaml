@@ -7329,6 +7329,40 @@ paths:
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
+  /v1/settings/jobs:
+    get:
+      operationId: getJobSwitches
+      summary: Công tắc các bước tự động của jobs:daily (CAIDAT)
+      tags: [settings]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobSwitches' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateJobSwitches
+      summary: Bật, tắt công tắc của jobs:daily (CAIDAT)
+      description: >-
+        Chỉ gửi công tắc cần đổi; phản hồi là trạng thái cả năm. Có hiệu lực từ lần chạy job kế tiếp. PATCH tự lặp lại
+        an toàn; chỉ thay đổi thật mới ghi nhật ký. Nhắc nợ, rủi ro nợ, email theo công việc và Zalo có API riêng.
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobSwitchesPatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobSwitches' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
   /v1/integrations/wordpress:
     post:
       operationId: wordpressWebhook
@@ -14167,7 +14201,11 @@ components:
         chu_ky_thu: { type: [string, 'null'] }
         kich_hoat: { type: boolean }
         don_gia_nhap: { type: [integer, 'null'], minimum: 0 }
-        doi_tac_code: { type: [string, 'null'] }
+        doi_tac_code:
+          {
+            type: [string, 'null'],
+            description: 'Nhà cung cấp mặc định của báo giá, đơn hàng. Mã mới ghi phải có trong danh mục đối tác.',
+          }
         thue_vat_ban: { type: [string, 'null'] }
         loai_sp: { type: [string, 'null'] }
         thoi_han_thang: { type: [integer, 'null'] }
@@ -14203,7 +14241,11 @@ components:
         chu_ky_thu: { type: [string, 'null'] }
         kich_hoat: { type: boolean }
         don_gia_nhap: { type: [integer, 'null'], minimum: 0 }
-        doi_tac_code: { type: [string, 'null'] }
+        doi_tac_code:
+          {
+            type: [string, 'null'],
+            description: 'Nhà cung cấp mặc định của báo giá, đơn hàng. Mã mới ghi phải có trong danh mục đối tác.',
+          }
         thue_vat_ban: { type: [string, 'null'] }
         loai_sp: { type: [string, 'null'] }
         thoi_han_thang: { type: [integer, 'null'] }
@@ -23659,6 +23701,25 @@ components:
         bin: { type: string, pattern: '^\d{6}$' }
         so_tai_khoan: { type: string, pattern: '^\d{4,19}$' }
         chu_tai_khoan: { type: string, maxLength: 100 }
+    JobSwitches:
+      type: object
+      additionalProperties: false
+      required: [lap_phi, sinh_viec, nhac_bao_cao, nhac_gia_han, nhac_hddt]
+      properties:
+        lap_phi: { type: boolean, description: Lập phí dịch vụ định kỳ vào công nợ. }
+        sinh_viec: { type: boolean, description: Sinh công việc định kỳ. }
+        nhac_bao_cao: { type: boolean, description: Nhắc hạn nộp báo cáo. }
+        nhac_gia_han: { type: boolean, description: Nhắc gia hạn chữ ký số và dịch vụ có thời hạn. }
+        nhac_hddt: { type: boolean, description: Nhắc mua thêm hóa đơn điện tử. }
+    JobSwitchesPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        lap_phi: { type: boolean }
+        sinh_viec: { type: boolean }
+        nhac_bao_cao: { type: boolean }
+        nhac_gia_han: { type: boolean }
+        nhac_hddt: { type: boolean }
     CompanyProfile:
       type: object
       additionalProperties: false

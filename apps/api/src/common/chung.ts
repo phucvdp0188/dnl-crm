@@ -87,6 +87,7 @@ export type TenKhoa =
   | 'nguoi_dung'
   | 'cai_dat.phan_mang'
   | 'cai_dat.dich_vu'
+  | 'cai_dat.cong_tac_job'
   | 'cai_dat.mau_du_an'
   /** Lập phí tháng (thủ công và job): một lệnh lập một lúc. */
   | 'cong_no.lap'
