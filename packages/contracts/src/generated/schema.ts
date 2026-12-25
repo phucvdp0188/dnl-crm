@@ -12722,7 +12722,7 @@ export interface components {
             tai_lieu: string | null;
             dong_y_chia_se: boolean;
             /** @enum {string|null} */
-            trang_thai: "da_gui" | "doi_tac_da_lien_he_khach" | "khach_dong_y_dung" | "khach_khong_dung" | null;
+            trang_thai: "da_gui" | "doi_tac_da_nhan" | "can_bo_sung_ho_so" | "doi_tac_da_lien_he_khach" | "da_gui_bao_gia" | "khach_dong_y_dung" | "da_ban_giao" | "vuong_mac" | "khach_khong_dung" | "khong_nhan_duoc" | null;
             ghi_chu_dt: string | null;
             /** Format: date-time */
             ngay_cap_nhat: string | null;
@@ -12738,7 +12738,7 @@ export interface components {
         };
         PartnerReferralUpdate: {
             /** @enum {string} */
-            trang_thai?: "da_gui" | "doi_tac_da_lien_he_khach" | "khach_dong_y_dung" | "khach_khong_dung";
+            trang_thai?: "da_gui" | "doi_tac_da_nhan" | "can_bo_sung_ho_so" | "doi_tac_da_lien_he_khach" | "da_gui_bao_gia" | "khach_dong_y_dung" | "da_ban_giao" | "vuong_mac" | "khach_khong_dung" | "khong_nhan_duoc";
             ghi_chu?: string;
             /** Format: uuid */
             don_hang_id?: string | null;
@@ -24510,7 +24510,7 @@ export interface operations {
             query?: {
                 ma_dt?: string;
                 khach_hang_id?: string;
-                trang_thai?: "da_gui" | "doi_tac_da_lien_he_khach" | "khach_dong_y_dung" | "khach_khong_dung";
+                trang_thai?: "da_gui" | "doi_tac_da_nhan" | "can_bo_sung_ho_so" | "doi_tac_da_lien_he_khach" | "da_gui_bao_gia" | "khach_dong_y_dung" | "da_ban_giao" | "vuong_mac" | "khach_khong_dung" | "khong_nhan_duoc";
                 tu?: string;
                 den?: string;
             };

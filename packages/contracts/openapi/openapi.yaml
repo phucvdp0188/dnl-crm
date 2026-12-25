@@ -10878,9 +10878,15 @@ paths:
                     'enum':
                       [
                         'da_gui',
+                        'doi_tac_da_nhan',
+                        'can_bo_sung_ho_so',
                         'doi_tac_da_lien_he_khach',
+                        'da_gui_bao_gia',
                         'khach_dong_y_dung',
+                        'da_ban_giao',
+                        'vuong_mac',
                         'khach_khong_dung',
+                        'khong_nhan_duoc',
                       ],
                   },
               },
@@ -26611,9 +26617,15 @@ components:
                 'enum':
                   [
                     'da_gui',
+                    'doi_tac_da_nhan',
+                    'can_bo_sung_ho_so',
                     'doi_tac_da_lien_he_khach',
+                    'da_gui_bao_gia',
                     'khach_dong_y_dung',
+                    'da_ban_giao',
+                    'vuong_mac',
                     'khach_khong_dung',
+                    'khong_nhan_duoc',
                     null,
                   ],
               },
@@ -26647,7 +26659,18 @@ components:
               {
                 'type': 'string',
                 'enum':
-                  ['da_gui', 'doi_tac_da_lien_he_khach', 'khach_dong_y_dung', 'khach_khong_dung'],
+                  [
+                    'da_gui',
+                    'doi_tac_da_nhan',
+                    'can_bo_sung_ho_so',
+                    'doi_tac_da_lien_he_khach',
+                    'da_gui_bao_gia',
+                    'khach_dong_y_dung',
+                    'da_ban_giao',
+                    'vuong_mac',
+                    'khach_khong_dung',
+                    'khong_nhan_duoc',
+                  ],
               },
             'ghi_chu': { 'type': 'string', 'maxLength': 500 },
             'don_hang_id': { 'type': ['string', 'null'], 'format': 'uuid' },
