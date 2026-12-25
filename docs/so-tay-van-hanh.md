@@ -731,7 +731,7 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ## 8. Lộ trình hoàn thiện và tiến độ
 
-Cập nhật ngày 2026-12-25, đến S85 (K21, chờ merge; trên `main` đã có K01–K20, S52, S61–S84; migration mới nhất là `0032`). Cập nhật lại mục này mỗi khi một phiên được merge.
+Cập nhật ngày 2026-12-25, đến S87 (trên `main` đã có K01–K21, S52, S61–S87, S89; migration mới nhất là `0032`; S88/K22 chờ merge, thêm `0033`, `0034`). Cập nhật lại mục này mỗi khi một phiên được merge.
 Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
 [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
@@ -742,12 +742,12 @@ và không tính vào bảng dưới.
 
 | Thước đo | Đã xong | Tổng | Tỷ lệ |
 | --- | ---: | ---: | ---: |
-| Hạng mục kế hoạch **trước chuyển hẳn** | 27 | 30 | **90%** |
-| Toàn bộ hạng mục kế hoạch | 27 | 43 | 63% |
+| Hạng mục kế hoạch **trước chuyển hẳn** | 28 | 30 | **93%** |
+| Toàn bộ hạng mục kế hoạch | 28 | 43 | 65% |
 | Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 160 | 216 dòng | khoảng 74% |
 
 "Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
-ước tính thời gian. Đang làm, đã mở PR chưa merge (K21 ở S85), hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S68 merge). Phiên S52 (API Tổng quan bổ sung) và S70–S78 (giao diện, khối PDF, bộ mẫu và lệnh nạp, trình bày PDF, thông tin công ty) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
+ước tính thời gian. Đang làm, đã mở PR chưa merge (K22 ở S88), hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S68 merge). Phiên S52 (API Tổng quan bổ sung) và S70–S78 (giao diện, khối PDF, bộ mẫu và lệnh nạp, trình bày PDF, thông tin công ty) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
 
 ### 8.2 Lộ trình
 
@@ -756,14 +756,14 @@ và không tính vào bảng dưới.
 | 1. Đợt A: dùng hằng ngày | Khách, công việc, bảng việc, chứng từ, hồ sơ, Tổng quan | 11/11: K01–K11 | Hết (xem việc nối web còn lại ở 8.4) | Có |
 | 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 6/6: K12–K17 | Hết (xem việc còn treo ở 8.4) | Có (menu 11 đã làm ở K14, K15) |
 | 3. Tích hợp | Email, website, Zalo | 8/9: lát x, a, b, c, d, e, f, g | **1:** h (chuyển hẳn; S69 mới chuẩn bị runbook) | Có |
-| 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 3/4 (K18–K20; K21 chờ merge) | **1:** K21 | Có (chốt 2026-12-24) |
+| 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 4/4: K18–K21 | Hết | Có (chốt 2026-12-24) |
 | 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 0/13 | **13:** K22–K31, K33–K35 | Không (K32 đã bỏ) |
 
 K33 (trong chặng 5) đã rút khỏi phạm vi bắt buộc trước chuyển hẳn, làm sau (chủ dự án chốt 2026-12-23, câu M1 của [`runbook-cutover.md`](runbook-cutover.md)).
 
 K22 (đề xuất nội bộ, menu 18; S88): ngày 2026-12-25 chủ dự án yêu cầu làm ngay. K22 **không** vì thế thành điều kiện chuyển hẳn. API, domain, ETL đã mở PR, chờ merge; còn web (K24). Xem [`handover/S88.md`](handover/S88.md).
 
-Thứ tự tiếp theo: merge K21 (S85), rồi các việc trước chuyển hẳn ở 8.3, 8.4 và lát h. Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
+Thứ tự tiếp theo: các việc trước chuyển hẳn ở 8.3, 8.4 và lát h. Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
 ### 8.3 Việc ngoài các phiên (chưa xong, đều cần trước chuyển hẳn)
 
