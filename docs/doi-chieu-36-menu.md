@@ -7,6 +7,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 - **Đặc tả:** `DNL_CRM_Dac_ta_36_menu_V2.md` (ngoài repo; khảo sát app Apps Script ngày 2026-12-15, giao diện 3.16.28, máy chủ 3.16.29).
 - **Mã đối chiếu:** `origin/main` tại `6ac1b93` (sau PR #82). Đối chiếu bằng cách **đọc mã**, không chạy app, không bấm thử, không đọc dữ liệu khách. Nhãn ✅ nghĩa là "có mã", chưa phải "đã nghiệm thu".
 - **Cập nhật S80 (2026-12-24, `5afa5c3`):** sửa các dòng đã cũ (menu 02, 08, 10, 24, 34) và đếm lại bảng tổng hợp. Danh sách tính năng chưa làm và mức ảnh hưởng: [`ra-soat-truoc-van-hanh.md`](ra-soat-truoc-van-hanh.md).
+- **Cập nhật S92 (2026-12-25, `8bda32b`):** các dòng menu 18, 28–31 đã được phiên S82–S90 ghi; sửa dòng menu 30 sau S90 và đếm lại số tổng. Menu 18 mới có API, web đang làm.
 - **Trạng thái:** ✅ đã có · 🟡 một phần · ❌ thiếu. "Chỉ DB" = có bảng/cột (và ETL nếu tab cũ đã chuyển) nhưng chưa có API/web.
 - **Viết tắt đường dẫn:**
 
@@ -23,7 +24,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **16 phần lớn đã có, 10 một phần, 10 chưa có**. Đếm theo dòng trong các bảng dưới: 139 ✅, 34 🟡, 43 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **18 phần lớn đã có, 11 một phần, 7 chưa có**. Đếm theo dòng trong các bảng dưới: 144 ✅, 36 🟡, 36 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
@@ -56,7 +57,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 27 | Công nợ | 11 | 4 | 0 | Phần lớn đã có |
 | 28 | Đối tác & phải trả | 1 | 2 | 0 | Một phần |
 | 29 | Người giới thiệu | 1 | 1 | 0 | Một phần |
-| 30 | Sổ thu chi | 2 | 1 | 0 | Phần lớn đã có |
+| 30 | Sổ thu chi | 3 | 0 | 0 | Phần lớn đã có |
 | 31 | Lãi lỗ | 1 | 0 | 0 | Phần lớn đã có |
 | 32 | Người dùng | 4 | 0 | 0 | Phần lớn đã có |
 | 33 | Sao lưu dữ liệu | 1 | 1 | 2 | Một phần |
@@ -409,7 +410,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
 | Danh sách, lọc, Excel | ✅ | S84: `GET /v1/cash-entries`; S85: `W/cash-entries` (`features/thu-chi`): lọc, tổng thu/chi/tồn, Excel |
-| Phiếu thu/chi khác (loại, số tiền, ngày, hình thức, đối tượng, khoản mục, tệp, nội dung) | 🟡 | S84: API; S85: `W/cash-entries` lập phiếu, đính tệp. Đối tượng "Nhân viên" chỉ chọn được khi có `ND_QL` (API chưa trả mã nhân viên) |
+| Phiếu thu/chi khác (loại, số tiền, ngày, hình thức, đối tượng, khoản mục, tệp, nội dung) | ✅ | S84: API; S85: `W/cash-entries` lập phiếu, đính tệp. S90: chọn đối tượng "Nhân viên" không còn cần `ND_QL` |
 | Hủy / điều chỉnh phiếu | ✅ | S84: `PATCH`, `:cancel`; S85: sửa, hủy theo `muc_sua`, `duoc_huy`, `can_ly_do` |
 
 ### 31. Lãi lỗ
