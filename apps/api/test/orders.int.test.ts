@@ -3,6 +3,8 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   baoGia,
+  dichVu,
+  doiTac,
   donHang,
   hopDong,
   khachHang,
@@ -506,5 +508,31 @@ describe('sửa sau review', () => {
       body: { khach_hang_id: w.kh.K1, dong: [{ ma_dv: 'XYZ', don_gia: 1 }] },
     });
     expect(r.status).toBe(400);
+  });
+});
+
+describe('mức hoa hồng NCC mặc định (S90, Sales.js:don_save_)', () => {
+  const lap = async () => {
+    const don = ok(
+      await w.call('NV1', 'POST', '/v1/orders', {
+        body: {
+          khach_hang_id: w.kh.K1,
+          dong: [{ ma_dv: 'CKS01', don_gia: 1_000_000, cach_ban: 'gioi_thieu_ncc_thu' }],
+        },
+      }),
+      201,
+    );
+    return ok(await w.call('QL', 'GET', `/v1/orders/${don.id}`)).dong[0] as {
+      hhncc_muc: string | null;
+      hhncc: number;
+    };
+  };
+
+  it('dịch vụ không khai thì lấy của đối tác; dịch vụ có khai thì thắng đối tác', async () => {
+    await w.tdb.db.insert(doiTac).values({ code: 'DT001', tenDt: 'NCC Thử', hhGioiThieu: '7%' });
+    expect(await lap()).toMatchObject({ hhncc_muc: '7%', hhncc: 70_000 });
+
+    await w.tdb.db.update(dichVu).set({ hhGioiThieu: '10%' }).where(eq(dichVu.code, 'G0004'));
+    expect(await lap()).toMatchObject({ hhncc_muc: '10%', hhncc: 100_000 });
   });
 });

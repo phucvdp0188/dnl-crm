@@ -178,6 +178,37 @@ for (const [id, mo_ta, sdt, lien_he] of [
   chay(id, mo_ta, 'lk_ngtByPhone_', { NguoiGioiThieu: DS_NGT, LienHe: lien_he }, { sdt }, (ctx) => ctx.lk_ngtByPhone_(sdt)?.MaNGT ?? null); // prettier-ignore
 }
 
+// ── don_save_: mức hoa hồng NCC của dòng "NCC thu trực tiếp" ─────────
+for (const [id, mo_ta, t] of [
+  ['muc-nhap-tay', 'Mức nhập tay thắng dịch vụ và đối tác', { nhap: '12%', dich_vu: '10%', doi_tac: '7%' }],
+  ['muc-giu-dong-cu', 'Sửa đơn, cùng dịch vụ và nhà cung cấp: giữ mức của dòng', { cu: { muc: '15%', ncc: 'DT001' }, dich_vu: '10%', doi_tac: '7%' }], // prettier-ignore
+  ['muc-doi-ncc', 'Sửa đơn, đổi nhà cung cấp: không giữ mức cũ', { cu: { muc: '15%', ncc: 'DT002' }, doi_tac: '7%' }],
+  ['muc-dong-cu-trong', 'Dòng cũ chưa có mức: lấy tiếp', { cu: { muc: '', ncc: 'DT001' }, doi_tac: '7%' }],
+  ['muc-dich-vu', 'Dịch vụ thắng đối tác', { dich_vu: '10%', doi_tac: '7%' }],
+  ['muc-doi-tac', 'Dịch vụ không khai: lấy mức của đối tác', { doi_tac: '7%' }],
+  ['muc-doi-tac-so-tien', 'Mức của đối tác là số tiền', { doi_tac: '150.000' }],
+  ['muc-trong', 'Không nơi nào khai: để trống, hoa hồng 0', {}],
+  ['muc-doi-tac-sai', 'Mức của đối tác sai dạng: chặn', { doi_tac: 'mười phần trăm' }],
+]) {
+  const du_lieu = {
+    CH_DichVu: [{ MaDV: 'DV001', TenDV: 'Dịch vụ', DonGia: 1_000_000, MaDT: 'DT001', CachBan: GT, HHGioiThieu: t.dich_vu ?? '' }], // prettier-ignore
+    DoiTac: [{ MaDT: 'DT001', TenDT: 'NCC Mẫu', HHGioiThieu: t.doi_tac ?? '' }, { MaDT: 'DT002', TenDT: 'NCC Khác' }],
+    DonHang: t.cu ? [don('DH1', { MaNGT: '' })] : [],
+    ChiTietDon: t.cu ? [dong('CTD1', 'DH1', { MaDV: 'DV001', CachBan: GT, MaDT: t.cu.ncc, HHNCC_Muc: t.cu.muc, DonGia: 1_000_000 })] : [], // prettier-ignore
+  };
+  const ln = { MaDV: 'DV001', SoLuong: 1, MaDT: 'DT001', ...(t.cu ? { ID: 'CTD1' } : {}), ...(t.nhap ? { HHNCC_Muc: t.nhap } : {}) }; // prettier-ignore
+  chay(id, mo_ta, 'don_save_', du_lieu, t, (ctx, kho) => {
+    ctx.can_ = () => true;
+    // Mảng, đơn đối tác gửi và cảnh báo trùng của đơn mới không thuộc golden này.
+    for (const f of ['mang_only_', 'mang_', 'dtg_checkHead_', 'link_dupCheck_']) ctx[f] = () => '';
+    for (const f of ['kh_kichHoat_', 'sale_syncAssets_', 'sale_assetRemove_', 'link_afterOrder_', 'ncc_notifyNew_', 'don_get_', 'don_recalc_']) ctx[f] = () => null; // prettier-ignore
+    ctx.don_recalc_ = (ma) => kho.DonHang.find((d) => d.MaDon === ma);
+    ctx.don_save_(USER, { ...(t.cu ? { MaDon: 'DH1' } : { MaKH: 'KH0001' }), ChiTiet: [ln] });
+    const l = kho.ChiTietDon.at(-1);
+    return l ? { HHNCC_Muc: l.HHNCC_Muc, HHNCC: l.HHNCC } : null;
+  });
+}
+
 const ra = resolve(GOC, 'docs/input/golden/hoa-hong');
 mkdirSync(ra, { recursive: true });
 const ma = Object.fromEntries(

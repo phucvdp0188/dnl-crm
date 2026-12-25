@@ -1,7 +1,7 @@
 import { ngay_viet_nam } from '@dnl/domain';
 import { eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { congNo, donHang, thanhToan, users } from '../src/db/schema/index.js';
+import { congNo, donHang, hoaHong, thanhToan, users } from '../src/db/schema/index.js';
 import { napDanhMuc } from './support/ban-hang.js';
 import { createCrmWorld, type CrmWorld, type Res } from './support/crm.js';
 import { expectSchema } from './support/openapi.js';
@@ -257,5 +257,33 @@ describe('việc K19 để lại', () => {
     for (const qs of ['?la_ngt=true', '?la_ngt=false', '?ngt_code=NGT001']) {
       ok(await w.call('QL', 'GET', `/v1/contacts${qs}`));
     }
+  });
+});
+
+describe('phiếu chi cho nhân viên (S90)', () => {
+  it('người có DT_QL, không ND_QL, lấy mã từ /v1/users; lãi lỗ xếp vào "Chi cho nhân viên"', async () => {
+    expect((await w.call('QL', 'GET', '/v1/user-accounts')).status).toBe(403);
+    const ds = ok(await w.call('QL', 'GET', '/v1/users')).rows as { id: string; code: string }[];
+    const ma = ds.find((u) => u.id === w.id.NV1)!.code;
+    const phieu = hopLe(
+      'CashEntry',
+      await w.call('QL', 'POST', '/v1/cash-entries', {
+        body: { loai: 'chi', so_tien: 300_000, doi_tuong: 'nhan_vien', ma_doi_tuong: ma },
+      }),
+      201,
+    ) as Phieu;
+    const r = ok(await w.call('QL', 'GET', `/v1/profit-loss?tu=${thang}`)) as {
+      chi_phi: { ten: string; tong: number }[];
+    };
+    expect(r.chi_phi).toContainEqual(
+      expect.objectContaining({ ten: 'Chi cho nhân viên', tong: 300_000 }),
+    );
+
+    // Cùng phiếu đó khi là phiếu chi của một lần chốt hoa hồng: `nguon` khớp hợp đồng.
+    await w.tdb.db
+      .insert(hoaHong)
+      .values({ code: 'HH900001', ngtCode: 'NGT001', phieuChiId: phieu.id });
+    const ct = hopLe('CashEntry', await w.call('QL', 'GET', `/v1/cash-entries/${phieu.id}`));
+    expect(ct).toMatchObject({ nguon: 'hoa_hong_ngt' });
   });
 });

@@ -14,7 +14,7 @@ import {
   type DongDoiTac,
   type PhieuDoiTac,
 } from './doi-tac.js';
-import { tinh_don } from './don-hang.js';
+import { muc_hoa_hong_ncc, tinh_don, tinh_dong_don } from './don-hang.js';
 import { ma_enum, nhan_enum } from './enum-nghiep-vu.js';
 import {
   co_so_hoa_hong,
@@ -278,5 +278,26 @@ describe('golden hoa hồng, đối tác (mã cũ 3.16.26)', () => {
     expect(ra?.code ?? null).toBe(v.ket_qua);
   });
 
-  it('đủ vector', () => expect(vectors).toHaveLength(28));
+  it.each(theo('don_save_'))('don_save_ $id: $mo_ta', (v) => {
+    const { nhap, cu, dich_vu, doi_tac } = v.args;
+    const muc = muc_hoa_hong_ncc({
+      nhap,
+      giu: cu?.ncc === 'DT001' ? cu.muc : null,
+      dich_vu,
+      doi_tac,
+    });
+    const tinh = () =>
+      tinh_dong_don({
+        so_luong: 1,
+        don_gia: 1_000_000,
+        don_gia_nhap: 0,
+        thue_vat: null,
+        ncc_thu: true,
+        hhncc_muc: muc,
+      });
+    if (v.ket_qua.loi) expect(tinh).toThrow();
+    else expect([muc ?? '', tinh().hhncc]).toEqual([v.ket_qua.HHNCC_Muc, v.ket_qua.HHNCC]);
+  });
+
+  it('đủ vector', () => expect(vectors).toHaveLength(37));
 });

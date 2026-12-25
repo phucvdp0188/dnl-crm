@@ -59,6 +59,23 @@ Chốt chung nhiều người thì bỏ qua số điều chỉnh.
 
 Số dạng `+84` và `0` là một; lấy người đầu tiên chưa gắn liên hệ; chỉ so số đầu tiên trong ô; số quá ngắn không khớp.
 
+## 6. Mức hoa hồng NCC khi lập, sửa đơn (`Sales.js:don_save_`), thêm ở S90
+
+Dòng "NCC thu trực tiếp" 1.000.000 đ, nhà cung cấp DT001. Thứ tự lấy mức: nhập tay → mức đang có của dòng (cùng dịch vụ,
+cùng nhà cung cấp) → dịch vụ → đối tác.
+
+| Trường hợp (nhập / dòng cũ / dịch vụ / đối tác) | Mức ghi trên dòng | Hoa hồng |
+|---|---|---:|
+| 12% / – / 10% / 7% | 12% | 120.000 |
+| – / 15% (cùng NCC) / 10% / 7% | 15% | 150.000 |
+| – / 15% (NCC khác) / – / 7% | 7% | 70.000 |
+| – / trống / – / 7% | 7% | 70.000 |
+| – / – / 10% / 7% | 10% | 100.000 |
+| – / – / – / 7% | 7% | 70.000 |
+| – / – / – / 150.000 | 150.000 | 150.000 |
+| – / – / – / – | trống | 0 |
+| – / – / – / "mười phần trăm" | chặn, báo ghi dạng 10% hoặc số tiền | |
+
 ## Hành vi giữ y hệ cũ, cần biết (C10)
 
 - `Ngày đầu kỳ` của đối tác không tham gia phép tính công nợ.

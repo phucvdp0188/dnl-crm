@@ -7038,6 +7038,8 @@ export interface components {
         StaffUser: {
             /** Format: uuid */
             id: string;
+            /** @description Mã nhân viên, dùng làm `ma_doi_tuong` của phiếu thu chi. */
+            code: string;
             ho_ten: string;
             vai_tro: string;
             mang: string;
@@ -12439,7 +12441,7 @@ export interface components {
             nguoi_thu: string | null;
             ten_nguoi_thu: string | null;
             /** @enum {string|null} */
-            nguon: "don_hang" | "hoa_hong_ncc" | "hoa_hong_gt" | "cong_no" | "de_xuat" | "kpi" | "doi_tac" | null;
+            nguon: "don_hang" | "hoa_hong_ncc" | "hoa_hong_ngt" | "cong_no" | "de_xuat" | "kpi" | "doi_tac" | null;
             nhan_nguon: string | null;
             /** Format: date-time */
             created_at: string;
@@ -12472,7 +12474,7 @@ export interface components {
             nguoi_thu: string | null;
             ten_nguoi_thu: string | null;
             /** @enum {string|null} */
-            nguon: "don_hang" | "hoa_hong_ncc" | "hoa_hong_gt" | "cong_no" | "de_xuat" | "kpi" | "doi_tac" | null;
+            nguon: "don_hang" | "hoa_hong_ncc" | "hoa_hong_ngt" | "cong_no" | "de_xuat" | "kpi" | "doi_tac" | null;
             nhan_nguon: string | null;
             /** Format: date-time */
             created_at: string;

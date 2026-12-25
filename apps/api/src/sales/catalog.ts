@@ -12,7 +12,7 @@ import { mauDuAn, roles, users } from '../db/schema/index.js';
 export class CatalogController {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  /** Nhân viên đang hoạt động: chỉ tên và vai trò, không có thông tin liên lạc. */
+  /** Nhân viên đang hoạt động: mã, tên và vai trò, không có tên đăng nhập hay thông tin liên lạc. */
   @Get('users')
   @Authenticated()
   async users(@CurrentActor() actor: UserActor) {
@@ -20,6 +20,7 @@ export class CatalogController {
     const rows = await this.db
       .select({
         id: users.id,
+        code: users.code,
         ho_ten: users.hoTen,
         vai_tro: roles.code,
         mang: users.mang,
