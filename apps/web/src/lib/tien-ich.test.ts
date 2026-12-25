@@ -44,6 +44,8 @@ describe('PATCH và liên kết', () => {
     const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
     expect(duongTuThongBao(`orders/${id}`)).toBe(`/orders/${id}`);
     expect(duongTuThongBao('leads')).toBe('/leads');
+    expect(duongTuThongBao(`/staff-reports/${id}`)).toBe(`/staff-reports/${id}`);
+    expect(duongTuThongBao(`/staff-handovers/${id}`)).toBe(`/staff-handovers/${id}`);
     expect(duongTuThongBao(`reconciliations/${id}`)).toBe(`/reconciliations/${id}`);
     expect(duongTuThongBao(`payment-extensions/${id}`)).toBe(`/payment-extensions/${id}`);
     expect(duongTuThongBao('debt-risk')).toBe('/debt-risk');

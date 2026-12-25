@@ -765,6 +765,8 @@ K22 (đề xuất nội bộ, menu 18; S88): ngày 2026-12-25 chủ dự án yê
 
 K23 (báo cáo công việc, bàn giao, menu 25, 26; S93): API, domain, ETL; còn web (K24). Staging cần `db:migrate` (0035, 0036). K23 không thành điều kiện chuyển hẳn. Xem [`handover/S93.md`](handover/S93.md).
 
+K30 (hướng dẫn, sức khỏe hệ thống, sao lưu tệp; S100): API, domain, ops; còn web (K31). Staging cần `db:migrate` (0038) và chép lại các file systemd (runbook mục 9.1). K30 không thành điều kiện chuyển hẳn. Xem [`handover/S100.md`](handover/S100.md).
+
 Thứ tự tiếp theo: các việc trước chuyển hẳn ở 8.3, 8.4 và lát h. Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
 ### 8.3 Việc ngoài các phiên (chưa xong, đều cần trước chuyển hẳn)

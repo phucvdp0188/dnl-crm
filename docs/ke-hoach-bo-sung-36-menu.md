@@ -234,7 +234,7 @@ Sau merge (chủ dự án):
 - [x] 8 loại, thiếu trường bắt buộc bị chặn; duyệt lặp không ghi chi hộ hai lần; "không thu lại khách" không tạo nợ. (S88)
 
 **K23 / K24 – Bàn giao, BC công việc**
-- [ ] Việc đổi sau khi gửi BC: số đã chụp không đổi; bàn giao hồ sơ khách không đổi chủ việc nội bộ.
+- [x] Việc đổi sau khi gửi BC: số đã chụp không đổi; bàn giao hồ sơ khách không đổi chủ việc nội bộ. (S93, test API `bao-cao-ban-giao.int.test.ts`; web S99)
 
 **K25–K27 – KPI**
 - [ ] Kết quả chuẩn theo C13 khớp từng cột, gồm làm tròn; NV không áp dụng 3P; nhóm việc không phát sinh.

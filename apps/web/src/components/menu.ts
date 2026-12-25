@@ -70,6 +70,20 @@ export const MENU: MucMenu[] = [
     nhom: 'Triển khai',
     quyen: 'DX_TAO',
   },
+  {
+    href: '/staff-reports',
+    ten: 'Báo cáo công việc',
+    icon: 'bao_cao',
+    nhom: 'Triển khai',
+    quyen: ['BCNV_LAP', 'BCNV_XEM'],
+  },
+  {
+    href: '/handovers',
+    ten: 'Bàn giao',
+    icon: 'vong',
+    nhom: 'Triển khai',
+    quyen: ['BG_NV', 'BG_KH'],
+  },
   { href: '/receivables', ten: 'Công nợ', icon: 'tien', nhom: 'Tài chính', quyen: 'CN_XEM' },
   { href: '/partners', ten: 'Đối tác', icon: 'toa', nhom: 'Tài chính', quyen: 'DT_QL' },
   {

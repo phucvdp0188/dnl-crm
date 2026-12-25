@@ -24,7 +24,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **19 phần lớn đã có, 11 một phần, 6 chưa có**. Đếm theo dòng trong các bảng dưới: 145 ✅, 39 🟡, 32 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **20 phần lớn đã có, 10 một phần, 6 chưa có**. Đếm theo dòng trong các bảng dưới: 147 ✅, 37 🟡, 32 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
@@ -52,8 +52,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 22 | Hồ sơ & dữ liệu | 6 | 3 | 3 | Một phần |
 | 23 | Báo cáo & phê duyệt | 4 | 1 | 0 | Phần lớn đã có |
 | 24 | Trao đổi với khách | 0 | 1 | 0 | Một phần |
-| 25 | Báo cáo công việc (nhân viên) | 0 | 1 | 0 | Một phần |
-| 26 | Bàn giao | 0 | 2 | 0 | Một phần |
+| 25 | Báo cáo công việc (nhân viên) | 1 | 0 | 0 | Phần lớn đã có |
+| 26 | Bàn giao | 1 | 1 | 0 | Một phần |
 | 27 | Công nợ | 11 | 4 | 0 | Phần lớn đã có |
 | 28 | Đối tác & phải trả | 1 | 2 | 0 | Một phần |
 | 29 | Người giới thiệu | 1 | 1 | 0 | Một phần |
@@ -359,14 +359,14 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Lập theo NV–kỳ, Nháp/Đã gửi/Đã xem, tổng hợp việc, nhận xét | 🟡 | `/v1/staff-reports`, PDF, nhắc nộp, ETL `BaoCaoNV` (S93); chưa có web (K24) |
+| Lập theo NV–kỳ, Nháp/Đã gửi/Đã xem, tổng hợp việc, nhận xét | ✅ | `/v1/staff-reports` (S93); web `/staff-reports`, PDF, cài đặt `/settings/handover`, e2e `ban-giao.spec.ts` (S99). Theo quyết định S93 không gửi email, không Word |
 
 ### 26. Bàn giao
 
 | Tính năng | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Bàn giao NV nghỉ (giao/nhận/QL, lý do, ngày, khoảng việc, tài sản; Nháp→Chốt→Chuyển) | 🟡 | `/v1/staff-handovers` (chốt, chuyển giao, PDF) (S93); chưa có web (K24) |
-| Bàn giao hồ sơ cho khách (lý do, ngày, từ–đến kỳ, người nhận, chức vụ, SĐT) | 🟡 | `/v1/customer-handovers`, mẫu `/v1/handover-templates`, ETL `CH_MauBanGiao` (S93); chưa có web, chưa cho khách xem trên cổng |
+| Bàn giao NV nghỉ (giao/nhận/QL, lý do, ngày, khoảng việc, tài sản; Nháp→Chốt→Chuyển) | ✅ | `/v1/staff-handovers` (S93); web `/handovers`, `/staff-handovers/{id}`, PDF, file đã ký (S99) |
+| Bàn giao hồ sơ cho khách (lý do, ngày, từ–đến kỳ, người nhận, chức vụ, SĐT) | 🟡 | `/v1/customer-handovers` (S93); web `/handovers?tab=ho-so`, `/customer-handovers/{id}`, mẫu ở `/settings/handover` (S99); chưa cho khách xem trên cổng |
 
 ## Tài chính (27–31)
 
