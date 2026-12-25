@@ -285,7 +285,7 @@ Cột "Đề xuất" là mặc định nếu chủ dự án đồng ý.
 |---|---|---|---|
 | C4 | T1, T3, T5 của [`ra-tab-cu.md`](ra-tab-cu.md): chuyển trao đổi dự án/việc, mẫu văn bản, HĐĐT, cơ quan quản lý, BC nhân viên? | **Đã chốt 2026-12-16: chuyển hết** | K03, K08, K14, K23 |
 | C6 | Định nghĩa chỉ số Tổng quan: ngày ghi nhận doanh thu, kỳ so sánh, bộ lọc nào áp chỉ số nào? | **Chốt cách làm 2026-12-16:** chưa định nghĩa trước; K10 đọc mã cũ, đề xuất, chủ dự án duyệt | K10 |
-| C9 | Đặc tả 33 có màn Sao lưu; kế hoạch cũ quyết không làm. Giữ? | Giữ không làm màn; thêm sao lưu tệp R2 và cảnh báo lỗi (xếp vào K30) | — |
+| C9 | Đặc tả 33 có màn Sao lưu; kế hoạch cũ quyết không làm. Giữ? | **Chốt 2026-12-25:** giữ không làm màn; thêm sao lưu tệp R2 và cảnh báo lỗi (đã làm ở K30, S100) | — |
 | C10 | Quy tắc hoa hồng NCC, người giới thiệu; ai duyệt tỷ lệ? | Theo mã cũ | K18 |
 | C11 | Nguồn và cơ sở ghi nhận từng dòng lãi lỗ? | Theo mã cũ, DNL xác nhận một tháng mẫu. **Đã chốt 2026-12-25:** ba câu cách tính (giảm trừ công nợ không trừ doanh thu; đối tác hoàn tiền là "Thu khác"; hoàn phí công nợ vào chi phí "Chưa phân loại") giữ như hệ cũ | K20 |
 | C12 | Đề xuất nội bộ (dữ liệu cũ 3 dòng) có dùng thật không? | Làm ở đợt C | K22 |

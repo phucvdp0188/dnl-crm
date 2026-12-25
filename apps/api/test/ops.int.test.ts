@@ -316,6 +316,8 @@ describe('job hằng ngày', () => {
     const lan2 = await chayHangNgay(w.tdb.db);
     expect(lan2).toEqual({
       bao_gia_het_hieu_luc: 0,
+      canh_bao_sao_luu: 0,
+      canh_bao_sao_luu_loi: false,
       hop_dong_doi_trang_thai: 0,
       thong_bao_hen: 0,
       push_token_het_han: 0,

@@ -670,6 +670,8 @@ Chi tiết từng bước, câu hỏi còn mở và việc chuẩn bị nằm �
 
 ## 7. Xuất bản mã mới của hệ cũ (Apps Script)
 
+**Đã làm ngày 2026-12-25:** bản 3.16.30 ở `E:\Home_PC\DNL_CRM_v1_moi`, đã đối chiếu ở S94 ([`doi-chieu-ma-3-16-30.md`](doi-chieu-ma-3-16-30.md)). Các bước dưới giữ lại để dùng khi hệ cũ ra bản mới hơn.
+
 **Khi nào làm:** trước ngày chuyển hẳn (quyết định C1 ngày 2026-12-16). Bản đang có ở `E:\Home_PC\DNL_CRM_v1` là **3.16.26**,
 cũ hơn app được rà soát (3.16.28/29). Chỉ menu 06 và 07 (Zalo, ZNS) phải chờ bản mới.
 
@@ -731,7 +733,7 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ## 8. Lộ trình hoàn thiện và tiến độ
 
-Cập nhật ngày 2026-12-25, đến S93 (tính cả K23; migration mới nhất là `0036`). Cập nhật lại mục này mỗi khi một phiên được merge.
+Cập nhật ngày 2026-12-25, đến S99 (PR #154; migration mới nhất là `0037`). Cập nhật lại mục này mỗi khi một phiên được merge.
 Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
 [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
@@ -743,8 +745,8 @@ và không tính vào bảng dưới.
 | Thước đo | Đã xong | Tổng | Tỷ lệ |
 | --- | ---: | ---: | ---: |
 | Hạng mục kế hoạch **trước chuyển hẳn** | 28 | 30 | **93%** |
-| Toàn bộ hạng mục kế hoạch | 30 | 43 | 70% |
-| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 161 | 216 dòng | khoảng 75% |
+| Toàn bộ hạng mục kế hoạch | 31 | 43 | 72% |
+| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 164 | 216 dòng | khoảng 76% |
 
 "Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
 ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S68 merge). Phiên S52 (API Tổng quan bổ sung) và S70–S78 (giao diện, khối PDF, bộ mẫu và lệnh nạp, trình bày PDF, thông tin công ty) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
@@ -757,13 +759,17 @@ và không tính vào bảng dưới.
 | 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 6/6: K12–K17 | Hết (xem việc còn treo ở 8.4) | Có (menu 11 đã làm ở K14, K15) |
 | 3. Tích hợp | Email, website, Zalo | 8/9: lát x, a, b, c, d, e, f, g | **1:** h (chuyển hẳn; S69 mới chuẩn bị runbook) | Có |
 | 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 4/4: K18–K21 | Hết | Có (chốt 2026-12-24) |
-| 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 2/13: K22, K23 (API) | **11:** K24–K31, K33–K35 | Không (K32 đã bỏ) |
+| 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 3/13: K22, K23, K24 | **10:** K25–K31, K33–K35 (K30 đang làm) | Không (K32 đã bỏ) |
 
 K33 (trong chặng 5) đã rút khỏi phạm vi bắt buộc trước chuyển hẳn, làm sau (chủ dự án chốt 2026-12-23, câu M1 của [`runbook-cutover.md`](runbook-cutover.md)).
 
-K22 (đề xuất nội bộ, menu 18; S88): ngày 2026-12-25 chủ dự án yêu cầu làm ngay. K22 **không** vì thế thành điều kiện chuyển hẳn. API, domain, ETL đã merge; còn web (K24). Xem [`handover/S88.md`](handover/S88.md), [`handover/S91.md`](handover/S91.md).
+K22 (đề xuất nội bộ, menu 18; S88): ngày 2026-12-25 chủ dự án yêu cầu làm ngay. K22 **không** vì thế thành điều kiện chuyển hẳn. API, domain, ETL, web (S95) đã merge. Xem [`handover/S88.md`](handover/S88.md), [`handover/S91.md`](handover/S91.md), [`handover/S95.md`](handover/S95.md).
 
-K23 (báo cáo công việc, bàn giao, menu 25, 26; S93): API, domain, ETL; còn web (K24). Staging cần `db:migrate` (0035, 0036). K23 không thành điều kiện chuyển hẳn. Xem [`handover/S93.md`](handover/S93.md).
+K23 (báo cáo công việc, bàn giao, menu 25, 26; S93): API, domain, ETL, web (S99) đã merge. Staging cần `db:migrate` (0035, 0036). K23 không thành điều kiện chuyển hẳn. Xem [`handover/S93.md`](handover/S93.md), [`handover/S99.md`](handover/S99.md).
+
+Đối chiếu mã 3.16.30 (S94): công thức tiền không đổi; chỗ chặn chuyển hẳn A1–A5, A8 đã sửa (S96, S98); A6 để K35; A10–A13 ghi vào runbook chuyển hẳn (chưa làm).
+
+K30 (hướng dẫn, sức khỏe hệ thống, sao lưu tệp; S100): API, domain, ops; còn web (K31). Staging cần `db:migrate` (0038) và chép lại các file systemd (runbook mục 9.1). K30 không thành điều kiện chuyển hẳn. Xem [`handover/S100.md`](handover/S100.md).
 
 Thứ tự tiếp theo: các việc trước chuyển hẳn ở 8.3, 8.4 và lát h. Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
@@ -771,11 +777,10 @@ Thứ tự tiếp theo: các việc trước chuyển hẳn ở 8.3, 8.4 và lá
 
 | Việc | Ai làm |
 | --- | --- |
-| Dùng thử trên staging và nghiệm thu (UAT) | Chủ dự án và nhóm pilot (đã có K01–K17 để dùng thử, staging cần build lại `api`, `web`, `migrate` lên 0032 và `seed`) |
+| Dùng thử trên staging và nghiệm thu (UAT) | Chủ dự án và nhóm pilot (đã có K01–K17 để dùng thử, staging cần build lại `api`, `web`, `migrate`, chạy `db:migrate` đến 0037 và `seed`) |
 | Dựng production, sao lưu và thử khôi phục | Chủ dự án cùng phiên triển khai |
 | Diễn tập chuyển dữ liệu và quay lui (`runbook-cutover.md`) | Chủ dự án cùng phiên triển khai |
 | Thử gửi email thật và Zalo thật (đã báo có Resend + DNS và Zalo OA, 2026-12-23; khóa SMTP, thư thử, cấu hình ứng dụng Zalo chưa kiểm) | Chủ dự án cùng phiên triển khai |
-| Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
 | Trả lời câu hỏi còn mở: Q22, C1–C12 và M2–M4 của runbook cutover (xem 8.4) | Chủ dự án |
 
 ### 8.4 Việc còn treo (tính đến 2026-12-25)
@@ -784,13 +789,15 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 
 **Làm tiếp**
 
-- Deploy lại staging (từ PR #131 đến PR của S80): build lại `api` và `web`. Chủ dự án chạy `nap-mau-van-ban` ngày 2026-12-23 (đủ mười mẫu, `MVB001` đã ghi đè). Sau deploy, nhập thông tin công ty và logo ở Cài đặt → Công ty, rồi tải thử báo giá và một hợp đồng.
+- Deploy lại staging (đến PR #154): build lại `api`, `web`, `migrate`, chạy `db:migrate` (đến 0037) và `db:seed`. Sau deploy, nhập thông tin công ty và logo ở Cài đặt → Công ty, rồi tải thử báo giá và một hợp đồng. Bộ mẫu đã nạp ngày 2026-12-23.
+- Sau S95, S99: bấm thử Đề xuất, Báo cáo công việc, Bàn giao trên staging bằng tài khoản Kế toán, Nhân viên, Quản lý, Admin. Lập biên bản bàn giao **trước** khi khóa tài khoản người nghỉ. Còn thiếu: xuất Excel ba danh sách, ô "BC nhân viên" trên Tổng quan, khách xem biên bản trên cổng ([`handover/S99.md`](handover/S99.md)).
+- Sau S96, S98: chạy ETL trên file export đã ẩn danh (mới thử dữ liệu giả); xem lại điều 10.3 trong mẫu hợp đồng sau khi nạp.
 - Rà soát trước vận hành (S80): danh sách việc xếp nhóm, đề xuất chia phiên và việc của chủ dự án ở [`ra-soat-truoc-van-hanh.md`](ra-soat-truoc-van-hanh.md).
 - Chốt 2026-12-24: xây K18–K21 trước ngày chuyển hẳn (thu chi, hoa hồng, đối tác); KPI, lương vẫn làm tay vài tháng đầu.
 - Trang Tổng quan mới (#127): xem ở chế độ sáng và tối (theo cài đặt máy) và thời gian đáp của `GET /v1/overview`.
 - Sau K17 (S60): bấm thử các màn công nợ mới trên staging; cần đăng nhập bằng Kế toán để xem nút đúng quyền. Xem [`handover/S60.md`](handover/S60.md).
 - Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).
-- Sau K21 (S85): bấm thử Sổ thu chi và Lãi lỗ trên staging bằng tài khoản Kế toán; đối chiếu một tháng lãi lỗ với hệ cũ (công thức port từ bản 3.16.26, chưa đối chiếu 3.16.28/29). Xem [`handover/S85.md`](handover/S85.md).
+- Sau K21 (S85): bấm thử Sổ thu chi và Lãi lỗ trên staging bằng tài khoản Kế toán; đối chiếu một tháng lãi lỗ với hệ cũ (công thức port từ bản 3.16.26; S94 thấy bản 3.16.30 không đổi công thức tiền). Xem [`handover/S85.md`](handover/S85.md).
 - Sau S90: bấm thử trên staging (Kế toán lập phiếu chi cho nhân viên; lập đơn "NCC thu trực tiếp" với dịch vụ không khai hoa hồng). Trước khi vận hành, đếm đơn lập thiếu hoa hồng NCC bằng câu SQL trong [`handover/S90.md`](handover/S90.md).
 - Còn lại của K15 (cần API trước): nhập đơn từ file, tạo khách ngay trên đơn (chọn người giới thiệu trên đơn: S83). Xem [`handover/S56.md`](handover/S56.md).
 - Sau S64: bấm thử Email khách trên staging (chi tiết công việc, gửi hàng loạt, cài đặt). Xem [`handover/S64.md`](handover/S64.md).
@@ -806,17 +813,17 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 
 **Chờ chủ dự án**
 
-- Đề xuất (K22): chạy `db:migrate` và `db:seed` trên staging. Admin duy nhất tự gửi (không có Quản lý khác), hoặc không còn ai khác để duyệt: đang tự duyệt như hệ cũ, giữ hay chặn gửi? (S91)
+- Đề xuất (K22): Admin duy nhất tự gửi (không có Quản lý khác), hoặc không còn ai khác để duyệt: đang tự duyệt như hệ cũ, giữ hay chặn gửi? (S91)
 - Runbook cutover M2 (hệ cũ có tự gửi email gia hạn không), M3 (link cổng khách trong thư), M4 (mẫu thật dùng khối PDF nào).
 - Đưa mã plugin "DNL Connector" (repo không có) để làm việc Q23 ở trên.
 - Người đại diện và chức vụ để in ở khối ký.
 - Mẫu văn bản: chủ dự án duyệt mười mẫu ở [`mau-van-ban/`](mau-van-ban/README.md) và đã nạp lên staging (2026-12-23); production nạp sau khi nạp dữ liệu cũ. Nếu nhân viên đã sửa mẫu trong sheet `CH_MauVanBan` của hệ cũ thì xuất sheet đó (để ngoài repo).
 - Mẫu đối tác (hợp đồng nguyên tắc, đối tác) có đang dùng không?
 - Website, khối "Dự toán phí mở công ty": chữ ký số 2 năm hiện giá 1.800.000 đ nhưng cộng 1.300.000 đ; 3 năm hiện 2.000.000 đ nhưng cộng 2.200.000 đ. Xác nhận giá đúng rồi sửa trên WordPress.
-- Sửa bản ghi DMARC `_dmarc.thongbao.mocongty.net`: `v=MARC1` thành `v=DMARC1` (còn sai ở lần kiểm 2026-12-23).
+- DMARC `_dmarc.thongbao.mocongty.net` đã sửa đúng `v=DMARC1` (2026-12-25); còn dấu chấm thừa sau địa chỉ nhận báo cáo. Gửi thư thử từ staging và kiểm SPF, DKIM, DMARC (runbook mục 17.3).
 - "Kỳ báo cáo" của K12 nghĩa là gì. Chưa làm vì không thấy cấu hình này trong hệ cũ; làm rõ hoặc bỏ.
 - Quét thử mã VietQR (K16) bằng app ngân hàng với tài khoản thật; mới kiểm bằng test.
-- Xuất bản mã mới của hệ cũ (mục 7): công thức đang port từ 3.16.26, chưa đối chiếu với 3.16.28/29.
+- Đối chiếu 3.16.30: các câu hỏi còn lại ở mục "câu hỏi" của [`handover/S94.md`](handover/S94.md) (app đang chạy có đúng 3.16.30, menu 06 đếm theo người hay cặp người–doanh nghiệp, có làm chiến dịch ZNS tốn phí không).
 
 **Đã quyết để sau**
 

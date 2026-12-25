@@ -8,6 +8,8 @@ import { seedHeThongTk } from './db/he-thong-tk.js';
 import { roleIdByCode, seedRbac } from './db/seed.js';
 import { auditLog, users } from './db/schema/index.js';
 import { cauHinhKhoTuEnv } from './tep/kho-file.js';
+import { KET_QUA_SAO_LUU, LOAI_SAO_LUU } from '@dnl/domain';
+import { ghiSaoLuu } from './suc-khoe/trang-thai.js';
 import { kiemKho } from './tep/kiem-kho.js';
 import { defineSystemActor } from './auth/system-actor.js';
 import { randomPassword } from './auth/password/random-password.js';
@@ -112,6 +114,9 @@ async function resetPassword(args: string[]): Promise<void> {
   }
 }
 
+const laTrong = <T extends string>(ds: readonly T[], v: string | undefined): v is T =>
+  (ds as readonly string[]).includes(v ?? '');
+
 async function main(argv: string[]): Promise<void> {
   const [command, ...args] = argv;
   switch (command) {
@@ -170,6 +175,19 @@ async function main(argv: string[]): Promise<void> {
       }
       break;
     }
+    case 'sao-luu:ghi': {
+      const [loai, ketQua] = args;
+      if (!laTrong(LOAI_SAO_LUU, loai) || !laTrong(KET_QUA_SAO_LUU, ketQua)) {
+        throw new Error('Cú pháp: sao-luu:ghi <db|tep> <ok|loi>');
+      }
+      const pool = createPool(databaseUrl());
+      try {
+        await ghiSaoLuu(createDb(pool), loai, ketQua);
+      } finally {
+        await pool.end();
+      }
+      return;
+    }
     case 'jobs:daily': {
       const pool = createPool(databaseUrl());
       try {
@@ -209,7 +227,7 @@ async function main(argv: string[]): Promise<void> {
     }
     default:
       throw new Error(
-        'Lệnh: migrate | seed | seed-he-thong-tk | nap-mau-van-ban <thư mục> | create-admin <username> | reset-password <username> | jobs:daily | email:thu <địa chỉ> | zalo:test | tich-hop:doi-khoa | web:ky-thu <ping|lead|woo|track>',
+        'Lệnh: migrate | seed | seed-he-thong-tk | nap-mau-van-ban <thư mục> | create-admin <username> | reset-password <username> | jobs:daily | sao-luu:ghi <db|tep> <ok|loi> | email:thu <địa chỉ> | zalo:test | tich-hop:doi-khoa | web:ky-thu <ping|lead|woo|track>',
       );
   }
 }

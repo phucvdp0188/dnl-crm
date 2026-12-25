@@ -11,6 +11,8 @@ ExecStart=/opt/dnl-crm/ops/staging/backup-postgres.sh
 # Báo "đã chạy xong" (tùy chọn). Dấu `-` ở đầu lệnh: lỗi ping không làm hỏng dịch vụ.
 # Chỉ chạy khi ExecStart thành công; không có URL thì bỏ qua. Đọc đúng một biến, không nạp cả .env.staging.
 ExecStartPost=-/bin/sh -c 'U=$$(grep -m1 "^HC_BACKUP_URL=" /opt/dnl-crm/.env.staging | cut -d= -f2-); [ -z "$$U" ] || /usr/bin/curl -fsS -m 10 --retry 2 "$$U" > /dev/null'
+# Lỗi hoặc quá giờ thì báo ngay cho dead-man switch, không đợi hết chu kỳ.
+ExecStopPost=-/bin/sh -c '[ "$$SERVICE_RESULT" = success ] && exit 0; U=$$(grep -m1 "^HC_BACKUP_URL=" /opt/dnl-crm/.env.staging | cut -d= -f2-); [ -z "$$U" ] || /usr/bin/curl -fsS -m 10 --retry 2 "$$U/fail" > /dev/null'
 TimeoutStartSec=3600
 StandardOutput=journal
 StandardError=journal

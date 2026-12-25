@@ -644,6 +644,9 @@ Bước `email_khach_cong_viec` (S63) **tắt mặc định**: chỉ chạy khi 
 CAIDAT) và có cổng gửi (mục 17). Chỉ bật khi chuyển hẳn, cùng ngày tắt `mk_daily_` của hệ cũ, để khách không nhận hai thư.
 Kết quả log: `email_cv_bat`, `email_cv_da_xep`, `email_cv_loi`.
 
+Bước `canh_bao_sao_luu` (K30) luôn chạy: sao lưu lỗi hoặc quá 36 giờ thì báo Admin trong app, mỗi ngày một lần;
+chưa từng ghi nhận thì không báo. Cuối job ghi thời điểm chạy và bước lỗi cho màn Sức khỏe hệ thống.
+
 ```bash
 sudo cp /opt/dnl-crm/ops/staging/dnl-jobs-daily.service /opt/dnl-crm/ops/staging/dnl-jobs-daily.timer /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -707,6 +710,68 @@ Muốn chắc bản dump nạp lại được thì diễn tập khôi phục ở
 | ---------- | ---------------------------------------------- | ---------------------------------------------- |
 | staging    | 7 bản hằng ngày (`BACKUP_KEEP=7`)              | dữ liệu ẩn danh, nạp lại được từ máy dev       |
 | production | 30 bản hằng ngày + 12 bản hằng tháng (ADR-002) | mã hóa, vùng khác, **thử khôi phục mỗi tháng** và ghi biên bản; bật PITR nếu dùng Postgres managed |
+
+---
+
+### 9.1 Sao lưu tệp đính kèm (kho R2) – K30
+
+Mục 9 chỉ sao lưu database, **không** gồm nội dung file trên R2. `ops/staging/backup-files.sh` chép kho R2 sang một
+**nhà cung cấp hoặc tài khoản khác** (ví dụ Backblaze B2), mã hóa bằng `rclone crypt`. Chỉ `copy --immutable`, không
+bao giờ `sync`: tệp bị xóa hay sửa ở kho gốc không làm mất bản đã sao; bản sao giữ mãi. Staging chỉ có file giả nên để
+tắt cũng được; production phải bật.
+
+> Script mới thử bằng một kho giả trên đĩa (container `rclone/rclone`), **chưa chạy với R2 và B2 thật**.
+
+Trên dashboard:
+
+- Cloudflare R2: tạo token **Object Read only** cho đúng bucket đang dùng (không dùng lại khóa của ứng dụng).
+- Đích: tạo bucket riêng và khóa **không có quyền xóa** (B2: application key chỉ `listBuckets`, `listFiles`,
+  `readFiles`, `writeFiles`).
+
+Trên máy chủ (cần rclone 1.59 trở lên cho `--metadata`; bản của `apt` cũ hơn thì cài theo trang rclone.org):
+
+```bash
+rclone version
+sudo rclone config
+```
+
+Tạo ba remote: `dnl-r2` (loại `s3`, provider Cloudflare, token chỉ đọc), `dnl-files` (đích) và `dnl-files-crypt`
+(loại `crypt`, `remote = dnl-files:<bucket>/files`, đặt mật khẩu và salt). **Chép mật khẩu và salt ra nơi ngoài VPS**
+(trình quản lý mật khẩu): mất là không khôi phục được. Rồi bật trong `.env.staging`:
+
+```bash
+echo 'BACKUP_FILES_SOURCE=dnl-r2:<tên bucket R2>' | sudo tee -a /opt/dnl-crm/.env.staging
+echo 'BACKUP_FILES_REMOTE=dnl-files-crypt:' | sudo tee -a /opt/dnl-crm/.env.staging
+sudo cp /opt/dnl-crm/ops/staging/dnl-backup-files.service /opt/dnl-crm/ops/staging/dnl-backup-files.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dnl-backup-files.timer
+sudo systemctl start dnl-backup-files.service
+sudo journalctl -u dnl-backup-files -n 30 --no-pager
+```
+
+Chưa đặt hai biến thì service thoát êm và **không** ghi nhận gì (đừng đặt `HC_FILES_URL` khi chưa bật sao lưu).
+
+**Kiểm hằng tháng** (so nội dung đã giải mã với kho gốc):
+
+```bash
+sudo rclone cryptcheck dnl-r2:<tên bucket R2> dnl-files-crypt: --one-way
+```
+
+**Khôi phục** (dùng token R2 có quyền ghi, tạm thời; `--immutable` để không đè object đang có):
+
+```bash
+sudo rclone copy dnl-files-crypt: <remote R2 có quyền ghi>:<bucket> --immutable --metadata -v
+```
+
+Sau khôi phục, chạy "Đối chiếu tệp" ở màn Sức khỏe hệ thống (`GET /v1/system-health/file-checks`).
+
+**Báo lỗi sao lưu** (cả database và tệp) có ba lớp:
+
+1. healthchecks.io nhận `/fail` ngay khi service lỗi (mục 14.2).
+2. Script ghi kết quả vào database (`node dist/cli.js sao-luu:ghi <db|tep> <ok|loi>`), màn Sức khỏe hiển thị.
+3. `jobs:daily` báo Admin trong app khi lần gần nhất lỗi hoặc bản thành công cuối quá 36 giờ.
+
+Ghi trạng thái cần container `api` đang chạy; không ghi được thì script chỉ cảnh báo, bản sao lưu vẫn giữ nguyên.
 
 ---
 
@@ -1023,8 +1088,9 @@ Cũng bật theo dõi hạn chứng chỉ SSL nếu dịch vụ có.
 
 **Báo khi sao lưu hoặc job không chạy** (healthchecks.io, gói miễn phí): tạo hai check, `dnl-backup`
 (chu kỳ 1 ngày, grace 2 giờ) và `dnl-jobs-daily` (1 ngày, grace 2 giờ), dán URL ping vào
-`HC_BACKUP_URL` và `HC_JOBS_URL` trong `.env.staging`. Hai dịch vụ systemd gọi URL đó **sau khi chạy
-thành công** (`ExecStartPost`), nên check đỏ nghĩa là không chạy hoặc đã lỗi. Cập nhật file systemd:
+`HC_BACKUP_URL` và `HC_JOBS_URL` trong `.env.staging` (bật sao lưu tệp ở mục 9.1 thì thêm check `dnl-backup-files`,
+`HC_FILES_URL`). Dịch vụ systemd gọi URL đó **sau khi chạy
+thành công** (`ExecStartPost`) và gọi `<URL>/fail` khi lỗi (`ExecStopPost`), nên check đỏ nghĩa là không chạy hoặc đã lỗi. Cập nhật file systemd:
 
 ```bash
 sudo cp /opt/dnl-crm/ops/staging/dnl-backup.service /opt/dnl-crm/ops/staging/dnl-jobs-daily.service /etc/systemd/system/
@@ -1132,7 +1198,7 @@ R2 không có versioning. Ứng dụng giữ mọi phiên bản bằng khóa m�
 có token hoặc quyền dashboard vẫn xóa được: với production, cân nhắc **bucket lock** cho tiền tố
 `khach_hang/` (đã khóa thì không xóa được cho tới hết hạn khóa).
 
-Sao lưu database (mục 9) **không** gồm nội dung file trên R2.
+Sao lưu database (mục 9) **không** gồm nội dung file trên R2; sao lưu file ở mục 9.1.
 
 ## 17. Email gửi qua Resend (S7-M3 lát a)
 

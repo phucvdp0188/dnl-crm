@@ -59,3 +59,5 @@ export * from './lai-lo.js';
 export * from './de-xuat.js';
 export * from './bao-cao-nv.js';
 export * from './ban-giao.js';
+export * from './huong-dan.js';
+export * from './suc-khoe.js';
