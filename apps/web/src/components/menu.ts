@@ -7,7 +7,8 @@ export interface MucMenu {
   ten: string;
   icon: TenBieuTuong;
   nhom: '' | 'Bán hàng' | 'Triển khai' | 'Tài chính' | 'Hệ thống';
-  quyen?: MaQuyen;
+  /** Nhiều mã: có một trong số đó là thấy. */
+  quyen?: MaQuyen | MaQuyen[];
   /** Ẩn với tài khoản mảng Pháp lý (API chặn hoặc không có dữ liệu cho mảng này). */
   khongPhapLy?: boolean;
 }
@@ -72,6 +73,14 @@ export const MENU: MucMenu[] = [
     quyen: 'HH_QL',
   },
   { href: '/commissions', ten: 'Hoa hồng', icon: 'tien', nhom: 'Tài chính', quyen: 'HH_QL' },
+  { href: '/cash-entries', ten: 'Sổ thu chi', icon: 'phieu', nhom: 'Tài chính', quyen: 'CN_XEM' },
+  {
+    href: '/profit-loss',
+    ten: 'Lãi lỗ',
+    icon: 'bao_cao',
+    nhom: 'Tài chính',
+    quyen: ['GIA_NHAP', 'DT_QL'],
+  },
   { href: '/users', ten: 'Người dùng', icon: 'khien', nhom: 'Hệ thống', quyen: 'ND_QL' },
   { href: '/settings', ten: 'Cài đặt', icon: 'banh_rang', nhom: 'Hệ thống' },
 ];
@@ -80,4 +89,7 @@ export const MENU: MucMenu[] = [
 export const MENU_DAY = ['/', '/customers', '/work-board', '/receivables', '/leads'];
 
 export const menuTheoQuyen = (quyen: readonly string[], phapLy = false) =>
-  MENU.filter((m) => (!m.quyen || quyen.includes(m.quyen)) && !(phapLy && m.khongPhapLy));
+  MENU.filter(
+    (m) =>
+      (!m.quyen || [m.quyen].flat().some((q) => quyen.includes(q))) && !(phapLy && m.khongPhapLy),
+  );

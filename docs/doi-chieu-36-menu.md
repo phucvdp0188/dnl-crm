@@ -56,8 +56,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 27 | Công nợ | 11 | 4 | 0 | Phần lớn đã có |
 | 28 | Đối tác & phải trả | 1 | 2 | 0 | Một phần |
 | 29 | Người giới thiệu | 1 | 1 | 0 | Một phần |
-| 30 | Sổ thu chi | 0 | 3 | 0 | Một phần |
-| 31 | Lãi lỗ | 0 | 1 | 0 | Một phần |
+| 30 | Sổ thu chi | 2 | 1 | 0 | Phần lớn đã có |
+| 31 | Lãi lỗ | 1 | 0 | 0 | Phần lớn đã có |
 | 32 | Người dùng | 4 | 0 | 0 | Phần lớn đã có |
 | 33 | Sao lưu dữ liệu | 1 | 1 | 2 | Một phần |
 | 34 | Cài đặt | 10 | 2 | 2 | Phần lớn đã có |
@@ -408,15 +408,15 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Danh sách, lọc, Excel | 🟡 | S84: `GET /v1/cash-entries` (lọc loại, đối tượng, hình thức, khoản mục, ngày, `q`; tổng thu, chi, tồn); web và Excel ở K21 |
-| Phiếu thu/chi khác (loại, số tiền, ngày, hình thức, đối tượng, khoản mục, tệp, nội dung) | 🟡 | S84: `POST /v1/cash-entries`, tệp loại `thu_chi`; web ở K21 |
-| Hủy / điều chỉnh phiếu | 🟡 | S84: `PATCH`, `POST /{id}:cancel` (xóa mềm, tính lại đơn và công nợ); web ở K21 |
+| Danh sách, lọc, Excel | ✅ | S84: `GET /v1/cash-entries`; S85: `W/cash-entries` (`features/thu-chi`): lọc, tổng thu/chi/tồn, Excel |
+| Phiếu thu/chi khác (loại, số tiền, ngày, hình thức, đối tượng, khoản mục, tệp, nội dung) | 🟡 | S84: API; S85: `W/cash-entries` lập phiếu, đính tệp. Đối tượng "Nhân viên" chỉ chọn được khi có `ND_QL` (API chưa trả mã nhân viên) |
+| Hủy / điều chỉnh phiếu | ✅ | S84: `PATCH`, `:cancel`; S85: sửa, hủy theo `muc_sua`, `duoc_huy`, `can_ly_do` |
 
 ### 31. Lãi lỗ
 
 | Tính năng | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Từ tháng–đến tháng, cùng kỳ, CSV; doanh thu theo nhóm, giảm trừ, giá vốn, lợi nhuận gộp, chi phí theo khoản mục, lợi nhuận, dòng tiền | 🟡 | S84: `GET /v1/profit-loss` (golden `docs/golden-test-lai-lo.md`, chờ duyệt); web và CSV ở K21 |
+| Từ tháng–đến tháng, cùng kỳ, CSV; doanh thu theo nhóm, giảm trừ, giá vốn, lợi nhuận gộp, chi phí theo khoản mục, lợi nhuận, dòng tiền | ✅ | S84: `GET /v1/profit-loss` (golden đã duyệt 2026-12-25); S85: `W/profit-loss`, xuất Excel thay CSV |
 
 ## Hệ thống (32–36)
 
