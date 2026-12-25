@@ -731,7 +731,7 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ## 8. Lộ trình hoàn thiện và tiến độ
 
-Cập nhật ngày 2026-12-25, đến S90 (trên `main` đã có K01–K22, S52, S61–S90; migration mới nhất là `0034`). Cập nhật lại mục này mỗi khi một phiên được merge.
+Cập nhật ngày 2026-12-25, đến S93 (tính cả K23; migration mới nhất là `0036`). Cập nhật lại mục này mỗi khi một phiên được merge.
 Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
 [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
@@ -743,8 +743,8 @@ và không tính vào bảng dưới.
 | Thước đo | Đã xong | Tổng | Tỷ lệ |
 | --- | ---: | ---: | ---: |
 | Hạng mục kế hoạch **trước chuyển hẳn** | 28 | 30 | **93%** |
-| Toàn bộ hạng mục kế hoạch | 29 | 43 | 67% |
-| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 160 | 216 dòng | khoảng 74% |
+| Toàn bộ hạng mục kế hoạch | 30 | 43 | 70% |
+| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 161 | 216 dòng | khoảng 75% |
 
 "Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
 ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S68 merge). Phiên S52 (API Tổng quan bổ sung) và S70–S78 (giao diện, khối PDF, bộ mẫu và lệnh nạp, trình bày PDF, thông tin công ty) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
@@ -757,11 +757,13 @@ và không tính vào bảng dưới.
 | 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 6/6: K12–K17 | Hết (xem việc còn treo ở 8.4) | Có (menu 11 đã làm ở K14, K15) |
 | 3. Tích hợp | Email, website, Zalo | 8/9: lát x, a, b, c, d, e, f, g | **1:** h (chuyển hẳn; S69 mới chuẩn bị runbook) | Có |
 | 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 4/4: K18–K21 | Hết | Có (chốt 2026-12-24) |
-| 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 1/13: K22 (API) | **12:** K23–K31, K33–K35 | Không (K32 đã bỏ) |
+| 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 2/13: K22, K23 (API) | **11:** K24–K31, K33–K35 | Không (K32 đã bỏ) |
 
 K33 (trong chặng 5) đã rút khỏi phạm vi bắt buộc trước chuyển hẳn, làm sau (chủ dự án chốt 2026-12-23, câu M1 của [`runbook-cutover.md`](runbook-cutover.md)).
 
 K22 (đề xuất nội bộ, menu 18; S88): ngày 2026-12-25 chủ dự án yêu cầu làm ngay. K22 **không** vì thế thành điều kiện chuyển hẳn. API, domain, ETL đã merge; còn web (K24). Xem [`handover/S88.md`](handover/S88.md), [`handover/S91.md`](handover/S91.md).
+
+K23 (báo cáo công việc, bàn giao, menu 25, 26; S93): API, domain, ETL; còn web (K24). Staging cần `db:migrate` (0035, 0036). K23 không thành điều kiện chuyển hẳn. Xem [`handover/S93.md`](handover/S93.md).
 
 Thứ tự tiếp theo: các việc trước chuyển hẳn ở 8.3, 8.4 và lát h. Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
@@ -794,14 +796,14 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 - Sau S64: bấm thử Email khách trên staging (chi tiết công việc, gửi hàng loạt, cài đặt). Xem [`handover/S64.md`](handover/S64.md).
 - Sau S68: đặt `WEB_KET_NOI_KHOA` trên staging, thử bằng `web:ky-thu` (runbook mục 19) rồi xem Cài đặt → Website. Xem [`handover/S68.md`](handover/S68.md).
 
-- Trước chuyển hẳn (S69, [`runbook-cutover.md`](runbook-cutover.md) mục 10): màn bật năm công tắc job (G1: API đã có ở S87, còn web; xem [`handover/S87.md`](handover/S87.md)); ETL chuyển cài đặt `Zalo*`, `EmailCV_*` hoặc sửa ADR-010 (G2); sửa hàng rào hoặc tài liệu Zalo `gia` trên staging (G8); khối PDF (G10): S71 đã vẽ 16 khối, còn ba khối mẫu đối tác và logo; khối chưa vẽ nay in dòng đỏ và API trả `canh_bao`. Xem [`handover/S69.md`](handover/S69.md).
+- Trước chuyển hẳn (S69, [`runbook-cutover.md`](runbook-cutover.md) mục 10): màn bật công tắc job (G1: API đã có ở S87, còn web; xem [`handover/S87.md`](handover/S87.md)); ETL chuyển cài đặt `Zalo*`, `EmailCV_*` hoặc sửa ADR-010 (G2); sửa hàng rào hoặc tài liệu Zalo `gia` trên staging (G8); khối PDF (G10): S71 đã vẽ 16 khối, còn ba khối mẫu đối tác và logo; khối chưa vẽ nay in dòng đỏ và API trả `canh_bao`. Xem [`handover/S69.md`](handover/S69.md).
 
 - Q23 (chốt 2026-12-23, phương án c): đổi nút gửi của hai UX Block "Dự toán" sang plugin, giữ phần tính dự toán, **trước Go** ([`runbook-cutover.md`](runbook-cutover.md) bước T10). Chưa chắc action `dnlc_lead` nhận được dữ liệu dự toán, phải xem mã plugin trước.
 
 - Văn bản (S71, S73): web chưa hiện `canh_bao`, và chỉ lập văn bản từ màn hợp đồng; chín thiếu sót của bộ dựng ghi ở [`handover/S73.md`](handover/S73.md) (dấu gạch đầu dòng, ngắt trang khối ký, biên bản thanh lý không tự lấy số liệu…).
 - Trên staging: nhập cài đặt `DiaDanh`, xuất thử PDF từng mẫu (bộ mẫu đã nạp).
 - Soạn báo giá và các màn xử lý đặc thù chưa chia nhóm hộp thoại, biểu mẫu (S70, S74).
-- Sau S87 (web): màn năm công tắc job; ô chọn nhà cung cấp trên dòng báo giá "NCC thu trực tiếp". Xem [`handover/S87.md`](handover/S87.md).
+- Sau S87 (web): màn công tắc job (sáu từ S93); ô chọn nhà cung cấp trên dòng báo giá "NCC thu trực tiếp". Xem [`handover/S87.md`](handover/S87.md).
 
 **Chờ chủ dự án**
 

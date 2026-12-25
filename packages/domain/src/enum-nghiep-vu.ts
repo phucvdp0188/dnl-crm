@@ -235,6 +235,36 @@ export const ENUM_NGHIEP_VU = {
   TT_DX: tao_enum(['Chờ duyệt', 'Cần bổ sung', 'Đã duyệt', 'Đã chi', 'Từ chối', 'Đã hủy']),
   CHE_DO_DX: tao_enum(['Nối tiếp', 'Song song']),
   NHOM_DX: tao_enum(['Nhân sự', 'Tài chính', 'Hành chính', 'Nghiệp vụ', 'Khác']),
+  // K23: báo cáo công việc, bàn giao (Config.js:E)
+  LOAI_KY_NV: tao_enum(['Tuần', 'Tháng', 'Quý', 'Năm']),
+  TT_BCNV: tao_enum(['Nháp', 'Đã gửi', 'Đã xem']),
+  TT_BGNV: tao_enum(['Nháp', 'Đã chốt', 'Đã chuyển giao']),
+  TT_BGKH: tao_enum(['Nháp', 'Đã bàn giao']),
+  LY_DO_BGKH: tao_enum([
+    'Kết thúc hợp đồng',
+    'Khách tự làm kế toán',
+    'Chuyển sang đơn vị khác',
+    'Bàn giao định kỳ',
+    'Khách yêu cầu',
+    'Khác',
+  ]),
+  HINH_THUC_HS: tao_enum([
+    'Bản gốc',
+    'Bản sao',
+    'File điện tử',
+    'Bản gốc + file điện tử',
+    'Thiết bị',
+  ]),
+  NGUON_BG: tao_enum([
+    '',
+    'Báo cáo đã nộp',
+    'Chứng từ đã nhận',
+    'Chữ ký số',
+    'Tài khoản đăng nhập',
+    'Hợp đồng',
+    'Giấy phép KD',
+    'Gói hóa đơn điện tử',
+  ]),
   // Phí định kỳ, công nợ, đối chiếu, nhắc nợ (S7-CN, ADR-007) – xem `enum-cong-no.ts`.
   ...ENUM_CONG_NO,
   // Việc định kỳ, Bảng việc, báo cáo thuế (S7-M2, ADR-008) – xem `enum-viec-dinh-ky.ts`.

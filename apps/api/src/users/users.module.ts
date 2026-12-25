@@ -9,5 +9,6 @@ import { UserAccountsService } from './user-accounts.service.js';
   imports: [AuthModule],
   controllers: [UserAccountsController],
   providers: [UserAccountsService, IdempotencyService],
+  exports: [UserAccountsService],
 })
 export class UsersModule {}

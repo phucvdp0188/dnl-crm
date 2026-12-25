@@ -1,5 +1,5 @@
 /**
- * Tiêu đề cột thật (đúng thứ tự trên Sheet) của 45 sheet đã chuyển, chép từ `docs/input/headers.csv`
+ * Tiêu đề cột thật (đúng thứ tự trên Sheet) của 47 sheet đã chuyển, chép từ `docs/input/headers.csv`
  * (đọc 2026-11-27, không có dữ liệu khách). Test `spec.test.ts` giữ hai nơi khớp nhau.
  * Sheet lưu trữ `*_LT` không có trên thanh tab nên không khai ở đây: xem `SHEET_LUU_TRU`.
  */
@@ -992,6 +992,27 @@ export const TIEU_DE_SHEET: Readonly<Record<string, readonly string[]>> = {
     'NgayChot',
     'GhiChu',
   ],
+  BaoCaoNV: [
+    'MaBCNV',
+    'MaND',
+    'LoaiKy',
+    'Ky',
+    'TuNgay',
+    'DenNgay',
+    'SoLieu',
+    'KetQua',
+    'KhoKhan',
+    'KeHoach',
+    'DeXuat',
+    'TrangThai',
+    'NguoiNhan',
+    'NgayGui',
+    'NhanXet',
+    'NguoiXem',
+    'NgayXem',
+    'DaGuiEmail',
+  ],
+  CH_MauBanGiao: ['ID', 'ThuTu', 'Nhom', 'TenHoSo', 'DonVi', 'HinhThuc', 'NguonDuLieu', 'KichHoat'],
 };
 
 export const SHEET_PILOT = Object.keys(TIEU_DE_SHEET);
@@ -1003,6 +1024,9 @@ export const SHEET_PILOT = Object.keys(TIEU_DE_SHEET);
  */
 export const SHEET_THAM_CHIEU: Readonly<Record<string, readonly string[]>> = {
   KPI_Chot: ['ID', 'MaTT1', 'MaTT2'],
+  // Biên bản bàn giao có 0 dòng lúc đọc (K23): chỉ đếm để cảnh báo nếu export có dữ liệu.
+  BanGiaoNV: ['MaBG'],
+  BanGiaoKH: ['MaBG'],
 };
 
 /**

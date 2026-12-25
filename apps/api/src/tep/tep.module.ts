@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { BanGiaoModule } from '../ban-giao/ban-giao.module.js';
 import { DeXuatModule } from '../de-xuat/de-xuat.module.js';
 import { BaoCaoModule } from '../bao-cao/bao-cao.module.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
@@ -12,7 +13,7 @@ import { KhoFile } from './kho-file.js';
 import { FilesController } from './tep.controller.js';
 import { TepService } from './tep.service.js';
 
-/** File tải lên kho S3-compatible (ADR-003): chứng từ, báo cáo thuế, bản ký hợp đồng, công việc, dự án, gói HĐĐT, sổ thu chi. */
+/** File tải lên kho S3-compatible (ADR-003): chứng từ, báo cáo thuế, bản ký hợp đồng, công việc, dự án, gói HĐĐT, sổ thu chi, biên bản bàn giao. */
 @Module({
   imports: [
     AuthModule,
@@ -23,6 +24,7 @@ import { TepService } from './tep.service.js';
     HoSoModule,
     ThuChiModule,
     DeXuatModule,
+    BanGiaoModule,
   ],
   controllers: [FilesController],
   providers: [TepService, KhoFile, IdempotencyService],

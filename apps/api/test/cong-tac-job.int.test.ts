@@ -22,6 +22,7 @@ const TAT = {
   nhac_bao_cao: false,
   nhac_gia_han: false,
   nhac_hddt: false,
+  nhac_bao_cao_nv: false,
 };
 
 const xem = (ai = 'AD') => w.call(ai, 'GET', '/v1/settings/jobs');
@@ -37,7 +38,7 @@ const nhatKy = () =>
   w.tdb.db.select().from(auditLog).where(eq(auditLog.action, 'cai_dat.cong_tac_job'));
 
 describe('công tắc job', () => {
-  it('chưa cài thì tắt cả năm; chỉ người có CAIDAT xem và đổi', async () => {
+  it('chưa cài thì tắt cả sáu; chỉ người có CAIDAT xem và đổi', async () => {
     const r = await xem();
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expectSchema('JobSwitches', r, 200);
@@ -75,7 +76,7 @@ describe('công tắc job', () => {
     expect((await chayHangNgay(w.tdb.db)).nhac_bao_cao_bat).toBe(false);
   });
 
-  it('cả năm công tắc bật thì job thấy bật', async () => {
+  it('cả sáu công tắc bật thì job thấy bật', async () => {
     const tatCaBat = Object.fromEntries(Object.keys(TAT).map((k) => [k, true]));
     expect((await sua(tatCaBat)).body).toEqual(tatCaBat);
     expect(await chayHangNgay(w.tdb.db)).toMatchObject({
@@ -84,6 +85,7 @@ describe('công tắc job', () => {
       nhac_bao_cao_bat: true,
       nhac_gia_han_bat: true,
       nhac_hddt_bat: true,
+      nhac_bao_cao_nv_bat: true,
     });
   });
 

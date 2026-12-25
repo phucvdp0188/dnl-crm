@@ -4,6 +4,10 @@ import type { DbOrTx } from '../db/client.js';
 /** Tiền tố và độ đệm như `Config.js:SCHEMA`; trùng `tools/migrate/src/mapping/spec.ts`. */
 const BANG = {
   'sys.users': { tienTo: 'ND', doDem: 3 },
+  'ops.bao_cao_nv': { tienTo: 'BN', doDem: 5 },
+  'ops.ban_giao_nv': { tienTo: 'BGNV', doDem: 4 },
+  'ops.ban_giao_kh': { tienTo: 'BGKH', doDem: 5 },
+  'ops.mau_ban_giao': { tienTo: 'MB', doDem: 3 },
   'crm.doi_tac': { tienTo: 'DT', doDem: 3 },
   'crm.nguoi_gioi_thieu': { tienTo: 'GT', doDem: 4 },
   'sales.gioi_thieu_dt': { tienTo: 'GTD', doDem: 5 },

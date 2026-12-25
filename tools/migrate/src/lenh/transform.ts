@@ -1,4 +1,5 @@
 import { MA_QUYEN, MA_TRAN_MAC_DINH, type MaQuyen } from '@dnl/domain';
+import { chuyen_bao_cao_nv } from './bao-cao-nv.js';
 import { chuyen_de_xuat, chuyen_loai_de_xuat, COT_BINH_LUAN_DX } from './de-xuat.js';
 import path from 'node:path';
 import { chuan_mat_khau, chuan_mot_la_true, salt_hop_le, tach_danh_sach } from '../chuan-hoa.js';
@@ -341,6 +342,7 @@ const MAC_DINH_COT: Record<string, number | string> = {
   'crm.goi_hddt.so_da_dung_dau_ky': 0,
   'crm.goi_hddt.trang_thai': 'dang_dung',
   'crm.co_quan_quan_ly.thu_tu': 0,
+  'ops.mau_ban_giao.thu_tu': 0,
 };
 
 function chuyen_con(con: BangConSpec, dong: Dong, id_cha: string, ctx: NguCanh): BanGhi[] {
@@ -548,6 +550,9 @@ export function transform(
         const loai = new Map((bang.get('ops.loai_de_xuat') ?? []).map((l) => [String(l.id), l]));
         bo = chuyen_de_xuat(ban_ghi, ctx, loai);
       }
+      if (!bo && spec.sheet === 'BaoCaoNV') {
+        bo = chuyen_bao_cao_nv(ban_ghi, ctx, bang.get(spec.dich) ?? []);
+      }
       if (bo) {
         tk.so_bo++;
         issues.them({ muc_do: 'loi', bang: spec.sheet, code, ma_loi: BO_DONG, thong_diep: bo });
@@ -690,6 +695,17 @@ export function transform(
     do_dem: b.do_dem,
     seq: seq_cu.get(b.sheet) ?? null,
   }));
+
+  for (const sheet of ['BanGiaoNV', 'BanGiaoKH']) {
+    const so = sheets.get(sheet)?.dong.length ?? 0;
+    if (so === 0) continue;
+    issues.them({
+      muc_do: 'canh_bao',
+      bang: sheet,
+      ma_loi: 'khong_chuyen',
+      thong_diep: `${so} biên bản chưa được chuyển: báo lại để bổ sung ETL trước khi chuyển hẳn`,
+    });
+  }
 
   return {
     bang,

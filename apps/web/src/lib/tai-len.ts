@@ -16,6 +16,8 @@ export const QUYEN_TAI: Record<LoaiTep, MaQuyen> = {
   // Ai mở được dự án đều đính file vào trao đổi.
   du_an: 'DA_XEM',
   goi_hddt: 'HS_SUA',
+  ban_giao_nv: 'BG_NV',
+  ban_giao_kh: 'BG_KH',
 };
 
 export const laTep = (dong: string): boolean => THAM_CHIEU_TEP.test(dong.trim());

@@ -246,6 +246,20 @@
       "when": 1798168111276,
       "tag": "0034_de_xuat_fk_deferrable",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798184915557,
+      "tag": "0035_bao_cao_ban_giao",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798184929005,
+      "tag": "0036_bao_cao_ban_giao_fk_deferrable",
+      "breakpoints": true
     }
   ]
 }

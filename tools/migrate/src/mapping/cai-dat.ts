@@ -70,6 +70,9 @@ export const CAI_DAT_DUOC_CHUYEN: readonly string[] = [
   'ThoiGianThucHienDKKD',
   'HD_XetRang',
   'MauSoBaoGia',
+  // Báo cáo công việc, bàn giao (K23).
+  'BCNV_BatBuoc',
+  'BB_KH_CamKet',
 ];
 
 const DUOC_CHUYEN = new Set(CAI_DAT_DUOC_CHUYEN);
@@ -119,6 +122,7 @@ const CONG_TAC_CHUOI = [
   'NhacBaoCaoTuDong',
   'NhacGiaHanTuDong',
   'NhacHddtTuDong',
+  'NhacBaoCaoNvTuDong',
 ];
 
 export const CONG_TAC_JOB: readonly string[] = [...Object.keys(CONG_TAC_JSON), ...CONG_TAC_CHUOI];

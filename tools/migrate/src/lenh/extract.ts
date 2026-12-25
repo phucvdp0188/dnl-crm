@@ -139,7 +139,8 @@ export async function lenh_extract(tc: TuyChonExtract) {
   for (const [ten, cot] of Object.entries(SHEET_THAM_CHIEU)) {
     const s = sheets.get(ten);
     const thieu = s ? cot.filter((c) => !s.cot.includes(c)) : [];
-    if (!s || thieu.length > 0) {
+    // Sheet bàn giao chỉ để cảnh báo ở transform; vắng thì không mất gì.
+    if ((!s || thieu.length > 0) && ten === 'KPI_Chot') {
       issues.them({
         muc_do: 'canh_bao',
         bang: ten,

@@ -3414,7 +3414,7 @@ export interface paths {
         head?: never;
         /**
          * Bật, tắt công tắc của jobs:daily (CAIDAT)
-         * @description Chỉ gửi công tắc cần đổi; phản hồi là trạng thái cả năm. Có hiệu lực từ lần chạy job kế tiếp. PATCH tự lặp lại an toàn; chỉ thay đổi thật mới ghi nhật ký. Nhắc nợ, rủi ro nợ, email theo công việc và Zalo có API riêng.
+         * @description Chỉ gửi công tắc cần đổi; phản hồi là trạng thái cả sáu. Có hiệu lực từ lần chạy job kế tiếp. PATCH tự lặp lại an toàn; chỉ thay đổi thật mới ghi nhật ký. Nhắc nợ, rủi ro nợ, email theo công việc và Zalo có API riêng.
          */
         patch: operations["updateJobSwitches"];
         trace?: never;
@@ -5425,6 +5425,340 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff-reports/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kỳ hiện tại và kỳ trước của từng loại */
+        get: operations["listStaffReportPeriods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách báo cáo công việc, mã mới trước */
+        get: operations["listStaffReports"];
+        put?: never;
+        /** Lập báo cáo công việc (BCNV_LAP) */
+        post: operations["createStaffReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một báo cáo công việc */
+        get: operations["getStaffReport"];
+        put?: never;
+        post?: never;
+        /** Xóa mềm bản nháp (BCNV_LAP) */
+        delete: operations["deleteStaffReport"];
+        options?: never;
+        head?: never;
+        /** Sửa bản nháp (BCNV_LAP) */
+        patch: operations["updateStaffReport"];
+        trace?: never;
+    };
+    "/v1/staff-reports/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PDF báo cáo công việc */
+        get: operations["getStaffReportPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff-reports/{id}:refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tính lại số liệu của bản nháp (BCNV_LAP) */
+        post: operations["refreshStaffReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff-reports/{id}:send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi báo cáo: chụp số lần cuối, từ đây không tính lại (BCNV_LAP) */
+        post: operations["sendStaffReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff-reports/{id}:review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhận xét báo cáo đã gửi của người khác (BCNV_XEM) */
+        post: operations["reviewStaffReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff-handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách biên bản bàn giao công việc, mã mới trước */
+        get: operations["listStaffHandovers"];
+        put?: never;
+        /** Lập biên bản bàn giao công việc (BG_NV) */
+        post: operations["createStaffHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff-handovers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một biên bản bàn giao công việc */
+        get: operations["getStaffHandover"];
+        put?: never;
+        post?: never;
+        /** Xóa mềm bản nháp (BG_NV) */
+        delete: operations["deleteStaffHandover"];
+        options?: never;
+        head?: never;
+        /** Sửa bản nháp (BG_NV) */
+        patch: operations["updateStaffHandover"];
+        trace?: never;
+    };
+    "/v1/staff-handovers/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PDF biên bản bàn giao công việc */
+        get: operations["getStaffHandoverPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff-handovers/{id}:lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chốt biên bản, đóng băng số liệu (BG_NV) */
+        post: operations["lockStaffHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff-handovers/{id}:transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chuyển khách, việc, phiếu, vai phối hợp và giám sát (CV_GIAO; khóa tài khoản cần ND_QL) */
+        post: operations["transferStaffHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customer-handovers/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục hồ sơ gợi ý của một khách (BG_KH) */
+        get: operations["suggestCustomerHandover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customer-handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách biên bản bàn giao hồ sơ, mã mới trước */
+        get: operations["listCustomerHandovers"];
+        put?: never;
+        /** Lập biên bản bàn giao hồ sơ (BG_KH) */
+        post: operations["createCustomerHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customer-handovers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một biên bản bàn giao hồ sơ */
+        get: operations["getCustomerHandover"];
+        put?: never;
+        post?: never;
+        /** Xóa mềm bản nháp (BG_KH) */
+        delete: operations["deleteCustomerHandover"];
+        options?: never;
+        head?: never;
+        /** Sửa bản nháp (BG_KH) */
+        patch: operations["updateCustomerHandover"];
+        trace?: never;
+    };
+    "/v1/customer-handovers/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PDF biên bản bàn giao hồ sơ */
+        get: operations["getCustomerHandoverPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customer-handovers/{id}:complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác nhận đã bàn giao; thanh lý và kết thúc dịch vụ cần KH_SUA; không đụng việc nội bộ */
+        post: operations["completeCustomerHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/handover-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mẫu danh mục bàn giao hồ sơ */
+        get: operations["listHandoverTemplates"];
+        /** Lưu cả bộ mẫu (CAIDAT) */
+        put: operations["saveHandoverTemplates"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/settings/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Loại báo cáo bắt buộc và điều khoản mặc định */
+        get: operations["getHandoverSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa cài đặt (CAIDAT) */
+        patch: operations["updateHandoverSettings"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6089,7 +6423,7 @@ export interface components {
          * @description Loại bản ghi nhận tệp ở API; gồm `FileTarget` và gói hóa đơn điện tử (K08).
          * @enum {string}
          */
-        FileOwner: "chung_tu" | "bao_cao" | "hop_dong" | "cong_viec" | "du_an" | "goi_hddt" | "thu_chi" | "de_xuat";
+        FileOwner: "chung_tu" | "bao_cao" | "hop_dong" | "cong_viec" | "du_an" | "goi_hddt" | "thu_chi" | "de_xuat" | "ban_giao_nv" | "ban_giao_kh";
         FileCreate: {
             loai: components["schemas"]["FileOwner"];
             /** Format: uuid */
@@ -11422,6 +11756,8 @@ export interface components {
             nhac_gia_han: boolean;
             /** @description Nhắc mua thêm hóa đơn điện tử. */
             nhac_hddt: boolean;
+            /** @description Nhắc nhân viên nộp báo cáo công việc. */
+            nhac_bao_cao_nv: boolean;
         };
         JobSwitchesPatch: {
             lap_phi?: boolean;
@@ -11429,6 +11765,7 @@ export interface components {
             nhac_bao_cao?: boolean;
             nhac_gia_han?: boolean;
             nhac_hddt?: boolean;
+            nhac_bao_cao_nv?: boolean;
         };
         CompanyProfile: {
             ten: string;
@@ -12890,6 +13227,454 @@ export interface components {
             /** Format: uuid */
             id: string;
             code: string;
+        };
+        /** @enum {string} */
+        StaffReportPeriodType: "tuan" | "thang" | "quy" | "nam";
+        /** @enum {string} */
+        StaffReportStatus: "nhap" | "da_gui" | "da_xem";
+        /** @enum {string} */
+        StaffHandoverStatus: "nhap" | "da_chot" | "da_chuyen_giao";
+        /** @enum {string} */
+        CustomerHandoverStatus: "nhap" | "da_ban_giao";
+        /** @enum {string} */
+        CustomerHandoverReason: "ket_thuc_hop_dong" | "khach_tu_lam_ke_toan" | "chuyen_sang_don_vi_khac" | "ban_giao_dinh_ky" | "khach_yeu_cau" | "khac";
+        StaffStatsTask: {
+            ma: string;
+            ma_kh: string | null;
+            ten_kh: string | null;
+            tieu_de: string | null;
+            danh_muc: string;
+            /** Format: date */
+            han_xu_ly: string | null;
+            /** Format: date */
+            ngay_hoan_thanh: string | null;
+            trang_thai: string | null;
+            tien_do: number;
+            qua_han: boolean;
+        };
+        StaffStatsFiling: {
+            ma: string;
+            ma_kh: string | null;
+            ten_kh: string | null;
+            loai_bc: string | null;
+            ky: string | null;
+            /** Format: date */
+            han_nop: string | null;
+            trang_thai: string | null;
+        };
+        StaffStatsCustomers: {
+            tong: number;
+            dang_hop_tac: number;
+        };
+        StaffStatsTasks: {
+            hoan_thanh: number;
+            dung_han: number;
+            ty_le_dung_han: number | null;
+            moi_giao: number;
+            dang_mo: number;
+            qua_han: number;
+            phoi_hop: number;
+            theo_danh_muc: {
+                [key: string]: number;
+            };
+        };
+        StaffStatsFilings: {
+            da_nop: number;
+            hoan_tat: number;
+            dang_xu_ly: number;
+        };
+        StaffStatsMoney: {
+            da_thu: number;
+            so_phieu_thu: number;
+            cong_no_con_lai: number;
+        };
+        /** @description Số liệu chụp của một nhân viên; bản chuyển từ hệ cũ giữ tên nhân viên, khách lúc chụp. */
+        StaffStats: {
+            /** Format: date */
+            tu: string;
+            /** Format: date */
+            den: string;
+            /** Format: date-time */
+            tinh_luc: string;
+            khach: components["schemas"]["StaffStatsCustomers"];
+            cong_viec: components["schemas"]["StaffStatsTasks"];
+            bao_cao: components["schemas"]["StaffStatsFilings"];
+            tai_chinh: components["schemas"]["StaffStatsMoney"];
+            chung_tu_thieu: number;
+            ds_hoan_thanh: components["schemas"]["StaffStatsTask"][];
+            ds_dang_mo: components["schemas"]["StaffStatsTask"][];
+            ds_bao_cao_dang: components["schemas"]["StaffStatsFiling"][];
+        };
+        StaffHandoverCustomer: {
+            ma: string;
+            ten: string | null;
+            mst: string | null;
+            tinh_trang: string | null;
+            trang_thai: string | null;
+            ky_ke_khai: string | null;
+            viec_mo: number;
+            bao_cao_dang: number;
+            cong_no: number;
+            chung_tu_thieu: number;
+            token_vp: number;
+        };
+        StaffHandoverRole: {
+            ma: string;
+            ten_kh: string | null;
+            tieu_de: string | null;
+            /** @enum {string} */
+            vai_tro: "Giám sát" | "Phối hợp";
+            nguoi_thuc_hien: string | null;
+            /** Format: date */
+            han_xu_ly: string | null;
+        };
+        StaffHandoverStats: {
+            /** Format: date */
+            tu: string;
+            /** Format: date */
+            den: string;
+            /** Format: date-time */
+            tinh_luc: string;
+            khach: components["schemas"]["StaffStatsCustomers"];
+            cong_viec: components["schemas"]["StaffStatsTasks"];
+            bao_cao: components["schemas"]["StaffStatsFilings"];
+            tai_chinh: components["schemas"]["StaffStatsMoney"];
+            chung_tu_thieu: number;
+            ds_hoan_thanh: components["schemas"]["StaffStatsTask"][];
+            ds_dang_mo: components["schemas"]["StaffStatsTask"][];
+            ds_bao_cao_dang: components["schemas"]["StaffStatsFiling"][];
+            ds_khach: components["schemas"]["StaffHandoverCustomer"][];
+            ds_phoi_hop: components["schemas"]["StaffHandoverRole"][];
+        };
+        StaffReportRights: {
+            sua: boolean;
+            gui: boolean;
+            nhan_xet: boolean;
+            xoa: boolean;
+        };
+        StaffReport: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            nhan_vien_id: string | null;
+            ten_nhan_vien: string | null;
+            loai_ky: components["schemas"]["StaffReportPeriodType"];
+            ky: string;
+            ky_text: string;
+            /** Format: date */
+            tu_ngay: string;
+            /** Format: date */
+            den_ngay: string;
+            so_lieu: components["schemas"]["StaffStats"];
+            ket_qua: string | null;
+            kho_khan: string | null;
+            ke_hoach: string | null;
+            de_xuat: string | null;
+            trang_thai: components["schemas"]["StaffReportStatus"];
+            /** Format: uuid */
+            nguoi_nhan: string | null;
+            ten_nguoi_nhan: string | null;
+            /** Format: date-time */
+            ngay_gui: string | null;
+            nhan_xet: string | null;
+            /** Format: uuid */
+            nguoi_xem: string | null;
+            ten_nguoi_xem: string | null;
+            /** Format: date-time */
+            ngay_xem: string | null;
+            quyen: components["schemas"]["StaffReportRights"];
+        };
+        StaffReportList: {
+            rows: components["schemas"]["StaffReport"][];
+            next_cursor: string | null;
+        };
+        StaffReportCreate: {
+            /** Format: uuid */
+            nhan_vien_id?: string;
+            loai_ky: components["schemas"]["StaffReportPeriodType"];
+            ky: string;
+            ket_qua?: string | null;
+            kho_khan?: string | null;
+            ke_hoach?: string | null;
+            de_xuat?: string | null;
+            /** Format: uuid */
+            nguoi_nhan?: string | null;
+        };
+        StaffReportUpdate: {
+            ket_qua?: string | null;
+            kho_khan?: string | null;
+            ke_hoach?: string | null;
+            de_xuat?: string | null;
+            /** Format: uuid */
+            nguoi_nhan?: string | null;
+        };
+        StaffReportReview: {
+            nhan_xet?: string | null;
+        };
+        StaffReportPeriod: {
+            loai_ky: components["schemas"]["StaffReportPeriodType"];
+            ky: string;
+            ky_text: string;
+            /** Format: date */
+            tu: string;
+            /** Format: date */
+            den: string;
+        };
+        StaffReportPeriods: {
+            rows: components["schemas"]["StaffReportPeriod"][];
+        };
+        StaffHandoverRemaining: {
+            /** @enum {string} */
+            loai: "nv_phap_ly" | "truong_nhom" | "du_an";
+            ma: string;
+            ten: string | null;
+        };
+        StaffHandoverResult: {
+            cong_viec: number;
+            khach_hang: number;
+            bao_cao: number;
+            phoi_hop: number;
+            giam_sat: number;
+            con_gan: components["schemas"]["StaffHandoverRemaining"][];
+        };
+        StaffHandover: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            nguoi_giao: string | null;
+            ten_nguoi_giao: string | null;
+            /** Format: uuid */
+            nguoi_nhan: string | null;
+            ten_nguoi_nhan: string | null;
+            /** Format: uuid */
+            nguoi_xac_nhan: string | null;
+            ten_nguoi_xac_nhan: string | null;
+            ly_do: string | null;
+            /** Format: date */
+            ngay_ban_giao: string | null;
+            /** Format: date */
+            tu_ngay: string;
+            /** Format: date */
+            tinh_den_ngay: string;
+            so_lieu: components["schemas"]["StaffHandoverStats"];
+            noi_dung_khac: string | null;
+            trang_thai: components["schemas"]["StaffHandoverStatus"];
+            /** Format: date-time */
+            ngay_chuyen_giao: string | null;
+            khoa_tai_khoan: boolean;
+            ket_qua: components["schemas"]["StaffHandoverResult"] | null;
+            file_ky: string | null;
+            /** Format: uuid */
+            nguoi_lap: string | null;
+            ten_nguoi_lap: string | null;
+            /** Format: date-time */
+            ngay_lap: string | null;
+        };
+        StaffHandoverList: {
+            rows: components["schemas"]["StaffHandover"][];
+            next_cursor: string | null;
+        };
+        StaffHandoverCreate: {
+            /** Format: uuid */
+            nguoi_giao: string;
+            /** Format: uuid */
+            nguoi_nhan: string;
+            /** Format: uuid */
+            nguoi_xac_nhan?: string | null;
+            ly_do?: string | null;
+            /** Format: date */
+            ngay_ban_giao?: string | null;
+            /** Format: date */
+            tu_ngay?: string;
+            /** Format: date */
+            tinh_den_ngay?: string;
+            noi_dung_khac?: string | null;
+            khoa_tai_khoan?: boolean;
+        };
+        StaffHandoverUpdate: {
+            /** Format: uuid */
+            nguoi_nhan?: string;
+            /** Format: uuid */
+            nguoi_xac_nhan?: string | null;
+            ly_do?: string | null;
+            /** Format: date */
+            ngay_ban_giao?: string | null;
+            /** Format: date */
+            tu_ngay?: string;
+            /** Format: date */
+            tinh_den_ngay?: string;
+            noi_dung_khac?: string | null;
+            khoa_tai_khoan?: boolean;
+            file_ky?: string | null;
+        };
+        StaffHandoverTransfer: {
+            khoa_tai_khoan?: boolean;
+        };
+        HandoverRow: {
+            nhom: string;
+            ten_ho_so: string;
+            ky_nam: string;
+            so_luong: string;
+            don_vi: string;
+            hinh_thuc: string;
+            ghi_chu: string;
+        };
+        HandoverRows: {
+            rows: components["schemas"]["HandoverRow"][];
+        };
+        CustomerHandover: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_khach: string | null;
+            ten_khach: string | null;
+            ly_do: components["schemas"]["CustomerHandoverReason"];
+            /** Format: date */
+            ngay_ban_giao: string;
+            tu_ky: string | null;
+            den_ky: string | null;
+            /** Format: uuid */
+            nguoi_giao: string | null;
+            ten_nguoi_giao: string | null;
+            ben_nhan: string | null;
+            chuc_vu_nhan: string | null;
+            sdt_nhan: string | null;
+            chi_tiet: components["schemas"]["HandoverRow"][];
+            cam_ket: string | null;
+            trang_thai: components["schemas"]["CustomerHandoverStatus"];
+            file_ky: string | null;
+            /** Format: uuid */
+            nguoi_lap: string | null;
+            ten_nguoi_lap: string | null;
+            /** Format: date-time */
+            ngay_lap: string | null;
+            ghi_chu: string | null;
+        };
+        CustomerHandoverOutcome: {
+            thanh_ly: boolean;
+            ket_thuc_dich_vu: number;
+        };
+        CustomerHandoverCompleted: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            khach_hang_id: string;
+            ma_khach: string | null;
+            ten_khach: string | null;
+            ly_do: components["schemas"]["CustomerHandoverReason"];
+            /** Format: date */
+            ngay_ban_giao: string;
+            tu_ky: string | null;
+            den_ky: string | null;
+            /** Format: uuid */
+            nguoi_giao: string | null;
+            ten_nguoi_giao: string | null;
+            ben_nhan: string | null;
+            chuc_vu_nhan: string | null;
+            sdt_nhan: string | null;
+            chi_tiet: components["schemas"]["HandoverRow"][];
+            cam_ket: string | null;
+            trang_thai: components["schemas"]["CustomerHandoverStatus"];
+            file_ky: string | null;
+            /** Format: uuid */
+            nguoi_lap: string | null;
+            ten_nguoi_lap: string | null;
+            /** Format: date-time */
+            ngay_lap: string | null;
+            ghi_chu: string | null;
+            ket_qua: components["schemas"]["CustomerHandoverOutcome"];
+        };
+        CustomerHandoverList: {
+            rows: components["schemas"]["CustomerHandover"][];
+            next_cursor: string | null;
+        };
+        CustomerHandoverCreate: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            ly_do?: components["schemas"]["CustomerHandoverReason"];
+            /** Format: date */
+            ngay_ban_giao?: string;
+            tu_ky?: string | null;
+            den_ky?: string | null;
+            /** Format: uuid */
+            nguoi_giao?: string | null;
+            ben_nhan?: string | null;
+            chuc_vu_nhan?: string | null;
+            sdt_nhan?: string | null;
+            chi_tiet?: components["schemas"]["HandoverRow"][];
+            cam_ket?: string | null;
+            ghi_chu?: string | null;
+        };
+        CustomerHandoverUpdate: {
+            ly_do?: components["schemas"]["CustomerHandoverReason"];
+            /** Format: date */
+            ngay_ban_giao?: string;
+            tu_ky?: string | null;
+            den_ky?: string | null;
+            /** Format: uuid */
+            nguoi_giao?: string | null;
+            ben_nhan?: string | null;
+            chuc_vu_nhan?: string | null;
+            sdt_nhan?: string | null;
+            chi_tiet?: components["schemas"]["HandoverRow"][];
+            cam_ket?: string | null;
+            ghi_chu?: string | null;
+            file_ky?: string | null;
+        };
+        CustomerHandoverComplete: {
+            thanh_ly?: boolean;
+            ket_thuc_dich_vu?: boolean;
+            file_ky?: string | null;
+        };
+        HandoverTemplate: {
+            /** Format: uuid */
+            id: string | null;
+            thu_tu: number;
+            nhom: string;
+            ten_ho_so: string;
+            don_vi: string;
+            /** @enum {string} */
+            hinh_thuc: "ban_goc" | "ban_sao" | "file_dien_tu" | "ban_goc_file_dien_tu" | "thiet_bi";
+            /** @enum {string|null} */
+            nguon: "bao_cao_da_nop" | "chung_tu_da_nhan" | "chu_ky_so" | "tai_khoan_dang_nhap" | "hop_dong" | "giay_phep_kd" | "goi_hoa_don_dien_tu" | null;
+            kich_hoat: boolean;
+        };
+        HandoverTemplates: {
+            mac_dinh: boolean;
+            rows: components["schemas"]["HandoverTemplate"][];
+        };
+        HandoverTemplateInput: {
+            /** Format: uuid */
+            id?: string;
+            thu_tu: number;
+            nhom: string;
+            ten_ho_so: string;
+            don_vi?: string;
+            /** @enum {string} */
+            hinh_thuc: "ban_goc" | "ban_sao" | "file_dien_tu" | "ban_goc_file_dien_tu" | "thiet_bi";
+            /** @enum {string|null} */
+            nguon?: "bao_cao_da_nop" | "chung_tu_da_nhan" | "chu_ky_so" | "tai_khoan_dang_nhap" | "hop_dong" | "giay_phep_kd" | "goi_hoa_don_dien_tu" | null;
+            kich_hoat?: boolean;
+        };
+        HandoverTemplatesSave: {
+            rows: components["schemas"]["HandoverTemplateInput"][];
+        };
+        HandoverSettings: {
+            bao_cao_bat_buoc: components["schemas"]["StaffReportPeriodType"][];
+            cam_ket: string;
+        };
+        HandoverSettingsPatch: {
+            bao_cao_bat_buoc?: components["schemas"]["StaffReportPeriodType"][];
+            cam_ket?: string | null;
         };
     };
     responses: {
@@ -24662,6 +25447,910 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    listStaffReportPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffReportPeriods"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listStaffReports: {
+        parameters: {
+            query?: {
+                nhan_vien_id?: string;
+                loai_ky?: components["schemas"]["StaffReportPeriodType"];
+                trang_thai?: components["schemas"]["StaffReportStatus"];
+                ky?: string;
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffReportList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createStaffReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffReportCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getStaffReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffReport"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteStaffReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateStaffReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffReportUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    getStaffReportPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    refreshStaffReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    sendStaffReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffReportUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    reviewStaffReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffReportReview"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listStaffHandovers: {
+        parameters: {
+            query?: {
+                nguoi_giao?: string;
+                nguoi_nhan?: string;
+                trang_thai?: components["schemas"]["StaffHandoverStatus"];
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffHandoverList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createStaffHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffHandoverCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffHandover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getStaffHandover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffHandover"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteStaffHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateStaffHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffHandoverUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffHandover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    getStaffHandoverPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    lockStaffHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffHandover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    transferStaffHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffHandoverTransfer"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffHandover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    suggestCustomerHandover: {
+        parameters: {
+            query: {
+                khach_hang_id: string;
+                tu_ky?: string;
+                den_ky?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverRows"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listCustomerHandovers: {
+        parameters: {
+            query?: {
+                khach_hang_id?: string;
+                trang_thai?: components["schemas"]["CustomerHandoverStatus"];
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerHandoverList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createCustomerHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerHandoverCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerHandover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getCustomerHandover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerHandover"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    deleteCustomerHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    updateCustomerHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerHandoverUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerHandover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    getCustomerHandoverPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    completeCustomerHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerHandoverComplete"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerHandoverCompleted"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listHandoverTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverTemplates"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    saveHandoverTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverTemplatesSave"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverTemplates"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getHandoverSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverSettings"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateHandoverSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
 }

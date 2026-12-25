@@ -18,6 +18,8 @@
  * khi cài đặt `NhacGiaHanTuDong` bật — mặc định tắt đến khi chuyển hẳn module.
  * Bước `nhac_hddt` (K08): thay `hddt_reminders_`; khách còn dưới 50 số hóa đơn điện tử thì tạo việc và thông báo
  * trong app, chỉ khi cài đặt `NhacHddtTuDong` bật — mặc định tắt.
+ * Bước `nhac_bao_cao_nv` (K23): thay `bcnv_reminders_`, chỉ thông báo trong app; chỉ khi `NhacBaoCaoNvTuDong`
+ * bật — mặc định tắt đến khi công ty dùng menu 25 trên hệ mới.
  * Bước `email_khach_cong_viec` (S7-M3 lát f): thay `mk_daily_`; xếp thư lần 1 trong tháng cho việc của mẫu đặt
  * "Tự động", chỉ khi cài đặt `EmailCV_TuDong` bật — mặc định tắt đến khi chuyển hẳn, để hai hệ không cùng gửi.
  */
@@ -45,6 +47,7 @@ import { dongTinQuaHan, xoaNoiDungCu } from '../tich-hop/hang-doi/tin-di.worker.
 import { nhacBaoCao } from '../bao-cao/nhac-bao-cao.js';
 import { nhacGiaHan } from '../gia-han-dich-vu/viec-nhac.js';
 import { nhacHddt } from '../ho-so/nhac-hddt.js';
+import { nhacNopBaoCaoNv } from '../ban-giao/nhac-nop.js';
 import { guiEmailCongViecTuDong } from '../ops/email-cong-viec.js';
 
 const ACTOR = defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI', 'CN_LAP', 'CN_THU', 'CN_DUYET']);
@@ -107,6 +110,10 @@ export interface KetQuaHangNgay {
   nhac_hddt_viec: number;
   nhac_hddt_thong_bao: number;
   nhac_hddt_loi: boolean;
+  /** Cài đặt `NhacBaoCaoNvTuDong` có bật không (K23). */
+  nhac_bao_cao_nv_bat: boolean;
+  nhac_bao_cao_nv_thong_bao: number;
+  nhac_bao_cao_nv_loi: boolean;
 }
 
 export interface PhuThuocHangNgay {
@@ -169,6 +176,9 @@ export async function chayHangNgay(
       nhac_hddt_viec: 0,
       nhac_hddt_thong_bao: 0,
       nhac_hddt_loi: false,
+      nhac_bao_cao_nv_bat: false,
+      nhac_bao_cao_nv_thong_bao: 0,
+      nhac_bao_cao_nv_loi: false,
     };
 
     const bg = await tx
@@ -321,6 +331,21 @@ export async function chayHangNgay(
     ket_qua.nhac_hddt_loi = true;
     process.stderr.write(
       `Nhắc hóa đơn điện tử lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua\n`,
+    );
+  }
+  // Transaction riêng: nhắc nộp báo cáo công việc lỗi không đụng các bước khác.
+  try {
+    await db.transaction(async (tx) => {
+      await khoaGhi(tx, 'jobs.daily.nhac_bao_cao_nv');
+      ket_qua.nhac_bao_cao_nv_bat = await caiDatBat(tx, 'NhacBaoCaoNvTuDong');
+      if (!ket_qua.nhac_bao_cao_nv_bat) return;
+      ket_qua.nhac_bao_cao_nv_thong_bao = await nhacNopBaoCaoNv(tx, homNay);
+    });
+  } catch (e) {
+    ket_qua.nhac_bao_cao_nv_thong_bao = 0;
+    ket_qua.nhac_bao_cao_nv_loi = true;
+    process.stderr.write(
+      `Nhắc nộp báo cáo công việc lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua\n`,
     );
   }
   // Transaction riêng: lập phí lỗi không làm mất các bước trên, cũng không chặn dọn push phía sau.
