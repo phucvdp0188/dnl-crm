@@ -7346,7 +7346,7 @@ paths:
       operationId: updateJobSwitches
       summary: Bật, tắt công tắc của jobs:daily (CAIDAT)
       description: >-
-        Chỉ gửi công tắc cần đổi; phản hồi là trạng thái cả năm. Có hiệu lực từ lần chạy job kế tiếp. PATCH tự lặp lại
+        Chỉ gửi công tắc cần đổi; phản hồi là trạng thái cả sáu. Có hiệu lực từ lần chạy job kế tiếp. PATCH tự lặp lại
         an toàn; chỉ thay đổi thật mới ghi nhật ký. Nhắc nợ, rủi ro nợ, email theo công việc và Zalo có API riêng.
       tags: [settings]
       requestBody:
@@ -11669,6 +11669,639 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
+  /v1/staff-reports/periods:
+    get:
+      operationId: listStaffReportPeriods
+      summary: 'Kỳ hiện tại và kỳ trước của từng loại'
+      tags: [staff-reports]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffReportPeriods' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/staff-reports:
+    get:
+      operationId: listStaffReports
+      summary: 'Danh sách báo cáo công việc, mã mới trước'
+      tags: [staff-reports]
+      parameters:
+        - { name: nhan_vien_id, in: query, required: false, schema: { type: string, format: uuid } }
+        - {
+            name: loai_ky,
+            in: query,
+            required: false,
+            schema: { $ref: '#/components/schemas/StaffReportPeriodType' },
+          }
+        - {
+            name: trang_thai,
+            in: query,
+            required: false,
+            schema: { $ref: '#/components/schemas/StaffReportStatus' },
+          }
+        - { name: ky, in: query, required: false, schema: { type: string, maxLength: 10 } }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffReportList' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createStaffReport
+      summary: 'Lập báo cáo công việc (BCNV_LAP)'
+      tags: [staff-reports]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffReportCreate' }
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffReport' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/staff-reports/{id}:
+    get:
+      operationId: getStaffReport
+      summary: 'Một báo cáo công việc'
+      tags: [staff-reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffReport' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateStaffReport
+      summary: 'Sửa bản nháp (BCNV_LAP)'
+      tags: [staff-reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffReportUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffReport' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: deleteStaffReport
+      summary: 'Xóa mềm bản nháp (BCNV_LAP)'
+      tags: [staff-reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Thành công
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/staff-reports/{id}/pdf:
+    get:
+      operationId: getStaffReportPdf
+      summary: 'PDF báo cáo công việc'
+      tags: [staff-reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/staff-reports/{id}:refresh:
+    post:
+      operationId: refreshStaffReport
+      summary: 'Tính lại số liệu của bản nháp (BCNV_LAP)'
+      tags: [staff-reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffReport' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/staff-reports/{id}:send:
+    post:
+      operationId: sendStaffReport
+      summary: 'Gửi báo cáo: chụp số lần cuối, từ đây không tính lại (BCNV_LAP)'
+      tags: [staff-reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffReportUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffReport' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/staff-reports/{id}:review:
+    post:
+      operationId: reviewStaffReport
+      summary: 'Nhận xét báo cáo đã gửi của người khác (BCNV_XEM)'
+      tags: [staff-reports]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffReportReview' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffReport' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/staff-handovers:
+    get:
+      operationId: listStaffHandovers
+      summary: 'Danh sách biên bản bàn giao công việc, mã mới trước'
+      tags: [handovers]
+      parameters:
+        - { name: nguoi_giao, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: nguoi_nhan, in: query, required: false, schema: { type: string, format: uuid } }
+        - {
+            name: trang_thai,
+            in: query,
+            required: false,
+            schema: { $ref: '#/components/schemas/StaffHandoverStatus' },
+          }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffHandoverList' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createStaffHandover
+      summary: 'Lập biên bản bàn giao công việc (BG_NV)'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffHandoverCreate' }
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffHandover' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/staff-handovers/{id}:
+    get:
+      operationId: getStaffHandover
+      summary: 'Một biên bản bàn giao công việc'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffHandover' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateStaffHandover
+      summary: 'Sửa bản nháp (BG_NV)'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffHandoverUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffHandover' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: deleteStaffHandover
+      summary: 'Xóa mềm bản nháp (BG_NV)'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Thành công
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/staff-handovers/{id}/pdf:
+    get:
+      operationId: getStaffHandoverPdf
+      summary: 'PDF biên bản bàn giao công việc'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/staff-handovers/{id}:lock:
+    post:
+      operationId: lockStaffHandover
+      summary: 'Chốt biên bản, đóng băng số liệu (BG_NV)'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffHandover' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/staff-handovers/{id}:transfer:
+    post:
+      operationId: transferStaffHandover
+      summary: 'Chuyển khách, việc, phiếu, vai phối hợp và giám sát (CV_GIAO; khóa tài khoản cần ND_QL)'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffHandoverTransfer' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffHandover' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/customer-handovers/suggestions:
+    get:
+      operationId: suggestCustomerHandover
+      summary: 'Danh mục hồ sơ gợi ý của một khách (BG_KH)'
+      tags: [handovers]
+      parameters:
+        - { name: khach_hang_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: tu_ky, in: query, required: false, schema: { type: string } }
+        - { name: den_ky, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HandoverRows' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/customer-handovers:
+    get:
+      operationId: listCustomerHandovers
+      summary: 'Danh sách biên bản bàn giao hồ sơ, mã mới trước'
+      tags: [handovers]
+      parameters:
+        - {
+            name: khach_hang_id,
+            in: query,
+            required: false,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            name: trang_thai,
+            in: query,
+            required: false,
+            schema: { $ref: '#/components/schemas/CustomerHandoverStatus' },
+          }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerHandoverList' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createCustomerHandover
+      summary: 'Lập biên bản bàn giao hồ sơ (BG_KH)'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerHandoverCreate' }
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerHandover' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/customer-handovers/{id}:
+    get:
+      operationId: getCustomerHandover
+      summary: 'Một biên bản bàn giao hồ sơ'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerHandover' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateCustomerHandover
+      summary: 'Sửa bản nháp (BG_KH)'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerHandoverUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerHandover' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: deleteCustomerHandover
+      summary: 'Xóa mềm bản nháp (BG_KH)'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Thành công
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/customer-handovers/{id}/pdf:
+    get:
+      operationId: getCustomerHandoverPdf
+      summary: 'PDF biên bản bàn giao hồ sơ'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/customer-handovers/{id}:complete:
+    post:
+      operationId: completeCustomerHandover
+      summary: 'Xác nhận đã bàn giao; thanh lý và kết thúc dịch vụ cần KH_SUA; không đụng việc nội bộ'
+      tags: [handovers]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerHandoverComplete' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerHandoverCompleted' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/handover-templates:
+    get:
+      operationId: listHandoverTemplates
+      summary: 'Mẫu danh mục bàn giao hồ sơ'
+      tags: [handovers]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HandoverTemplates' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: saveHandoverTemplates
+      summary: 'Lưu cả bộ mẫu (CAIDAT)'
+      tags: [handovers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HandoverTemplatesSave' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HandoverTemplates' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/settings/handover:
+    get:
+      operationId: getHandoverSettings
+      summary: 'Loại báo cáo bắt buộc và điều khoản mặc định'
+      tags: [settings]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HandoverSettings' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateHandoverSettings
+      summary: 'Sửa cài đặt (CAIDAT)'
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HandoverSettingsPatch' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HandoverSettings' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth:
@@ -12898,7 +13531,19 @@ components:
     FileOwner:
       description: Loại bản ghi nhận tệp ở API; gồm `FileTarget` và gói hóa đơn điện tử (K08).
       type: string
-      enum: [chung_tu, bao_cao, hop_dong, cong_viec, du_an, goi_hddt, thu_chi, de_xuat]
+      enum:
+        [
+          chung_tu,
+          bao_cao,
+          hop_dong,
+          cong_viec,
+          du_an,
+          goi_hddt,
+          thu_chi,
+          de_xuat,
+          ban_giao_nv,
+          ban_giao_kh,
+        ]
     FileCreate:
       type: object
       required: [loai, doi_tuong_id, ten_file, kich_thuoc]
@@ -24158,13 +24803,14 @@ components:
     JobSwitches:
       type: object
       additionalProperties: false
-      required: [lap_phi, sinh_viec, nhac_bao_cao, nhac_gia_han, nhac_hddt]
+      required: [lap_phi, sinh_viec, nhac_bao_cao, nhac_gia_han, nhac_hddt, nhac_bao_cao_nv]
       properties:
         lap_phi: { type: boolean, description: Lập phí dịch vụ định kỳ vào công nợ. }
         sinh_viec: { type: boolean, description: Sinh công việc định kỳ. }
         nhac_bao_cao: { type: boolean, description: Nhắc hạn nộp báo cáo. }
         nhac_gia_han: { type: boolean, description: Nhắc gia hạn chữ ký số và dịch vụ có thời hạn. }
         nhac_hddt: { type: boolean, description: Nhắc mua thêm hóa đơn điện tử. }
+        nhac_bao_cao_nv: { type: boolean, description: Nhắc nhân viên nộp báo cáo công việc. }
     JobSwitchesPatch:
       type: object
       additionalProperties: false
@@ -24174,6 +24820,7 @@ components:
         nhac_bao_cao: { type: boolean }
         nhac_gia_han: { type: boolean }
         nhac_hddt: { type: boolean }
+        nhac_bao_cao_nv: { type: boolean }
     CompanyProfile:
       type: object
       additionalProperties: false
@@ -26684,3 +27331,701 @@ components:
       properties:
         id: { type: string, format: uuid }
         code: { type: string }
+    StaffReportPeriodType:
+      type: string
+      enum: [tuan, thang, quy, nam]
+    StaffReportStatus:
+      type: string
+      enum: [nhap, da_gui, da_xem]
+    StaffHandoverStatus:
+      type: string
+      enum: [nhap, da_chot, da_chuyen_giao]
+    CustomerHandoverStatus:
+      type: string
+      enum: [nhap, da_ban_giao]
+    CustomerHandoverReason:
+      type: string
+      enum:
+        [
+          ket_thuc_hop_dong,
+          khach_tu_lam_ke_toan,
+          chuyen_sang_don_vi_khac,
+          ban_giao_dinh_ky,
+          khach_yeu_cau,
+          khac,
+        ]
+    StaffStatsTask:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          ma,
+          ma_kh,
+          ten_kh,
+          tieu_de,
+          danh_muc,
+          han_xu_ly,
+          ngay_hoan_thanh,
+          trang_thai,
+          tien_do,
+          qua_han,
+        ]
+      properties:
+        ma: { type: string }
+        ma_kh: { type: [string, 'null'] }
+        ten_kh: { type: [string, 'null'] }
+        tieu_de: { type: [string, 'null'] }
+        danh_muc: { type: string }
+        han_xu_ly: { type: [string, 'null'], format: date }
+        ngay_hoan_thanh: { type: [string, 'null'], format: date }
+        trang_thai: { type: [string, 'null'] }
+        tien_do: { type: number }
+        qua_han: { type: boolean }
+    StaffStatsFiling:
+      type: object
+      additionalProperties: false
+      required: [ma, ma_kh, ten_kh, loai_bc, ky, han_nop, trang_thai]
+      properties:
+        ma: { type: string }
+        ma_kh: { type: [string, 'null'] }
+        ten_kh: { type: [string, 'null'] }
+        loai_bc: { type: [string, 'null'] }
+        ky: { type: [string, 'null'] }
+        han_nop: { type: [string, 'null'], format: date }
+        trang_thai: { type: [string, 'null'] }
+    StaffStatsCustomers:
+      type: object
+      additionalProperties: false
+      required: [tong, dang_hop_tac]
+      properties:
+        tong: { type: integer }
+        dang_hop_tac: { type: integer }
+    StaffStatsTasks:
+      type: object
+      additionalProperties: false
+      required:
+        [hoan_thanh, dung_han, ty_le_dung_han, moi_giao, dang_mo, qua_han, phoi_hop, theo_danh_muc]
+      properties:
+        hoan_thanh: { type: integer }
+        dung_han: { type: integer }
+        ty_le_dung_han: { type: [integer, 'null'] }
+        moi_giao: { type: integer }
+        dang_mo: { type: integer }
+        qua_han: { type: integer }
+        phoi_hop: { type: integer }
+        theo_danh_muc: { type: object, additionalProperties: { type: integer } }
+    StaffStatsFilings:
+      type: object
+      additionalProperties: false
+      required: [da_nop, hoan_tat, dang_xu_ly]
+      properties:
+        da_nop: { type: integer }
+        hoan_tat: { type: integer }
+        dang_xu_ly: { type: integer }
+    StaffStatsMoney:
+      type: object
+      additionalProperties: false
+      required: [da_thu, so_phieu_thu, cong_no_con_lai]
+      properties:
+        da_thu: { type: integer }
+        so_phieu_thu: { type: integer }
+        cong_no_con_lai: { type: integer }
+    StaffStats:
+      type: object
+      additionalProperties: false
+      description: Số liệu chụp của một nhân viên; bản chuyển từ hệ cũ giữ tên nhân viên, khách lúc chụp.
+      required:
+        [
+          tu,
+          den,
+          tinh_luc,
+          khach,
+          cong_viec,
+          bao_cao,
+          tai_chinh,
+          chung_tu_thieu,
+          ds_hoan_thanh,
+          ds_dang_mo,
+          ds_bao_cao_dang,
+        ]
+      properties:
+        tu: { type: string, format: date }
+        den: { type: string, format: date }
+        tinh_luc: { type: string, format: date-time }
+        khach: { $ref: '#/components/schemas/StaffStatsCustomers' }
+        cong_viec: { $ref: '#/components/schemas/StaffStatsTasks' }
+        bao_cao: { $ref: '#/components/schemas/StaffStatsFilings' }
+        tai_chinh: { $ref: '#/components/schemas/StaffStatsMoney' }
+        chung_tu_thieu: { type: integer }
+        ds_hoan_thanh: { type: array, items: { $ref: '#/components/schemas/StaffStatsTask' } }
+        ds_dang_mo: { type: array, items: { $ref: '#/components/schemas/StaffStatsTask' } }
+        ds_bao_cao_dang: { type: array, items: { $ref: '#/components/schemas/StaffStatsFiling' } }
+    StaffHandoverCustomer:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          ma,
+          ten,
+          mst,
+          tinh_trang,
+          trang_thai,
+          ky_ke_khai,
+          viec_mo,
+          bao_cao_dang,
+          cong_no,
+          chung_tu_thieu,
+          token_vp,
+        ]
+      properties:
+        ma: { type: string }
+        ten: { type: [string, 'null'] }
+        mst: { type: [string, 'null'] }
+        tinh_trang: { type: [string, 'null'] }
+        trang_thai: { type: [string, 'null'] }
+        ky_ke_khai: { type: [string, 'null'] }
+        viec_mo: { type: integer }
+        bao_cao_dang: { type: integer }
+        cong_no: { type: integer }
+        chung_tu_thieu: { type: integer }
+        token_vp: { type: integer }
+    StaffHandoverRole:
+      type: object
+      additionalProperties: false
+      required: [ma, ten_kh, tieu_de, vai_tro, nguoi_thuc_hien, han_xu_ly]
+      properties:
+        ma: { type: string }
+        ten_kh: { type: [string, 'null'] }
+        tieu_de: { type: [string, 'null'] }
+        vai_tro: { type: string, enum: ['Giám sát', 'Phối hợp'] }
+        nguoi_thuc_hien: { type: [string, 'null'] }
+        han_xu_ly: { type: [string, 'null'], format: date }
+    StaffHandoverStats:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          tu,
+          den,
+          tinh_luc,
+          khach,
+          cong_viec,
+          bao_cao,
+          tai_chinh,
+          chung_tu_thieu,
+          ds_hoan_thanh,
+          ds_dang_mo,
+          ds_bao_cao_dang,
+          ds_khach,
+          ds_phoi_hop,
+        ]
+      properties:
+        tu: { type: string, format: date }
+        den: { type: string, format: date }
+        tinh_luc: { type: string, format: date-time }
+        khach: { $ref: '#/components/schemas/StaffStatsCustomers' }
+        cong_viec: { $ref: '#/components/schemas/StaffStatsTasks' }
+        bao_cao: { $ref: '#/components/schemas/StaffStatsFilings' }
+        tai_chinh: { $ref: '#/components/schemas/StaffStatsMoney' }
+        chung_tu_thieu: { type: integer }
+        ds_hoan_thanh: { type: array, items: { $ref: '#/components/schemas/StaffStatsTask' } }
+        ds_dang_mo: { type: array, items: { $ref: '#/components/schemas/StaffStatsTask' } }
+        ds_bao_cao_dang: { type: array, items: { $ref: '#/components/schemas/StaffStatsFiling' } }
+        ds_khach: { type: array, items: { $ref: '#/components/schemas/StaffHandoverCustomer' } }
+        ds_phoi_hop: { type: array, items: { $ref: '#/components/schemas/StaffHandoverRole' } }
+    StaffReportRights:
+      type: object
+      additionalProperties: false
+      required: [sua, gui, nhan_xet, xoa]
+      properties:
+        sua: { type: boolean }
+        gui: { type: boolean }
+        nhan_xet: { type: boolean }
+        xoa: { type: boolean }
+    StaffReport:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          nhan_vien_id,
+          ten_nhan_vien,
+          loai_ky,
+          ky,
+          ky_text,
+          tu_ngay,
+          den_ngay,
+          so_lieu,
+          ket_qua,
+          kho_khan,
+          ke_hoach,
+          de_xuat,
+          trang_thai,
+          nguoi_nhan,
+          ten_nguoi_nhan,
+          ngay_gui,
+          nhan_xet,
+          nguoi_xem,
+          ten_nguoi_xem,
+          ngay_xem,
+          quyen,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        nhan_vien_id: { type: [string, 'null'], format: uuid }
+        ten_nhan_vien: { type: [string, 'null'] }
+        loai_ky: { $ref: '#/components/schemas/StaffReportPeriodType' }
+        ky: { type: string }
+        ky_text: { type: string }
+        tu_ngay: { type: string, format: date }
+        den_ngay: { type: string, format: date }
+        so_lieu: { $ref: '#/components/schemas/StaffStats' }
+        ket_qua: { type: [string, 'null'] }
+        kho_khan: { type: [string, 'null'] }
+        ke_hoach: { type: [string, 'null'] }
+        de_xuat: { type: [string, 'null'] }
+        trang_thai: { $ref: '#/components/schemas/StaffReportStatus' }
+        nguoi_nhan: { type: [string, 'null'], format: uuid }
+        ten_nguoi_nhan: { type: [string, 'null'] }
+        ngay_gui: { type: [string, 'null'], format: date-time }
+        nhan_xet: { type: [string, 'null'] }
+        nguoi_xem: { type: [string, 'null'], format: uuid }
+        ten_nguoi_xem: { type: [string, 'null'] }
+        ngay_xem: { type: [string, 'null'], format: date-time }
+        quyen: { $ref: '#/components/schemas/StaffReportRights' }
+    StaffReportList:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/StaffReport' } }
+        next_cursor: { type: [string, 'null'] }
+    StaffReportCreate:
+      type: object
+      additionalProperties: false
+      required: [loai_ky, ky]
+      properties:
+        nhan_vien_id: { type: string, format: uuid }
+        loai_ky: { $ref: '#/components/schemas/StaffReportPeriodType' }
+        ky: { type: string, minLength: 1, maxLength: 10 }
+        ket_qua: { type: [string, 'null'], maxLength: 4000 }
+        kho_khan: { type: [string, 'null'], maxLength: 4000 }
+        ke_hoach: { type: [string, 'null'], maxLength: 4000 }
+        de_xuat: { type: [string, 'null'], maxLength: 4000 }
+        nguoi_nhan: { type: [string, 'null'], format: uuid }
+    StaffReportUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        ket_qua: { type: [string, 'null'], maxLength: 4000 }
+        kho_khan: { type: [string, 'null'], maxLength: 4000 }
+        ke_hoach: { type: [string, 'null'], maxLength: 4000 }
+        de_xuat: { type: [string, 'null'], maxLength: 4000 }
+        nguoi_nhan: { type: [string, 'null'], format: uuid }
+    StaffReportReview:
+      type: object
+      additionalProperties: false
+      properties:
+        nhan_xet: { type: [string, 'null'], maxLength: 4000 }
+    StaffReportPeriod:
+      type: object
+      additionalProperties: false
+      required: [loai_ky, ky, ky_text, tu, den]
+      properties:
+        loai_ky: { $ref: '#/components/schemas/StaffReportPeriodType' }
+        ky: { type: string }
+        ky_text: { type: string }
+        tu: { type: string, format: date }
+        den: { type: string, format: date }
+    StaffReportPeriods:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/StaffReportPeriod' } }
+    StaffHandoverRemaining:
+      type: object
+      additionalProperties: false
+      required: [loai, ma, ten]
+      properties:
+        loai: { type: string, enum: [nv_phap_ly, truong_nhom, du_an] }
+        ma: { type: string }
+        ten: { type: [string, 'null'] }
+    StaffHandoverResult:
+      type: object
+      additionalProperties: false
+      required: [cong_viec, khach_hang, bao_cao, phoi_hop, giam_sat, con_gan]
+      properties:
+        cong_viec: { type: integer }
+        khach_hang: { type: integer }
+        bao_cao: { type: integer }
+        phoi_hop: { type: integer }
+        giam_sat: { type: integer }
+        con_gan: { type: array, items: { $ref: '#/components/schemas/StaffHandoverRemaining' } }
+    StaffHandover:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          nguoi_giao,
+          ten_nguoi_giao,
+          nguoi_nhan,
+          ten_nguoi_nhan,
+          nguoi_xac_nhan,
+          ten_nguoi_xac_nhan,
+          ly_do,
+          ngay_ban_giao,
+          tu_ngay,
+          tinh_den_ngay,
+          so_lieu,
+          noi_dung_khac,
+          trang_thai,
+          ngay_chuyen_giao,
+          khoa_tai_khoan,
+          ket_qua,
+          file_ky,
+          nguoi_lap,
+          ten_nguoi_lap,
+          ngay_lap,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        nguoi_giao: { type: [string, 'null'], format: uuid }
+        ten_nguoi_giao: { type: [string, 'null'] }
+        nguoi_nhan: { type: [string, 'null'], format: uuid }
+        ten_nguoi_nhan: { type: [string, 'null'] }
+        nguoi_xac_nhan: { type: [string, 'null'], format: uuid }
+        ten_nguoi_xac_nhan: { type: [string, 'null'] }
+        ly_do: { type: [string, 'null'] }
+        ngay_ban_giao: { type: [string, 'null'], format: date }
+        tu_ngay: { type: string, format: date }
+        tinh_den_ngay: { type: string, format: date }
+        so_lieu: { $ref: '#/components/schemas/StaffHandoverStats' }
+        noi_dung_khac: { type: [string, 'null'] }
+        trang_thai: { $ref: '#/components/schemas/StaffHandoverStatus' }
+        ngay_chuyen_giao: { type: [string, 'null'], format: date-time }
+        khoa_tai_khoan: { type: boolean }
+        ket_qua: { oneOf: [{ $ref: '#/components/schemas/StaffHandoverResult' }, { type: 'null' }] }
+        file_ky: { type: [string, 'null'] }
+        nguoi_lap: { type: [string, 'null'], format: uuid }
+        ten_nguoi_lap: { type: [string, 'null'] }
+        ngay_lap: { type: [string, 'null'], format: date-time }
+    StaffHandoverList:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/StaffHandover' } }
+        next_cursor: { type: [string, 'null'] }
+    StaffHandoverCreate:
+      type: object
+      additionalProperties: false
+      required: [nguoi_giao, nguoi_nhan]
+      properties:
+        nguoi_giao: { type: string, format: uuid }
+        nguoi_nhan: { type: string, format: uuid }
+        nguoi_xac_nhan: { type: [string, 'null'], format: uuid }
+        ly_do: { type: [string, 'null'], maxLength: 200 }
+        ngay_ban_giao: { type: [string, 'null'], format: date }
+        tu_ngay: { type: string, format: date }
+        tinh_den_ngay: { type: string, format: date }
+        noi_dung_khac: { type: [string, 'null'], maxLength: 4000 }
+        khoa_tai_khoan: { type: boolean }
+    StaffHandoverUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        nguoi_nhan: { type: string, format: uuid }
+        nguoi_xac_nhan: { type: [string, 'null'], format: uuid }
+        ly_do: { type: [string, 'null'], maxLength: 200 }
+        ngay_ban_giao: { type: [string, 'null'], format: date }
+        tu_ngay: { type: string, format: date }
+        tinh_den_ngay: { type: string, format: date }
+        noi_dung_khac: { type: [string, 'null'], maxLength: 4000 }
+        khoa_tai_khoan: { type: boolean }
+        file_ky: { type: [string, 'null'], maxLength: 500 }
+    StaffHandoverTransfer:
+      type: object
+      additionalProperties: false
+      properties:
+        khoa_tai_khoan: { type: boolean }
+    HandoverRow:
+      type: object
+      additionalProperties: false
+      required: [nhom, ten_ho_so, ky_nam, so_luong, don_vi, hinh_thuc, ghi_chu]
+      properties:
+        nhom: { type: string, maxLength: 400 }
+        ten_ho_so: { type: string, maxLength: 400 }
+        ky_nam: { type: string, maxLength: 400 }
+        so_luong: { type: string, maxLength: 400 }
+        don_vi: { type: string, maxLength: 400 }
+        hinh_thuc: { type: string, maxLength: 400 }
+        ghi_chu: { type: string, maxLength: 400 }
+    HandoverRows:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/HandoverRow' } }
+    CustomerHandover:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          khach_hang_id,
+          ma_khach,
+          ten_khach,
+          ly_do,
+          ngay_ban_giao,
+          tu_ky,
+          den_ky,
+          nguoi_giao,
+          ten_nguoi_giao,
+          ben_nhan,
+          chuc_vu_nhan,
+          sdt_nhan,
+          chi_tiet,
+          cam_ket,
+          trang_thai,
+          file_ky,
+          nguoi_lap,
+          ten_nguoi_lap,
+          ngay_lap,
+          ghi_chu,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach: { type: [string, 'null'] }
+        ten_khach: { type: [string, 'null'] }
+        ly_do: { $ref: '#/components/schemas/CustomerHandoverReason' }
+        ngay_ban_giao: { type: string, format: date }
+        tu_ky: { type: [string, 'null'] }
+        den_ky: { type: [string, 'null'] }
+        nguoi_giao: { type: [string, 'null'], format: uuid }
+        ten_nguoi_giao: { type: [string, 'null'] }
+        ben_nhan: { type: [string, 'null'] }
+        chuc_vu_nhan: { type: [string, 'null'] }
+        sdt_nhan: { type: [string, 'null'] }
+        chi_tiet: { type: array, items: { $ref: '#/components/schemas/HandoverRow' } }
+        cam_ket: { type: [string, 'null'] }
+        trang_thai: { $ref: '#/components/schemas/CustomerHandoverStatus' }
+        file_ky: { type: [string, 'null'] }
+        nguoi_lap: { type: [string, 'null'], format: uuid }
+        ten_nguoi_lap: { type: [string, 'null'] }
+        ngay_lap: { type: [string, 'null'], format: date-time }
+        ghi_chu: { type: [string, 'null'] }
+    CustomerHandoverOutcome:
+      type: object
+      additionalProperties: false
+      required: [thanh_ly, ket_thuc_dich_vu]
+      properties:
+        thanh_ly: { type: boolean }
+        ket_thuc_dich_vu: { type: integer }
+    CustomerHandoverCompleted:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          khach_hang_id,
+          ma_khach,
+          ten_khach,
+          ly_do,
+          ngay_ban_giao,
+          tu_ky,
+          den_ky,
+          nguoi_giao,
+          ten_nguoi_giao,
+          ben_nhan,
+          chuc_vu_nhan,
+          sdt_nhan,
+          chi_tiet,
+          cam_ket,
+          trang_thai,
+          file_ky,
+          nguoi_lap,
+          ten_nguoi_lap,
+          ngay_lap,
+          ghi_chu,
+          ket_qua,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+        ma_khach: { type: [string, 'null'] }
+        ten_khach: { type: [string, 'null'] }
+        ly_do: { $ref: '#/components/schemas/CustomerHandoverReason' }
+        ngay_ban_giao: { type: string, format: date }
+        tu_ky: { type: [string, 'null'] }
+        den_ky: { type: [string, 'null'] }
+        nguoi_giao: { type: [string, 'null'], format: uuid }
+        ten_nguoi_giao: { type: [string, 'null'] }
+        ben_nhan: { type: [string, 'null'] }
+        chuc_vu_nhan: { type: [string, 'null'] }
+        sdt_nhan: { type: [string, 'null'] }
+        chi_tiet: { type: array, items: { $ref: '#/components/schemas/HandoverRow' } }
+        cam_ket: { type: [string, 'null'] }
+        trang_thai: { $ref: '#/components/schemas/CustomerHandoverStatus' }
+        file_ky: { type: [string, 'null'] }
+        nguoi_lap: { type: [string, 'null'], format: uuid }
+        ten_nguoi_lap: { type: [string, 'null'] }
+        ngay_lap: { type: [string, 'null'], format: date-time }
+        ghi_chu: { type: [string, 'null'] }
+        ket_qua: { $ref: '#/components/schemas/CustomerHandoverOutcome' }
+    CustomerHandoverList:
+      type: object
+      additionalProperties: false
+      required: [rows, next_cursor]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/CustomerHandover' } }
+        next_cursor: { type: [string, 'null'] }
+    CustomerHandoverCreate:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ly_do: { $ref: '#/components/schemas/CustomerHandoverReason' }
+        ngay_ban_giao: { type: string, format: date }
+        tu_ky: { type: [string, 'null'] }
+        den_ky: { type: [string, 'null'] }
+        nguoi_giao: { type: [string, 'null'], format: uuid }
+        ben_nhan: { type: [string, 'null'], maxLength: 200 }
+        chuc_vu_nhan: { type: [string, 'null'], maxLength: 100 }
+        sdt_nhan: { type: [string, 'null'], maxLength: 50 }
+        chi_tiet:
+          { type: array, items: { $ref: '#/components/schemas/HandoverRow' }, maxItems: 300 }
+        cam_ket: { type: [string, 'null'], maxLength: 4000 }
+        ghi_chu: { type: [string, 'null'], maxLength: 2000 }
+    CustomerHandoverUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        ly_do: { $ref: '#/components/schemas/CustomerHandoverReason' }
+        ngay_ban_giao: { type: string, format: date }
+        tu_ky: { type: [string, 'null'] }
+        den_ky: { type: [string, 'null'] }
+        nguoi_giao: { type: [string, 'null'], format: uuid }
+        ben_nhan: { type: [string, 'null'], maxLength: 200 }
+        chuc_vu_nhan: { type: [string, 'null'], maxLength: 100 }
+        sdt_nhan: { type: [string, 'null'], maxLength: 50 }
+        chi_tiet:
+          { type: array, items: { $ref: '#/components/schemas/HandoverRow' }, maxItems: 300 }
+        cam_ket: { type: [string, 'null'], maxLength: 4000 }
+        ghi_chu: { type: [string, 'null'], maxLength: 2000 }
+        file_ky: { type: [string, 'null'], maxLength: 500 }
+    CustomerHandoverComplete:
+      type: object
+      additionalProperties: false
+      properties:
+        thanh_ly: { type: boolean }
+        ket_thuc_dich_vu: { type: boolean }
+        file_ky: { type: [string, 'null'], maxLength: 500 }
+    HandoverTemplate:
+      type: object
+      additionalProperties: false
+      required: [id, thu_tu, nhom, ten_ho_so, don_vi, hinh_thuc, nguon, kich_hoat]
+      properties:
+        id: { type: [string, 'null'], format: uuid }
+        thu_tu: { type: integer }
+        nhom: { type: string }
+        ten_ho_so: { type: string }
+        don_vi: { type: string }
+        hinh_thuc:
+          { type: string, enum: [ban_goc, ban_sao, file_dien_tu, ban_goc_file_dien_tu, thiet_bi] }
+        nguon:
+          {
+            type: [string, 'null'],
+            enum:
+              [
+                bao_cao_da_nop,
+                chung_tu_da_nhan,
+                chu_ky_so,
+                tai_khoan_dang_nhap,
+                hop_dong,
+                giay_phep_kd,
+                goi_hoa_don_dien_tu,
+                null,
+              ],
+          }
+        kich_hoat: { type: boolean }
+    HandoverTemplates:
+      type: object
+      additionalProperties: false
+      required: [mac_dinh, rows]
+      properties:
+        mac_dinh: { type: boolean }
+        rows: { type: array, items: { $ref: '#/components/schemas/HandoverTemplate' } }
+    HandoverTemplateInput:
+      type: object
+      additionalProperties: false
+      required: [thu_tu, nhom, ten_ho_so, hinh_thuc]
+      properties:
+        id: { type: string, format: uuid }
+        thu_tu: { type: integer }
+        nhom: { type: string }
+        ten_ho_so: { type: string }
+        don_vi: { type: string }
+        hinh_thuc:
+          { type: string, enum: [ban_goc, ban_sao, file_dien_tu, ban_goc_file_dien_tu, thiet_bi] }
+        nguon:
+          {
+            type: [string, 'null'],
+            enum:
+              [
+                bao_cao_da_nop,
+                chung_tu_da_nhan,
+                chu_ky_so,
+                tai_khoan_dang_nhap,
+                hop_dong,
+                giay_phep_kd,
+                goi_hoa_don_dien_tu,
+                null,
+              ],
+          }
+        kich_hoat: { type: boolean }
+    HandoverTemplatesSave:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows:
+          {
+            type: array,
+            items: { $ref: '#/components/schemas/HandoverTemplateInput' },
+            maxItems: 200,
+          }
+    HandoverSettings:
+      type: object
+      additionalProperties: false
+      required: [bao_cao_bat_buoc, cam_ket]
+      properties:
+        bao_cao_bat_buoc:
+          { type: array, items: { $ref: '#/components/schemas/StaffReportPeriodType' } }
+        cam_ket: { type: string }
+    HandoverSettingsPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        bao_cao_bat_buoc:
+          { type: array, items: { $ref: '#/components/schemas/StaffReportPeriodType' } }
+        cam_ket: { type: [string, 'null'], maxLength: 8000 }

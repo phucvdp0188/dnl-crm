@@ -57,3 +57,5 @@ export * from './mau-thu-gia-han.js';
 export * from './thu-chi.js';
 export * from './lai-lo.js';
 export * from './de-xuat.js';
+export * from './bao-cao-nv.js';
+export * from './ban-giao.js';

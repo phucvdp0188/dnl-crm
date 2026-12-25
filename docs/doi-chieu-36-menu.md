@@ -52,8 +52,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 22 | Hồ sơ & dữ liệu | 6 | 3 | 3 | Một phần |
 | 23 | Báo cáo & phê duyệt | 4 | 1 | 0 | Phần lớn đã có |
 | 24 | Trao đổi với khách | 0 | 1 | 0 | Một phần |
-| 25 | Báo cáo công việc (nhân viên) | 0 | 0 | 1 | Chưa có |
-| 26 | Bàn giao | 0 | 0 | 2 | Chưa có |
+| 25 | Báo cáo công việc (nhân viên) | 0 | 1 | 0 | Một phần |
+| 26 | Bàn giao | 0 | 2 | 0 | Một phần |
 | 27 | Công nợ | 11 | 4 | 0 | Phần lớn đã có |
 | 28 | Đối tác & phải trả | 1 | 2 | 0 | Một phần |
 | 29 | Người giới thiệu | 1 | 1 | 0 | Một phần |
@@ -359,14 +359,14 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Lập theo NV–kỳ, Nháp/Đã gửi/Đã xem, tổng hợp việc, nhận xét | ❌ | `BaoCaoNV` chưa chuyển; chỉ mã quyền `BCNV_*` |
+| Lập theo NV–kỳ, Nháp/Đã gửi/Đã xem, tổng hợp việc, nhận xét | 🟡 | `/v1/staff-reports`, PDF, nhắc nộp, ETL `BaoCaoNV` (S93); chưa có web (K24) |
 
 ### 26. Bàn giao
 
 | Tính năng | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Bàn giao NV nghỉ (giao/nhận/QL, lý do, ngày, khoảng việc, tài sản; Nháp→Chốt→Chuyển) | ❌ | không có; `BanGiaoNV` 0 dòng |
-| Bàn giao hồ sơ cho khách (lý do, ngày, từ–đến kỳ, người nhận, chức vụ, SĐT) | ❌ | `BanGiaoKH` 0 dòng, `CH_MauBanGiao` chưa chuyển |
+| Bàn giao NV nghỉ (giao/nhận/QL, lý do, ngày, khoảng việc, tài sản; Nháp→Chốt→Chuyển) | 🟡 | `/v1/staff-handovers` (chốt, chuyển giao, PDF) (S93); chưa có web (K24) |
+| Bàn giao hồ sơ cho khách (lý do, ngày, từ–đến kỳ, người nhận, chức vụ, SĐT) | 🟡 | `/v1/customer-handovers`, mẫu `/v1/handover-templates`, ETL `CH_MauBanGiao` (S93); chưa có web, chưa cho khách xem trên cổng |
 
 ## Tài chính (27–31)
 

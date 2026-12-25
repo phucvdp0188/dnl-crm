@@ -84,6 +84,9 @@ export const BANG_CHA = [
   'ops.loai_de_xuat',
   'ops.de_xuat',
   'ops.de_xuat_binh_luan',
+  // Báo cáo công việc, mẫu bàn giao (K23).
+  'ops.bao_cao_nv',
+  'ops.mau_ban_giao',
   // Zalo (S7-M3 lát d): lịch sử tin Zalo và trao đổi với khách.
   'crm.zalo_su_kien',
   'crm.trao_doi',

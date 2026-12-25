@@ -20,10 +20,10 @@ export const tepTin = sys.table(
   'file',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    /** Null chỉ với file sổ thu chi, đề xuất nội bộ (không gắn khách). */
+    /** Null chỉ với file sổ thu chi, đề xuất nội bộ, bàn giao nhân viên (không gắn khách). */
     khachHangId: uuid('khach_hang_id').references((): AnyPgColumn => khachHang.id),
     loai: text('loai', { enum: LOAI_TEP }).notNull(),
-    /** Bản ghi đích theo `loai`: hồ sơ chứng từ, báo cáo, hợp đồng, công việc, dự án, gói HĐĐT, phiếu thu chi hoặc đề xuất. */
+    /** Bản ghi đích theo `loai`: hồ sơ chứng từ, báo cáo, hợp đồng, công việc, dự án, gói HĐĐT, phiếu thu chi, đề xuất hoặc biên bản bàn giao. */
     doiTuongId: uuid('doi_tuong_id').notNull(),
     khoa: text('khoa').notNull().unique(),
     tenGoc: text('ten_goc').notNull(),
@@ -40,11 +40,11 @@ export const tepTin = sys.table(
     index('file_doi_tuong_idx').on(t.loai, t.doiTuongId),
     check(
       'file_loai_chk',
-      sql`${t.loai} in ('chung_tu', 'bao_cao', 'hop_dong', 'cong_viec', 'du_an', 'goi_hddt', 'thu_chi', 'de_xuat')`,
+      sql`${t.loai} in ('chung_tu', 'bao_cao', 'hop_dong', 'cong_viec', 'du_an', 'goi_hddt', 'thu_chi', 'de_xuat', 'ban_giao_nv', 'ban_giao_kh')`,
     ),
     check(
       'file_khach_hang_chk',
-      sql`${t.khachHangId} is not null or ${t.loai} in ('thu_chi', 'de_xuat')`,
+      sql`${t.khachHangId} is not null or ${t.loai} in ('thu_chi', 'de_xuat', 'ban_giao_nv')`,
     ),
     check('file_trang_thai_chk', sql`${t.trangThai} in ('cho_tai', 'san_sang')`),
   ],

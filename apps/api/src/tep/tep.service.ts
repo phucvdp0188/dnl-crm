@@ -9,6 +9,8 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService, type RequestContext } from '../audit/audit.service.js';
 import { can, type UserActor } from '../auth/actor.js';
+import { BanGiaoKhService } from '../ban-giao/ban-giao-kh.service.js';
+import { BanGiaoNvService } from '../ban-giao/ban-giao-nv.service.js';
 import { BaoCaoService } from '../bao-cao/bao-cao.service.js';
 import { GoiHddtService } from '../ho-so/goi-hddt.service.js';
 import { notFound, tenNguoiDung } from '../common/chung.js';
@@ -42,9 +44,12 @@ const QUYEN: Record<LoaiTep, { doc: MaQuyen; ghi: MaQuyen }> = {
   thu_chi: { doc: 'CN_XEM', ghi: 'DT_QL' },
   // Ai xem được đề xuất thì xem và đính chứng từ.
   de_xuat: { doc: 'DX_TAO', ghi: 'DX_TAO' },
+  // Biên bản đã ký; phạm vi xét theo biên bản.
+  ban_giao_nv: { doc: 'BG_NV', ghi: 'BG_NV' },
+  ban_giao_kh: { doc: 'KH_XEM', ghi: 'BG_KH' },
 };
 
-const KHONG_CAN_KHACH: readonly LoaiTep[] = ['thu_chi', 'de_xuat'];
+const KHONG_CAN_KHACH: readonly LoaiTep[] = ['thu_chi', 'de_xuat', 'ban_giao_nv'];
 
 type Tep = typeof tepTin.$inferSelect;
 
@@ -65,6 +70,8 @@ export class TepService {
     private readonly goiHddt: GoiHddtService,
     private readonly thuChi: ThuChiService,
     private readonly deXuat: DeXuatViewService,
+    private readonly banGiaoNv: BanGiaoNvService,
+    private readonly banGiaoKh: BanGiaoKhService,
   ) {}
 
   /** Kiểm mã quyền rồi phạm vi (ngoài phạm vi: 404) qua service sở hữu bản ghi. */
@@ -85,6 +92,8 @@ export class TepService {
     if (loai === 'goi_hddt') return this.goiHddt.choTep(tx, actor, id);
     if (loai === 'thu_chi') return this.thuChi.choTep(tx, actor, id);
     if (loai === 'de_xuat') return this.deXuat.choTep(tx, actor, id);
+    if (loai === 'ban_giao_nv') return this.banGiaoNv.choTep(tx, actor, id);
+    if (loai === 'ban_giao_kh') return this.banGiaoKh.choTep(tx, actor, id);
     return this.hopDong.choTep(tx, actor, id);
   }
 
@@ -138,7 +147,7 @@ export class TepService {
     this.kho.yeuCau();
     const dich = await this.doiTuong(tx, actor, input.loai, input.doi_tuong_id, 'ghi');
     if (dich.khong_tai) throw new ProblemError(409, 'khong_tai_duoc', dich.khong_tai);
-    // Phiếu thu chi, đề xuất không gắn khách: quyền xét theo phiếu.
+    // Phiếu thu chi, đề xuất, bàn giao nhân viên không gắn khách: quyền xét theo phiếu.
     if (!dich.khach_hang_id && !KHONG_CAN_KHACH.includes(input.loai)) {
       throw new ProblemError(409, 'khong_tai_duoc', 'Bản ghi chưa gắn khách hàng.');
     }

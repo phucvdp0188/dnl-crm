@@ -10,6 +10,7 @@ import {
 import { Faker, base, en, vi } from '@faker-js/faker';
 import path from 'node:path';
 import { ghi_csv, ghi_manifest, tao_thu_muc, type Dong, type Manifest } from '../io.js';
+import { sinh_ban_giao } from './fake-ban-giao.js';
 import { ma_de_xuat, sinh_de_xuat, SO_DE_XUAT } from './fake-de-xuat.js';
 import { SHEET_LUU_TRU, SHEET_THAM_CHIEU, TIEU_DE_SHEET, sheet_goc } from '../legacy/sheets.js';
 import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
@@ -1292,12 +1293,18 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   // Đối tác, người giới thiệu, hoa hồng (K18): Faker riêng.
   sinh_doi_tac({ seed: tc.seed, sheet, nv: NV });
 
+  // Báo cáo công việc, mẫu bàn giao (K23): không dùng faker.
+  sinh_ban_giao(
+    sheet,
+    sheet.get('NguoiDung')!.map((u) => u.MaND!),
+  );
+
   // ── Bộ đếm seq_*: một số bảng đã cấp mã vượt quá dòng hiện có (dòng đã xóa) ────────
   const seq = new Map<string, number>();
   for (const b of BANG) {
     // Sheet Zalo sinh bằng Faker riêng; không rút số ở đây để dãy ngẫu nhiên phía sau không đổi.
     const faker_rieng = ['ZaloLog', 'TraoDoi', 'HoaDonDienTu', 'KH_CoQuan', 'DoiTac'];
-    faker_rieng.push('NguoiGioiThieu', 'GioiThieuDT', 'HoaHong');
+    faker_rieng.push('NguoiGioiThieu', 'GioiThieuDT', 'HoaHong', 'BaoCaoNV', 'CH_MauBanGiao');
     if (faker_rieng.includes(b.sheet)) continue;
     const lt = SHEET_LUU_TRU[b.sheet];
     const ds = [...(sheet.get(b.sheet) ?? []), ...(lt ? (sheet.get(lt) ?? []) : [])];

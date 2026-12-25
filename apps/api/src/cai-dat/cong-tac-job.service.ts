@@ -19,6 +19,7 @@ const KHOA = {
   nhac_bao_cao: 'NhacBaoCaoTuDong',
   nhac_gia_han: 'NhacGiaHanTuDong',
   nhac_hddt: 'NhacHddtTuDong',
+  nhac_bao_cao_nv: 'NhacBaoCaoNvTuDong',
 } as const;
 
 type Truong = keyof typeof KHOA;
@@ -30,6 +31,7 @@ export const JobSwitchesBody = z.strictObject({
   nhac_bao_cao: z.boolean().optional(),
   nhac_gia_han: z.boolean().optional(),
   nhac_hddt: z.boolean().optional(),
+  nhac_bao_cao_nv: z.boolean().optional(),
 });
 
 @Injectable()

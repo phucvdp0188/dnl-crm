@@ -154,6 +154,13 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `TT_DX` | `cho_duyet` ← Chờ duyệt · `can_bo_sung` ← Cần bổ sung · `da_duyet` ← Đã duyệt · `da_chi` ← Đã chi · `tu_choi` ← Từ chối · `da_huy` ← Đã hủy |
 | `CHE_DO_DX` | `noi_tiep` ← Nối tiếp · `song_song` ← Song song |
 | `NHOM_DX` | `nhan_su` ← Nhân sự · `tai_chinh` ← Tài chính · `hanh_chinh` ← Hành chính · `nghiep_vu` ← Nghiệp vụ · `khac` ← Khác |
+| `LOAI_KY_NV` | `tuan` ← Tuần · `thang` ← Tháng · `quy` ← Quý · `nam` ← Năm |
+| `TT_BCNV` | `nhap` ← Nháp · `da_gui` ← Đã gửi · `da_xem` ← Đã xem |
+| `TT_BGNV` | `nhap` ← Nháp · `da_chot` ← Đã chốt · `da_chuyen_giao` ← Đã chuyển giao |
+| `TT_BGKH` | `nhap` ← Nháp · `da_ban_giao` ← Đã bàn giao |
+| `LY_DO_BGKH` | `ket_thuc_hop_dong` ← Kết thúc hợp đồng · `khach_tu_lam_ke_toan` ← Khách tự làm kế toán · `chuyen_sang_don_vi_khac` ← Chuyển sang đơn vị khác · `ban_giao_dinh_ky` ← Bàn giao định kỳ · `khach_yeu_cau` ← Khách yêu cầu · `khac` ← Khác |
+| `HINH_THUC_HS` | `ban_goc` ← Bản gốc · `ban_sao` ← Bản sao · `file_dien_tu` ← File điện tử · `ban_goc_file_dien_tu` ← Bản gốc + file điện tử · `thiet_bi` ← Thiết bị |
+| `NGUON_BG` | `bao_cao_da_nop` ← Báo cáo đã nộp · `chung_tu_da_nhan` ← Chứng từ đã nhận · `chu_ky_so` ← Chữ ký số · `tai_khoan_dang_nhap` ← Tài khoản đăng nhập · `hop_dong` ← Hợp đồng · `giay_phep_kd` ← Giấy phép KD · `goi_hoa_don_dien_tu` ← Gói hóa đơn điện tử |
 | `TT_CN` | `cho_so_lieu` ← Chờ số liệu · `chua_thu` ← Chưa thu · `thu_mot_phan` ← Thu 1 phần · `da_thu` ← Đã thu |
 | `NGUON_CN` | `phi_dinh_ky` ← Phí định kỳ · `no_cu` ← Nợ cũ · `nhap_tay` ← Nhập tay |
 | `LOAI_KY` | `thang` ← Tháng · `quy` ← Quý · `nam` ← Năm |
@@ -1411,6 +1418,50 @@ Bảng dưới là dòng `Loai=CV`. Dòng `Loai=DX` (trao đổi của đề xu�
 | `NoiDung` | `noi_dung` | text | `giu` |
 | `FileDinhKem` | `file_dinh_kem` | text | `giu` |
 | `NhacTen` | `nhac_ten` | uuid[] | `ds_ma:sys.users` |
+<!-- /sinh -->
+
+### 4.40a Báo cáo công việc và mẫu bàn giao: BaoCaoNV → ops.bao_cao_nv, CH_MauBanGiao → ops.mau_ban_giao
+
+- `SoLieu` là số đã chụp: đổi khóa sang hình dạng hệ mới, nhãn trạng thái sang mã, **không tính lại** (`lenh/bao-cao-nv.ts`). Danh sách giữ tên khách lúc chụp.
+- Hệ mới giữ một báo cáo cho một người, một loại kỳ, một kỳ: dòng trùng thứ hai là `loi`.
+- Cài đặt `BCNV_BatBuoc`, `BB_KH_CamKet` chuyển theo `CH_DanhMuc`. Công tắc `NhacBaoCaoNvTuDong` luôn tắt sau khi nạp.
+- `BanGiaoNV`, `BanGiaoKH` có 0 dòng lúc đọc (2026-11-27): `extract` chỉ đọc cột mã, `transform` cảnh báo `khong_chuyen` nếu có dòng.
+- Ẩn danh: chữ tự do của báo cáo; trong `SoLieu` chỉ tên khách và tiêu đề việc.
+
+<!-- sinh:bang:BaoCaoNV -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaBCNV` | `code` | text | `giu!` |
+| `MaND` | `nhan_vien_id` | uuid | `fk:sys.users!` |
+| `LoaiKy` | `loai_ky` | text | `enum:LOAI_KY_NV!` |
+| `Ky` | `ky` | text | `giu!` |
+| `TuNgay` | `tu_ngay` | date | `ngay!` |
+| `DenNgay` | `den_ngay` | date | `ngay!` |
+| `SoLieu` | `so_lieu` | jsonb | `json` |
+| `KetQua` | `ket_qua` | text | `giu` |
+| `KhoKhan` | `kho_khan` | text | `giu` |
+| `KeHoach` | `ke_hoach` | text | `giu` |
+| `DeXuat` | `de_xuat` | text | `giu` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_BCNV!` |
+| `NguoiNhan` | `nguoi_nhan` | uuid | `fk:sys.users` |
+| `NgayGui` | `ngay_gui` | timestamptz | `thoi_diem` |
+| `NhanXet` | `nhan_xet` | text | `giu` |
+| `NguoiXem` | `nguoi_xem` | uuid | `fk:sys.users` |
+| `NgayXem` | `ngay_xem` | timestamptz | `thoi_diem` |
+| `DaGuiEmail` | — | — | `bo` |
+<!-- /sinh -->
+
+<!-- sinh:bang:CH_MauBanGiao -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `ThuTu` | `thu_tu` | integer | `so` |
+| `Nhom` | `nhom` | text | `giu!` |
+| `TenHoSo` | `ten_ho_so` | text | `giu!` |
+| `DonVi` | `don_vi` | text | `giu` |
+| `HinhThuc` | `hinh_thuc` | text | `enum:HINH_THUC_HS!` |
+| `NguonDuLieu` | `nguon` | text | `enum:NGUON_BG` |
+| `KichHoat` | `kich_hoat` | boolean | `co_khong:true` |
 <!-- /sinh -->
 
 ### 4.40b Đề xuất nội bộ: CH_LoaiDeXuat → ops.loai_de_xuat, DeXuat → ops.de_xuat

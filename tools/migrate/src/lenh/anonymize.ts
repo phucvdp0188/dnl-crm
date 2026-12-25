@@ -71,7 +71,9 @@ export type LoaiGiaTri =
   /** `DeXuat.DuLieu`: giữ lựa chọn của biểu mẫu, ngày, kỳ, mã, số ngắn; thay phần còn lại. */
   | 'json_bieu_mau'
   /** `DeXuat.Buoc`: chỉ thay ghi chú (`gc`) của cấp duyệt và lần chuyển tiếp. */
-  | 'json_buoc_duyet';
+  | 'json_buoc_duyet'
+  /** `BaoCaoNV.SoLieu`: chỉ thay tên khách và tiêu đề việc; giữ số, mã, nhãn trạng thái. */
+  | 'json_so_lieu';
 
 /** Cột cần ẩn danh theo sheet. Cột không có ở đây giữ nguyên. */
 export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGiaTri>>>> = {
@@ -219,6 +221,14 @@ export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGi
     Buoc: 'json_buoc_duyet',
     FileDinhKem: 'link',
     GhiChu: 'van_ban',
+  },
+  BaoCaoNV: {
+    SoLieu: 'json_so_lieu',
+    KetQua: 'van_ban',
+    KhoKhan: 'van_ban',
+    KeHoach: 'van_ban',
+    DeXuat: 'van_ban',
+    NhanXet: 'van_ban',
   },
   DuAn_TraoDoi: { NoiDung: 'van_ban_giu_ma', FileDinhKem: 'link' },
   CongViec: {
@@ -690,6 +700,18 @@ function an_buoc(bo: BoAnDanh, v: unknown): unknown {
   );
 }
 
+function an_so_lieu(bo: BoAnDanh, v: unknown): unknown {
+  if (Array.isArray(v)) return v.map((x) => an_so_lieu(bo, x));
+  if (v === null || typeof v !== 'object') return v;
+  return Object.fromEntries(
+    Object.entries(v).map(([k, x]) => {
+      if (typeof x !== 'string' || !x) return [k, an_so_lieu(bo, x)];
+      if (k === 'TenKH') return [k, bo.thay('ten_dn', x)];
+      return [k, k === 'TieuDe' ? bo.thay('van_ban', x) : x];
+    }),
+  );
+}
+
 /** Mọi lựa chọn `select` của các loại đề xuất: là cấu hình, không phải dữ liệu cá nhân. */
 function lua_chon_de_xuat(sheets: ReadonlyMap<string, Sheet>): Set<string> {
   const kq = new Set<string>();
@@ -734,6 +756,7 @@ function an_json(
     return JSON.stringify(v);
   }
   if (loai === 'json_van_ban') return JSON.stringify(an_json_van_ban(bo, v));
+  if (loai === 'json_so_lieu') return JSON.stringify(an_so_lieu(bo, v));
   if (loai === 'json_buoc_duyet') return JSON.stringify(an_buoc(bo, v));
   if (loai === 'json_bieu_mau') {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return '';

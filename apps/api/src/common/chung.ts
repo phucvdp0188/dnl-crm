@@ -83,6 +83,10 @@ export type TenKhoa =
   | 'khach_hang.mst'
   | 'hop_dong.so'
   | 'jobs.daily'
+  | 'jobs.daily.nhac_bao_cao_nv'
+  /** Lập một báo cáo công việc của một nhân viên một lúc; mã trùng kỳ kiểm rồi mới ghi. */
+  | `bao_cao_nv.${string}`
+  | 'mau_ban_giao'
   | 'tin_di.han_muc'
   | 'nguoi_dung'
   | 'cai_dat.phan_mang'
