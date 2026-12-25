@@ -67,7 +67,11 @@ export type LoaiGiaTri =
   /** `KH_CoQuan.TaiKhoan` `[{so, nh, ten}]`: thay số và tên tài khoản, giữ ngân hàng. */
   | 'json_tai_khoan'
   /** JSON dạng bất kỳ: thay mọi chuỗi tự do, giữ số, ngày, kỳ và mã. */
-  | 'json_van_ban';
+  | 'json_van_ban'
+  /** `DeXuat.DuLieu`: giữ lựa chọn của biểu mẫu, ngày, kỳ, mã, số ngắn; thay phần còn lại. */
+  | 'json_bieu_mau'
+  /** `DeXuat.Buoc`: chỉ thay ghi chú (`gc`) của cấp duyệt và lần chuyển tiếp. */
+  | 'json_buoc_duyet';
 
 /** Cột cần ẩn danh theo sheet. Cột không có ở đây giữ nguyên. */
 export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGiaTri>>>> = {
@@ -208,6 +212,14 @@ export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGi
     DT_LyDo: 'van_ban',
   },
   TraoDoiNB: { NoiDung: 'van_ban_giu_ma', FileDinhKem: 'link' },
+  // Tiêu đề tự dựng chứa tên khách, tên người; biểu mẫu có thể chứa số tài khoản.
+  DeXuat: {
+    TieuDe: 'van_ban',
+    DuLieu: 'json_bieu_mau',
+    Buoc: 'json_buoc_duyet',
+    FileDinhKem: 'link',
+    GhiChu: 'van_ban',
+  },
   DuAn_TraoDoi: { NoiDung: 'van_ban_giu_ma', FileDinhKem: 'link' },
   CongViec: {
     TieuDe: 'van_ban',
@@ -387,6 +399,23 @@ export const COT_GIU_NGUYEN: Readonly<Record<string, readonly string[]>> = {
   ],
   CV_EmailKH: ['ID', 'MaCV', 'MaKH', 'MaMau', 'Thang', 'LanGui', 'ThoiGian', 'NguoiGui', 'Kieu'],
   ZaloLog: ['ID', 'ThoiGian', 'MaKH', 'Kenh', 'MaLoi', 'NguoiGui'],
+  DeXuat: [
+    'MaDX',
+    'MaLoai',
+    'TenLoai',
+    'NguoiTao',
+    'NgayTao',
+    'SoTien',
+    'MaKH',
+    'TuNgay',
+    'DenNgay',
+    'CheDo',
+    'NguoiDuyet',
+    'TrangThai',
+    'NgayXong',
+    'MaCN',
+    'MaTT',
+  ],
   TraoDoi: [
     'ID',
     'MaKH',
@@ -641,11 +670,47 @@ function an_json_van_ban(bo: BoAnDanh, v: unknown): unknown {
   return v;
 }
 
+function an_gia_tri_bieu_mau(bo: BoAnDanh, v: unknown, lua_chon: ReadonlySet<string>): unknown {
+  if (typeof v !== 'string') return an_json_van_ban(bo, v);
+  const t = v.trim();
+  if (lua_chon.has(t)) return v;
+  // Dãy số dài trong ô chữ là số tài khoản, số điện thoại, giấy tờ.
+  if (/^\d{6,}$/.test(t)) return bo.thay('chuoi_cung_dang', t);
+  return an_json_van_ban(bo, v);
+}
+
+function an_buoc(bo: BoAnDanh, v: unknown): unknown {
+  if (Array.isArray(v)) return v.map((x) => an_buoc(bo, x));
+  if (v === null || typeof v !== 'object') return v;
+  return Object.fromEntries(
+    Object.entries(v).map(([k, x]) => [
+      k,
+      k === 'gc' && typeof x === 'string' && x ? bo.thay('van_ban', x) : an_buoc(bo, x),
+    ]),
+  );
+}
+
+/** Mọi lựa chọn `select` của các loại đề xuất: là cấu hình, không phải dữ liệu cá nhân. */
+function lua_chon_de_xuat(sheets: ReadonlyMap<string, Sheet>): Set<string> {
+  const kq = new Set<string>();
+  for (const d of sheets.get('CH_LoaiDeXuat')?.dong ?? []) {
+    try {
+      for (const f of JSON.parse(d.Truong ?? '') as { opts?: unknown }[]) {
+        for (const o of String(f.opts ?? '').split(/\r?\n|;/)) if (o.trim()) kq.add(o.trim());
+      }
+    } catch {
+      // Biểu mẫu hỏng: không giữ lựa chọn nào.
+    }
+  }
+  return kq;
+}
+
 function an_json(
   bo: BoAnDanh,
   loai: LoaiGiaTri,
   s: string,
   bao_loi: (thong_diep: string) => void,
+  lua_chon: ReadonlySet<string> = new Set(),
 ): string {
   if (s.trim() === '') return s;
   let v: unknown;
@@ -669,6 +734,15 @@ function an_json(
     return JSON.stringify(v);
   }
   if (loai === 'json_van_ban') return JSON.stringify(an_json_van_ban(bo, v));
+  if (loai === 'json_buoc_duyet') return JSON.stringify(an_buoc(bo, v));
+  if (loai === 'json_bieu_mau') {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return '';
+    return JSON.stringify(
+      Object.fromEntries(
+        Object.entries(v).map(([k, x]) => [k, an_gia_tri_bieu_mau(bo, x, lua_chon)]),
+      ),
+    );
+  }
   if (loai === 'json_tai_khoan') {
     // Chỉ giữ mảng object; hình dạng khác bị bỏ, để số tài khoản không lọt qua.
     const ds = Array.isArray(v) ? v : [];
@@ -781,6 +855,7 @@ export function an_danh(
     bo.nap_truoc(loai, ds);
   }
 
+  const lua_chon = lua_chon_de_xuat(sheets);
   const kq = new Map<string, Sheet>();
   for (const [ten, s] of sheets) {
     const tham_chieu = SHEET_THAM_CHIEU[ten];
@@ -798,15 +873,20 @@ export function an_danh(
         const v = d[cot];
         if (v === undefined) continue;
         if (loai.startsWith('json_')) {
-          moi[cot] = an_json(bo, loai, v, (thong_diep) =>
-            issues.them({
-              muc_do: 'canh_bao',
-              bang: ten,
-              code: d[s.cot[0]!] || `#${i + 2}`,
-              cot,
-              ma_loi: 'json_loi',
-              thong_diep,
-            }),
+          moi[cot] = an_json(
+            bo,
+            loai,
+            v,
+            (thong_diep) =>
+              issues.them({
+                muc_do: 'canh_bao',
+                bang: ten,
+                code: d[s.cot[0]!] || `#${i + 2}`,
+                cot,
+                ma_loi: 'json_loi',
+                thong_diep,
+              }),
+            lua_chon,
           );
         } else moi[cot] = an_o(bo, loai, v);
       }

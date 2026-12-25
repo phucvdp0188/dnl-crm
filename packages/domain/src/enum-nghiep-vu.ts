@@ -231,6 +231,10 @@ export const ENUM_NGHIEP_VU = {
   ]),
   /** DonHang.CachThanhToan */
   CACH_THANH_TOAN: tao_enum(['', 'Trả trước từng vụ', 'Đối soát cuối tháng']),
+  /** DeXuat.TrangThai */
+  TT_DX: tao_enum(['Chờ duyệt', 'Cần bổ sung', 'Đã duyệt', 'Đã chi', 'Từ chối', 'Đã hủy']),
+  CHE_DO_DX: tao_enum(['Nối tiếp', 'Song song']),
+  NHOM_DX: tao_enum(['Nhân sự', 'Tài chính', 'Hành chính', 'Nghiệp vụ', 'Khác']),
   // Phí định kỳ, công nợ, đối chiếu, nhắc nợ (S7-CN, ADR-007) – xem `enum-cong-no.ts`.
   ...ENUM_CONG_NO,
   // Việc định kỳ, Bảng việc, báo cáo thuế (S7-M2, ADR-008) – xem `enum-viec-dinh-ky.ts`.

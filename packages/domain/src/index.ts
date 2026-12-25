@@ -56,3 +56,4 @@ export * from './hoa-don-dau-ra.js';
 export * from './mau-thu-gia-han.js';
 export * from './thu-chi.js';
 export * from './lai-lo.js';
+export * from './de-xuat.js';

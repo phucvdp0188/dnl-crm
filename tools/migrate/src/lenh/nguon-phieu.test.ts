@@ -6,8 +6,12 @@ import { sinh_du_lieu_gia } from './fake.js';
 import { hau_nguon_cu } from './transform.js';
 
 const bo = sinh_du_lieu_gia({ khach: 200, seed: 42 });
+// `DeXuat` được chuyển nguyên sheet, `KPI_Chot` chỉ đọc cột mã.
 const sheets = new Map<string, Sheet>(
-  [...bo.tham_chieu].map(([ten, dong]) => [ten, { ten, cot: Object.keys(dong[0]!), dong }]),
+  [...bo.tham_chieu, ['DeXuat', bo.sheet.get('DeXuat')!] as const].map(([ten, dong]) => [
+    ten,
+    { ten, cot: Object.keys(dong[0]!), dong },
+  ]),
 );
 
 describe('phiếu chi sinh từ đề xuất, lương', () => {

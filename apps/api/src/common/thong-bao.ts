@@ -8,7 +8,7 @@ export interface ThongBaoMoi {
   /** Người nhận; null, trùng, người gửi và người không còn hoạt động bị bỏ. */
   den: readonly (string | null | undefined)[];
   nguoiGui: string | null;
-  loai: 'bg' | 'hd' | 'ch' | 'da' | 'cv' | 'buoc' | 'cn' | 'bc' | 'nhac' | 'td';
+  loai: 'bg' | 'hd' | 'ch' | 'da' | 'cv' | 'buoc' | 'cn' | 'bc' | 'nhac' | 'td' | 'dx';
   tieuDe: string;
   noiDung?: string | null;
   link?: string | null;

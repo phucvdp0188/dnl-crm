@@ -5183,6 +5183,248 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/request-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Loại đề xuất đang dùng; người có CAIDAT thấy cả loại đã ngừng */
+        get: operations["listRequestTypes"];
+        put?: never;
+        /** Thêm loại đề xuất (CAIDAT) */
+        post: operations["createRequestType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/request-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa loại đề xuất, đề xuất đã gửi không đổi (CAIDAT) */
+        patch: operations["updateRequestType"];
+        trace?: never;
+    };
+    "/v1/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đề xuất theo hộp; hộp chờ duyệt, chờ chi cũ trước, còn lại mới trước */
+        get: operations["listRequests"];
+        put?: never;
+        /** Gửi đề xuất (DX_TAO) */
+        post: operations["createRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/advances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tạm ứng đã chi còn dư của mình; DX_CHI xem được của người khác */
+        get: operations["listAdvances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một đề xuất, kèm quyền của người gọi */
+        get: operations["getRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Bổ sung và gửi lại đề xuất bị trả về, duyệt lại từ đầu (DX_TAO) */
+        patch: operations["resubmitRequest"];
+        trace?: never;
+    };
+    "/v1/requests/{id}:approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duyệt cấp đang chờ mình */
+        post: operations["approveRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}:reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Từ chối, bắt buộc lý do */
+        post: operations["rejectRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}:return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trả về để bổ sung, bắt buộc nội dung */
+        post: operations["returnRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}:forward": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chuyển tiếp cấp đang chờ mình cho người khác */
+        post: operations["forwardRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}:cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Người đề xuất rút; DX_CHI hủy đề xuất đã duyệt chưa chi (bắt buộc lý do) */
+        post: operations["cancelRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}:pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác nhận đã chi, lập phiếu và nợ chi hộ (DX_CHI) */
+        post: operations["payRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}:reverse-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đảo việc đã chi, đưa về Đã duyệt (DX_CHI) */
+        post: operations["reverseRequestPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}/forward-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Người chọn được để chuyển tiếp */
+        get: operations["listRequestForwardTargets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trao đổi trên đề xuất và người nhắc được */
+        get: operations["listRequestComments"];
+        put?: never;
+        /** Viết trao đổi */
+        post: operations["createRequestComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5847,7 +6089,7 @@ export interface components {
          * @description Loại bản ghi nhận tệp ở API; gồm `FileTarget` và gói hóa đơn điện tử (K08).
          * @enum {string}
          */
-        FileOwner: "chung_tu" | "bao_cao" | "hop_dong" | "cong_viec" | "du_an" | "goi_hddt" | "thu_chi";
+        FileOwner: "chung_tu" | "bao_cao" | "hop_dong" | "cong_viec" | "du_an" | "goi_hddt" | "thu_chi" | "de_xuat";
         FileCreate: {
             loai: components["schemas"]["FileOwner"];
             /** Format: uuid */
@@ -12242,6 +12484,8 @@ export interface components {
             duoc_huy: boolean;
             can_ly_do: boolean;
             phan_bo: components["schemas"]["CashEntryAllocation"][];
+            /** @description Đề xuất đã lập phiếu này (chỉ ở chi tiết). */
+            de_xuat?: components["schemas"]["CashEntryRequestRef"] | null;
         };
         CashEntryAllocation: {
             /** Format: uuid */
@@ -12346,6 +12590,304 @@ export interface components {
             tong: components["schemas"]["ProfitLossTotals"];
             tong_so_sanh: components["schemas"]["ProfitLossTotals"];
             ghi_chu: string;
+        };
+        /** @enum {string} */
+        RequestStatus: "cho_duyet" | "can_bo_sung" | "da_duyet" | "da_chi" | "tu_choi" | "da_huy";
+        RequestField: {
+            /** @description Mã trường */
+            k: string;
+            t: string;
+            /** @enum {string} */
+            type: "text" | "textarea" | "number" | "money" | "date" | "select" | "kh" | "user";
+            req?: boolean;
+            /** @description Lựa chọn cách nhau bằng xuống dòng hoặc dấu chấm phẩy */
+            opts?: string;
+            ph?: string;
+        };
+        RequestLevel: {
+            ten: string;
+            /** @description QLTT, QLTT2, ROLE:<vai trò>, PERM:<mã quyền>, ND:<id,id> */
+            ai: string;
+        };
+        RequestType: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            ten_loai: string;
+            /** @enum {string} */
+            nhom: "nhan_su" | "tai_chinh" | "hanh_chinh" | "nghiep_vu" | "khac";
+            icon: string | null;
+            mo_ta: string | null;
+            truong: components["schemas"]["RequestField"][];
+            luong_duyet: components["schemas"]["RequestLevel"][];
+            /** @enum {string} */
+            che_do: "noi_tiep" | "song_song";
+            chi_ho: boolean;
+            can_chi: boolean;
+            /** @enum {string|null} */
+            vai_tam_ung: "tam_ung" | "hoan_ung" | null;
+            kich_hoat: boolean;
+            thu_tu: number | null;
+        };
+        RequestTypeList: {
+            rows: components["schemas"]["RequestType"][];
+        };
+        RequestTypeCreate: {
+            ten_loai: string;
+            /** @enum {string} */
+            nhom: "nhan_su" | "tai_chinh" | "hanh_chinh" | "nghiep_vu" | "khac";
+            icon?: string | null;
+            mo_ta?: string | null;
+            truong: components["schemas"]["RequestField"][];
+            luong_duyet: components["schemas"]["RequestLevel"][];
+            /** @enum {string} */
+            che_do?: "noi_tiep" | "song_song";
+            chi_ho?: boolean;
+            can_chi?: boolean;
+            /** @enum {string|null} */
+            vai_tam_ung?: "tam_ung" | "hoan_ung" | null;
+            kich_hoat?: boolean;
+            thu_tu?: number | null;
+        };
+        RequestTypeUpdate: {
+            ten_loai?: string;
+            /** @enum {string} */
+            nhom?: "nhan_su" | "tai_chinh" | "hanh_chinh" | "nghiep_vu" | "khac";
+            icon?: string | null;
+            mo_ta?: string | null;
+            truong?: components["schemas"]["RequestField"][];
+            luong_duyet?: components["schemas"]["RequestLevel"][];
+            /** @enum {string} */
+            che_do?: "noi_tiep" | "song_song";
+            chi_ho?: boolean;
+            can_chi?: boolean;
+            /** @enum {string|null} */
+            vai_tam_ung?: "tam_ung" | "hoan_ung" | null;
+            kich_hoat?: boolean;
+            thu_tu?: number | null;
+        };
+        InternalRequestSummary: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            loai_id: string;
+            ten_loai: string;
+            icon: string | null;
+            tieu_de: string;
+            /** Format: uuid */
+            nguoi_tao: string | null;
+            ten_nguoi_tao: string | null;
+            /** Format: date-time */
+            ngay_gui: string | null;
+            so_tien: number | null;
+            /** Format: uuid */
+            khach_hang_id: string | null;
+            ten_khach: string | null;
+            /** Format: date */
+            tu_ngay: string | null;
+            /** Format: date */
+            den_ngay: string | null;
+            trang_thai: components["schemas"]["RequestStatus"];
+            /** Format: date-time */
+            ngay_xong: string | null;
+            nguoi_duyet: string[];
+            ten_nguoi_duyet: string[];
+        };
+        InternalRequestList: {
+            /** @enum {string} */
+            hop: "cho" | "gui" | "xuly" | "chi" | "tat";
+            dem: components["schemas"]["RequestCounts"];
+            rows: components["schemas"]["InternalRequestSummary"][];
+            next_cursor: string | null;
+            tong: components["schemas"]["RequestTotals"];
+        };
+        RequestCounts: {
+            cho: number;
+            gui: number;
+            xuly: number;
+            chi: number;
+            tat: number;
+        };
+        RequestTotals: {
+            so_de_xuat: number;
+            so_tien: number;
+        };
+        RequestStep: {
+            ten: string;
+            nguoi: string[];
+            ten_nguoi: string[];
+            /** @enum {string} */
+            kq: "" | "duyet" | "tu_choi" | "tra_ve" | "bo_qua";
+            gc: string;
+            /** Format: uuid */
+            by: string | null;
+            ten_by: string | null;
+            at: string | null;
+            chuyen_tiep: components["schemas"]["RequestForwardEntry"][];
+        };
+        RequestForwardEntry: {
+            /** Format: uuid */
+            from: string;
+            /** Format: uuid */
+            to: string;
+            at: string;
+            gc: string;
+            ten_from: string | null;
+            ten_to: string | null;
+        };
+        RequestDebt: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            so_tien: number;
+            da_thu: number;
+            con_lai: number;
+        };
+        RequestVoucher: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            so_tien: number;
+            /** Format: date */
+            ngay_tt: string | null;
+        };
+        RequestAdvanceRef: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            so_tien: number | null;
+        };
+        RequestPermissions: {
+            duyet: boolean;
+            sua: boolean;
+            rut: boolean;
+            chi: boolean;
+            huy_da_duyet: boolean;
+            dao: boolean;
+        };
+        InternalRequest: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            loai_id: string;
+            ten_loai: string;
+            icon: string | null;
+            tieu_de: string;
+            /** Format: uuid */
+            nguoi_tao: string | null;
+            ten_nguoi_tao: string | null;
+            /** Format: date-time */
+            ngay_gui: string | null;
+            so_tien: number | null;
+            /** Format: uuid */
+            khach_hang_id: string | null;
+            ten_khach: string | null;
+            /** Format: date */
+            tu_ngay: string | null;
+            /** Format: date */
+            den_ngay: string | null;
+            trang_thai: components["schemas"]["RequestStatus"];
+            /** Format: date-time */
+            ngay_xong: string | null;
+            nguoi_duyet: string[];
+            ten_nguoi_duyet: string[];
+            /** @enum {string} */
+            che_do: "noi_tiep" | "song_song";
+            chi_ho: boolean;
+            can_chi: boolean;
+            /** @enum {string|null} */
+            vai_tam_ung: "tam_ung" | "hoan_ung" | null;
+            loai: components["schemas"]["RequestType"];
+            du_lieu: {
+                [key: string]: string | number | null;
+            };
+            du_lieu_ten: {
+                [key: string]: string;
+            };
+            buoc: components["schemas"]["RequestStep"][];
+            file_dinh_kem: string | null;
+            ghi_chu: string | null;
+            cong_no: components["schemas"]["RequestDebt"] | null;
+            phieu_chi: components["schemas"]["RequestVoucher"] | null;
+            phieu_thu: components["schemas"]["RequestVoucher"] | null;
+            tam_ung: components["schemas"]["RequestAdvanceRef"] | null;
+            so_tru_tam_ung: number | null;
+            so_thu_tam_ung: number | null;
+            con_du_tam_ung: number | null;
+            quyen: components["schemas"]["RequestPermissions"];
+        };
+        InternalRequestCreate: {
+            /** Format: uuid */
+            loai_id: string;
+            /** @description Trống thì tự dựng */
+            tieu_de?: string | null;
+            du_lieu: {
+                [key: string]: string | number | null;
+            };
+            /** Format: uuid */
+            tam_ung_id?: string | null;
+            file_dinh_kem?: string | null;
+            ghi_chu?: string | null;
+        };
+        InternalRequestUpdate: {
+            tieu_de?: string | null;
+            du_lieu?: {
+                [key: string]: string | number | null;
+            };
+            /** Format: uuid */
+            tam_ung_id?: string | null;
+            file_dinh_kem?: string | null;
+            ghi_chu?: string | null;
+        };
+        RequestNote: {
+            ghi_chu?: string;
+        };
+        RequestForward: {
+            /** Format: uuid */
+            den: string;
+            ghi_chu?: string;
+        };
+        RequestPay: {
+            /** Format: date */
+            ngay?: string | null;
+            /** @enum {string} */
+            hinh_thuc?: "chuyen_khoan" | "tien_mat";
+            quyet_toan_het?: boolean;
+            ghi_chu?: string;
+        };
+        RequestReverse: {
+            ly_do: string;
+        };
+        RequestForwardTargets: {
+            rows: components["schemas"]["RequestForwardTarget"][];
+        };
+        RequestForwardTarget: {
+            /** Format: uuid */
+            id: string;
+            ho_ten: string;
+        };
+        Advance: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            tieu_de: string;
+            /** Format: date-time */
+            ngay_gui: string | null;
+            so_tien: number;
+            con_du: number;
+        };
+        AdvanceList: {
+            rows: components["schemas"]["Advance"][];
+        };
+        CashEntryRequestRef: {
+            /** Format: uuid */
+            id: string;
+            code: string;
         };
     };
     responses: {
@@ -23522,6 +24064,602 @@ export interface operations {
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    listRequestTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestTypeList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createRequestType: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestTypeCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestType"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    updateRequestType: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestTypeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestType"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listRequests: {
+        parameters: {
+            query?: {
+                hop?: "cho" | "gui" | "xuly" | "chi" | "tat";
+                trang_thai?: components["schemas"]["RequestStatus"];
+                loai_id?: string;
+                nguoi_tao?: string;
+                khach_hang_id?: string;
+                tu?: string;
+                den?: string;
+                q?: string;
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalRequestList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InternalRequestCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listAdvances: {
+        parameters: {
+            query?: {
+                nguoi_tao?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvanceList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalRequest"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    resubmitRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InternalRequestUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    approveRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestNote"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    rejectRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestNote"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    returnRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestNote"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    forwardRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestForward"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    cancelRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestNote"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    payRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPay"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    reverseRequestPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestReverse"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    listRequestForwardTargets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestForwardTargets"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listRequestComments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createRequestComment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
 }

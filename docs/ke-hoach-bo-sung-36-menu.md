@@ -231,7 +231,7 @@ Sau merge (chủ dự án):
 ### Đợt C
 
 **K22 – Đề xuất**
-- [ ] 8 loại, thiếu trường bắt buộc bị chặn; duyệt lặp không ghi chi hộ hai lần; "không thu lại khách" không tạo nợ.
+- [x] 8 loại, thiếu trường bắt buộc bị chặn; duyệt lặp không ghi chi hộ hai lần; "không thu lại khách" không tạo nợ. (S88)
 
 **K23 / K24 – Bàn giao, BC công việc**
 - [ ] Việc đổi sau khi gửi BC: số đã chụp không đổi; bàn giao hồ sơ khách không đổi chủ việc nội bộ.

@@ -12,6 +12,7 @@ export const LOAI_TEP = [
   'du_an',
   'goi_hddt',
   'thu_chi',
+  'de_xuat',
 ] as const;
 export type LoaiTep = (typeof LOAI_TEP)[number];
 

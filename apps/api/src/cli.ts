@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createDb, createPool } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
 import { napCauHinhMang } from './cai-dat/phan-mang.service.js';
+import { seedLoaiDeXuat } from './db/seed-loai-de-xuat.js';
 import { seedHeThongTk } from './db/he-thong-tk.js';
 import { roleIdByCode, seedRbac } from './db/seed.js';
 import { auditLog, users } from './db/schema/index.js';
@@ -122,6 +123,8 @@ async function main(argv: string[]): Promise<void> {
       const pool = createPool(databaseUrl());
       try {
         const r = await seedRbac(createDb(pool));
+        const loai = await seedLoaiDeXuat(createDb(pool));
+        if (loai) process.stdout.write(`Seed ${loai} loại đề xuất mặc định.\n`);
         process.stdout.write(
           `Seed xong: ${r.newRoles.length} vai trò mới, ${r.newPermissions.length} mã quyền mới, ${r.grantsAdded} quyền gán thêm.\n`,
         );

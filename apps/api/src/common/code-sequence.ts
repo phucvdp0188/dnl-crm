@@ -40,6 +40,10 @@ const BANG = {
   'ops.cong_viec_email_kh': { tienTo: 'EK', doDem: 6 },
   'ops.cong_viec': { tienTo: 'CV', doDem: 6 },
   'ops.cong_viec_binh_luan': { tienTo: 'TD', doDem: 7 },
+  'ops.loai_de_xuat': { tienTo: 'LDX', doDem: 3 },
+  'ops.de_xuat': { tienTo: 'DX', doDem: 6 },
+  // Tiền tố riêng: mã `TD` của trao đổi cũ trải trên hai bảng, không để mã mới đụng nhau.
+  'ops.de_xuat_binh_luan': { tienTo: 'DXT', doDem: 7 },
   'ops.du_an_binh_luan': { tienTo: 'DAT', doDem: 6 },
   'sys.thong_bao': { tienTo: 'TB', doDem: 7 },
   'sys.tin_di': { tienTo: 'TD', doDem: 7 },
