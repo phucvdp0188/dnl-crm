@@ -44,8 +44,8 @@ C6, C7 chỉ chặn chuyển hẳn, không chặn pilot.
 
 | # | Việc | Tái hiện | Vai | Công | Loại |
 |---|---|---|---|---|---|
-| N1 | Soạn báo giá không chọn được nhà cung cấp: dịch vụ cách bán "Giới thiệu – NCC thu trực tiếp" mà chưa có NCC mặc định thì lưu báo lỗi "chọn nhà cung cấp…". Cài đặt → Dịch vụ cũng không có ô NCC mặc định | Báo giá mới → thêm dịch vụ loại này → Lưu. Tạm xử lý: đổi "Cách bán" trên dòng | Kinh doanh | M | Web (API nếu thêm NCC mặc định) |
-| N2 | Năm công tắc job (lập phí, sinh việc định kỳ, nhắc báo cáo, nhắc gia hạn, nhắc hóa đơn điện tử) chỉ bật được bằng SQL, không nhật ký | G1; không có màn | Admin | M | API + web |
+| N1 | Soạn báo giá không chọn được nhà cung cấp: dịch vụ cách bán "Giới thiệu – NCC thu trực tiếp" mà chưa có NCC mặc định thì lưu báo lỗi "chọn nhà cung cấp…". S87: API đã có NCC mặc định (`dich_vu.doi_tac_code`, ô "Mã đối tác" ở Cài đặt → Dịch vụ; câu "không có ô" trước đây sai) và nay kiểm mã đối tác. Còn thiếu ô chọn trên dòng báo giá | Báo giá mới → thêm dịch vụ loại này chưa có NCC mặc định → Lưu. Tạm xử lý: đặt "Mã đối tác" ở dịch vụ | Kinh doanh | S | Web |
+| N2 | Năm công tắc job (lập phí, sinh việc định kỳ, nhắc báo cáo, nhắc gia hạn, nhắc hóa đơn điện tử): S87 đã có API `/v1/settings/jobs` có nhật ký; còn thiếu màn | G1; [`handover/S87.md`](handover/S87.md) | Admin | S | Web |
 | N3 | Web không hiện cảnh báo `canh_bao` khi lập văn bản còn thiếu khối hoặc biến | Lập văn bản từ mẫu có khối chưa vẽ | Kinh doanh | S | Web |
 | N4 | Chỉ lập văn bản từ màn hợp đồng; chín thiếu sót của bộ dựng PDF | [`handover/S73.md`](handover/S73.md) | Kinh doanh | L | API + web |
 | N5 | Chưa xuất Excel danh sách khách | Khách hàng: không có nút xuất | Quản lý | M | API + web |

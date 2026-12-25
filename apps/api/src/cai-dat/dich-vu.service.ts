@@ -15,7 +15,7 @@ import { chiNhanVien } from '../common/du-lieu.js';
 import { ProblemError } from '../common/problem.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
-import { dichVu, khachHang } from '../db/schema/index.js';
+import { dichVu, doiTac, khachHang } from '../db/schema/index.js';
 import { sanitize } from '../serialize/sanitize.js';
 import { maChuaDungDichVu } from './ma.js';
 
@@ -164,6 +164,18 @@ export class DichVuService {
     }
   }
 
+  /**
+   * `doi_tac_code` là nhà cung cấp mặc định của báo giá, đơn hàng (`CH_DichVu.MaDT`): mã mới ghi phải có trong danh mục
+   * đối tác (`Business.js` chặn mã lạ khi lập báo giá).
+   */
+  private async kiemDoiTac(tx: DbOrTx, ma: string): Promise<void> {
+    const [d] = await tx
+      .select({ id: doiTac.id })
+      .from(doiTac)
+      .where(and(eq(doiTac.code, ma), isNull(doiTac.deletedAt)));
+    if (!d) throw new ProblemError(400, 'validation', `Không có đối tác ${ma}.`);
+  }
+
   async create(
     tx: DbOrTx,
     actor: UserActor,
@@ -175,6 +187,7 @@ export class DichVuService {
     this.kiemQuyen(actor, khachId);
     this.kiemThoiGian(input);
     await khoaGhi(tx, 'cai_dat.dich_vu');
+    if (input.doi_tac_code) await this.kiemDoiTac(tx, input.doi_tac_code);
     if (khachId) {
       const [k] = await tx
         .select({ id: khachHang.id })
@@ -251,6 +264,10 @@ export class DichVuService {
       this.kiemQuyen(actor, cu.khachHangId);
       const sua = daGui(input);
       this.kiemThoiGian({ tg_tu: sua.tg_tu ?? cu.tgTu, tg_den: sua.tg_den ?? cu.tgDen });
+      // Mã lạ có sẵn từ dữ liệu cũ không chặn việc sửa trường khác.
+      if (sua.doi_tac_code && sua.doi_tac_code !== cu.doiTacCode) {
+        await this.kiemDoiTac(tx, sua.doi_tac_code);
+      }
       const [row] = await tx
         .update(dichVu)
         .set({

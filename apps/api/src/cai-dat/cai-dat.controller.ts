@@ -27,6 +27,7 @@ import {
   CotBangViecService,
   KY,
 } from './cot-bang-viec.service.js';
+import { CongTacJobService, JobSwitchesBody } from './cong-tac-job.service.js';
 import {
   DichVuCreateBody,
   DichVuPatchBody,
@@ -422,6 +423,24 @@ export class CompanyProfileController {
   @RequirePermission('CAIDAT')
   save(@CurrentActor() actor: UserActor, @Body() body: unknown, @Req() req: FastifyRequest) {
     return this.congTy.save(actor, parseBody(CompanyProfileBody, body), requestContext(req));
+  }
+}
+
+/** Công tắc các bước "Tự động" của `jobs:daily`: xem và đổi `CAIDAT`. */
+@Controller('settings/jobs')
+export class JobSwitchesController {
+  constructor(private readonly congTac: CongTacJobService) {}
+
+  @Get()
+  @RequirePermission('CAIDAT')
+  get(@CurrentActor() actor: UserActor) {
+    return this.congTac.get(actor);
+  }
+
+  @Patch()
+  @RequirePermission('CAIDAT')
+  save(@CurrentActor() actor: UserActor, @Body() body: unknown, @Req() req: FastifyRequest) {
+    return this.congTac.save(actor, parseBody(JobSwitchesBody, body), requestContext(req));
   }
 }
 

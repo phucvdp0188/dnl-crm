@@ -84,6 +84,8 @@ Website WordPress (S65): `POST /v1/integrations/wordpress` (`@Public`, HMAC như
 
 Email khách theo công việc (S63): `apps/api/src/ops/email-cong-viec.ts`, `/v1/tasks/{id}/customer-email`, `/v1/task-emails` (`CV_SUA`), cài đặt `/v1/settings/task-emails` (`CAIDAT`), mẫu ở `/v1/task-templates` (`email_kh_*`). Quy tắc ở `@dnl/domain` `mau-email-cong-viec.ts`, `thong-bao-nop.ts`. Đường gửi mới phải giữ `khoaHanMuc` trước khi đọc lịch sử. Bước `jobs:daily` tắt mặc định (`EmailCV_TuDong`).
 
+Công tắc job (S87): `GET`/`PATCH /v1/settings/jobs` (`CAIDAT`), `apps/api/src/cai-dat/cong-tac-job.service.ts`, năm bước `LapPhiTuDong`, `SinhViecTuDong`, `NhacBaoCaoTuDong`, `NhacGiaHanTuDong`, `NhacHddtTuDong` (thiếu = tắt), ghi nhật ký `cai_dat.cong_tac_job`. Nhà cung cấp mặc định của dịch vụ là `dich_vu.doi_tac_code`; mã mới ghi phải có trong `crm.doi_tac`.
+
 Thông tin công ty (S78): `GET`/`PATCH /v1/settings/company` (`CAIDAT`), `apps/api/src/cai-dat/thong-tin-cong-ty.service.ts`, web `/settings/company`. Logo là data URL trong `sys.cai_dat` `LogoCongTy` (web thu nhỏ còn ≤ 60.000 ký tự để lọt thân 64 KiB); tài khoản nhận tiền vẫn ở `/v1/settings/payment-account`, đổi ngân hàng thì ghi cả `NganHang`.
 
 Đối tác, người giới thiệu, hoa hồng (K18): `/v1/partners`, `/v1/referrers`, `/v1/commissions`, `/v1/partner-referrals`; module `apps/api/src/doi-tac`, quy tắc thuần ở `@dnl/domain` `doi-tac.ts`, `hoa-hong.ts` (golden `docs/input/golden/hoa-hong`). Quyền `DT_QL`, `HH_QL`, không lọc theo mảng. Phiếu có `doi_tuong = 'doi_tac'` (kể cả hoa hồng NCC gắn đơn, khách) không phải tiền của khách: mọi chỗ cộng tiền khách phải loại.

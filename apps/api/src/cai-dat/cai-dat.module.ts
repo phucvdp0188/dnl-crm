@@ -6,6 +6,7 @@ import {
   AuditLogController,
   BusinessAreasController,
   CompanyProfileController,
+  JobSwitchesController,
   ProjectTemplatesController,
   ServicesController,
   HolidaysController,
@@ -13,6 +14,7 @@ import {
   WorkBoardConfigController,
 } from './cai-dat.controller.js';
 import { CotBangViecService } from './cot-bang-viec.service.js';
+import { CongTacJobService } from './cong-tac-job.service.js';
 import { MaTranQuyenService } from './ma-tran-quyen.service.js';
 import { NhatKyService } from './nhat-ky.service.js';
 import { DichVuService } from './dich-vu.service.js';
@@ -22,7 +24,7 @@ import { NgayLeService } from './ngay-le.service.js';
 import { ThongTinCongTyService } from './thong-tin-cong-ty.service.js';
 import { QuyTrinhDuyetService } from './quy-trinh-duyet.service.js';
 
-/** Màn cài đặt (S13): ngày nghỉ, cột Bảng việc, quy trình duyệt, ma trận quyền. */
+/** Màn cài đặt (S13): ngày nghỉ, cột Bảng việc, quy trình duyệt, ma trận quyền; công tắc job (S87). */
 @Module({
   imports: [AuthModule],
   controllers: [
@@ -35,6 +37,7 @@ import { QuyTrinhDuyetService } from './quy-trinh-duyet.service.js';
     ProjectTemplatesController,
     AuditLogController,
     CompanyProfileController,
+    JobSwitchesController,
   ],
   providers: [
     NgayLeService,
@@ -47,6 +50,7 @@ import { QuyTrinhDuyetService } from './quy-trinh-duyet.service.js';
     MauDuAnService,
     ThongTinCongTyService,
     MangCauHinhService,
+    CongTacJobService,
     IdempotencyService,
   ],
 })
