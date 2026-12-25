@@ -789,7 +789,7 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 - Sau K17 (S60): bấm thử các màn công nợ mới trên staging; cần đăng nhập bằng Kế toán để xem nút đúng quyền. Xem [`handover/S60.md`](handover/S60.md).
 - Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).
 - Sau K21 (S85): bấm thử Sổ thu chi và Lãi lỗ trên staging bằng tài khoản Kế toán; đối chiếu một tháng lãi lỗ với hệ cũ (công thức port từ bản 3.16.26, chưa đối chiếu 3.16.28/29). Xem [`handover/S85.md`](handover/S85.md).
-- Phiên API kế tiếp: thêm mã nhân viên vào `GET /v1/users` (để Kế toán lập được phiếu cho nhân viên); sửa `hoa_hong_gt` thành `hoa_hong_ngt` trong `openapi.yaml`.
+- Sau S90: bấm thử trên staging (Kế toán lập phiếu chi cho nhân viên; lập đơn "NCC thu trực tiếp" với dịch vụ không khai hoa hồng). Trước khi vận hành, đếm đơn lập thiếu hoa hồng NCC bằng câu SQL trong [`handover/S90.md`](handover/S90.md).
 - Còn lại của K15 (cần API trước): nhập đơn từ file, tạo khách ngay trên đơn (chọn người giới thiệu trên đơn: S83). Xem [`handover/S56.md`](handover/S56.md).
 - Sau S64: bấm thử Email khách trên staging (chi tiết công việc, gửi hàng loạt, cài đặt). Xem [`handover/S64.md`](handover/S64.md).
 - Sau S68: đặt `WEB_KET_NOI_KHOA` trên staging, thử bằng `web:ky-thu` (runbook mục 19) rồi xem Cài đặt → Website. Xem [`handover/S68.md`](handover/S68.md).

@@ -32,7 +32,6 @@ const suaPhieu = (id: string, version: number, body: S['CashEntryUpdate']) =>
     }),
   );
 
-/** Khóa là chuỗi: API trả `hoa_hong_ngt` còn hợp đồng ghi nhầm `hoa_hong_gt` (handover S85). */
 const TRANG_GOC: Record<string, { href: string; ten: string } | undefined> = {
   cong_no: { href: '/receivables', ten: 'Công nợ' },
   hoa_hong_ncc: { href: '/partners', ten: 'Đối tác' },

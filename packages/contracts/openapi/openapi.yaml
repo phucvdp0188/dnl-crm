@@ -15060,6 +15060,7 @@ components:
       additionalProperties: false
       required:
         - id
+        - code
         - ho_ten
         - vai_tro
         - mang
@@ -15068,6 +15069,9 @@ components:
         id:
           type: string
           format: uuid
+        code:
+          type: string
+          description: Mã nhân viên, dùng làm `ma_doi_tuong` của phiếu thu chi.
         ho_ten:
           type: string
         vai_tro:
@@ -26065,7 +26069,7 @@ components:
         ten_nguoi_thu: { type: [string, 'null'] }
         nguon:
           type: [string, 'null']
-          enum: [don_hang, hoa_hong_ncc, hoa_hong_gt, cong_no, de_xuat, kpi, doi_tac, null]
+          enum: [don_hang, hoa_hong_ncc, hoa_hong_ngt, cong_no, de_xuat, kpi, doi_tac, null]
         nhan_nguon: { type: [string, 'null'] }
         created_at: { type: string, format: date-time }
     CashEntry:
@@ -26120,7 +26124,7 @@ components:
         ten_nguoi_thu: { type: [string, 'null'] }
         nguon:
           type: [string, 'null']
-          enum: [don_hang, hoa_hong_ncc, hoa_hong_gt, cong_no, de_xuat, kpi, doi_tac, null]
+          enum: [don_hang, hoa_hong_ncc, hoa_hong_ngt, cong_no, de_xuat, kpi, doi_tac, null]
         nhan_nguon: { type: [string, 'null'] }
         created_at: { type: string, format: date-time }
         muc_sua:

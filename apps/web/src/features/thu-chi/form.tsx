@@ -7,9 +7,8 @@ import { ChonDoiTac, ChonKhach, ChonNguoiGioiThieu } from '../../components/chon
 import { Form, O, OChon, OVan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { homNay, luaChon } from '../../lib/dinh-dang';
-import { useGhi, useQuyen } from '../../lib/hooks';
+import { useGhi, useNhanVien } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
-import { layHetTrang } from '../../lib/xuat';
 import { kiemPhieu, PHIEU_MOI, thanhTao, type NhapPhieuTc } from './quy-tac';
 
 export const useKhoanMuc = () =>
@@ -18,30 +17,15 @@ export const useKhoanMuc = () =>
     queryFn: () => lay(api.GET('/v1/cash-entries/options')),
   }).data?.khoan_muc ?? [];
 
-/**
- * Phiếu cần **mã** nhân viên; `GET /v1/users` chưa trả mã nên danh sách lấy từ tài khoản (chỉ `ND_QL`).
- * Người không có quyền này chỉ giữ được đối tượng đã ghi trên phiếu.
- */
+/** Phiếu cần **mã** nhân viên. Nhân viên đã khóa không có trong danh sách: giữ mã đang ghi. */
 function ChonMaNhanVien({ giaTri, doi }: { giaTri: string; doi: (ma: string) => void }) {
-  const coQuyen = useQuyen();
-  const q = useQuery({
-    queryKey: ['user-accounts', 'chon-ma'],
-    enabled: coQuyen('ND_QL'),
-    queryFn: () =>
-      layHetTrang((cursor) =>
-        lay(api.GET('/v1/user-accounts', { params: { query: { cursor, limit: 100 } } })),
-      ),
-  });
-  const ds = (q.data ?? [])
-    .filter((u) => u.vai_tro !== 'KH' && u.vai_tro !== 'NCC')
-    .map((u) => ({ ma: u.code, nhan: `${u.code} · ${u.ho_ten}` }));
+  const ds = useNhanVien().map((u) => ({ ma: u.code, nhan: `${u.code} · ${u.ho_ten}` }));
   if (giaTri && !ds.some((l) => l.ma === giaTri)) ds.unshift({ ma: giaTri, nhan: giaTri });
   return (
     <OChon
       ten="Nhân viên"
       trong="— Chưa chọn —"
       luaChon={ds}
-      goiY={q.error ? q.error.message : undefined}
       value={giaTri}
       onChange={(e) => doi(e.target.value)}
     />
@@ -61,12 +45,8 @@ export function TruongPhieu({
   /** Tên đối tượng đang ghi trên phiếu, để ô chọn hiện đúng khi chưa tải danh sách. */
   tenDoiTuong?: string | null;
 }) {
-  const coQuyen = useQuyen();
   const km = useKhoanMuc();
   const idKm = useId();
-  const loaiDt = luaChon('DOI_TUONG_TC').filter(
-    (l) => l.ma !== 'nhan_vien' || v.doi_tuong === 'nhan_vien' || coQuyen('ND_QL'),
-  );
   const chonMa = (ma_doi_tuong: string) => dat({ ma_doi_tuong });
   return (
     <>
@@ -108,7 +88,7 @@ export function TruongPhieu({
         <>
           <OChon
             ten="Loại đối tượng"
-            luaChon={loaiDt}
+            luaChon={luaChon('DOI_TUONG_TC')}
             value={v.doi_tuong}
             onChange={(e) =>
               dat({

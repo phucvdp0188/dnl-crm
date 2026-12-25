@@ -7,6 +7,7 @@ import {
   da_thu as tinh_da_thu,
   ENUM_NGHIEP_VU,
   KHOAN_MUC_HOA_HONG_GT,
+  muc_hoa_hong_ncc,
   ngay_het_han,
   ngay_viet_nam,
   tinh_don,
@@ -23,6 +24,7 @@ import {
   baoGia,
   chiTietDon,
   dichVu,
+  doiTac as bangDoiTac,
   donHang,
   hopDong,
   khachHang,
@@ -80,6 +82,15 @@ export async function danhMucTheoMa(
     out.set(r.maDv, [...(out.get(r.maDv) ?? []), r]);
   }
   return out;
+}
+
+/** `DoiTac.HHGioiThieu`: mức mặc định khi dịch vụ không khai. */
+async function mucCuaDoiTac(tx: DbOrTx, code: string): Promise<string | null> {
+  const [r] = await tx
+    .select({ muc: bangDoiTac.hhGioiThieu })
+    .from(bangDoiTac)
+    .where(and(eq(bangDoiTac.code, code), isNull(bangDoiTac.deletedAt)));
+  return r?.muc ?? null;
 }
 
 const so = (v: string | null | undefined) => (v == null ? 0 : Number(v));
@@ -140,12 +151,12 @@ export async function ghiDongDon(
       if (!doiTac) {
         throw invalid(`${dong} (${svc.tenDv ?? ln.ma_dv}): chọn nhà cung cấp thu tiền khách.`);
       }
-      hhMuc =
-        bc.quyenGiaNhap && ln.hhncc_muc
-          ? ln.hhncc_muc
-          : cungDv && cungDv.doiTacCode === doiTac && cungDv.hhnccMuc
-            ? cungDv.hhnccMuc
-            : (svc.hhGioiThieu ?? null);
+      hhMuc = muc_hoa_hong_ncc({
+        nhap: bc.quyenGiaNhap ? ln.hhncc_muc : null,
+        giu: cungDv && cungDv.doiTacCode === doiTac ? cungDv.hhnccMuc : null,
+        dich_vu: svc.hhGioiThieu,
+        doi_tac: await mucCuaDoiTac(tx, doiTac),
+      });
     }
     const vat = ln.thue_vat || o?.thueVat || svc.thueVatBan || bc.kh.thueVat || bc.vatMacDinh;
     const tinh = tinh_dong_don({

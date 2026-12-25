@@ -55,6 +55,19 @@ export interface DongDonTinh {
   hhncc: number | null;
 }
 
+/**
+ * Mức hoa hồng NCC của dòng "NCC thu trực tiếp" (`Sales.js:don_save_`): nhập tay → mức đang giữ của dòng
+ * (người gọi chỉ đưa khi cùng dịch vụ, cùng nhà cung cấp) → dịch vụ → đối tác. Chuỗi rỗng tính là trống.
+ */
+export function muc_hoa_hong_ncc(p: {
+  nhap?: string | null | undefined;
+  giu?: string | null | undefined;
+  dich_vu?: string | null | undefined;
+  doi_tac?: string | null | undefined;
+}): string | null {
+  return p.nhap?.trim() || p.giu || p.dich_vu || p.doi_tac || null;
+}
+
 /** Phần tính tiền một dòng của `don_save_`. Dòng NCC thu trực tiếp không có giá nhập. */
 export function tinh_dong_don(d: DongDonNhap): DongDonTinh {
   const so_luong = d.so_luong && d.so_luong > 0 ? d.so_luong : 1;
