@@ -1516,6 +1516,7 @@ a.o-bv {
 
 /* Trang tổng quan. */
 .tong-quan,
+.cot-chinh,
 .cot-phu {
   display: flex;
   flex-direction: column;
@@ -1540,7 +1541,8 @@ a.o-bv {
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
 }
 
-.so-phu > a {
+.so-phu > a,
+.so-phu > div {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
@@ -1558,6 +1560,64 @@ a.o-bv {
 .so-chinh b {
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
+}
+
+/* Bảng điều hành: dải bốn ô số, rồi thân hai cột (việc gấp bên trái, cần chú ý bên phải). */
+.so-lieu.so-dau {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.so-dau > a,
+.so-dau > div {
+  gap: 2px;
+  padding: var(--s-lg);
+}
+
+.so-dau b {
+  font-size: 1.75rem;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.so-dau > a:hover {
+  border-color: var(--pri);
+}
+
+.the.khong b {
+  font-weight: 500;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+}
+
+.so-dau > .xau b,
+.so-phu > .xau b {
+  color: var(--bad);
+}
+
+.than-tq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-lg);
+  align-items: start;
+}
+
+.cot-chinh .hang-hai {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cot-phu .so-phu small {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .than-tq {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .so-lieu.so-dau {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Dải tiêu đề cho người quản lý; các thẻ số đầu tiên nổi lên trên dải. */
