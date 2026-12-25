@@ -23,6 +23,7 @@ const NHOM_TRANG: Record<string, readonly string[]> = {
   '/renewals': TRANG_GIA_HAN.map((t) => t.href),
   '/compliance-calendar': TRANG_VIEC_DINH_KY,
   '/work-board': TRANG_BANG_VIEC,
+  '/handovers': ['/handovers', '/staff-handovers', '/customer-handovers'],
 };
 
 function dangO(duong: string, href: string): boolean {

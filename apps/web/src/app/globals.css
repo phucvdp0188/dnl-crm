@@ -2110,3 +2110,13 @@ fieldset.dong-cau-hinh {
 .doi-xuong {
   color: var(--bad);
 }
+
+/* Bàn giao, báo cáo công việc (menu 25, 26). */
+.nhieu-dong {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ds-dong > .gap-o {
+  margin-bottom: 0.5rem;
+}

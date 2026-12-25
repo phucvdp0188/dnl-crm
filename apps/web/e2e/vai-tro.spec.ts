@@ -32,6 +32,8 @@ const MENU: [string, string | null][] = [
   ['Báo cáo & duyệt', 'KH_XEM'],
   ['Hồ sơ & dữ liệu', 'KH_XEM'],
   ['Đề xuất nội bộ', 'DX_TAO'],
+  ['Báo cáo công việc', 'BCNV_LAP|BCNV_XEM'],
+  ['Bàn giao', 'BG_NV|BG_KH'],
   ['Công nợ', 'CN_XEM'],
   ['Đối tác', 'DT_QL'],
   ['Người giới thiệu', 'HH_QL'],
