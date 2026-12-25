@@ -12308,6 +12308,173 @@ paths:
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
+  /v1/help:
+    get:
+      operationId: listHelp
+      summary: Hướng dẫn trong app và tin "Có gì mới" (nhân viên)
+      description: >-
+        Chỉ trả mục vai trò của bạn được xem (`Ux.js:help_okFor_`). Người có `CAIDAT` thấy thêm mục đang ẩn (`an`).
+        Nội dung là chữ có cú pháp nhỏ ("- ", "1. ", "## ", **đậm**, `nút`), không phải HTML.
+      tags: [help]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HelpList' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/help/{ma}:
+    get:
+      operationId: getHelpTopic
+      summary: Bài của một màn, cho nút ? (nhân viên)
+      description: Không có bài, bài đang ẩn hoặc không dành cho vai trò của bạn thì 404.
+      tags: [help]
+      parameters:
+        - name: ma
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-z0-9][a-z0-9_-]{0,39}$' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HelpTopic' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: saveHelpTopic
+      summary: Sửa, ẩn hoặc thêm một mục hướng dẫn (CAIDAT)
+      description: >-
+        Mục đã có bản sửa (`version` khác null) phải gửi `If-Match`; mục chưa sửa thì không gửi. Gửi lại cùng nội dung
+        không ghi thêm nhật ký.
+      tags: [help]
+      parameters:
+        - name: ma
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-z0-9][a-z0-9_-]{0,39}$' }
+        - name: If-Match
+          in: header
+          required: false
+          description: '`"<version>"` của bản sửa đang có.'
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HelpTopicInput' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HelpTopic' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: resetHelpTopic
+      summary: Khôi phục nội dung mặc định, hoặc xóa mục tự thêm (CAIDAT)
+      tags: [help]
+      parameters:
+        - name: ma
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-z0-9][a-z0-9_-]{0,39}$' }
+      responses:
+        '204': { description: Đã xóa bản sửa. }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/help-news:
+    post:
+      operationId: createHelpNews
+      summary: Thêm tin "Có gì mới" (CAIDAT)
+      tags: [help]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HelpNewsInput' }
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HelpNews' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/help-news/{id}:
+    delete:
+      operationId: hideHelpNews
+      summary: Gỡ một tin đã thêm (CAIDAT)
+      tags: [help]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': { description: Đã gỡ. }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/system-health:
+    get:
+      operationId: getSystemHealth
+      summary: Sức khỏe hệ thống (CAIDAT)
+      description: Chỉ tính khi gọi. Chỉ trả chế độ và có/không, không trả URL, khóa, DSN hay chuỗi kết nối.
+      tags: [system-health]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SystemHealth' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/system-health/data-checks:
+    get:
+      operationId: getDataChecks
+      summary: Kiểm toàn vẹn dữ liệu, chỉ đọc (CAIDAT)
+      description: >-
+        Theo `Health.js:hl_data_`. Không tự sửa gì. Mỗi nhóm tối đa 50 ví dụ; không trả giá trị CCCD, MST, SĐT.
+      tags: [system-health]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DataChecks' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/system-health/file-checks:
+    get:
+      operationId: getFileChecks
+      summary: Đối chiếu một lô tối đa 100 tệp với kho (CAIDAT)
+      description: >-
+        `HEAD` từng object và so kích thước; chỉ đọc. Còn tệp thì `next_cursor` khác null, gọi tiếp bằng cursor đó.
+      tags: [system-health]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileChecks' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth:
@@ -28052,3 +28219,189 @@ components:
         bao_cao_bat_buoc:
           { type: array, items: { $ref: '#/components/schemas/StaffReportPeriodType' } }
         cam_ket: { type: [string, 'null'], maxLength: 8000 }
+    HelpAudience:
+      type: string
+      enum: [tat_ca, nhan_vien, quan_ly, admin]
+      description: '`quan_ly` gồm Trưởng nhóm, Quản lý, Admin.'
+    HelpTopic:
+      type: object
+      additionalProperties: false
+      required: [ma, tieu_de, vai_tro, noi_dung, an, co_mac_dinh, da_sua, version, sua_boi, sua_luc]
+      properties:
+        ma: { type: string }
+        tieu_de: { type: string }
+        vai_tro: { $ref: '#/components/schemas/HelpAudience' }
+        noi_dung: { type: string }
+        an: { type: boolean }
+        co_mac_dinh: { type: boolean, description: Có bài mặc định để khôi phục. }
+        da_sua: { type: boolean }
+        version: { type: [integer, 'null'] }
+        sua_boi: { type: [string, 'null'] }
+        sua_luc: { type: [string, 'null'], format: date-time }
+    HelpTopicInput:
+      type: object
+      additionalProperties: false
+      required: [tieu_de, vai_tro, noi_dung]
+      properties:
+        tieu_de: { type: string, minLength: 1, maxLength: 120 }
+        vai_tro: { $ref: '#/components/schemas/HelpAudience' }
+        noi_dung: { type: string, maxLength: 40000 }
+        an: { type: boolean, default: false }
+    HelpNews:
+      type: object
+      additionalProperties: false
+      required: [id, phien_ban, ngay, noi_dung]
+      properties:
+        id:
+          {
+            type: [string, 'null'],
+            format: uuid,
+            description: Null với tin mặc định (không gỡ được).,
+          }
+        phien_ban: { type: string }
+        ngay: { type: string, description: yyyy-MM }
+        noi_dung: { type: string }
+    HelpNewsInput:
+      type: object
+      additionalProperties: false
+      required: [noi_dung]
+      properties:
+        noi_dung: { type: string, minLength: 1, maxLength: 20000 }
+        phien_ban: { type: string, maxLength: 20, description: Trống thì lấy tháng hiện tại. }
+    HelpList:
+      type: object
+      additionalProperties: false
+      required: [muc, tin, duoc_sua]
+      properties:
+        muc: { type: array, items: { $ref: '#/components/schemas/HelpTopic' } }
+        tin: { type: array, items: { $ref: '#/components/schemas/HelpNews' } }
+        duoc_sua: { type: boolean }
+    BackupStatus:
+      type: object
+      additionalProperties: false
+      required: [trang_thai, lan_cuoi, ket_qua, thanh_cong_cuoi]
+      properties:
+        trang_thai:
+          {
+            type: string,
+            enum: [chua_ghi_nhan, ok, loi, qua_han],
+            description: Quá hạn là hơn 36 giờ.,
+          }
+        lan_cuoi: { type: [string, 'null'], format: date-time }
+        ket_qua: { type: [string, 'null'], enum: [ok, loi, null] }
+        thanh_cong_cuoi: { type: [string, 'null'], format: date-time }
+    SystemHealth:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          phien_ban,
+          database,
+          redis,
+          job_hang_ngay,
+          cong_tac_job,
+          tin_di,
+          email_che_do,
+          zalo_che_do,
+          kho_tep,
+          sentry,
+          sao_luu,
+        ]
+      properties:
+        phien_ban: { type: [string, 'null'] }
+        database:
+          type: object
+          additionalProperties: false
+          required: [dung_luong_byte, so_migration, bang]
+          properties:
+            dung_luong_byte: { type: integer }
+            so_migration: { type: integer }
+            bang:
+              type: array
+              description: Các bảng nhiều dòng nhất; số dòng là ước tính của Postgres.
+              items:
+                type: object
+                additionalProperties: false
+                required: [ten, so_dong]
+                properties:
+                  ten: { type: string }
+                  so_dong: { type: integer }
+        redis: { type: string, enum: [ok, fail] }
+        job_hang_ngay:
+          type: object
+          additionalProperties: false
+          required: [lan_cuoi, qua_han, buoc_loi]
+          properties:
+            lan_cuoi: { type: [string, 'null'], format: date-time }
+            qua_han: { type: boolean, description: Đã từng chạy mà hơn 36 giờ chưa chạy lại. }
+            buoc_loi: { type: array, items: { type: string } }
+        cong_tac_job: { $ref: '#/components/schemas/JobSwitches' }
+        tin_di:
+          type: object
+          additionalProperties: false
+          required: [dang_cho, loi_7_ngay]
+          properties:
+            dang_cho: { type: integer }
+            loi_7_ngay: { type: integer }
+        email_che_do: { type: string, enum: [tat, gia, danh_sach, that] }
+        zalo_che_do: { type: string, enum: [tat, gia, that] }
+        kho_tep: { type: boolean, description: Đã cấu hình kho tệp. }
+        sentry: { type: boolean }
+        sao_luu:
+          type: object
+          additionalProperties: false
+          required: [db, tep]
+          properties:
+            db: { $ref: '#/components/schemas/BackupStatus' }
+            tep: { $ref: '#/components/schemas/BackupStatus' }
+    DataChecks:
+      type: object
+      additionalProperties: false
+      required: [kiem_luc, nhom]
+      properties:
+        kiem_luc: { type: string, format: date-time }
+        nhom:
+          type: array
+          description: Chỉ nhóm có lỗi, mức cao trước.
+          items:
+            type: object
+            additionalProperties: false
+            required: [ma, ten, muc, so, vi_du]
+            properties:
+              ma: { type: string }
+              ten: { type: string }
+              muc: { type: string, enum: [cao, trung_binh] }
+              so: { type: integer }
+              vi_du:
+                type: array
+                maxItems: 50
+                items: { $ref: '#/components/schemas/DataCheckExample' }
+    DataCheckExample:
+      type: object
+      additionalProperties: false
+      required: [doi_tuong, id, ma, ten]
+      properties:
+        doi_tuong:
+          { type: string, description: 'Bảng của bản ghi, ví dụ `crm.khach_hang`, `fin.cong_no`.' }
+        id: { type: string, format: uuid }
+        ma: { type: [string, 'null'] }
+        ten: { type: [string, 'null'] }
+    FileChecks:
+      type: object
+      additionalProperties: false
+      required: [so_da_kiem, loi, next_cursor]
+      properties:
+        so_da_kiem: { type: integer }
+        next_cursor: { type: [string, 'null'] }
+        loi:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, loai, ten_goc, doi_tuong_id, loi]
+            properties:
+              id: { type: string, format: uuid }
+              loai: { type: string }
+              ten_goc: { type: string }
+              doi_tuong_id: { type: string, format: uuid }
+              loi: { type: string, enum: [mat, lech_kich_thuoc] }

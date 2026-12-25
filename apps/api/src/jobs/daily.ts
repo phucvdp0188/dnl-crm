@@ -20,6 +20,8 @@
  * trong app, chỉ khi cài đặt `NhacHddtTuDong` bật — mặc định tắt.
  * Bước `nhac_bao_cao_nv` (K23): thay `bcnv_reminders_`, chỉ thông báo trong app; chỉ khi `NhacBaoCaoNvTuDong`
  * bật — mặc định tắt đến khi công ty dùng menu 25 trên hệ mới.
+ * Bước `canh_bao_sao_luu` (K30): script sao lưu báo lỗi hoặc quá 36 giờ thì báo Admin trong app. Chưa từng ghi
+ * nhận thì không báo. Cuối job ghi thời điểm chạy và bước lỗi (`JobsHangNgayLanCuoi`).
  * Bước `email_khach_cong_viec` (S7-M3 lát f): thay `mk_daily_`; xếp thư lần 1 trong tháng cho việc của mẫu đặt
  * "Tự động", chỉ khi cài đặt `EmailCV_TuDong` bật — mặc định tắt đến khi chuyển hẳn, để hai hệ không cùng gửi.
  */
@@ -49,6 +51,8 @@ import { nhacGiaHan } from '../gia-han-dich-vu/viec-nhac.js';
 import { nhacHddt } from '../ho-so/nhac-hddt.js';
 import { nhacNopBaoCaoNv } from '../ban-giao/nhac-nop.js';
 import { guiEmailCongViecTuDong } from '../ops/email-cong-viec.js';
+import { canhBaoSaoLuu } from '../suc-khoe/canh-bao-sao-luu.js';
+import { ghiLanChayJob } from '../suc-khoe/trang-thai.js';
 
 const ACTOR = defineSystemActor('jobs-daily', ['HD_SUA', 'CO_HOI', 'CN_LAP', 'CN_THU', 'CN_DUYET']);
 
@@ -110,6 +114,9 @@ export interface KetQuaHangNgay {
   nhac_hddt_viec: number;
   nhac_hddt_thong_bao: number;
   nhac_hddt_loi: boolean;
+  /** Thông báo gửi Admin vì sao lưu lỗi hoặc quá hạn (K30). */
+  canh_bao_sao_luu: number;
+  canh_bao_sao_luu_loi: boolean;
   /** Cài đặt `NhacBaoCaoNvTuDong` có bật không (K23). */
   nhac_bao_cao_nv_bat: boolean;
   nhac_bao_cao_nv_thong_bao: number;
@@ -176,6 +183,8 @@ export async function chayHangNgay(
       nhac_hddt_viec: 0,
       nhac_hddt_thong_bao: 0,
       nhac_hddt_loi: false,
+      canh_bao_sao_luu: 0,
+      canh_bao_sao_luu_loi: false,
       nhac_bao_cao_nv_bat: false,
       nhac_bao_cao_nv_thong_bao: 0,
       nhac_bao_cao_nv_loi: false,
@@ -460,6 +469,22 @@ export async function chayHangNgay(
   } catch (e) {
     process.stderr.write(`Dọn push lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua
 `);
+  }
+  try {
+    ket_qua.canh_bao_sao_luu = await db.transaction((tx) => canhBaoSaoLuu(tx, homNay));
+  } catch (e) {
+    ket_qua.canh_bao_sao_luu_loi = true;
+    process.stderr.write(
+      `Cảnh báo sao lưu lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua\n`,
+    );
+  }
+  // Cuối cùng: ghi lần chạy để màn Sức khỏe biết job còn chạy và bước nào lỗi.
+  try {
+    await db.transaction((tx) => ghiLanChayJob(tx, ket_qua));
+  } catch (e) {
+    process.stderr.write(
+      `Ghi lần chạy job lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua\n`,
+    );
   }
   return ket_qua;
 }

@@ -467,3 +467,38 @@ export const biMatTichHop = sys.table('bi_mat_tich_hop', {
   capNhatLuc: timestamp('cap_nhat_luc', { withTimezone: true }).notNull().defaultNow(),
   capNhatBoi: text('cap_nhat_boi'),
 });
+
+/**
+ * `CH_HuongDan` (menu 35): mục hướng dẫn Admin sửa hoặc tự thêm và tin "Có gì mới". Nội dung mặc định nằm
+ * trong `@dnl/domain` (`huong-dan.ts`); khôi phục mặc định là xóa mềm dòng sửa.
+ */
+export const huongDan = sys.table(
+  'huong_dan',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    loai: text('loai', { enum: ['muc', 'tin'] }).notNull(),
+    /** Khóa mục theo màn web; null với tin. */
+    ma: text('ma'),
+    tieuDe: text('tieu_de'),
+    vaiTro: text('vai_tro'),
+    noiDung: text('noi_dung').notNull(),
+    phienBan: text('phien_ban'),
+    an: boolean('an').notNull().default(false),
+    version: integer('version').notNull().default(1),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid('updated_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+  },
+  (t) => [
+    uniqueIndex('huong_dan_ma_uq')
+      .on(t.ma)
+      .where(sql`${t.loai} = 'muc' and ${t.deletedAt} is null`),
+    check('huong_dan_loai_chk', sql`${t.loai} in ('muc', 'tin')`),
+    check(
+      'huong_dan_muc_chk',
+      sql`${t.loai} = 'tin' or (${t.ma} is not null and ${t.vaiTro} is not null)`,
+    ),
+  ],
+);
