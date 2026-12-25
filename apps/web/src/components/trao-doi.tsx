@@ -1,6 +1,6 @@
 'use client';
 
-/** Trao đổi nội bộ trên công việc hoặc dự án: xem, viết, nhắc tên, đính một file hoặc link. */
+/** Trao đổi nội bộ trên công việc, dự án hoặc đề xuất: xem, viết, nhắc tên, đính một file hoặc link. */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, lay } from '../lib/api';
@@ -10,7 +10,7 @@ import type { S } from '../lib/kieu';
 import { DsTep, OTep, PhienBan } from './tep';
 import { Form, OVan, Tai, The } from './ui';
 
-export function TraoDoi({ loai, id }: { loai: 'cong_viec' | 'du_an'; id: string }) {
+export function TraoDoi({ loai, id }: { loai: 'cong_viec' | 'du_an' | 'de_xuat'; id: string }) {
   const [noiDung, setNoiDung] = useState('');
   const [file, setFile] = useState('');
   const [nhac, setNhac] = useState<string[]>([]);
@@ -22,7 +22,9 @@ export function TraoDoi({ loai, id }: { loai: 'cong_viec' | 'du_an'; id: string 
       lay(
         loai === 'cong_viec'
           ? api.GET('/v1/tasks/{id}/comments', duong)
-          : api.GET('/v1/projects/{id}/comments', duong),
+          : loai === 'du_an'
+            ? api.GET('/v1/projects/{id}/comments', duong)
+            : api.GET('/v1/requests/{id}/comments', duong),
       ),
   });
   const gui = useGhi(
@@ -31,7 +33,9 @@ export function TraoDoi({ loai, id }: { loai: 'cong_viec' | 'du_an'; id: string 
       return lay(
         loai === 'cong_viec'
           ? api.POST('/v1/tasks/{id}/comments', p)
-          : api.POST('/v1/projects/{id}/comments', p),
+          : loai === 'du_an'
+            ? api.POST('/v1/projects/{id}/comments', p)
+            : api.POST('/v1/requests/{id}/comments', p),
       );
     },
     () => {
@@ -45,12 +49,15 @@ export function TraoDoi({ loai, id }: { loai: 'cong_viec' | 'du_an'; id: string 
     <The
       ten="Trao đổi"
       hanhDong={
-        <PhienBan
-          ten="Trao đổi"
-          loai={loai}
-          doiTuongId={id}
-          dangDung={(q.data?.rows ?? []).flatMap((r) => r.file_dinh_kem ?? [])}
-        />
+        // Đề xuất đã có thẻ chứng từ liệt kê mọi file.
+        loai === 'de_xuat' ? null : (
+          <PhienBan
+            ten="Trao đổi"
+            loai={loai}
+            doiTuongId={id}
+            dangDung={(q.data?.rows ?? []).flatMap((r) => r.file_dinh_kem ?? [])}
+          />
+        )
       }
     >
       <Tai q={q}>
