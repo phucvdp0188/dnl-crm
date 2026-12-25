@@ -41,6 +41,8 @@ const MENU: [string, string | null][] = [
   ['Sổ thu chi', 'CN_XEM'],
   ['Lãi lỗ', 'GIA_NHAP|DT_QL'],
   ['Người dùng', 'ND_QL'],
+  ['Sức khỏe hệ thống', 'CAIDAT'],
+  ['Hướng dẫn', null],
   ['Cài đặt', null],
 ];
 

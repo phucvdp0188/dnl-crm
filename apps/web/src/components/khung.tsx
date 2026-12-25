@@ -12,6 +12,7 @@ import { Chuong } from './chuong';
 import { MENU_DAY, menuTheoQuyen } from './menu';
 import { mangRieng } from '../features/viec-dinh-ky/quy-tac';
 import { TimNhanh } from './tim-nhanh';
+import { NutHoi } from '../features/huong-dan/nut-hoi';
 import { TRANG_BANG_VIEC } from '../features/bang-viec/quy-tac';
 import { TRANG_CONG_NO } from '../features/cong-no/chung';
 import { TRANG_GIA_HAN } from '../features/gia-han-dich-vu/quy-tac';
@@ -154,6 +155,7 @@ export function Khung({ children }: { children: ReactNode }) {
             ☰ Menu
           </button>
           <TimNhanh />
+          <NutHoi nhom={NHOM_TRANG} />
           <Chuong />
           <Link href="/change-password" title="Đổi mật khẩu" className="ten-toi">
             <BieuTuong ten="toi" />
