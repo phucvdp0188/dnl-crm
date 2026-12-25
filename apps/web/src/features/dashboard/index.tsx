@@ -21,7 +21,7 @@ import { KhoiDeXuat } from './de-xuat';
 import { KetQuaKy } from './ket-qua';
 import { KhachQuanLy } from './khach-quan-ly';
 import { KhoiPhiTheoKy, KhoiThaoTac, KhoiTuoiNo } from './khoi';
-import { TheChiSo } from './the-chi-so';
+import { CanChuY, TheDau } from './the-chi-so';
 
 export function TongQuan() {
   const me = useMe();
@@ -65,40 +65,53 @@ export function TongQuan() {
           Đang tải…
         </p>
       ) : null}
-      {d ? (
-        <>
-          <The ten="Tìm toàn hệ thống">
-            <TimKiem dong={() => undefined} tuFocus={false} />
-          </The>
-          <TheChiSo the={d.the} />
-          <KetQuaKy kq={d.ket_qua} />
-          <KhachQuanLy
-            k={d.khach_quan_ly}
-            coTheChon={quanLy}
-            doiNv={(id) => doiLoc((l) => doiNv(l, id))}
-          />
-          <KhoiDeXuat
-            so={d.khach_quan_ly.de_xuat_hoan_thanh}
-            soNgay={d.khach_quan_ly.so_ngay_hoan_thanh}
-          />
-          <CanhBaoHoSo canh_bao={d.canh_bao_ho_so} />
-          <HopDongSapHet rows={d.hop_dong_sap_het_han} />
-          <ViecGap
-            rows={d.viec_gap}
-            theoNv={d.theo_nhan_vien}
-            nvChon={loc.nv}
-            doiNv={(id) => doiLoc((l) => doiNv(l, id))}
-          />
-        </>
-      ) : null}
-      <BanHang coHoi={d?.bieu_do.co_hoi_theo_giai_doan ?? null} />
-      {d && (d.bieu_do.phi_theo_ky || d.bieu_do.tuoi_no) ? (
-        <div className="hang-hai">
-          {d.bieu_do.phi_theo_ky ? <KhoiPhiTheoKy ds={d.bieu_do.phi_theo_ky} /> : null}
-          {d.bieu_do.tuoi_no ? <KhoiTuoiNo no={d.bieu_do.tuoi_no} /> : null}
+      {d ? <TheDau the={d.the} /> : null}
+      <div className="than-tq">
+        <div className="cot-chinh">
+          {d ? (
+            <>
+              <ViecGap
+                rows={d.viec_gap}
+                theoNv={d.theo_nhan_vien}
+                nvChon={loc.nv}
+                doiNv={(id) => doiLoc((l) => doiNv(l, id))}
+              />
+              <KetQuaKy kq={d.ket_qua} />
+            </>
+          ) : null}
+          <BanHang coHoi={d?.bieu_do.co_hoi_theo_giai_doan ?? null} />
+          {d && (d.bieu_do.phi_theo_ky || d.bieu_do.tuoi_no) ? (
+            <div className="hang-hai">
+              {d.bieu_do.phi_theo_ky ? <KhoiPhiTheoKy ds={d.bieu_do.phi_theo_ky} /> : null}
+              {d.bieu_do.tuoi_no ? <KhoiTuoiNo no={d.bieu_do.tuoi_no} /> : null}
+            </div>
+          ) : null}
+          {d ? (
+            <KhachQuanLy
+              k={d.khach_quan_ly}
+              coTheChon={quanLy}
+              doiNv={(id) => doiLoc((l) => doiNv(l, id))}
+            />
+          ) : null}
         </div>
-      ) : null}
-      <KhoiThaoTac />
+        <div className="cot-phu">
+          {d ? (
+            <>
+              <The ten="Tìm toàn hệ thống">
+                <TimKiem dong={() => undefined} tuFocus={false} />
+              </The>
+              <CanChuY the={d.the} />
+              <KhoiDeXuat
+                so={d.khach_quan_ly.de_xuat_hoan_thanh}
+                soNgay={d.khach_quan_ly.so_ngay_hoan_thanh}
+              />
+              <CanhBaoHoSo canh_bao={d.canh_bao_ho_so} />
+              <HopDongSapHet rows={d.hop_dong_sap_het_han} />
+            </>
+          ) : null}
+          <KhoiThaoTac />
+        </div>
+      </div>
     </div>
   );
 }
