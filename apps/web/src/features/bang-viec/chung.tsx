@@ -2,7 +2,7 @@
 
 /** Phần dùng chung của các trang Bảng việc: hàng tab, ô chọn tháng, kỳ trên URL. */
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { O } from '../../components/ui';
 import { homNay } from '../../lib/dinh-dang';
@@ -12,16 +12,17 @@ import { LA_KY, tabBangViec, thangGoXong, type KieuXem } from './quy-tac';
 /** Tham số trên URL, để chuyển tab và mở lại trang vẫn đúng tháng. */
 export function useThamSo() {
   const sp = useSearchParams();
-  const router = useRouter();
   const duong = usePathname();
+  // `sp` chậm một nhịp sau thao tác: dựng URL mới từ địa chỉ hiện tại và ghi ngay (`history.replaceState`, Next
+  // đồng bộ `useSearchParams`), nếu không hai lần đổi liên tiếp thì lần sau đè mất lần trước.
   const dat = (moi: Record<string, string>) => {
-    const q = new URLSearchParams(sp.toString());
+    const q = new URLSearchParams(window.location.search);
     for (const [k, v] of Object.entries(moi)) {
       if (v) q.set(k, v);
       else q.delete(k);
     }
     const s = q.toString();
-    router.replace(s ? `${duong}?${s}` : duong, { scroll: false });
+    window.history.replaceState(null, '', s ? `${duong}?${s}` : duong);
   };
   const tho = sp.get('ky') ?? '';
   const xem = sp.get('xem');
@@ -55,7 +56,7 @@ export function TabBangViec({ ky = '' }: { ky?: string }) {
 }
 
 /**
- * Giữ giá trị đang gõ trong ô: URL đổi chậm một nhịp, và trình duyệt không có bộ chọn tháng thì ô là ô chữ.
+ * Giữ giá trị đang gõ trong ô: `ky` từ URL tới chậm một nhịp, và trình duyệt không có bộ chọn tháng thì ô là ô chữ.
  * Chỉ đổi URL khi đã gõ xong; rời ô mà gõ dở thì trở về tháng đang xem.
  *
  * `ky` do chính ô này gửi đi có thể tới khi người dùng đã gõ tiếp (gõ xong tháng rồi sang năm), nên không
@@ -69,7 +70,7 @@ export function ChonThang({ ky, doi }: { ky: string; doi: (ky: string) => void }
   if (ky !== truoc) {
     setTruoc(ky);
     const i = daGui.indexOf(ky);
-    // Router có thể bỏ qua các lần đổi ở giữa, nên bỏ luôn những tháng gửi trước `ky`.
+    // Có thể không vẽ lại cho các lần đổi ở giữa, nên bỏ luôn những tháng gửi trước `ky`.
     setDaGui(i < 0 ? [] : daGui.slice(i + 1));
     if (i < 0) setNhap(ky);
   }
