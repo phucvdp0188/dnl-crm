@@ -11,7 +11,7 @@ const VAI: Vai[] = ['NV', 'TN', 'QL', 'AD'];
 const coQuyen = (vai: Vai, ma: string) =>
   (MA_TRAN_MAC_DINH[vai as MaVaiTro] as Set<string>).has(ma);
 
-/** Menu như thiết kế: tên mục và mã quyền cần có (mục không có quyền thì ai cũng thấy). */
+/** Menu như thiết kế: tên mục và mã quyền cần có (không có mã thì ai cũng thấy; `a|b`: một trong hai). */
 const MENU: [string, string | null][] = [
   ['Tổng quan', null],
   ['Cơ hội', 'CO_HOI'],
@@ -35,6 +35,8 @@ const MENU: [string, string | null][] = [
   ['Đối tác', 'DT_QL'],
   ['Người giới thiệu', 'HH_QL'],
   ['Hoa hồng', 'HH_QL'],
+  ['Sổ thu chi', 'CN_XEM'],
+  ['Lãi lỗ', 'GIA_NHAP|DT_QL'],
   ['Người dùng', 'ND_QL'],
   ['Cài đặt', null],
 ];
@@ -78,7 +80,8 @@ for (const vai of VAI) {
     // Hồ sơ & dữ liệu ẩn với mảng Pháp lý (API chặn nợ thuế, BHXH).
     const phapLy = (api.me as { mang?: string }).mang === 'phap_ly';
     const mong = MENU.filter(
-      ([t, q]) => (!q || coQuyen(vai, q)) && !(phapLy && t === 'Hồ sơ & dữ liệu'),
+      ([t, q]) =>
+        (!q || q.split('|').some((m) => coQuyen(vai, m))) && !(phapLy && t === 'Hồ sơ & dữ liệu'),
     ).map(([t]) => t);
     // So tên truy cập, không so chữ: huy hiệu việc quá hạn (aria-hidden) nằm trong link "Bảng việc"
     // và tải xong lúc nào tùy máy.

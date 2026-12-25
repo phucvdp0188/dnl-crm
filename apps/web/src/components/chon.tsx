@@ -69,9 +69,12 @@ function TimChon({
 
 export function ChonKhach({
   ten = 'Khách hàng',
+  theo = 'id',
   ...p
 }: {
   ten?: string;
+  /** Giá trị chọn là uuid hay mã khách (sổ thu chi nhận mã). */
+  theo?: 'id' | 'code';
   giaTri: string;
   nhanHienTai?: string | null;
   doi: (id: string) => void;
@@ -90,7 +93,7 @@ export function ChonKhach({
       ten={ten}
       q={q}
       datQ={setQ}
-      ket={kq.data?.rows.map((r) => ({ ma: r.id, nhan: `${r.code} · ${r.ten_dn ?? ''}` })) ?? []}
+      ket={kq.data?.rows.map((r) => ({ ma: r[theo], nhan: `${r.code} · ${r.ten_dn ?? ''}` })) ?? []}
     />
   );
 }

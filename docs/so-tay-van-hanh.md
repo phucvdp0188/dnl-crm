@@ -731,7 +731,7 @@ Xong thì báo cho phiên làm việc đường dẫn thư mục mới và số 
 
 ## 8. Lộ trình hoàn thiện và tiến độ
 
-Cập nhật ngày 2026-12-24, đến S83 (K19; trên `main` đã có K01–K18, S52, S61–S82; migration mới nhất là `0031`). Cập nhật lại mục này mỗi khi một phiên được merge.
+Cập nhật ngày 2026-12-25, đến S85 (K21, chờ merge; trên `main` đã có K01–K20, S52, S61–S84; migration mới nhất là `0032`). Cập nhật lại mục này mỗi khi một phiên được merge.
 Nguồn: [`ke-hoach-bo-sung-36-menu.md`](ke-hoach-bo-sung-36-menu.md) (phiên `Kxx`), [`s07-m3-ke-hoach.md`](s07-m3-ke-hoach.md) (lát tích hợp),
 [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md) (tính năng).
 
@@ -742,12 +742,12 @@ và không tính vào bảng dưới.
 
 | Thước đo | Đã xong | Tổng | Tỷ lệ |
 | --- | ---: | ---: | ---: |
-| Hạng mục kế hoạch **trước chuyển hẳn** | 25 | 30 | **83%** |
-| Toàn bộ hạng mục kế hoạch | 25 | 43 | 58% |
-| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 155 | 216 dòng | khoảng 72% |
+| Hạng mục kế hoạch **trước chuyển hẳn** | 27 | 30 | **90%** |
+| Toàn bộ hạng mục kế hoạch | 27 | 43 | 63% |
+| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 160 | 216 dòng | khoảng 74% |
 
 "Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
-ước tính thời gian. Đang làm, đã mở PR chưa merge (K19 ở S83), hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S68 merge). Phiên S52 (API Tổng quan bổ sung) và S70–S78 (giao diện, khối PDF, bộ mẫu và lệnh nạp, trình bày PDF, thông tin công ty) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
+ước tính thời gian. Đang làm, đã mở PR chưa merge (K21 ở S85), hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S68 merge). Phiên S52 (API Tổng quan bổ sung) và S70–S78 (giao diện, khối PDF, bộ mẫu và lệnh nạp, trình bày PDF, thông tin công ty) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
 
 ### 8.2 Lộ trình
 
@@ -756,25 +756,25 @@ và không tính vào bảng dưới.
 | 1. Đợt A: dùng hằng ngày | Khách, công việc, bảng việc, chứng từ, hồ sơ, Tổng quan | 11/11: K01–K11 | Hết (xem việc nối web còn lại ở 8.4) | Có |
 | 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 6/6: K12–K17 | Hết (xem việc còn treo ở 8.4) | Có (menu 11 đã làm ở K14, K15) |
 | 3. Tích hợp | Email, website, Zalo | 8/9: lát x, a, b, c, d, e, f, g | **1:** h (chuyển hẳn; S69 mới chuẩn bị runbook) | Có |
-| 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 1/4 (K18; K19 chờ merge) | **3:** K19–K21 | Có (chốt 2026-12-24) |
+| 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 3/4 (K18–K20; K21 chờ merge) | **1:** K21 | Có (chốt 2026-12-24) |
 | 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 0/13 | **13:** K22–K31, K33–K35 | Không (K32 đã bỏ) |
 
 K33 (trong chặng 5) đã rút khỏi phạm vi bắt buộc trước chuyển hẳn, làm sau (chủ dự án chốt 2026-12-23, câu M1 của [`runbook-cutover.md`](runbook-cutover.md)).
 
-Thứ tự tiếp theo: merge K19 (S83), rồi K20 (API thu chi, lãi lỗ), K21 (web). Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
+Thứ tự tiếp theo: merge K21 (S85), rồi các việc trước chuyển hẳn ở 8.3, 8.4 và lát h. Chỉ chạy một phiên API một lúc vì `packages/contracts` chỉ sửa trong phiên API, và một phiên web một lúc.
 
 ### 8.3 Việc ngoài các phiên (chưa xong, đều cần trước chuyển hẳn)
 
 | Việc | Ai làm |
 | --- | --- |
-| Dùng thử trên staging và nghiệm thu (UAT) | Chủ dự án và nhóm pilot (đã có K01–K17 để dùng thử, staging cần build lại `api`, `web`, `migrate` lên 0029 và `seed`) |
+| Dùng thử trên staging và nghiệm thu (UAT) | Chủ dự án và nhóm pilot (đã có K01–K17 để dùng thử, staging cần build lại `api`, `web`, `migrate` lên 0032 và `seed`) |
 | Dựng production, sao lưu và thử khôi phục | Chủ dự án cùng phiên triển khai |
 | Diễn tập chuyển dữ liệu và quay lui (`runbook-cutover.md`) | Chủ dự án cùng phiên triển khai |
 | Thử gửi email thật và Zalo thật (đã báo có Resend + DNS và Zalo OA, 2026-12-23; khóa SMTP, thư thử, cấu hình ứng dụng Zalo chưa kiểm) | Chủ dự án cùng phiên triển khai |
 | Xuất bản mã mới của hệ cũ và đối chiếu (mục 7) | Chủ dự án |
 | Trả lời câu hỏi còn mở: Q22, C1–C12 và M2–M4 của runbook cutover (xem 8.4) | Chủ dự án |
 
-### 8.4 Việc còn treo (tính đến 2026-12-24)
+### 8.4 Việc còn treo (tính đến 2026-12-25)
 
 Ghi để phiên điều phối mới không phải dựa vào lịch sử chat. Xong việc nào thì xóa dòng đó.
 
@@ -786,7 +786,8 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 - Trang Tổng quan mới (#127): xem ở chế độ sáng và tối (theo cài đặt máy) và thời gian đáp của `GET /v1/overview`.
 - Sau K17 (S60): bấm thử các màn công nợ mới trên staging; cần đăng nhập bằng Kế toán để xem nút đúng quyền. Xem [`handover/S60.md`](handover/S60.md).
 - Còn lại của K09: xuất Excel danh sách khách; nhập hàng loạt chứng từ và bảng kê hóa đơn tháng (nhập tuần tự 500 dòng còn chậm).
-- K19 (S83): sửa hai đường dẫn hai dấu `::` trong `openapi.yaml` ở phiên API kế tiếp. Xem [`handover/S83.md`](handover/S83.md).
+- Sau K21 (S85): bấm thử Sổ thu chi và Lãi lỗ trên staging bằng tài khoản Kế toán; đối chiếu một tháng lãi lỗ với hệ cũ (công thức port từ bản 3.16.26, chưa đối chiếu 3.16.28/29). Xem [`handover/S85.md`](handover/S85.md).
+- Phiên API kế tiếp: thêm mã nhân viên vào `GET /v1/users` (để Kế toán lập được phiếu cho nhân viên); sửa `hoa_hong_gt` thành `hoa_hong_ngt` trong `openapi.yaml`.
 - Còn lại của K15 (cần API trước): nhập đơn từ file, tạo khách ngay trên đơn (chọn người giới thiệu trên đơn: S83). Xem [`handover/S56.md`](handover/S56.md).
 - Sau S64: bấm thử Email khách trên staging (chi tiết công việc, gửi hàng loạt, cài đặt). Xem [`handover/S64.md`](handover/S64.md).
 - Sau S68: đặt `WEB_KET_NOI_KHOA` trên staging, thử bằng `web:ky-thu` (runbook mục 19) rồi xem Cài đặt → Website. Xem [`handover/S68.md`](handover/S68.md).
