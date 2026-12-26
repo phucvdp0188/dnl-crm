@@ -61,3 +61,8 @@ export * from './bao-cao-nv.js';
 export * from './ban-giao.js';
 export * from './huong-dan.js';
 export * from './suc-khoe.js';
+export * from './thu-lao-cong-doan.js';
+export * from './luong-3p.js';
+export * from './kpi-ke-toan.js';
+export * from './hieu-suat.js';
+export * from './kpi-chot.js';
