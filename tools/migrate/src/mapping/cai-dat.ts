@@ -8,7 +8,7 @@
  * Mọi bước ghi dữ liệu ra (`extract`, `anonymize`, `load --nguon`) che giá trị của khóa không được
  * chuyển; `transform` bỏ dòng đó và tắt công tắc job.
  */
-import { doc_cau_hinh_nhac_no, doc_cau_hinh_rui_ro } from '@dnl/domain';
+import { doc_cau_hinh_khao_sat, doc_cau_hinh_nhac_no, doc_cau_hinh_rui_ro } from '@dnl/domain';
 import type { Dong, Sheet } from '../io.js';
 
 export const CAI_DAT_DUOC_CHUYEN: readonly string[] = [
@@ -34,6 +34,8 @@ export const CAI_DAT_DUOC_CHUYEN: readonly string[] = [
   'WebNguoiNhan',
   'NhacNo_CauHinh',
   'RuiRoNo_CauHinh',
+  // Khảo sát hài lòng (K28): `bat` bị ép tắt.
+  'KhaoSat_CauHinh',
   // ETL đọc khi transform.
   'MauSinhChecklist',
   'BangViec_CauHinh',
@@ -116,6 +118,15 @@ export const che_sheet = (s: Sheet): Sheet =>
 const CONG_TAC_JSON: Record<string, (gia_tri: string) => { bat: boolean }> = {
   NhacNo_CauHinh: doc_cau_hinh_nhac_no,
   RuiRoNo_CauHinh: doc_cau_hinh_rui_ro,
+  KhaoSat_CauHinh: (gia_tri) => {
+    let o: unknown = null;
+    try {
+      o = JSON.parse(gia_tri);
+    } catch {
+      // Không đọc được: mặc định tắt.
+    }
+    return doc_cau_hinh_khao_sat(o);
+  },
 };
 
 /** Công tắc job chỉ có ở hệ mới (giá trị bật/tắt, `caiDatBat` của API). */

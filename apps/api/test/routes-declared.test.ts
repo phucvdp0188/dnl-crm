@@ -60,6 +60,8 @@ describe('mọi route phải khai báo quyền', () => {
       'PublicDoiChieuController.pdf (public/reconciliations)',
       'PublicDoiChieuController.respond (public/reconciliations)',
       'PublicDoiChieuController.view (public/reconciliations)',
+      'PublicKhaoSatController.respond (public/surveys)',
+      'PublicKhaoSatController.view (public/surveys)',
       'PublicQuotesController.decide (public/quotes)',
       'PublicQuotesController.pdf (public/quotes)',
       'PublicQuotesController.view (public/quotes)',

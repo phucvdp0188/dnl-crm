@@ -50,6 +50,7 @@ import { nhacBaoCao } from '../bao-cao/nhac-bao-cao.js';
 import { nhacGiaHan } from '../gia-han-dich-vu/viec-nhac.js';
 import { nhacHddt } from '../ho-so/nhac-hddt.js';
 import { nhacNopBaoCaoNv } from '../ban-giao/nhac-nop.js';
+import { guiKhaoSatTuDong } from '../khao-sat/gui.js';
 import { guiEmailCongViecTuDong } from '../ops/email-cong-viec.js';
 import { canhBaoSaoLuu } from '../suc-khoe/canh-bao-sao-luu.js';
 import { ghiLanChayJob } from '../suc-khoe/trang-thai.js';
@@ -90,6 +91,10 @@ export interface KetQuaHangNgay {
   /** Thư theo công việc đã xếp vào hàng đợi. */
   email_cv_da_xep: number;
   email_cv_loi: boolean;
+  /** Công tắc `bat` của `KhaoSat_CauHinh` (K28). */
+  khao_sat_bat: boolean;
+  khao_sat_da_gui: number;
+  khao_sat_loi: boolean;
   rui_ro_bat: boolean;
   /** Hồ sơ mở, lên mức hoặc đồng bộ (đóng, hạ mức) trong lần chạy này. */
   rui_ro_da_xu_ly: number;
@@ -127,8 +132,10 @@ export interface PhuThuocHangNgay {
   email?: EmailSender;
   /** Có khi `ZALO_CHE_DO` khác `tat` (CLI dựng từ env). */
   zalo?: ZaloCtx;
-  /** Địa chỉ web ghi trong tin giữ kết nối. */
+  /** Địa chỉ web ghi trong tin giữ kết nối và link khảo sát. */
   webUrl?: string;
+  /** `JWT_ACCESS_SECRET`: khóa ký link công khai. Không có thì không tự gửi khảo sát. */
+  linkSecret?: string;
 }
 
 export async function chayHangNgay(
@@ -165,6 +172,9 @@ export async function chayHangNgay(
       email_cv_bat: false,
       email_cv_da_xep: 0,
       email_cv_loi: false,
+      khao_sat_bat: false,
+      khao_sat_da_gui: 0,
+      khao_sat_loi: false,
       rui_ro_bat: false,
       rui_ro_da_xu_ly: 0,
       rui_ro_loi: false,
@@ -448,6 +458,28 @@ export async function chayHangNgay(
     ket_qua.email_cv_loi = true;
     process.stderr.write(
       `Email theo công việc lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua\n`,
+    );
+  }
+  // Khảo sát hài lòng: đánh dấu phiếu quá hạn, tự gửi khi bật. Sau các thư nhắc để chúng dùng hạn mức trước.
+  try {
+    const kq = await guiKhaoSatTuDong(db, {
+      email,
+      homNay,
+      webUrl: deps.webUrl ?? 'http://localhost:3000',
+      secret: deps.linkSecret ?? null,
+    });
+    ket_qua.khao_sat_bat = kq.bat;
+    ket_qua.khao_sat_da_gui = kq.da_gui;
+    ket_qua.khao_sat_loi = kq.loi > 0;
+    if (kq.bat && (!email || !deps.linkSecret)) {
+      process.stderr.write(
+        'Khảo sát tự động đang bật nhưng thiếu cổng gửi email hoặc khóa ký link, không gửi\n',
+      );
+    }
+  } catch (e) {
+    ket_qua.khao_sat_loi = true;
+    process.stderr.write(
+      `Khảo sát tự động lỗi (${e instanceof Error ? e.name : 'Error'}), bỏ qua\n`,
     );
   }
   // Rủi ro nợ phí (Q16): đồng bộ hồ sơ, mở và lên mức, tạo việc, báo Giám đốc.

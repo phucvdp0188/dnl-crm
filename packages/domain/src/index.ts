@@ -67,3 +67,4 @@ export * from './kpi-ke-toan.js';
 export * from './hieu-suat.js';
 export * from './kpi-chot.js';
 export * from './quyen-the-kpi.js';
+export * from './khao-sat.js';

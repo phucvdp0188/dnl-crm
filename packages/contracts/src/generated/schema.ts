@@ -6415,6 +6415,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/surveys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Phiếu khảo sát trong phạm vi khách (KH_XEM)
+         * @description Mới nhất trước. Không trả link; lấy link bằng `:link`.
+         */
+        get: operations["listSurveys"];
+        put?: never;
+        /**
+         * Gửi một phiếu khảo sát (KH_XEM)
+         * @description `kenh = email` xếp thư vào hàng đợi (không gửi được thì 409, không tạo phiếu). `kenh = link` trả link và tin soạn sẵn; gửi lại cùng Idempotency-Key thì `link` là null, lấy bằng `:link`.
+         */
+        post: operations["sendSurvey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/surveys/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Số gửi, trả lời, điểm trung bình, NPS (KH_XEM) */
+        get: operations["getSurveySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/surveys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một phiếu khảo sát (KH_XEM) */
+        get: operations["getSurvey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/surveys/{id}:link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lấy link trả lời để gửi tay, có ghi nhật ký (KH_XEM)
+         * @description Chỉ phiếu còn chờ trả lời. Không đổi phiếu nên không cần Idempotency-Key.
+         */
+        post: operations["getSurveyLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/surveys/{id}:resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi cách đã xử lý phiếu điểm thấp (KH_XEM) */
+        post: operations["resolveSurvey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/surveys:run-auto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chạy bước tự gửi ngay (CAIDAT)
+         * @description Cùng bước và hàng rào như `jobs:daily`; cài đặt tắt hoặc email tắt thì không tạo gì. Chạy lại không nhân đôi.
+         */
+        post: operations["runSurveyAuto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/settings/surveys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cài đặt khảo sát (CAIDAT) */
+        get: operations["getSurveySettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa cài đặt khảo sát (CAIDAT) */
+        patch: operations["updateSurveySettings"];
+        trace?: never;
+    };
+    "/v1/public/surveys/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khách mở phiếu khảo sát (không đăng nhập) */
+        get: operations["getPublicSurvey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/surveys/{token}:respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Khách gửi đánh giá
+         * @description Trả lời một lần; gửi lại đúng nội dung không đổi gì, nội dung khác là 409.
+         */
+        post: operations["respondPublicSurvey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -15413,6 +15583,151 @@ export interface components {
             nhan_vien_id: string;
             tu: string;
             muc: number | null;
+        };
+        /** @enum {string} */
+        SurveyStatus: "cho_tra_loi" | "da_tra_loi" | "can_xu_ly" | "da_xu_ly" | "het_han";
+        /** @enum {string} */
+        SurveyKind: "sau_ho_so" | "dinh_ky";
+        Survey: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            /** Format: uuid */
+            khach_hang_id: string;
+            khach_hang_code: string;
+            ten_khach: string | null;
+            loai: components["schemas"]["SurveyKind"];
+            nguon: string | null;
+            tu_dong: boolean;
+            /** @enum {string|null} */
+            kenh: "email" | "zalo" | "link" | null;
+            /** Format: date-time */
+            ngay_gui: string | null;
+            /** Format: date */
+            het_han: string | null;
+            trang_thai: components["schemas"]["SurveyStatus"];
+            diem: number | null;
+            nps: number | null;
+            tieu_chi: {
+                [key: string]: number;
+            };
+            y_kien: string | null;
+            /** Format: date-time */
+            luc_tra_loi: string | null;
+            nguoi_tra_loi: string | null;
+            /** Format: uuid */
+            nv_id: string | null;
+            ten_nv: string | null;
+            xu_ly: string | null;
+            /** Format: uuid */
+            nguoi_xu_ly: string | null;
+            ten_nguoi_xu_ly: string | null;
+            /** Format: date-time */
+            ngay_xu_ly: string | null;
+            /** Format: uuid */
+            nguoi_gui: string | null;
+            ten_nguoi_gui: string | null;
+        };
+        SurveyList: {
+            data: components["schemas"]["Survey"][];
+            next_cursor: string | null;
+        };
+        SurveySummary: {
+            gui: number;
+            tra_loi: number;
+            ty_le_tra_loi: number;
+            diem_tb: number | null;
+            nps: number | null;
+            can_xu_ly: number;
+            tieu_chi: {
+                ten: string;
+                diem: number;
+            }[];
+        };
+        SurveySend: {
+            /** Format: uuid */
+            khach_hang_id: string;
+            loai: components["schemas"]["SurveyKind"];
+            /** Format: uuid */
+            du_an_id?: string;
+            /** @enum {string} */
+            kenh: "email" | "link";
+        };
+        SurveySent: {
+            survey: components["schemas"]["Survey"];
+            link: string | null;
+            tin_nhan: string | null;
+        };
+        SurveyLink: {
+            link: string;
+            tin_nhan: string;
+        };
+        SurveyResolve: {
+            xu_ly: string;
+        };
+        SurveyRunResult: {
+            bat: boolean;
+            da_gui: number;
+            bo_qua: number;
+            loi: number;
+            het_han: number;
+            het_han_muc: boolean;
+        };
+        SurveySettings: {
+            bat: boolean;
+            sau_ho_so: boolean;
+            tre_ngay: number;
+            dinh_ky_thang: number;
+            nguong: number;
+            nguong_nps: number;
+            han_ngay: number;
+            tieu_de: string;
+            loi_moi: string;
+            co_cong_email: boolean;
+        };
+        SurveySettingsPatch: {
+            bat?: boolean;
+            sau_ho_so?: boolean;
+            tre_ngay?: number;
+            dinh_ky_thang?: number;
+            nguong?: number;
+            nguong_nps?: number;
+            han_ngay?: number;
+            tieu_de?: string;
+            loi_moi?: string;
+        };
+        PublicSurvey: {
+            cong_ty: string;
+            ten_khach: string | null;
+            loai: components["schemas"]["SurveyKind"];
+            ho_so: string | null;
+            tieu_chi: string[];
+            da_tra_loi: boolean;
+            diem: number | null;
+            /** Format: date */
+            han: string | null;
+        };
+        PublicSurveyResult: {
+            cong_ty: string;
+            ten_khach: string | null;
+            loai: components["schemas"]["SurveyKind"];
+            ho_so: string | null;
+            tieu_chi: string[];
+            da_tra_loi: boolean;
+            diem: number | null;
+            /** Format: date */
+            han: string | null;
+            thap: boolean;
+        };
+        PublicSurveyAnswer: {
+            diem: number;
+            nps?: number | null;
+            tieu_chi?: {
+                [key: string]: number;
+            };
+            y_kien?: string;
+            ten?: string;
         };
     };
     responses: {
@@ -29413,6 +29728,311 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    listSurveys: {
+        parameters: {
+            query?: {
+                trang_thai?: components["schemas"]["SurveyStatus"];
+                khach_hang_id?: string;
+                tu_ngay?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    sendSurvey: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveySend"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveySent"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
+    getSurveySummary: {
+        parameters: {
+            query?: {
+                khach_hang_id?: string;
+                tu_ngay?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveySummary"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getSurvey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Survey"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getSurveyLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyLink"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
+    resolveSurvey: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyResolve"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Survey"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+        };
+    };
+    runSurveyAuto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyRunResult"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getSurveySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveySettings"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateSurveySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveySettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveySettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getPublicSurvey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSurvey"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            410: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
+    respondPublicSurvey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicSurveyAnswer"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSurveyResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            410: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
         };
     };
 }

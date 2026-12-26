@@ -7,6 +7,7 @@ import { CongNoModule } from './cong-no/cong-no.module.js';
 import { CrmModule } from './crm/crm.module.js';
 import { BanGiaoModule } from './ban-giao/ban-giao.module.js';
 import { DeXuatModule } from './de-xuat/de-xuat.module.js';
+import { KhaoSatModule } from './khao-sat/khao-sat.module.js';
 import { DoiTacModule } from './doi-tac/doi-tac.module.js';
 import { ThuChiModule } from './thu-chi/thu-chi.module.js';
 import { GiaHanDichVuModule } from './gia-han-dich-vu/gia-han-dich-vu.module.js';
@@ -56,6 +57,7 @@ export class AppModule {
         ThuChiModule,
         DeXuatModule,
         BanGiaoModule,
+        KhaoSatModule,
         TongQuanModule,
         HuongDanModule,
         SucKhoeModule,

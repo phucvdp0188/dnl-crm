@@ -668,6 +668,28 @@ export const TIEU_DE_SHEET: Readonly<Record<string, readonly string[]>> = {
     'NgayDong',
   ],
   // Việc định kỳ, Bảng việc, báo cáo thuế (S7-M2, ADR-008).
+  // Khảo sát hài lòng (K28).
+  KhaoSat: [
+    'MaKS',
+    'MaKH',
+    'Loai',
+    'Nguon',
+    'NgayGui',
+    'Kenh',
+    'Token',
+    'TrangThai',
+    'Diem',
+    'NPS',
+    'TieuChi',
+    'YKien',
+    'LucTraLoi',
+    'NguoiTraLoi',
+    'NV',
+    'XuLy',
+    'NguoiXuLy',
+    'NgayXuLy',
+    'NguoiGui',
+  ],
   CH_MauCongViec: [
     'MaMau',
     'TenViec',

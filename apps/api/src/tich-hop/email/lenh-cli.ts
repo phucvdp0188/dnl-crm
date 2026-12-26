@@ -22,6 +22,7 @@ export async function chayJobHangNgay(
     ...(email ? { email } : {}),
     ...(zalo ? { zalo } : {}),
     ...(source.WEB_BASE_URL ? { webUrl: source.WEB_BASE_URL } : {}),
+    ...(source.JWT_ACCESS_SECRET ? { linkSecret: source.JWT_ACCESS_SECRET } : {}),
   });
 }
 

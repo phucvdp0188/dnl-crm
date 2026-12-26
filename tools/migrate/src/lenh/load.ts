@@ -55,6 +55,7 @@ export const BANG_CHA = [
   'fin.thanh_toan',
   'fin.hoa_hong',
   'sales.gioi_thieu_dt',
+  'crm.khao_sat',
   'fin.doi_chieu',
   'fin.nhac_no',
   'fin.gia_han_tt',

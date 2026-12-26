@@ -515,3 +515,49 @@ export const nguoiGioiThieu = crm.table(
     kiemEnum('nguoi_gioi_thieu', t.hhgtKieu, 'HHGT_KIEU'),
   ],
 );
+
+/** KhaoSat – khảo sát mức hài lòng của khách (menu 14). Link trả lời ở `sys.public_link`, không lưu token ở đây. */
+export const khaoSat = crm.table(
+  'khao_sat',
+  {
+    ...cotChuan(),
+    khachHangId: uuid('khach_hang_id')
+      .notNull()
+      .references((): AnyPgColumn => khachHang.id),
+    loai: enumText('loai').notNull(),
+    /** Mã hồ sơ (sau hồ sơ) hoặc tháng `YYYY-MM` (định kỳ), như cột `Nguon` cũ. */
+    nguon: text('nguon'),
+    /** Phiếu do `jobs:daily` tạo. */
+    tuDong: boolean('tu_dong').notNull().default(false),
+    kenh: enumText('kenh'),
+    ngayGui: thoiDiem('ngay_gui'),
+    /** Ngày cuối còn trả lời được (giờ Việt Nam). */
+    hetHan: date('het_han'),
+    trangThai: enumText('trang_thai').notNull().default('cho_tra_loi'),
+    diem: integer('diem'),
+    nps: integer('nps'),
+    tieuChi: jsonb('tieu_chi'),
+    yKien: text('y_kien'),
+    lucTraLoi: thoiDiem('luc_tra_loi'),
+    nguoiTraLoi: text('nguoi_tra_loi'),
+    /** Nhân viên phụ trách lúc tạo phiếu: người được cộng điểm Bảng việc. */
+    nvId: nguoiDung('nv_id'),
+    xuLy: text('xu_ly'),
+    nguoiXuLy: nguoiDung('nguoi_xu_ly'),
+    ngayXuLy: thoiDiem('ngay_xu_ly'),
+    nguoiGui: nguoiDung('nguoi_gui'),
+  },
+  (t) => [
+    kiemEnum('khao_sat', t.loai, 'LOAI_KS'),
+    kiemEnum('khao_sat', t.kenh, 'KENH_KS'),
+    kiemEnum('khao_sat', t.trangThai, 'TT_KS'),
+    check('khao_sat_diem_chk', sql`${t.diem} between 1 and 5`),
+    check('khao_sat_nps_chk', sql`${t.nps} between 0 and 10`),
+    index('khao_sat_khach_hang_idx').on(t.khachHangId),
+    index('khao_sat_nv_tra_loi_idx').on(t.nvId, t.lucTraLoi),
+    /** Job chạy lại hoặc chạy song song không tạo phiếu thứ hai. */
+    uniqueIndex('khao_sat_tu_dong_idx')
+      .on(t.khachHangId, t.loai, t.nguon)
+      .where(sql`${t.tuDong} and ${t.deletedAt} is null`),
+  ],
+);

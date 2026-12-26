@@ -241,7 +241,7 @@ Sau merge (chủ dự án):
 - [x] Đổi đầu vào sau chốt không đổi kết quả; NV chỉ xem phiếu của mình. (web S106, `e2e/kpi.spec.ts`; chưa đối chiếu kỳ thật)
 
 **K28 / K29 – Khảo sát**
-- [ ] Link hết hạn, trả lời hai lần, điểm thấp báo đúng người; không lộ dữ liệu khách khác.
+- [x] Link hết hạn, trả lời hai lần, điểm thấp báo đúng người; không lộ dữ liệu khách khác. (API S108; web K29 chưa làm)
 
 **K30 / K31 – Hướng dẫn, sức khỏe**
 - [ ] Hai vai trò thấy đúng bài; nút ? mở đúng màn.

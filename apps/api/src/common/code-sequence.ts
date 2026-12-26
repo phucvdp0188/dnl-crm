@@ -16,6 +16,7 @@ const BANG = {
   'crm.khach_hang': { tienTo: 'KH', doDem: 4 },
   'crm.co_hoi': { tienTo: 'CH', doDem: 5 },
   'crm.co_hoi_hoat_dong': { tienTo: 'HCH', doDem: 6 },
+  'crm.khao_sat': { tienTo: 'KS', doDem: 6 },
   'crm.web_lead': { tienTo: 'WL', doDem: 6 },
   'crm.kh_dich_vu': { tienTo: 'DVK', doDem: 5 },
   'crm.kh_lien_he': { tienTo: 'KLH', doDem: 5 },

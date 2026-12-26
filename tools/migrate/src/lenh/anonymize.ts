@@ -72,6 +72,8 @@ export type LoaiGiaTri =
   | 'van_ban_giu_tien_to'
   | 'chuoi_cung_dang'
   | 'xoa'
+  /** `KhaoSat.Token` "chuỗi|hạn": bỏ chuỗi, giữ hạn (`chuyen_khao_sat` đọc). */
+  | 'giu_han_token'
   | 'json_ca_nhan'
   | 'json_lich_su'
   | 'json_chi_tiet'
@@ -88,6 +90,7 @@ export type LoaiGiaTri =
 
 /** Cột cần ẩn danh theo sheet. Cột không có ở đây giữ nguyên. */
 export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGiaTri>>>> = {
+  KhaoSat: { Token: 'giu_han_token', YKien: 'van_ban', NguoiTraLoi: 'ten_nguoi', XuLy: 'van_ban' },
   NguoiDung: { TenDangNhap: 'ten_dang_nhap', HoTen: 'ten_nguoi', SDT: 'sdt', Email: 'email' },
   LienHe: {
     HoTen: 'ten_nguoi',
@@ -645,6 +648,10 @@ export class BoAnDanh {
   thay(loai: LoaiGiaTri, s: string): string {
     if (s.trim() === '') return s;
     if (loai === 'xoa') return '';
+    if (loai === 'giu_han_token') {
+      const han = /\|\s*(\d{4}-\d{2}-\d{2})\s*$/.exec(s);
+      return han ? `|${han[1]}` : '';
+    }
     const k = this.chuan(loai, s);
     const nho = this.nho.get(loai) ?? new Map<string, string>();
     this.nho.set(loai, nho);

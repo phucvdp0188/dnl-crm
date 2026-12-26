@@ -13610,6 +13610,245 @@ paths:
           $ref: '#/components/responses/Problem'
         '409':
           $ref: '#/components/responses/Problem'
+  /v1/surveys:
+    get:
+      operationId: listSurveys
+      summary: Phiếu khảo sát trong phạm vi khách (KH_XEM)
+      description: >-
+        Mới nhất trước. Không trả link; lấy link bằng `:link`.
+      tags: [surveys]
+      parameters:
+        - {
+            name: trang_thai,
+            in: query,
+            required: false,
+            schema: { $ref: '#/components/schemas/SurveyStatus' },
+          }
+        - {
+            name: khach_hang_id,
+            in: query,
+            required: false,
+            schema: { type: string, format: uuid },
+          }
+        - { name: tu_ngay, in: query, required: false, schema: { type: string, format: date } }
+        - {
+            name: limit,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 200 },
+          }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SurveyList' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: sendSurvey
+      summary: Gửi một phiếu khảo sát (KH_XEM)
+      description: >-
+        `kenh = email` xếp thư vào hàng đợi (không gửi được thì 409, không tạo phiếu). `kenh = link` trả link và tin soạn sẵn; gửi lại cùng Idempotency-Key thì `link` là null, lấy bằng `:link`.
+      tags: [surveys]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SurveySend' }
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SurveySent' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /v1/surveys/summary:
+    get:
+      operationId: getSurveySummary
+      summary: Số gửi, trả lời, điểm trung bình, NPS (KH_XEM)
+      tags: [surveys]
+      parameters:
+        - {
+            name: khach_hang_id,
+            in: query,
+            required: false,
+            schema: { type: string, format: uuid },
+          }
+        - { name: tu_ngay, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SurveySummary' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/surveys/{id}:
+    get:
+      operationId: getSurvey
+      summary: Một phiếu khảo sát (KH_XEM)
+      tags: [surveys]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Survey' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/surveys/{id}:link:
+    post:
+      operationId: getSurveyLink
+      summary: Lấy link trả lời để gửi tay, có ghi nhật ký (KH_XEM)
+      description: >-
+        Chỉ phiếu còn chờ trả lời. Không đổi phiếu nên không cần Idempotency-Key.
+      tags: [surveys]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SurveyLink' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /v1/surveys/{id}:resolve:
+    post:
+      operationId: resolveSurvey
+      summary: Ghi cách đã xử lý phiếu điểm thấp (KH_XEM)
+      tags: [surveys]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SurveyResolve' }
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Survey' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '428': { $ref: '#/components/responses/Problem' }
+  /v1/surveys:run-auto:
+    post:
+      operationId: runSurveyAuto
+      summary: Chạy bước tự gửi ngay (CAIDAT)
+      description: >-
+        Cùng bước và hàng rào như `jobs:daily`; cài đặt tắt hoặc email tắt thì không tạo gì. Chạy lại không nhân đôi.
+      tags: [surveys]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SurveyRunResult' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/settings/surveys:
+    get:
+      operationId: getSurveySettings
+      summary: Cài đặt khảo sát (CAIDAT)
+      tags: [settings]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SurveySettings' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateSurveySettings
+      summary: Sửa cài đặt khảo sát (CAIDAT)
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SurveySettingsPatch' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SurveySettings' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /v1/public/surveys/{token}:
+    get:
+      operationId: getPublicSurvey
+      summary: Khách mở phiếu khảo sát (không đăng nhập)
+      tags: [public]
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicSurvey' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '410': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /v1/public/surveys/{token}:respond:
+    post:
+      operationId: respondPublicSurvey
+      summary: Khách gửi đánh giá
+      description: >-
+        Trả lời một lần; gửi lại đúng nội dung không đổi gì, nội dung khác là 409.
+      tags: [public]
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PublicSurveyAnswer' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicSurveyResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '410': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth:
@@ -32592,3 +32831,217 @@ components:
           type:
             - integer
             - 'null'
+    SurveyStatus:
+      type: string
+      enum: [cho_tra_loi, da_tra_loi, can_xu_ly, da_xu_ly, het_han]
+    SurveyKind:
+      type: string
+      enum: [sau_ho_so, dinh_ky]
+    Survey:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          version,
+          khach_hang_id,
+          khach_hang_code,
+          ten_khach,
+          loai,
+          nguon,
+          tu_dong,
+          kenh,
+          ngay_gui,
+          het_han,
+          trang_thai,
+          diem,
+          nps,
+          tieu_chi,
+          y_kien,
+          luc_tra_loi,
+          nguoi_tra_loi,
+          nv_id,
+          ten_nv,
+          xu_ly,
+          nguoi_xu_ly,
+          ten_nguoi_xu_ly,
+          ngay_xu_ly,
+          nguoi_gui,
+          ten_nguoi_gui,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+        khach_hang_code: { type: string }
+        ten_khach: { type: [string, 'null'] }
+        loai: { $ref: '#/components/schemas/SurveyKind' }
+        nguon: { type: [string, 'null'] }
+        tu_dong: { type: boolean }
+        kenh: { type: [string, 'null'], enum: [email, zalo, link, null] }
+        ngay_gui: { type: [string, 'null'], format: date-time }
+        het_han: { type: [string, 'null'], format: date }
+        trang_thai: { $ref: '#/components/schemas/SurveyStatus' }
+        diem: { type: [integer, 'null'], minimum: 1, maximum: 5 }
+        nps: { type: [integer, 'null'], minimum: 0, maximum: 10 }
+        tieu_chi: { type: object, additionalProperties: { type: integer, minimum: 1, maximum: 5 } }
+        y_kien: { type: [string, 'null'] }
+        luc_tra_loi: { type: [string, 'null'], format: date-time }
+        nguoi_tra_loi: { type: [string, 'null'] }
+        nv_id: { type: [string, 'null'], format: uuid }
+        ten_nv: { type: [string, 'null'] }
+        xu_ly: { type: [string, 'null'] }
+        nguoi_xu_ly: { type: [string, 'null'], format: uuid }
+        ten_nguoi_xu_ly: { type: [string, 'null'] }
+        ngay_xu_ly: { type: [string, 'null'], format: date-time }
+        nguoi_gui: { type: [string, 'null'], format: uuid }
+        ten_nguoi_gui: { type: [string, 'null'] }
+    SurveyList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Survey' } }
+        next_cursor: { type: [string, 'null'] }
+    SurveySummary:
+      type: object
+      additionalProperties: false
+      required: [gui, tra_loi, ty_le_tra_loi, diem_tb, nps, can_xu_ly, tieu_chi]
+      properties:
+        gui: { type: integer }
+        tra_loi: { type: integer }
+        ty_le_tra_loi: { type: integer }
+        diem_tb: { type: [number, 'null'] }
+        nps: { type: [integer, 'null'] }
+        can_xu_ly: { type: integer }
+        tieu_chi:
+          {
+            type: array,
+            items:
+              {
+                type: object,
+                additionalProperties: false,
+                required: [ten, diem],
+                properties: { ten: { type: string }, diem: { type: number } },
+              },
+          }
+    SurveySend:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, loai, kenh]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        loai: { $ref: '#/components/schemas/SurveyKind' }
+        du_an_id: { type: string, format: uuid }
+        kenh: { type: string, enum: [email, link] }
+    SurveySent:
+      type: object
+      additionalProperties: false
+      required: [survey, link, tin_nhan]
+      properties:
+        survey: { $ref: '#/components/schemas/Survey' }
+        link: { type: [string, 'null'] }
+        tin_nhan: { type: [string, 'null'] }
+    SurveyLink:
+      type: object
+      additionalProperties: false
+      required: [link, tin_nhan]
+      properties:
+        link: { type: string }
+        tin_nhan: { type: string }
+    SurveyResolve:
+      type: object
+      additionalProperties: false
+      required: [xu_ly]
+      properties:
+        xu_ly: { type: string, minLength: 1, maxLength: 1000 }
+    SurveyRunResult:
+      type: object
+      additionalProperties: false
+      required: [bat, da_gui, bo_qua, loi, het_han, het_han_muc]
+      properties:
+        bat: { type: boolean }
+        da_gui: { type: integer }
+        bo_qua: { type: integer }
+        loi: { type: integer }
+        het_han: { type: integer }
+        het_han_muc: { type: boolean }
+    SurveySettings:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          bat,
+          sau_ho_so,
+          tre_ngay,
+          dinh_ky_thang,
+          nguong,
+          nguong_nps,
+          han_ngay,
+          tieu_de,
+          loi_moi,
+          co_cong_email,
+        ]
+      properties:
+        bat: { type: boolean }
+        sau_ho_so: { type: boolean }
+        tre_ngay: { type: integer, minimum: 1, maximum: 30 }
+        dinh_ky_thang: { type: integer, minimum: 1, maximum: 60 }
+        nguong: { type: integer, minimum: 1, maximum: 5 }
+        nguong_nps: { type: integer, minimum: 1, maximum: 10 }
+        han_ngay: { type: integer, minimum: 1, maximum: 365 }
+        tieu_de: { type: string, minLength: 1, maxLength: 200 }
+        loi_moi: { type: string, minLength: 1, maxLength: 2000 }
+        co_cong_email: { type: boolean }
+    SurveySettingsPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        bat: { type: boolean }
+        sau_ho_so: { type: boolean }
+        tre_ngay: { type: integer, minimum: 1, maximum: 30 }
+        dinh_ky_thang: { type: integer, minimum: 1, maximum: 60 }
+        nguong: { type: integer, minimum: 1, maximum: 5 }
+        nguong_nps: { type: integer, minimum: 1, maximum: 10 }
+        han_ngay: { type: integer, minimum: 1, maximum: 365 }
+        tieu_de: { type: string, minLength: 1, maxLength: 200 }
+        loi_moi: { type: string, minLength: 1, maxLength: 2000 }
+    PublicSurvey:
+      type: object
+      additionalProperties: false
+      required: [cong_ty, ten_khach, loai, ho_so, tieu_chi, da_tra_loi, diem, han]
+      properties:
+        cong_ty: { type: string }
+        ten_khach: { type: [string, 'null'] }
+        loai: { $ref: '#/components/schemas/SurveyKind' }
+        ho_so: { type: [string, 'null'] }
+        tieu_chi: { type: array, items: { type: string } }
+        da_tra_loi: { type: boolean }
+        diem: { type: [integer, 'null'], minimum: 1, maximum: 5 }
+        han: { type: [string, 'null'], format: date }
+    PublicSurveyResult:
+      type: object
+      additionalProperties: false
+      required: [cong_ty, ten_khach, loai, ho_so, tieu_chi, da_tra_loi, diem, han, thap]
+      properties:
+        cong_ty: { type: string }
+        ten_khach: { type: [string, 'null'] }
+        loai: { $ref: '#/components/schemas/SurveyKind' }
+        ho_so: { type: [string, 'null'] }
+        tieu_chi: { type: array, items: { type: string } }
+        da_tra_loi: { type: boolean }
+        diem: { type: [integer, 'null'], minimum: 1, maximum: 5 }
+        han: { type: [string, 'null'], format: date }
+        thap: { type: boolean }
+    PublicSurveyAnswer:
+      type: object
+      additionalProperties: false
+      required: [diem]
+      properties:
+        diem: { type: integer, minimum: 1, maximum: 5 }
+        nps: { type: [integer, 'null'], minimum: 0, maximum: 10 }
+        tieu_chi: { type: object, additionalProperties: { type: integer, minimum: 1, maximum: 5 } }
+        y_kien: { type: string, maxLength: 2000 }
+        ten: { type: string, maxLength: 120 }

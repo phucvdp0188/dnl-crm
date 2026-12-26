@@ -288,6 +288,20 @@
       "when": 1798245076675,
       "tag": "0040_luong_kpi_fk_deferrable",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798280181522,
+      "tag": "0041_khao_sat",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798280187678,
+      "tag": "0042_khao_sat_fk_deferrable",
+      "breakpoints": true
     }
   ]
 }

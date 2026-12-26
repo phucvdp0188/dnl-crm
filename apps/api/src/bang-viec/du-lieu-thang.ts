@@ -142,6 +142,8 @@ export interface ThangDaNap {
   /** Mã việc → id. */
   viec_id: Map<string, string>;
   lich_su_bao_cao: { nguoi_lap: string | null; luc: string; hanh_dong: string }[];
+  /** Điểm các phiếu khảo sát khách trả lời trong tháng, theo nhân viên phụ trách lúc gửi. */
+  khao_sat: Map<string, number[]>;
 }
 
 /**
@@ -329,6 +331,20 @@ export async function napThang(
       )
     : [];
 
+  const khaoSatRows = nv.length
+    ? await dong(
+        tx,
+        sql`select jsonb_build_object('nv', k.nv_id, 'diem', k.diem) r
+            from crm.khao_sat k
+            where k.deleted_at is null and k.diem > 0 and k.nv_id = any(${mangNv})
+              and to_char(k.luc_tra_loi at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM') = ${ky}`,
+      )
+    : [];
+  const khaoSat = new Map<string, number[]>();
+  for (const r of khaoSatRows) {
+    khaoSat.set(s(r.nv), [...(khaoSat.get(s(r.nv)) ?? []), so(r.diem)]);
+  }
+
   const cuoi = cuoiThang(ky);
   const khach = new Map<string, KhachThang>();
   const dl: DuLieuThang = {
@@ -403,6 +419,7 @@ export async function napThang(
       luc: gioVn(h.luc) ?? '',
       hanh_dong: s(h.hanh_dong),
     })),
+    khao_sat: khaoSat,
   };
 }
 
@@ -410,8 +427,11 @@ export async function napThang(
 export function diemCoBan(t: ThangDaNap, nv: string): { bang: BangNhanVien; diem: DiemBangViec } {
   const bang = bang_cua_nhan_vien(nv, t.dl);
   const tra = dem_bi_tra_ve({ nv, ky: t.ky, lich_su_bao_cao: t.lich_su_bao_cao, viec: t.dl.viec });
-  // Chưa chuyển sheet KhaoSat: không có phần cộng khảo sát (ADR-008).
-  const cl = diem_chat_luong(tra.bao_cao + tra.viec, [], t.cfg.so.tra_ve_toi_da);
+  const cl = diem_chat_luong(
+    tra.bao_cao + tra.viec,
+    t.khao_sat.get(nv) ?? [],
+    t.cfg.so.tra_ve_toi_da,
+  );
   return { bang, diem: diem_bang_viec(bang.don_vi, t.cfg, cl.diem) };
 }
 
