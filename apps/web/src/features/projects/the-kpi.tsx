@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * Thẻ "KPI & P3" của dự án (`/v1/projects/{id}/kpi`). Số tiền hiện đúng như API trả; nút sửa theo `sua`.
- * Quyền riêng từng trường do API kiểm khi lưu.
+ * Thẻ "KPI & P3" của dự án (`/v1/projects/{id}/kpi`). Số tiền hiện đúng như API trả, từng dòng có thể vắng
+ * (không được xem) và hiện "—", web không tự cộng. Nút sửa theo `sua`; quyền riêng từng trường do API kiểm khi
+ * lưu, bị từ chối thì khóa nút cho tới khi đổi nội dung.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -96,21 +97,20 @@ function FormKpi({ k, xong }: { k: Kpi; xong: () => void }) {
     setChia(dongChia.map((d) => (d.khoa === khoa ? { ...d, ...moi } : d)));
   const loiSoLan = !/^\d{1,2}$/.test(v.so_loi_hs) || Number(v.so_loi_hs) > 50;
   const loiChia = chia?.some((d) => !d.nv || !soThapPhan(d.ty_le, 100));
+  const body: S['ProjectKpiUpdate'] = thayDoi(raBody(v), raBody(goc.v));
+  if (chia) {
+    body.chia_p3 = chia.length
+      ? chia.map((d) => ({ nhan_vien_id: d.nv, ty_le: soThapPhan(d.ty_le, 100)! }))
+      : null;
+  }
+  const biTuChoi = m.error?.status === 403 && JSON.stringify(m.variables) === JSON.stringify(body);
   return (
     <Form
       nut="Lưu KPI"
       loi={m.error}
       dangGui={m.isPending}
-      voHieu={loiSoLan || loiChia}
-      onGui={() => {
-        const body: S['ProjectKpiUpdate'] = thayDoi(raBody(v), raBody(goc.v));
-        if (chia) {
-          body.chia_p3 = chia.length
-            ? chia.map((d) => ({ nhan_vien_id: d.nv, ty_le: soThapPhan(d.ty_le, 100)! }))
-            : null;
-        }
-        m.mutate(body);
-      }}
+      voHieu={loiSoLan || loiChia || biTuChoi}
+      onGui={() => m.mutate(body)}
     >
       <OChon
         ten="Nhóm hồ sơ"

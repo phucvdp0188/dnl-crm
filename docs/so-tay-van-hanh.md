@@ -793,7 +793,7 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 
 - Deploy lại staging (đến PR #154): build lại `api`, `web`, `migrate`, chạy `db:migrate` (đến 0037) và `db:seed`. Sau deploy, nhập thông tin công ty và logo ở Cài đặt → Công ty, rồi tải thử báo giá và một hợp đồng. Bộ mẫu đã nạp ngày 2026-12-23.
 - Sau S95, S99: bấm thử Đề xuất, Báo cáo công việc, Bàn giao trên staging bằng tài khoản Kế toán, Nhân viên, Quản lý, Admin. Lập biên bản bàn giao **trước** khi khóa tài khoản người nghỉ. Còn thiếu: xuất Excel ba danh sách, ô "BC nhân viên" trên Tổng quan, khách xem biên bản trên cổng ([`handover/S99.md`](handover/S99.md)).
-- Sau S106: bấm thử Hiệu suất, KPI & thù lao, KPI kế toán trên staging bằng tài khoản Nhân viên, TN, Admin; đối chiếu một kỳ lương với hệ cũ trước khi dùng (C13); quyết các điểm quyền lương ở [`handover/S105.md`](handover/S105.md).
+- Sau S106: bấm thử Hiệu suất, KPI & thù lao, KPI kế toán trên staging bằng tài khoản Nhân viên, TN, Admin; đối chiếu một kỳ lương với hệ cũ trước khi dùng (C13); ba điểm quyền lương đã chốt 2026-12-26 (S107), ba điểm còn lại ở [`handover/S105.md`](handover/S105.md).
 - Sau S96, S98: chạy ETL trên file export đã ẩn danh (mới thử dữ liệu giả); xem lại điều 10.3 trong mẫu hợp đồng sau khi nạp.
 - Rà soát trước vận hành (S80): danh sách việc xếp nhóm, đề xuất chia phiên và việc của chủ dự án ở [`ra-soat-truoc-van-hanh.md`](ra-soat-truoc-van-hanh.md).
 - Chốt 2026-12-24: xây K18–K21 trước ngày chuyển hẳn (thu chi, hoa hồng, đối tác); KPI, lương vẫn làm tay vài tháng đầu.

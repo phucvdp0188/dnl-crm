@@ -126,7 +126,8 @@ function FormCongThuc({ c }: { c: CauHinh }) {
   );
 }
 
-type Muc = S['BonusLevelList']['data'][number];
+/** `sua` theo từng người: API siết quyền (S107) mới trả; thiếu thì theo `sua` của cả danh sách. */
+type Muc = S['BonusLevelList']['data'][number] & { sua?: boolean };
 
 function FormMuc({ r, xong }: { r: Muc; xong: () => void }) {
   const [tuThang, setTu] = useState(() => homNay().slice(0, 7));
@@ -190,8 +191,8 @@ function MucThuong() {
               },
               {
                 ten: 'Thao tác',
-                o: (r) =>
-                  d.sua ? (
+                o: (r: Muc) =>
+                  d.sua && r.sua !== false ? (
                     <NutHop nut="Đổi mức" ten={`Mức thưởng của ${r.nhan_vien.ho_ten}`}>
                       {(dong) => <FormMuc r={r} xong={dong} />}
                     </NutHop>
