@@ -12475,6 +12475,1141 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }
+  /v1/performance:
+    get:
+      operationId: getPerformance
+      summary: Hiệu suất; không có HQ_XEM thì chỉ của mình
+      tags:
+        - performance
+      parameters:
+        - name: ky
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - m0
+              - m1
+              - q0
+              - q1
+              - y0
+              - y1
+              - y3
+              - y5
+              - c
+        - name: tu
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: den
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: nhan_vien_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerformanceReport'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-sheets:
+    get:
+      operationId: listPaySheets
+      summary: Bảng lương cả nhóm trong phạm vi (KPI_XEM hoặc KPI_CHOT)
+      tags:
+        - pay-sheets
+      parameters:
+        - name: ky
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaySheetTeam'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-sheets/meta:
+    get:
+      operationId: getPaySheetMeta
+      summary: Danh sách người, quyền và mốc lương 3P
+      tags:
+        - pay-sheets
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaySheetMeta'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-sheets/{nv}/{ky}:
+    get:
+      operationId: getPaySheet
+      summary: Phiếu một người một tháng (của mình, hoặc trong phạm vi)
+      tags:
+        - pay-sheets
+      parameters:
+        - name: nv
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: ky
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaySheet'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-sheets:close:
+    post:
+      operationId: closePaySheets
+      summary: Chốt một người hoặc cả nhóm (KPI_CHOT)
+      tags:
+        - pay-sheets
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayCloseRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayCloseResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-sheets/{nv}/{ky}:adjust:
+    post:
+      operationId: adjustPaySheet
+      summary: Thay danh sách điều chỉnh và tính lại bảng đang "Đã chốt" (KPI_CHOT)
+      tags:
+        - pay-sheets
+      parameters:
+        - name: nv
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: ky
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayAdjustRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaySheet'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-sheets/{nv}/{ky}:recalculate:
+    post:
+      operationId: recalculatePaySheet
+      summary: Tính lại bảng đang "Đã chốt" (KPI_CHOT)
+      tags:
+        - pay-sheets
+      parameters:
+        - name: nv
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: ky
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaySheet'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-sheets/{nv}/{ky}:confirm:
+    post:
+      operationId: confirmPaySheet
+      summary: Nhân viên xác nhận bảng của mình
+      tags:
+        - pay-sheets
+      parameters:
+        - name: nv
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: ky
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayConfirmRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaySheet'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-sheets/{nv}/{ky}:reopen:
+    post:
+      operationId: reopenPaySheet
+      summary: Admin mở chốt bảng chưa chi
+      tags:
+        - pay-sheets
+      parameters:
+        - name: nv
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: ky
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaySheet'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-sheets/{nv}/{ky}:pay:
+    post:
+      operationId: payPaySheet
+      summary: Chi đợt 1 hoặc 2, ghi phiếu chi (KPI_CHOT, không chi cho mình)
+      tags:
+        - pay-sheets
+      parameters:
+        - name: nv
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: ky
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayPayRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaySheet'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-profiles:
+    get:
+      operationId: listPayProfiles
+      summary: Chế độ lương trong phạm vi (KPI_CHOT)
+      tags:
+        - pay-profiles
+      parameters:
+        - name: nhan_vien_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayProfileList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createPayProfile
+      summary: Thêm dòng chế độ lương (KPI_CHOT)
+      tags:
+        - pay-profiles
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayProfileCreate'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayProfile'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-profiles/{id}:
+    patch:
+      operationId: updatePayProfile
+      summary: Sửa dòng chế độ lương (KPI_CHOT)
+      tags:
+        - pay-profiles
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayProfileUpdate'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayProfile'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-profiles/{id}:delete:
+    post:
+      operationId: deletePayProfile
+      summary: Xóa dòng chế độ lương (KPI_CHOT)
+      tags:
+        - pay-profiles
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayProfile'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-allowances:
+    put:
+      operationId: savePayAllowances
+      summary: Phụ cấp riêng từ một tháng; tính lại bảng đang chốt (KPI_CHOT)
+      tags:
+        - pay-profiles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayAllowanceRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayProfile'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-attendance:
+    get:
+      operationId: getPayAttendance
+      summary: Chấm công tháng của người hưởng 3P (KPI_CHOT)
+      tags:
+        - pay-profiles
+      parameters:
+        - name: ky
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayAttendance'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: savePayAttendance
+      summary: Ghi chấm công; tính lại bảng đang chốt (KPI_CHOT)
+      tags:
+        - pay-profiles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayAttendanceSave'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayAttendance'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-settings/3p:
+    get:
+      operationId: listPayRules
+      summary: Bảng cài đặt lương 3P; mac_dinh = chưa sửa lần nào
+      tags:
+        - pay-settings
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRuleList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createPayRule
+      summary: Thêm dòng cài đặt lương 3P (CAIDAT)
+      tags:
+        - pay-settings
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayRuleCreate'
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRule'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-settings/3p:init:
+    post:
+      operationId: initPayRules
+      summary: Chép bộ mặc định cài đặt lương 3P để sửa (CAIDAT)
+      tags:
+        - pay-settings
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRuleList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-settings/3p/{id}:
+    patch:
+      operationId: updatePayRule
+      summary: Sửa dòng cài đặt lương 3P (CAIDAT)
+      tags:
+        - pay-settings
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayRuleUpdate'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRule'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-settings/3p/{id}:delete:
+    post:
+      operationId: deletePayRule
+      summary: Xóa dòng cài đặt lương 3P (CAIDAT)
+      tags:
+        - pay-settings
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRule'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-settings/stage-rates:
+    get:
+      operationId: listStageRates
+      summary: Bảng đơn giá công đoạn; mac_dinh = chưa sửa lần nào
+      tags:
+        - pay-settings
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StageRateList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createStageRate
+      summary: Thêm dòng đơn giá công đoạn (CAIDAT)
+      tags:
+        - pay-settings
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StageRateCreate'
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StageRate'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-settings/stage-rates:init:
+    post:
+      operationId: initStageRates
+      summary: Chép bộ mặc định đơn giá công đoạn để sửa (CAIDAT)
+      tags:
+        - pay-settings
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StageRateList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-settings/stage-rates/{id}:
+    patch:
+      operationId: updateStageRate
+      summary: Sửa dòng đơn giá công đoạn (CAIDAT)
+      tags:
+        - pay-settings
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StageRateUpdate'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StageRate'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/pay-settings/stage-rates/{id}:delete:
+    post:
+      operationId: deleteStageRate
+      summary: Xóa dòng đơn giá công đoạn (CAIDAT)
+      tags:
+        - pay-settings
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StageRate'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/projects/{id}/kpi:
+    get:
+      operationId: getProjectKpi
+      summary: Thẻ KPI và P3 của dự án (theo phạm vi dự án)
+      tags:
+        - projects
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectKpi'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateProjectKpi
+      summary: Sửa thông tin KPI, P3 của hồ sơ
+      tags:
+        - projects
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectKpiUpdate'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectKpi'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/accounting-kpi:
+    get:
+      operationId: listAccountingKpi
+      summary: KPI kế toán cả nhóm (KPI_XEM hoặc KPI_CHOT)
+      tags:
+        - accounting-kpi
+      parameters:
+        - name: ky
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountingKpiTeam'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/accounting-kpi/settings:
+    get:
+      operationId: getAccountingKpiSettings
+      summary: Cấu hình thù lao kế toán
+      tags:
+        - accounting-kpi
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountingKpiSettings'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: saveAccountingKpiSettings
+      summary: Sửa cấu hình thù lao kế toán (CAIDAT)
+      tags:
+        - accounting-kpi
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountingKpiSettings'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountingKpiSettings'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/accounting-kpi/bonus-levels:
+    get:
+      operationId: listBonusLevels
+      summary: Mức thưởng KPI chuẩn từng người trong phạm vi
+      tags:
+        - accounting-kpi
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BonusLevelList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: saveBonusLevel
+      summary: Đặt hoặc bỏ mức thưởng riêng từ một tháng (CAIDAT)
+      tags:
+        - accounting-kpi
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BonusLevelSave'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BonusLevelList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/accounting-kpi/{nv}/{ky}:
+    get:
+      operationId: getAccountingKpi
+      summary: Một người một tháng (của mình, hoặc trong phạm vi)
+      tags:
+        - accounting-kpi
+      parameters:
+        - name: nv
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: ky
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountingKpi'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /v1/accounting-kpi:close:
+    post:
+      operationId: closeAccountingKpi
+      summary: Chốt một người hoặc cả nhóm (KPI_CHOT)
+      tags:
+        - accounting-kpi
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountingKpiCloseRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountingKpiCloseResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /v1/accounting-kpi/{nv}/{ky}:reopen:
+    post:
+      operationId: reopenAccountingKpi
+      summary: Admin mở chốt
+      tags:
+        - accounting-kpi
+      parameters:
+        - name: nv
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: ky
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountingKpi'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     bearerAuth:
@@ -28405,3 +29540,3042 @@ components:
               ten_goc: { type: string }
               doi_tuong_id: { type: string, format: uuid }
               loi: { type: string, enum: [mat, lech_kich_thuoc] }
+    PayStaff:
+      type: object
+      required:
+        - id
+        - code
+        - ho_ten
+        - vai_tro
+        - mang
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        ho_ten:
+          type: string
+        vai_tro:
+          type: string
+        mang:
+          type: string
+          enum:
+            - ke_toan
+            - phap_ly
+            - tat_ca
+    PerformanceReport:
+      type: object
+      required:
+        - tu
+        - den
+        - xem_nhom
+        - hoa_don_ky
+        - tong
+        - nhan_vien
+        - danh_muc
+        - diem_tac
+        - xu_huong
+        - ds_nhan_vien
+      properties:
+        tu:
+          type: string
+          format: date
+        den:
+          type: string
+          format: date
+        xem_nhom:
+          type: boolean
+        hoa_don_ky:
+          type: string
+        tong:
+          type: object
+          required:
+            - xong
+            - ty_le
+            - dang_mo
+            - qua_han
+            - tg_tb
+            - cho_buoc
+          properties:
+            xong:
+              type: integer
+            ty_le:
+              type:
+                - number
+                - 'null'
+            dang_mo:
+              type: integer
+            qua_han:
+              type: integer
+            tg_tb:
+              type:
+                - number
+                - 'null'
+            cho_buoc:
+              type: integer
+        nhan_vien:
+          type: array
+          items:
+            type: object
+            required:
+              - nhan_vien
+              - xong
+              - dung_han
+              - tre
+              - dang_mo
+              - qua_han
+              - khach
+              - khach_pl
+              - hoa_don
+              - bc_tra_ve
+              - bc_xong
+              - dx_cho
+              - ty_le
+              - tg_tb
+            properties:
+              nhan_vien:
+                $ref: '#/components/schemas/PayStaff'
+              xong:
+                type: integer
+              dung_han:
+                type: integer
+              tre:
+                type: integer
+              dang_mo:
+                type: integer
+              qua_han:
+                type: integer
+              khach:
+                type: integer
+              khach_pl:
+                type: integer
+              hoa_don:
+                type: integer
+              bc_tra_ve:
+                type: integer
+              bc_xong:
+                type: integer
+              dx_cho:
+                type: integer
+              ty_le:
+                type:
+                  - number
+                  - 'null'
+              tg_tb:
+                type:
+                  - number
+                  - 'null'
+        danh_muc:
+          type: array
+          items:
+            type: object
+            required:
+              - danh_muc
+              - xong
+              - dung_han
+              - dang_mo
+              - qua_han
+              - ty_le
+              - tg_tb
+            properties:
+              danh_muc:
+                type: string
+              xong:
+                type: integer
+              dung_han:
+                type: integer
+              dang_mo:
+                type: integer
+              qua_han:
+                type: integer
+              ty_le:
+                type:
+                  - number
+                  - 'null'
+              tg_tb:
+                type:
+                  - number
+                  - 'null'
+        diem_tac:
+          type: array
+          items:
+            type: object
+            required:
+              - loai
+              - khoa
+              - so
+              - lau_nhat
+              - vi_du
+              - tb_ngay
+              - nhan_vien
+            properties:
+              loai:
+                type: string
+                enum:
+                  - bao_cao
+                  - de_xuat
+              khoa:
+                type: string
+              so:
+                type: integer
+              lau_nhat:
+                type: integer
+              vi_du:
+                type: string
+              tb_ngay:
+                type: number
+              nhan_vien:
+                oneOf:
+                  - $ref: '#/components/schemas/PayStaff'
+                  - type: 'null'
+        xu_huong:
+          type: array
+          items:
+            type: object
+            required:
+              - ky
+              - xong
+              - ty_le
+            properties:
+              ky:
+                type: string
+                pattern: ^\d{4}-(0[1-9]|1[0-2])$
+              xong:
+                type: integer
+              ty_le:
+                type:
+                  - number
+                  - 'null'
+        ds_nhan_vien:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayStaff'
+    PayAdjustment:
+      type: object
+      required:
+        - ten
+        - so_tien
+        - dot
+      properties:
+        ten:
+          type: string
+        so_tien:
+          type: integer
+        dot:
+          type: integer
+          enum:
+            - 1
+            - 2
+        ly_do:
+          type: string
+        boi:
+          type: string
+        luc:
+          type: string
+    PayPending3P:
+      type: object
+      required:
+        - loai
+        - ma
+        - ten
+        - nhom_p3
+        - vai_tro
+        - ty_le
+        - phan_viec
+        - tien
+        - trang_thai
+        - ngay_xong
+        - ngay_thu
+        - ma_don
+        - con_no
+      properties:
+        loai:
+          type: string
+          enum:
+            - du_an
+            - tu_van_chot
+            - don_le
+        ma:
+          type: string
+        ten:
+          type: string
+        nhom_p3:
+          type:
+            - string
+            - 'null'
+        vai_tro:
+          type: string
+          enum:
+            - chinh
+            - phoi_hop
+            - tu_van_chot
+            - phu_trach_don
+        ty_le:
+          type: number
+        phan_viec:
+          type:
+            - string
+            - 'null'
+        tien:
+          type: number
+        trang_thai:
+          type: string
+        ngay_xong:
+          type: string
+        ngay_thu:
+          type: string
+        ma_don:
+          type: string
+        con_no:
+          type:
+            - number
+            - 'null'
+    PaySheet3P:
+      type: object
+      required:
+        - phuong_phap
+        - ky
+        - nguoi
+        - ten
+        - thu_nghiem
+        - che_do
+        - cong
+        - p3
+        - tu_van_chot
+        - don_le
+        - treo
+        - chua_nhom
+        - phu_cap
+        - phu_cap_tat_ca
+        - dieu_chinh
+        - so_hs
+        - tong
+      properties:
+        phuong_phap:
+          type: string
+          enum:
+            - 3p
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        nguoi:
+          type: string
+        ten:
+          type: string
+        thu_nghiem:
+          type: boolean
+        che_do:
+          type: object
+          required:
+            - id
+            - cap_bac
+            - bac
+            - bac_goi_y
+            - nang_bac
+            - tham_nien
+            - ngay_vao_lam
+            - thu_viec
+            - dong_bhxh
+            - cach_thue
+            - so_npt
+            - co_che_do
+          properties:
+            id:
+              type: string
+            cap_bac:
+              type: string
+            bac:
+              type: string
+            bac_goi_y:
+              type: string
+            nang_bac:
+              type: boolean
+            tham_nien:
+              type:
+                - number
+                - 'null'
+            ngay_vao_lam:
+              type: string
+            thu_viec:
+              type: boolean
+            dong_bhxh:
+              type: boolean
+            cach_thue:
+              type: string
+              enum:
+                - luy_tien
+                - khau_tru_10
+                - khong_khau_tru
+            so_npt:
+              type: integer
+            co_che_do:
+              type: boolean
+        cong:
+          $ref: '#/components/schemas/PayWorkdays'
+        p3:
+          type: array
+          items:
+            type: object
+            required:
+              - ma_da
+              - ten
+              - ma_don
+              - nhom_p3
+              - nhom_tu_dong
+              - vai_tro
+              - ty_le
+              - phan_viec
+              - don_gia
+              - tien
+              - ngay_xong
+              - ngay_thu
+              - ngay
+              - so_loi
+              - nguoi_khac
+              - canh_bao
+            properties:
+              ma_da:
+                type: string
+              ten:
+                type: string
+              ma_don:
+                type: string
+              nhom_p3:
+                type: string
+              nhom_tu_dong:
+                type: boolean
+              vai_tro:
+                type: string
+                enum:
+                  - chinh
+                  - phoi_hop
+              ty_le:
+                type: number
+              phan_viec:
+                type: string
+              don_gia:
+                type: number
+              tien:
+                type: number
+              ngay_xong:
+                type: string
+              ngay_thu:
+                type: string
+              ngay:
+                type: string
+              so_loi:
+                type: number
+              nguoi_khac:
+                type: array
+                items:
+                  type: string
+              canh_bao:
+                type: string
+        tu_van_chot:
+          type: array
+          items:
+            type: object
+            required:
+              - ma_da
+              - ten
+              - ma_don
+              - nhom_p3
+              - doanh_thu
+              - tien
+              - ngay_xong
+              - ngay_thu
+              - ngay
+            properties:
+              ma_da:
+                type: string
+              ten:
+                type: string
+              ma_don:
+                type: string
+              nhom_p3:
+                type: string
+              doanh_thu:
+                type: number
+              tien:
+                type: number
+              ngay_xong:
+                type: string
+              ngay_thu:
+                type: string
+              ngay:
+                type: string
+        don_le:
+          type: array
+          items:
+            type: object
+            required:
+              - ma_don
+              - ma_kh
+              - ten_kh
+              - ten_dv
+              - doanh_thu
+              - ty_le
+              - tien
+              - ngay_xong
+              - ngay_thu
+              - ngay
+            properties:
+              ma_don:
+                type: string
+              ma_kh:
+                type:
+                  - string
+                  - 'null'
+              ten_kh:
+                type: string
+              ten_dv:
+                type: string
+              doanh_thu:
+                type: number
+              ty_le:
+                type: number
+              tien:
+                type: number
+              ngay_xong:
+                type: string
+              ngay_thu:
+                type: string
+              ngay:
+                type: string
+        treo:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayPending3P'
+        chua_nhom:
+          type: array
+          items:
+            type: object
+            required:
+              - ma_da
+              - ten
+              - chinh
+              - xong
+            properties:
+              ma_da:
+                type: string
+              ten:
+                type: string
+              chinh:
+                type: string
+              xong:
+                type: string
+        phu_cap:
+          type: array
+          items:
+            type: object
+            required:
+              - ma
+              - ten
+              - muc
+              - muc_chung
+              - rieng
+              - tien
+              - chiu_thue
+              - dong_bhxh
+            properties:
+              ma:
+                type: string
+              ten:
+                type: string
+              muc:
+                type: number
+              muc_chung:
+                type: number
+              rieng:
+                type: boolean
+              tien:
+                type: number
+              chiu_thue:
+                type: boolean
+              dong_bhxh:
+                type: boolean
+        phu_cap_tat_ca:
+          type: array
+          items:
+            type: object
+            required:
+              - ma
+              - ten
+              - muc_chung
+              - muc
+            properties:
+              ma:
+                type: string
+              ten:
+                type: string
+              muc_chung:
+                type: number
+              muc:
+                type: number
+        dieu_chinh:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayAdjustment'
+        so_hs:
+          type: integer
+        tong:
+          type: object
+          required:
+            - p1
+            - p1_muc
+            - p2
+            - p2_muc
+            - phu_cap
+            - chuyen_can
+            - p3
+            - chot
+            - don_le
+            - kpi_thuong
+            - kpi_tru
+            - dieu_chinh
+            - gross
+            - bhxh_base
+            - bhxh
+            - ct_bhxh
+            - mien_thue
+            - tnct
+            - giam_tru
+            - tntt
+            - thue
+            - net
+            - treo
+            - dot1
+            - dot2
+            - quy_tet
+          properties:
+            p1:
+              type: number
+            p1_muc:
+              type: number
+            p2:
+              type: number
+            p2_muc:
+              type: number
+            phu_cap:
+              type: number
+            chuyen_can:
+              type: number
+            p3:
+              type: number
+            chot:
+              type: number
+            don_le:
+              type: number
+            kpi_thuong:
+              type: number
+            kpi_tru:
+              type: number
+            dieu_chinh:
+              type: number
+            gross:
+              type: number
+            bhxh_base:
+              type: number
+            bhxh:
+              type: number
+            ct_bhxh:
+              type: number
+            mien_thue:
+              type: number
+            tnct:
+              type: number
+            giam_tru:
+              type: number
+            tntt:
+              type: number
+            thue:
+              type: number
+            net:
+              type: number
+            treo:
+              type: number
+            dot1:
+              type: number
+            dot2:
+              type: number
+            quy_tet:
+              type: number
+    PayWorkdays:
+      type: object
+      required:
+        - chuan
+        - ngay_cong
+        - di_tre
+        - so_loi_tay
+        - so_loi_du_an
+        - so_loi
+        - chua_nhap
+        - ghi_chu
+      properties:
+        chuan:
+          type: number
+        ngay_cong:
+          type: number
+        di_tre:
+          type: number
+        so_loi_tay:
+          type: number
+        so_loi_du_an:
+          type: number
+        so_loi:
+          type: number
+        chua_nhap:
+          type: boolean
+        ghi_chu:
+          type: string
+    PaySheetStage:
+      type: object
+      required:
+        - phuong_phap
+        - ky
+        - nguoi
+        - ten
+        - che_do
+        - so_hs
+        - vuot
+        - ho_so
+        - up_sell
+        - giu
+        - tong
+        - dieu_chinh
+      properties:
+        phuong_phap:
+          type: string
+          enum:
+            - cong_doan
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        nguoi:
+          type: string
+        ten:
+          type: string
+        che_do:
+          type: object
+          required:
+            - cap_bac
+            - luong_cb
+            - luong_hq
+            - dinh_muc
+            - bhxh_pt
+            - tru_khac
+            - quy_tet_pt
+            - phan_tram_nhom
+            - co_che_do
+          properties:
+            cap_bac:
+              type: string
+            luong_cb:
+              type: number
+            luong_hq:
+              type: number
+            dinh_muc:
+              type: number
+            bhxh_pt:
+              type: number
+            tru_khac:
+              type: number
+            quy_tet_pt:
+              type: number
+            phan_tram_nhom:
+              type: number
+            co_che_do:
+              type: boolean
+        so_hs:
+          type: integer
+        vuot:
+          type: integer
+        ho_so:
+          type: array
+          items:
+            type: object
+            required:
+              - ma_da
+              - ten
+              - ma_kh
+              - nhom_hs
+              - nhom_tu_dong
+              - ngay_nhan
+              - thu_tu
+              - vuot
+              - trang_thai
+              - khong_tinh
+              - cong_doan
+              - dt
+              - dt_chinh
+              - vat
+              - thu_du
+              - tong
+              - canh_bao
+            properties:
+              ma_da:
+                type: string
+              ten:
+                type: string
+              ma_kh:
+                type:
+                  - string
+                  - 'null'
+              nhom_hs:
+                type: string
+              nhom_tu_dong:
+                type: boolean
+              ngay_nhan:
+                type: string
+              thu_tu:
+                type: integer
+              vuot:
+                type: boolean
+              trang_thai:
+                type: string
+              khong_tinh:
+                type: boolean
+              cong_doan:
+                type: array
+                items:
+                  type:
+                    - object
+                    - 'null'
+                  required:
+                    - tien
+                    - tra
+                  properties:
+                    tien:
+                      type: number
+                    tra:
+                      type: number
+                    ngay:
+                      type: string
+                    trong_dm:
+                      type: boolean
+                    tu_dong:
+                      type: boolean
+                    giu:
+                      type: boolean
+              dt:
+                type: number
+              dt_chinh:
+                type: number
+              von:
+                type: number
+              vat:
+                type: number
+              lai_gop:
+                type: number
+              thu_du:
+                type: string
+              tong:
+                type: number
+              canh_bao:
+                type: string
+              ty_le:
+                type:
+                  - number
+                  - 'null'
+        up_sell:
+          type: array
+          items:
+            type: object
+            required:
+              - ma_da
+              - ten_da
+              - ten_dv
+              - so_luong
+              - hoa_hong
+              - ngay
+            properties:
+              ma_da:
+                type: string
+              ten_da:
+                type: string
+              ten_dv:
+                type: string
+              so_luong:
+                type: number
+              hoa_hong:
+                type: number
+              ngay:
+                type: string
+        giu:
+          type: array
+          items:
+            type: object
+            required:
+              - ma_da
+              - ten
+              - nhom_hs
+              - tien
+              - ma_don
+              - con_no
+            properties:
+              ma_da:
+                type: string
+              ten:
+                type: string
+              nhom_hs:
+                type: string
+              tien:
+                type: number
+              ma_don:
+                type: string
+              con_no:
+                type:
+                  - number
+                  - 'null'
+        tong:
+          type: object
+          required:
+            - cd13
+            - cd4
+            - up_sell
+            - thuong_nhom
+            - ds_nhom
+            - giu
+            - cd_trong_dinh_muc
+            - dieu_chinh
+            - gross
+            - bhxh
+            - tru_khac
+            - net
+            - dot1
+            - dot2
+            - quy_tet
+            - dt
+          properties:
+            cd13:
+              type: number
+            cd4:
+              type: number
+            up_sell:
+              type: number
+            thuong_nhom:
+              type: number
+            ds_nhom:
+              type: number
+            giu:
+              type: number
+            cd_trong_dinh_muc:
+              type: number
+            dieu_chinh:
+              type: number
+            gross:
+              type: number
+            bhxh:
+              type: number
+            tru_khac:
+              type: number
+            net:
+              type: number
+            dot1:
+              type: number
+            dot2:
+              type: number
+            quy_tet:
+              type: number
+            dt:
+              type: number
+            lai_gop:
+              type: number
+        dieu_chinh:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayAdjustment'
+        thu_3p:
+          $ref: '#/components/schemas/PaySheet3P'
+    PaySheetRow:
+      type: object
+      required:
+        - nhan_vien
+        - trang_thai
+        - phuong_phap
+        - co_che_do
+        - cap_bac
+        - so_hs
+        - gross
+        - net
+        - dot1
+        - dot2
+        - dinh_muc
+        - vuot
+        - cong
+        - so_treo
+        - thu_3p
+      properties:
+        nhan_vien:
+          $ref: '#/components/schemas/PayStaff'
+        trang_thai:
+          type: string
+          enum:
+            - chua_chot
+            - da_chot
+            - nv_xac_nhan
+            - da_chi_dot_1
+            - da_chi_du
+        phuong_phap:
+          type: string
+          enum:
+            - 3p
+            - cong_doan
+        co_che_do:
+          type: boolean
+        cap_bac:
+          type: string
+        so_hs:
+          type: integer
+        gross:
+          type: number
+        net:
+          type: number
+        dot1:
+          type: number
+        dot2:
+          type: number
+        dinh_muc:
+          type:
+            - number
+            - 'null'
+        vuot:
+          type:
+            - integer
+            - 'null'
+        cong:
+          oneOf:
+            - $ref: '#/components/schemas/PayWorkdays'
+            - type: 'null'
+        so_treo:
+          type:
+            - integer
+            - 'null'
+        thu_3p:
+          type:
+            - object
+            - 'null'
+          required:
+            - net
+            - gross
+            - p3
+            - treo
+          properties:
+            net:
+              type: number
+            gross:
+              type: number
+            p3:
+              type: number
+            treo:
+              type: number
+    PaySheetTeam:
+      type: object
+      required:
+        - ky
+        - data
+      properties:
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaySheetRow'
+    PayGroup:
+      type: object
+      required:
+        - ma
+        - ten
+        - so_tien
+      properties:
+        ma:
+          type: string
+        ten:
+          type: string
+        so_tien:
+          type: number
+    PaySheetMeta:
+      type: object
+      required:
+        - nhan_vien
+        - xem_nhom
+        - chot
+        - admin
+        - cai_dat
+        - toi
+        - hom_nay
+        - nhom_ho_so
+        - l3p
+      properties:
+        nhan_vien:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayStaff'
+        xem_nhom:
+          type: boolean
+        chot:
+          type: boolean
+        admin:
+          type: boolean
+        cai_dat:
+          type: boolean
+        toi:
+          type: string
+          format: uuid
+        hom_nay:
+          type: string
+          format: date
+        nhom_ho_so:
+          type: array
+          items:
+            type: string
+        l3p:
+          type: object
+          required:
+            - thu
+            - chinh
+            - nhom_p3
+            - chot_cach
+            - chot_pt
+          properties:
+            thu:
+              type: string
+              pattern: ^\d{4}-(0[1-9]|1[0-2])$
+            chinh:
+              type: string
+              pattern: ^\d{4}-(0[1-9]|1[0-2])$
+            nhom_p3:
+              type: array
+              items:
+                $ref: '#/components/schemas/PayGroup'
+            chot_cach:
+              type: string
+            chot_pt:
+              type: number
+    PaySheet:
+      type: object
+      required:
+        - nhan_vien
+        - ky
+        - phieu
+        - ten_nguoi
+        - chot
+        - quyen
+        - quy_tet_luy_ke
+      properties:
+        nhan_vien:
+          $ref: '#/components/schemas/PayStaff'
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        phieu:
+          oneOf:
+            - $ref: '#/components/schemas/PaySheet3P'
+            - $ref: '#/components/schemas/PaySheetStage'
+          discriminator:
+            propertyName: phuong_phap
+            mapping:
+              3p: '#/components/schemas/PaySheet3P'
+              cong_doan: '#/components/schemas/PaySheetStage'
+        ten_nguoi:
+          type: object
+          additionalProperties:
+            type: string
+        chot:
+          type:
+            - object
+            - 'null'
+          required:
+            - trang_thai
+            - version
+            - nguoi_chot
+            - ngay_chot
+            - ngay_xac_nhan
+            - ma_tt1
+            - ma_tt2
+            - ghi_chu
+          properties:
+            trang_thai:
+              type: string
+              enum:
+                - da_chot
+                - nv_xac_nhan
+                - da_chi_dot_1
+                - da_chi_du
+            version:
+              type: integer
+            nguoi_chot:
+              type:
+                - string
+                - 'null'
+            ngay_chot:
+              type:
+                - string
+                - 'null'
+            ngay_xac_nhan:
+              type:
+                - string
+                - 'null'
+            ma_tt1:
+              type:
+                - string
+                - 'null'
+            ma_tt2:
+              type:
+                - string
+                - 'null'
+            ghi_chu:
+              type:
+                - string
+                - 'null'
+        quyen:
+          type: object
+          required:
+            - chot
+            - xac_nhan
+            - mo_chot
+          properties:
+            chot:
+              type: boolean
+            xac_nhan:
+              type: boolean
+            mo_chot:
+              type: boolean
+        quy_tet_luy_ke:
+          type: number
+    PayCloseRequest:
+      type: object
+      required:
+        - ky
+      properties:
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        nhan_vien_id:
+          type: string
+          format: uuid
+        cho_thang_nay:
+          type: boolean
+    PayCloseResult:
+      type: object
+      required:
+        - ky
+        - da_chot
+        - bo_qua
+      properties:
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        da_chot:
+          type: array
+          items:
+            type: string
+            format: uuid
+        bo_qua:
+          type: array
+          items:
+            type: string
+            format: uuid
+    PayAdjustRequest:
+      type: object
+      required:
+        - dong
+      properties:
+        dong:
+          type: array
+          items:
+            type: object
+            required:
+              - ten
+              - so_tien
+              - dot
+            properties:
+              ten:
+                type: string
+              so_tien:
+                type: integer
+              dot:
+                type: integer
+                enum:
+                  - 1
+                  - 2
+              ly_do:
+                type: string
+    PayConfirmRequest:
+      type: object
+      properties:
+        ghi_chu:
+          type: string
+    PayPayRequest:
+      type: object
+      required:
+        - dot
+      properties:
+        dot:
+          type: integer
+          enum:
+            - 1
+            - 2
+        ngay:
+          type: string
+          format: date
+        hinh_thuc:
+          type: string
+          enum:
+            - chuyen_khoan
+            - tien_mat
+        ghi_so_quy:
+          type: boolean
+    PayProfile:
+      type: object
+      required:
+        - id
+        - code
+        - nhan_vien_id
+        - tu_thang
+        - cap_bac
+        - luong_cb
+        - luong_hq
+        - dinh_muc
+        - bhxh_pt
+        - tru_khac
+        - quy_tet_pt
+        - phan_tram_nhom
+        - ngay_vao_lam
+        - ghi_chu
+        - che_do_luong
+        - bac_p2
+        - thu_viec_den
+        - dong_bhxh
+        - so_npt
+        - cach_thue
+        - phu_cap_rieng
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        nhan_vien_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        tu_thang:
+          type:
+            - string
+            - 'null'
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        cap_bac:
+          type:
+            - string
+            - 'null'
+        luong_cb:
+          type:
+            - integer
+            - 'null'
+        luong_hq:
+          type:
+            - integer
+            - 'null'
+        dinh_muc:
+          type:
+            - integer
+            - 'null'
+        bhxh_pt:
+          type:
+            - number
+            - 'null'
+        tru_khac:
+          type:
+            - integer
+            - 'null'
+        quy_tet_pt:
+          type:
+            - number
+            - 'null'
+        phan_tram_nhom:
+          type:
+            - number
+            - 'null'
+        ngay_vao_lam:
+          type:
+            - string
+            - 'null'
+          format: date
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        che_do_luong:
+          type:
+            - string
+            - 'null'
+          enum:
+            - luong_3p
+            - cong_doan
+            - khong_ap_dung
+            - null
+        bac_p2:
+          type:
+            - string
+            - 'null'
+        thu_viec_den:
+          type:
+            - string
+            - 'null'
+          format: date
+        dong_bhxh:
+          type:
+            - boolean
+            - 'null'
+        so_npt:
+          type:
+            - integer
+            - 'null'
+        cach_thue:
+          type:
+            - string
+            - 'null'
+          enum:
+            - luy_tien
+            - khau_tru_10
+            - khong_khau_tru
+            - null
+        phu_cap_rieng:
+          type:
+            - string
+            - 'null'
+        version:
+          type: integer
+    PayProfileRow:
+      type: object
+      required:
+        - id
+        - code
+        - nhan_vien_id
+        - tu_thang
+        - cap_bac
+        - luong_cb
+        - luong_hq
+        - dinh_muc
+        - bhxh_pt
+        - tru_khac
+        - quy_tet_pt
+        - phan_tram_nhom
+        - ngay_vao_lam
+        - ghi_chu
+        - che_do_luong
+        - bac_p2
+        - thu_viec_den
+        - dong_bhxh
+        - so_npt
+        - cach_thue
+        - phu_cap_rieng
+        - version
+        - nhan_vien
+        - duoc_sua
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        nhan_vien_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        tu_thang:
+          type:
+            - string
+            - 'null'
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        cap_bac:
+          type:
+            - string
+            - 'null'
+        luong_cb:
+          type:
+            - integer
+            - 'null'
+        luong_hq:
+          type:
+            - integer
+            - 'null'
+        dinh_muc:
+          type:
+            - integer
+            - 'null'
+        bhxh_pt:
+          type:
+            - number
+            - 'null'
+        tru_khac:
+          type:
+            - integer
+            - 'null'
+        quy_tet_pt:
+          type:
+            - number
+            - 'null'
+        phan_tram_nhom:
+          type:
+            - number
+            - 'null'
+        ngay_vao_lam:
+          type:
+            - string
+            - 'null'
+          format: date
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        che_do_luong:
+          type:
+            - string
+            - 'null'
+          enum:
+            - luong_3p
+            - cong_doan
+            - khong_ap_dung
+            - null
+        bac_p2:
+          type:
+            - string
+            - 'null'
+        thu_viec_den:
+          type:
+            - string
+            - 'null'
+          format: date
+        dong_bhxh:
+          type:
+            - boolean
+            - 'null'
+        so_npt:
+          type:
+            - integer
+            - 'null'
+        cach_thue:
+          type:
+            - string
+            - 'null'
+          enum:
+            - luy_tien
+            - khau_tru_10
+            - khong_khau_tru
+            - null
+        phu_cap_rieng:
+          type:
+            - string
+            - 'null'
+        version:
+          type: integer
+        nhan_vien:
+          $ref: '#/components/schemas/PayStaff'
+        duoc_sua:
+          type: boolean
+    PayProfileList:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayProfileRow'
+    PayProfileCreate:
+      type: object
+      required:
+        - nhan_vien_id
+      properties:
+        nhan_vien_id:
+          type: string
+          format: uuid
+        tu_thang:
+          type:
+            - string
+            - 'null'
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        cap_bac:
+          type:
+            - string
+            - 'null'
+        luong_cb:
+          type:
+            - integer
+            - 'null'
+        luong_hq:
+          type:
+            - integer
+            - 'null'
+        dinh_muc:
+          type:
+            - integer
+            - 'null'
+        bhxh_pt:
+          type:
+            - number
+            - 'null'
+        tru_khac:
+          type:
+            - integer
+            - 'null'
+        quy_tet_pt:
+          type:
+            - number
+            - 'null'
+        phan_tram_nhom:
+          type:
+            - number
+            - 'null'
+        ngay_vao_lam:
+          type:
+            - string
+            - 'null'
+          format: date
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        che_do_luong:
+          type:
+            - string
+            - 'null'
+          enum:
+            - luong_3p
+            - cong_doan
+            - khong_ap_dung
+            - null
+        bac_p2:
+          type:
+            - string
+            - 'null'
+        thu_viec_den:
+          type:
+            - string
+            - 'null'
+          format: date
+        dong_bhxh:
+          type:
+            - boolean
+            - 'null'
+        so_npt:
+          type:
+            - integer
+            - 'null'
+        cach_thue:
+          type:
+            - string
+            - 'null'
+          enum:
+            - luy_tien
+            - khau_tru_10
+            - khong_khau_tru
+            - null
+    PayProfileUpdate:
+      type: object
+      properties:
+        tu_thang:
+          type:
+            - string
+            - 'null'
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        cap_bac:
+          type:
+            - string
+            - 'null'
+        luong_cb:
+          type:
+            - integer
+            - 'null'
+        luong_hq:
+          type:
+            - integer
+            - 'null'
+        dinh_muc:
+          type:
+            - integer
+            - 'null'
+        bhxh_pt:
+          type:
+            - number
+            - 'null'
+        tru_khac:
+          type:
+            - integer
+            - 'null'
+        quy_tet_pt:
+          type:
+            - number
+            - 'null'
+        phan_tram_nhom:
+          type:
+            - number
+            - 'null'
+        ngay_vao_lam:
+          type:
+            - string
+            - 'null'
+          format: date
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        che_do_luong:
+          type:
+            - string
+            - 'null'
+          enum:
+            - luong_3p
+            - cong_doan
+            - khong_ap_dung
+            - null
+        bac_p2:
+          type:
+            - string
+            - 'null'
+        thu_viec_den:
+          type:
+            - string
+            - 'null'
+          format: date
+        dong_bhxh:
+          type:
+            - boolean
+            - 'null'
+        so_npt:
+          type:
+            - integer
+            - 'null'
+        cach_thue:
+          type:
+            - string
+            - 'null'
+          enum:
+            - luy_tien
+            - khau_tru_10
+            - khong_khau_tru
+            - null
+    PayAllowanceRequest:
+      type: object
+      required:
+        - nhan_vien_id
+        - ky
+        - muc
+      properties:
+        nhan_vien_id:
+          type: string
+          format: uuid
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        muc:
+          type: object
+          additionalProperties:
+            type:
+              - integer
+              - 'null'
+    PayAttendance:
+      type: object
+      required:
+        - ky
+        - chuan
+        - data
+      properties:
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        chuan:
+          type: number
+        data:
+          type: array
+          items:
+            type: object
+            required:
+              - nhan_vien
+              - ngay_cong
+              - di_tre
+              - so_loi
+              - ghi_chu
+              - so_loi_du_an
+              - da_chot
+              - khoa
+              - duoc_sua
+            properties:
+              nhan_vien:
+                $ref: '#/components/schemas/PayStaff'
+              ngay_cong:
+                type:
+                  - number
+                  - 'null'
+              di_tre:
+                type:
+                  - number
+                  - 'null'
+              so_loi:
+                type:
+                  - number
+                  - 'null'
+              ghi_chu:
+                type:
+                  - string
+                  - 'null'
+              so_loi_du_an:
+                type: number
+              da_chot:
+                type: boolean
+              khoa:
+                type: boolean
+              duoc_sua:
+                type: boolean
+    PayAttendanceSave:
+      type: object
+      required:
+        - ky
+        - dong
+      properties:
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        dong:
+          type: array
+          items:
+            type: object
+            required:
+              - nhan_vien_id
+            properties:
+              nhan_vien_id:
+                type: string
+                format: uuid
+              ngay_cong:
+                type:
+                  - number
+                  - 'null'
+              di_tre:
+                type:
+                  - number
+                  - 'null'
+              so_loi:
+                type:
+                  - number
+                  - 'null'
+              ghi_chu:
+                type:
+                  - string
+                  - 'null'
+    PayRule:
+      type: object
+      required:
+        - id
+        - loai
+        - ma
+        - ten
+        - so_tien
+        - dieu_kien
+        - tinh_theo_cong
+        - dong_bhxh
+        - chiu_thue
+        - tu_thang
+        - thu_tu
+        - kich_hoat
+        - ghi_chu
+        - version
+      properties:
+        id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        loai:
+          type: string
+          enum:
+            - tham_so
+            - bac_p2
+            - phu_cap
+            - nhom_p3
+            - thuong_chot
+        ma:
+          type: string
+        ten:
+          type: string
+        so_tien:
+          type:
+            - number
+            - 'null'
+        dieu_kien:
+          type: string
+        tinh_theo_cong:
+          type:
+            - boolean
+            - 'null'
+        dong_bhxh:
+          type:
+            - boolean
+            - 'null'
+        chiu_thue:
+          type:
+            - boolean
+            - 'null'
+        tu_thang:
+          type:
+            - string
+            - 'null'
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        thu_tu:
+          type:
+            - integer
+            - 'null'
+        kich_hoat:
+          type: boolean
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        version:
+          type:
+            - integer
+            - 'null'
+    PayRuleList:
+      type: object
+      required:
+        - mac_dinh
+        - data
+      properties:
+        mac_dinh:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayRule'
+    PayRuleCreate:
+      type: object
+      required:
+        - loai
+        - ma
+      properties:
+        loai:
+          type: string
+          enum:
+            - tham_so
+            - bac_p2
+            - phu_cap
+            - nhom_p3
+            - thuong_chot
+        ma:
+          type: string
+        ten:
+          type: string
+        so_tien:
+          type:
+            - number
+            - 'null'
+        dieu_kien:
+          type: string
+        tinh_theo_cong:
+          type:
+            - boolean
+            - 'null'
+        dong_bhxh:
+          type:
+            - boolean
+            - 'null'
+        chiu_thue:
+          type:
+            - boolean
+            - 'null'
+        tu_thang:
+          type:
+            - string
+            - 'null'
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        thu_tu:
+          type:
+            - integer
+            - 'null'
+        kich_hoat:
+          type: boolean
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+    PayRuleUpdate:
+      type: object
+      properties:
+        loai:
+          type: string
+          enum:
+            - tham_so
+            - bac_p2
+            - phu_cap
+            - nhom_p3
+            - thuong_chot
+        ma:
+          type: string
+        ten:
+          type: string
+        so_tien:
+          type:
+            - number
+            - 'null'
+        dieu_kien:
+          type: string
+        tinh_theo_cong:
+          type:
+            - boolean
+            - 'null'
+        dong_bhxh:
+          type:
+            - boolean
+            - 'null'
+        chiu_thue:
+          type:
+            - boolean
+            - 'null'
+        tu_thang:
+          type:
+            - string
+            - 'null'
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        thu_tu:
+          type:
+            - integer
+            - 'null'
+        kich_hoat:
+          type: boolean
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+    StageRate:
+      type: object
+      required:
+        - id
+        - thu_tu
+        - nhom_hs
+        - ky_hieu
+        - loai_da
+        - cach_tinh
+        - cd1
+        - cd2
+        - cd3
+        - cd4
+        - phan_tram_gia_ban
+        - tran_phan_tram
+        - tu_ngay
+        - kich_hoat
+        - ghi_chu
+        - version
+      properties:
+        id:
+          type:
+            - string
+            - 'null'
+        thu_tu:
+          type:
+            - integer
+            - 'null'
+        nhom_hs:
+          type: string
+        ky_hieu:
+          type: string
+        loai_da:
+          type: string
+        cach_tinh:
+          type: string
+          enum:
+            - co_dinh
+            - phan_tram
+        cd1:
+          type:
+            - number
+            - 'null'
+        cd2:
+          type:
+            - number
+            - 'null'
+        cd3:
+          type:
+            - number
+            - 'null'
+        cd4:
+          type:
+            - number
+            - 'null'
+        phan_tram_gia_ban:
+          type:
+            - number
+            - 'null'
+        tran_phan_tram:
+          type:
+            - number
+            - 'null'
+        tu_ngay:
+          type:
+            - string
+            - 'null'
+          format: date
+        kich_hoat:
+          type: boolean
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+        version:
+          type:
+            - integer
+            - 'null'
+    StageRateList:
+      type: object
+      required:
+        - mac_dinh
+        - data
+      properties:
+        mac_dinh:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/StageRate'
+    StageRateCreate:
+      type: object
+      required:
+        - nhom_hs
+        - cach_tinh
+      properties:
+        thu_tu:
+          type:
+            - integer
+            - 'null'
+        nhom_hs:
+          type: string
+        ky_hieu:
+          type: string
+        loai_da:
+          type: string
+        cach_tinh:
+          type: string
+          enum:
+            - co_dinh
+            - phan_tram
+        cd1:
+          type:
+            - number
+            - 'null'
+        cd2:
+          type:
+            - number
+            - 'null'
+        cd3:
+          type:
+            - number
+            - 'null'
+        cd4:
+          type:
+            - number
+            - 'null'
+        phan_tram_gia_ban:
+          type:
+            - number
+            - 'null'
+        tran_phan_tram:
+          type:
+            - number
+            - 'null'
+        tu_ngay:
+          type:
+            - string
+            - 'null'
+          format: date
+        kich_hoat:
+          type: boolean
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+    StageRateUpdate:
+      type: object
+      properties:
+        thu_tu:
+          type:
+            - integer
+            - 'null'
+        nhom_hs:
+          type: string
+        ky_hieu:
+          type: string
+        loai_da:
+          type: string
+        cach_tinh:
+          type: string
+          enum:
+            - co_dinh
+            - phan_tram
+        cd1:
+          type:
+            - number
+            - 'null'
+        cd2:
+          type:
+            - number
+            - 'null'
+        cd3:
+          type:
+            - number
+            - 'null'
+        cd4:
+          type:
+            - number
+            - 'null'
+        phan_tram_gia_ban:
+          type:
+            - number
+            - 'null'
+        tran_phan_tram:
+          type:
+            - number
+            - 'null'
+        tu_ngay:
+          type:
+            - string
+            - 'null'
+          format: date
+        kich_hoat:
+          type: boolean
+        ghi_chu:
+          type:
+            - string
+            - 'null'
+    ProjectKpi:
+      type: object
+      required:
+        - du_an_id
+        - version
+        - sua
+        - gia_tri
+        - nhom_ho_so
+        - ho_so
+        - p3
+      properties:
+        du_an_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        sua:
+          type: boolean
+        gia_tri:
+          type: object
+          required:
+            - nhom_hs
+            - ngay_nhan_hs
+            - phu_trach_hs
+            - khong_tinh_kpi
+            - ngay_thu_du
+            - nhom_p3
+            - thanh_vien_ph
+            - so_loi_hs
+            - nguoi_chot
+            - chia_p3
+          properties:
+            nhom_hs:
+              type:
+                - string
+                - 'null'
+            ngay_nhan_hs:
+              type:
+                - string
+                - 'null'
+              format: date
+            phu_trach_hs:
+              type:
+                - string
+                - 'null'
+              format: uuid
+            khong_tinh_kpi:
+              type: boolean
+            ngay_thu_du:
+              type:
+                - string
+                - 'null'
+              format: date
+            nhom_p3:
+              type:
+                - string
+                - 'null'
+            thanh_vien_ph:
+              type:
+                - string
+                - 'null'
+              format: uuid
+            so_loi_hs:
+              type: integer
+            nguoi_chot:
+              type:
+                - string
+                - 'null'
+              format: uuid
+            chia_p3:
+              type:
+                - string
+                - 'null'
+        nhom_ho_so:
+          type: array
+          items:
+            type: string
+        ho_so:
+          type:
+            - object
+            - 'null'
+          required:
+            - nhom_hs
+            - nhom_tu_dong
+            - ngay_nhan
+            - chu
+            - thu_tu
+            - dinh_muc
+            - vuot
+            - khong_tinh
+            - tien_cong_doan
+            - cong_doan
+            - thu_du
+            - doanh_thu
+            - doanh_thu_chinh
+            - gia_von
+            - ma_don
+            - up_sell
+            - tran_phan_tram
+          properties:
+            nhom_hs:
+              type: string
+            nhom_tu_dong:
+              type: boolean
+            ngay_nhan:
+              type: string
+            chu:
+              type:
+                - object
+                - 'null'
+              required:
+                - code
+                - ho_ten
+              properties:
+                code:
+                  type: string
+                ho_ten:
+                  type: string
+            thu_tu:
+              type: integer
+            dinh_muc:
+              type: integer
+            vuot:
+              type: boolean
+            khong_tinh:
+              type: boolean
+            tien_cong_doan:
+              type: array
+              items:
+                type: number
+            cong_doan:
+              type: array
+              items:
+                type: object
+                required:
+                  - xong
+                  - ngay
+                  - nguoi
+                  - tu_dong
+                  - so_viec
+                properties:
+                  xong:
+                    type: boolean
+                  ngay:
+                    type: string
+                  nguoi:
+                    type: string
+                  tu_dong:
+                    type: boolean
+                  so_viec:
+                    type: integer
+            thu_du:
+              type: string
+            doanh_thu:
+              type: number
+            doanh_thu_chinh:
+              type: number
+            gia_von:
+              type:
+                - number
+                - 'null'
+            ma_don:
+              type: string
+            up_sell:
+              type: array
+              items:
+                type: object
+                required:
+                  - id
+                  - ten_dv
+                  - so_luong
+                  - hoa_hong
+                  - thanh_tien
+                  - gt
+                properties:
+                  id:
+                    type: string
+                  ten_dv:
+                    type: string
+                  so_luong:
+                    type: number
+                  hoa_hong:
+                    type: number
+                  thanh_tien:
+                    type: number
+                  gt:
+                    type: boolean
+            tran_phan_tram:
+              type: number
+        p3:
+          type:
+            - object
+            - 'null'
+          required:
+            - ap
+            - nhom
+            - chot_cach
+            - chot_pt
+            - du_an
+          properties:
+            ap:
+              type: string
+              enum:
+                - chinh
+                - thu
+            nhom:
+              type: array
+              items:
+                $ref: '#/components/schemas/PayGroup'
+            chot_cach:
+              type: string
+            chot_pt:
+              type: number
+            du_an:
+              type:
+                - object
+                - 'null'
+              required:
+                - nhom_p3
+                - nhom_tu_dong
+                - don_gia
+                - chia
+                - chia_tay
+                - cong_ty_giu
+                - tu_van_chot
+                - ngay_xong
+                - ngay_thu
+                - ky_tra
+                - huy
+                - ma_don
+                - con_no
+                - trang_thai
+              properties:
+                nhom_p3:
+                  type: string
+                nhom_tu_dong:
+                  type: boolean
+                don_gia:
+                  type: number
+                chia:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - code
+                      - ho_ten
+                      - khong_3p
+                      - ty_le
+                      - huong
+                      - tien
+                      - phan_viec
+                      - chinh
+                    properties:
+                      code:
+                        type: string
+                      ho_ten:
+                        type: string
+                      khong_3p:
+                        type: boolean
+                      ty_le:
+                        type: number
+                      huong:
+                        type: number
+                      tien:
+                        type: number
+                      phan_viec:
+                        type: array
+                        items:
+                          type: string
+                      chinh:
+                        type: boolean
+                chia_tay:
+                  type: boolean
+                cong_ty_giu:
+                  type: number
+                tu_van_chot:
+                  type:
+                    - object
+                    - 'null'
+                  required:
+                    - code
+                    - ho_ten
+                    - khong_3p
+                    - tien
+                    - ghi_tay
+                    - doanh_thu
+                  properties:
+                    code:
+                      type: string
+                    ho_ten:
+                      type: string
+                    khong_3p:
+                      type: boolean
+                    tien:
+                      type: number
+                    ghi_tay:
+                      type: boolean
+                    doanh_thu:
+                      type: number
+                ngay_xong:
+                  type: string
+                ngay_thu:
+                  type: string
+                ky_tra:
+                  type: string
+                huy:
+                  type: boolean
+                ma_don:
+                  type: string
+                con_no:
+                  type:
+                    - number
+                    - 'null'
+                trang_thai:
+                  type: string
+    ProjectKpiUpdate:
+      type: object
+      properties:
+        nhom_hs:
+          type:
+            - string
+            - 'null'
+        ngay_nhan_hs:
+          type:
+            - string
+            - 'null'
+          format: date
+        phu_trach_hs:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        khong_tinh_kpi:
+          type: boolean
+        ngay_thu_du:
+          type:
+            - string
+            - 'null'
+          format: date
+        nhom_p3:
+          type:
+            - string
+            - 'null'
+        thanh_vien_ph:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        so_loi_hs:
+          type: integer
+        nguoi_chot:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        chia_p3:
+          type:
+            - array
+            - 'null'
+          items:
+            type: object
+            required:
+              - nhan_vien_id
+              - ty_le
+            properties:
+              nhan_vien_id:
+                type: string
+                format: uuid
+              ty_le:
+                type: number
+    AccountingKpiSheet:
+      type: object
+      required:
+        - ky
+        - nguoi
+        - so_kh
+        - khach
+        - he_so
+        - so_hd
+        - diem
+        - xep_loai
+        - muc_chuan
+        - ty_le
+        - bao_cao
+        - viec
+        - tra_ve
+        - dong
+        - thu_lao
+      properties:
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        nguoi:
+          type: string
+        so_kh:
+          type: integer
+        khach:
+          type: array
+          items:
+            type: object
+            required:
+              - ma_kh
+              - ten
+              - so_hd
+              - he_so
+              - linh_vuc
+            properties:
+              ma_kh:
+                type: string
+              ten:
+                type: string
+              so_hd:
+                type: number
+              he_so:
+                type: number
+              linh_vuc:
+                type: string
+        he_so:
+          type: number
+        so_hd:
+          type: number
+        diem:
+          type: number
+        xep_loai:
+          type: string
+          enum:
+            - A
+            - B
+            - C
+            - D
+        muc_chuan:
+          type: object
+          required:
+            - muc
+            - tu
+            - rieng
+          properties:
+            muc:
+              type: number
+            tu:
+              type: string
+            rieng:
+              type: boolean
+        ty_le:
+          type: number
+        bao_cao:
+          type: object
+          required:
+            - tong
+            - dung
+            - tre
+            - ty_le
+            - ds_tre
+          properties:
+            tong:
+              type: number
+            dung:
+              type: number
+            tre:
+              type: number
+            ty_le:
+              type: number
+            ds_tre:
+              type: array
+              items:
+                type: string
+        viec:
+          type: object
+          required:
+            - tong
+            - dung
+            - ty_le
+          properties:
+            tong:
+              type: number
+            dung:
+              type: number
+            ty_le:
+              type: number
+        tra_ve:
+          type: object
+          required:
+            - so
+            - ds
+          properties:
+            so:
+              type: number
+            ds:
+              type: array
+              items:
+                type: string
+        dong:
+          type: array
+          items:
+            type: object
+            required:
+              - ten
+              - dien_giai
+              - tien
+            properties:
+              ten:
+                type: string
+              dien_giai:
+                type: string
+              tien:
+                type: number
+        thu_lao:
+          type: number
+    AccountingKpi:
+      type: object
+      required:
+        - nhan_vien
+        - ky
+        - ap_dung
+        - phieu
+        - chot
+        - quyen
+      properties:
+        nhan_vien:
+          $ref: '#/components/schemas/PayStaff'
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        ap_dung:
+          type: boolean
+        phieu:
+          oneOf:
+            - $ref: '#/components/schemas/AccountingKpiSheet'
+            - type: 'null'
+        chot:
+          type:
+            - object
+            - 'null'
+          required:
+            - trang_thai
+            - version
+            - nguoi_chot
+            - ngay_chot
+            - thu_lao
+            - dieu_chinh
+            - ghi_chu
+          properties:
+            trang_thai:
+              type: string
+            version:
+              type: integer
+            nguoi_chot:
+              type:
+                - string
+                - 'null'
+            ngay_chot:
+              type:
+                - string
+                - 'null'
+              format: date-time
+            thu_lao:
+              type: number
+            dieu_chinh:
+              type: number
+            ghi_chu:
+              type:
+                - string
+                - 'null'
+        quyen:
+          type: object
+          required:
+            - chot
+            - mo_chot
+          properties:
+            chot:
+              type: boolean
+            mo_chot:
+              type: boolean
+    AccountingKpiTeam:
+      type: object
+      required:
+        - ky
+        - ap_dung
+        - chot
+        - cai_dat
+        - data
+      properties:
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        ap_dung:
+          type: boolean
+        chot:
+          type: boolean
+        cai_dat:
+          type: boolean
+        data:
+          type: array
+          items:
+            type: object
+            required:
+              - nhan_vien
+              - trang_thai
+              - so_kh
+              - so_hd
+              - ty_le_bao_cao
+              - tre
+              - tra_ve
+              - ty_le_viec
+              - diem
+              - xep_loai
+              - thu_lao
+            properties:
+              nhan_vien:
+                $ref: '#/components/schemas/PayStaff'
+              trang_thai:
+                type: string
+                enum:
+                  - chua_chot
+                  - da_chot
+              so_kh:
+                type:
+                  - number
+                  - 'null'
+              so_hd:
+                type:
+                  - number
+                  - 'null'
+              ty_le_bao_cao:
+                type:
+                  - number
+                  - 'null'
+              tre:
+                type:
+                  - number
+                  - 'null'
+              tra_ve:
+                type:
+                  - number
+                  - 'null'
+              ty_le_viec:
+                type:
+                  - number
+                  - 'null'
+              diem:
+                type:
+                  - number
+                  - 'null'
+              xep_loai:
+                type:
+                  - string
+                  - 'null'
+              thu_lao:
+                type:
+                  - number
+                  - 'null'
+    AccountingKpiCloseRequest:
+      type: object
+      required:
+        - ky
+      properties:
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        nhan_vien_id:
+          type: string
+          format: uuid
+        dieu_chinh:
+          type: integer
+        ghi_chu:
+          type: string
+    AccountingKpiCloseResult:
+      type: object
+      required:
+        - ky
+        - da_chot
+      properties:
+        ky:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        da_chot:
+          type: array
+          items:
+            type: string
+            format: uuid
+    AccountingKpiSettings:
+      type: object
+      required:
+        - don_gia_kh
+        - don_gia_hd
+        - dinh_muc_hd
+        - ty_le
+        - ap_bat
+        - ap_diem
+        - ap_them
+        - muc
+        - hs
+        - ap_dung_tu
+      properties:
+        don_gia_kh:
+          type: integer
+        don_gia_hd:
+          type: integer
+        dinh_muc_hd:
+          type: integer
+        ty_le:
+          type: object
+          required:
+            - A
+            - B
+            - C
+            - D
+          properties:
+            A:
+              type: number
+            B:
+              type: number
+            C:
+              type: number
+            D:
+              type: number
+        ap_bat:
+          type: boolean
+        ap_diem:
+          type: number
+        ap_them:
+          type: number
+        muc:
+          type: object
+          required:
+            - NV
+            - TN
+            - QL
+          properties:
+            NV:
+              type: integer
+            TN:
+              type: integer
+            QL:
+              type: integer
+        hs:
+          type: object
+          required:
+            - dv
+            - tm
+            - sx
+            - xnk
+            - ld
+          properties:
+            dv:
+              type: number
+            tm:
+              type: number
+            sx:
+              type: number
+            xnk:
+              type: number
+            ld:
+              type: number
+        ap_dung_tu:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+    BonusLevelList:
+      type: object
+      required:
+        - sua
+        - mac_dinh
+        - data
+      properties:
+        sua:
+          type: boolean
+        mac_dinh:
+          type: object
+          required:
+            - NV
+            - TN
+            - QL
+          properties:
+            NV:
+              type: number
+            TN:
+              type: number
+            QL:
+              type: number
+        data:
+          type: array
+          items:
+            type: object
+            required:
+              - nhan_vien
+              - muc
+              - tu
+              - rieng
+              - lich_su
+            properties:
+              nhan_vien:
+                $ref: '#/components/schemas/PayStaff'
+              muc:
+                type: number
+              tu:
+                type: string
+              rieng:
+                type: boolean
+              lich_su:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - tu
+                    - muc
+                  properties:
+                    tu:
+                      type: string
+                      pattern: ^\d{4}-(0[1-9]|1[0-2])$
+                    muc:
+                      type: number
+    BonusLevelSave:
+      type: object
+      required:
+        - nhan_vien_id
+        - tu
+        - muc
+      properties:
+        nhan_vien_id:
+          type: string
+          format: uuid
+        tu:
+          type: string
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        muc:
+          type:
+            - integer
+            - 'null'

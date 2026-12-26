@@ -274,6 +274,20 @@
       "when": 1798212723504,
       "tag": "0038_aberrant_hawkeye",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798245070911,
+      "tag": "0039_luong_kpi",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798245076675,
+      "tag": "0040_luong_kpi_fk_deferrable",
+      "breakpoints": true
     }
   ]
 }

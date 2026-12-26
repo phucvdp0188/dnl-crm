@@ -3,7 +3,7 @@ import { Faker, base, en, vi } from '@faker-js/faker';
 import { createHmac } from 'node:crypto';
 import { copyFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { chuan_chuoi_so, type LoaiChuoiSo } from '../chuan-hoa.js';
+import { chuan_chuoi_so, chuan_tien, type LoaiChuoiSo } from '../chuan-hoa.js';
 import {
   doc_jsonl,
   doc_manifest,
@@ -45,6 +45,12 @@ export type LoaiGiaTri =
   /** Nhiều link, mỗi dòng một link (cột file của hệ cũ): thay từng link, giữ số dòng. */
   | 'ds_link'
   | 'van_ban'
+  /** Số tiền lương, thù lao: thay bằng số giả cùng số chữ số (cùng số gốc → cùng số giả). */
+  | 'so_tien'
+  /** `NV_CheDo.PhuCapRieng`: mỗi dòng "mã = số tiền". */
+  | 'phu_cap_rieng'
+  /** Bản chụp bảng lương, KPI: mọi số từ 1.000 trở lên là tiền; tên và chữ tự do thay giả. */
+  | 'json_luong'
   /** `CoHoi.GhiChu`: thay chữ, giữ thẻ `[WEB:ref]` (ETL tách sang `crm.web_lead`). */
   | 'van_ban_giu_the_web'
   /** Văn bản tự do, giữ các mã `BC…`, `CV…`, `DA…`, `DH…` nhắc trong câu (ADR-008 mục 7). */
@@ -237,6 +243,25 @@ export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGi
     GhiChu: 'van_ban',
     LichSuDuyet: 'json_lich_su',
   },
+  // Lương, thù lao, KPI (K26): số tiền thay bằng số giả. `CH_Luong3P`, `CH_ThuLaoPL` là cấu hình (D11).
+  NV_CheDo: {
+    LuongCB: 'so_tien',
+    LuongHQ: 'so_tien',
+    TruKhac: 'so_tien',
+    PhuCapRieng: 'phu_cap_rieng',
+    GhiChu: 'van_ban',
+  },
+  L3P_CongThang: { GhiChu: 'van_ban' },
+  KPI_Chot: {
+    DuLieu: 'json_luong',
+    DieuChinh: 'json_luong',
+    ThucLinh: 'so_tien',
+    Dot1: 'so_tien',
+    Dot2: 'so_tien',
+    QuyTet: 'so_tien',
+    GhiChu: 'van_ban',
+  },
+  KPI_KT: { DuLieu: 'json_luong', ThuLao: 'so_tien', DieuChinh: 'so_tien', GhiChu: 'van_ban' },
   // Phí định kỳ và công nợ (S7-CN). `CH_BacThang` là bảng cấu hình nên giữ nguyên (D11).
   HoaDonThang: { GhiChu: 'van_ban' },
   CongNo: {
@@ -437,6 +462,36 @@ export const COT_GIU_NGUYEN: Readonly<Record<string, readonly string[]>> = {
     'NV_DaXem',
     'Kenh',
   ],
+  NV_CheDo: [
+    'ID',
+    'MaND',
+    'TuThang',
+    'CapBac',
+    'DinhMuc',
+    'BHXH_PT',
+    'QuyTet_PT',
+    'PhanTramNhom',
+    'NgayVaoLam',
+    'CheDoLuong',
+    'BacP2',
+    'ThuViecDen',
+    'DongBHXH',
+    'SoNPT',
+    'CachThue',
+  ],
+  L3P_CongThang: ['ID', 'Ky', 'MaND', 'NgayCong', 'DiTre', 'SoLoi', 'NguoiNhap', 'NgayNhap'],
+  KPI_Chot: [
+    'ID',
+    'Ky',
+    'MaND',
+    'TrangThai',
+    'NguoiChot',
+    'NgayChot',
+    'NgayXacNhan',
+    'MaTT1',
+    'MaTT2',
+  ],
+  KPI_KT: ['ID', 'Ky', 'MaND', 'Diem', 'XepLoai', 'TrangThai', 'NguoiChot', 'NgayChot'],
 };
 // Sheet lưu trữ dùng cùng quy tắc với sheet chính.
 const QUY_TAC: Record<string, Readonly<Record<string, LoaiGiaTri>>> = { ...COT_AN_DANH };
@@ -531,6 +586,12 @@ export class BoAnDanh {
           .username()
           .toLowerCase()
           .replace(/[^a-z0-9._]/g, '')}.${h.readUInt16BE(4) % 1000}@example.com`;
+      }
+      case 'so_tien': {
+        // `s` là số nguyên không dấu từ 4 chữ số: giữ số chữ số, làm tròn nghìn.
+        const goc = 10n ** BigInt(s.length - 1);
+        const x = goc + (h.readBigUInt64BE(0) % (9n * goc));
+        return String(x - (x % 1000n));
       }
       case 'ten_dang_nhap':
         return s === 'admin' ? 'admin' : `user${this.chu_so(h, 4)}`;
@@ -756,6 +817,7 @@ function an_json(
     return JSON.stringify(v);
   }
   if (loai === 'json_van_ban') return JSON.stringify(an_json_van_ban(bo, v));
+  if (loai === 'json_luong') return JSON.stringify(an_luong(bo, v));
   if (loai === 'json_so_lieu') return JSON.stringify(an_so_lieu(bo, v));
   if (loai === 'json_buoc_duyet') return JSON.stringify(an_buoc(bo, v));
   if (loai === 'json_bieu_mau') {
@@ -789,6 +851,61 @@ function an_json(
   return s;
 }
 
+/** Số dưới 1.000 là hệ số, phần trăm, số đếm: giữ nguyên. */
+function tien_gia(bo: BoAnDanh, v: number): number {
+  const a = Math.trunc(Math.abs(v));
+  if (!Number.isFinite(v) || a < 1000) return v;
+  return Math.sign(v) * Number(bo.thay('so_tien', String(a)));
+}
+
+/** Số tiền viết trong chữ ("3 lần × 100.000"); không đụng mã như `DH000012`, ngày, kỳ. */
+const SO_TRONG_CHU = /(?<![A-Za-z0-9-])(\d{1,3}(?:[.,]\d{3})+|\d{5,})(?![A-Za-z0-9-])/g;
+const SO_TRONG_PHU_CAP = /(?<![A-Za-z0-9-])(\d{1,3}(?:[.,]\d{3})+|\d{4,})(?![A-Za-z0-9-])/g;
+const an_so_trong_chu = (bo: BoAnDanh, s: string, mau = SO_TRONG_CHU) =>
+  s.replace(mau, (m) => String(tien_gia(bo, Number(m.replace(/[.,]/g, '')))));
+
+const KHOA_TEN_NGUOI = new Set(['HoTen', 'tenNV', 'NguoiKhac']);
+const KHOA_TEN_DN = new Set(['TenKH', 'TenDN']);
+const KHOA_VAN_BAN = new Set(['TenDA', 'GhiChu', 'lyDo', 'ten', 'Ten', 'dsTre', 'ds']);
+/** Phụ cấp: `Ten` là tên khoản trong cấu hình, không phải tên dự án. */
+const KHOA_CAU_HINH = new Set(['phuCap', 'pcAll']);
+
+function an_luong(bo: BoAnDanh, v: unknown, khoa = '', cau_hinh = false): unknown {
+  if (typeof v === 'number') return tien_gia(bo, v);
+  if (typeof v === 'string') {
+    const t = v.trim();
+    if (t === '') return v;
+    if (/^-?\d{4,}(\.\d+)?$/.test(t)) return String(tien_gia(bo, Number(t)));
+    if (KHOA_TEN_NGUOI.has(khoa)) {
+      return t
+        .split(', ')
+        .map((x) => bo.thay('ten_nguoi', x))
+        .join(', ');
+    }
+    if (KHOA_TEN_DN.has(khoa)) return bo.thay('ten_dn', v);
+    if (KHOA_VAN_BAN.has(khoa) && !(cau_hinh && khoa === 'Ten')) return bo.thay('van_ban', v);
+    return an_so_trong_chu(bo, v);
+  }
+  if (Array.isArray(v)) return v.map((x) => an_luong(bo, x, khoa, cau_hinh));
+  if (v === null || typeof v !== 'object') return v;
+  return Object.fromEntries(
+    Object.entries(v).map(([k, x]) => [k, an_luong(bo, x, k, cau_hinh || KHOA_CAU_HINH.has(k))]),
+  );
+}
+
+/** Mức thưởng riêng nằm trong `CH_DanhMuc` (`KPIKT_MucThuong={…}`). */
+function an_muc_thuong(bo: BoAnDanh, dong: Dong): Dong {
+  const tien_to = 'KPIKT_MucThuong=';
+  const s = dong.GiaTri ?? '';
+  if (!s.startsWith(tien_to) || s === tien_to) return dong;
+  try {
+    const v = an_luong(bo, JSON.parse(s.slice(tien_to.length)) as unknown);
+    return { ...dong, GiaTri: tien_to + JSON.stringify(v) };
+  } catch {
+    return { ...dong, GiaTri: tien_to };
+  }
+}
+
 const MAU_THE_WEB = /\[WEB:[^\]\n]+\]/g;
 /** Mã nghiệp vụ nhắc trong văn bản, giữ lại để còn lần theo được. */
 const MAU_MA_TRONG_CAU = /\b(?:BC|CV|DA|DH)\d{3,}\b/g;
@@ -798,6 +915,13 @@ const MAU_EMAIL = /[^\s,;+→]+@[^\s,;+→]+/g;
 export function an_o(bo: BoAnDanh, loai: LoaiGiaTri, s: string): string {
   if (s.trim() === '') return s;
   switch (loai) {
+    case 'so_tien': {
+      // Số không đọc được thì xóa, để không lọt số thật.
+      const n = chuan_tien(s).gia_tri;
+      return n == null ? '' : String(tien_gia(bo, Number(n)));
+    }
+    case 'phu_cap_rieng':
+      return an_so_trong_chu(bo, s, SO_TRONG_PHU_CAP);
     case 'van_ban_giu_the_web': {
       const the = s.match(MAU_THE_WEB) ?? [];
       const con = s.replace(MAU_THE_WEB, '').trim();
@@ -879,6 +1003,11 @@ export function an_danh(
   }
 
   const lua_chon = lua_chon_de_xuat(sheets);
+  // Phiếu chi lương: số tiền cũng là số lương.
+  const phieu_luong = new Set(
+    (sheets.get('KPI_Chot')?.dong ?? []).flatMap((d) => [d.MaTT1 ?? '', d.MaTT2 ?? '']),
+  );
+  phieu_luong.delete('');
   const kq = new Map<string, Sheet>();
   for (const [ten, s] of sheets) {
     const tham_chieu = SHEET_THAM_CHIEU[ten];
@@ -903,7 +1032,9 @@ export function an_danh(
       });
     }
     const dong: Dong[] = s.dong.map((d, i) => {
-      const moi: Dong = { ...(ten === 'CH_DanhMuc' ? che_dong_cai_dat(d) : d) };
+      const moi: Dong = {
+        ...(ten === 'CH_DanhMuc' ? an_muc_thuong(bo, che_dong_cai_dat(d)) : d),
+      };
       for (const [cot, loai] of Object.entries(quy_tac)) {
         const v = d[cot];
         if (v === undefined) continue;
@@ -924,6 +1055,9 @@ export function an_danh(
             lua_chon,
           );
         } else moi[cot] = an_o(bo, loai, v);
+      }
+      if (ten === 'ThanhToan' && phieu_luong.has(d.MaTT ?? '')) {
+        moi.SoTien = an_o(bo, 'so_tien', d.SoTien ?? '');
       }
       if (ten === 'NguoiDung') {
         const hash = (d.MatKhauHash ?? '').trim();

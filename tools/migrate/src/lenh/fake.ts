@@ -173,6 +173,8 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
     `ZaloApp_ID=${BI_MAT_GIA.zalo}`,
     'NhacNo_CauHinh={"bat":true,"moc":[5,10],"hanDon":20}',
     'RuiRoNo_CauHinh={"bat":"Có","m1":4,"taoViec":true}',
+    'KPIKT_CauHinh={"donGiaKH":200000,"tyLeA":100,"apBat":"Có"}',
+    'KPIKT_MucThuong={"ND007":[{"tu":"2026-01","muc":3500000,"boi":"ND001","luc":"2026-01-02 08:00:00"}]}',
   ];
   const dm: Dong[] = [];
   for (const [nhom, ds] of Object.entries(DM)) {
@@ -1305,6 +1307,14 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
     // Sheet Zalo sinh bằng Faker riêng; không rút số ở đây để dãy ngẫu nhiên phía sau không đổi.
     const faker_rieng = ['ZaloLog', 'TraoDoi', 'HoaDonDienTu', 'KH_CoQuan', 'DoiTac'];
     faker_rieng.push('NguoiGioiThieu', 'GioiThieuDT', 'HoaHong', 'BaoCaoNV', 'CH_MauBanGiao');
+    faker_rieng.push(
+      'CH_Luong3P',
+      'CH_ThuLaoPL',
+      'NV_CheDo',
+      'L3P_CongThang',
+      'KPI_Chot',
+      'KPI_KT',
+    );
     if (faker_rieng.includes(b.sheet)) continue;
     const lt = SHEET_LUU_TRU[b.sheet];
     const ds = [...(sheet.get(b.sheet) ?? []), ...(lt ? (sheet.get(lt) ?? []) : [])];
@@ -1336,14 +1346,108 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
       .map((u) => u.MaND!),
     chi_nv.slice(0, 3),
   );
-  const tham_chieu = new Map<string, Dong[]>([
-    [
-      'KPI_Chot',
-      chi_nv.slice(3, 5).map((MaTT1, i) => ({ ID: ma('KC', i + 1, 5), MaTT1, MaTT2: '' })),
-    ],
-  ]);
+  sinh_luong(
+    sheet,
+    NV,
+    tt.filter((t) => chi_nv.slice(3, 5).includes(t.MaTT!)),
+    dong_rong,
+  );
+  const tham_chieu = new Map<string, Dong[]>();
 
   return { sheet, seq, cot_so, o_so_hoa, tham_chieu };
+}
+
+/** Lương, thù lao, KPI (K26): không dùng faker, số bịa cố định. */
+function sinh_luong(
+  sheet: Map<string, Dong[]>,
+  nv: readonly string[],
+  phieu_chi: readonly Dong[],
+  dong_rong: (ten: string) => Dong,
+): void {
+  const dat = (ten: string, ds: Partial<Dong>[]) =>
+    sheet.set(
+      ten,
+      ds.map((d) => ({ ...dong_rong(ten), ...d }) as Dong),
+    );
+  const ten = (id: string) => sheet.get('NguoiDung')!.find((u) => u.MaND === id)!.HoTen!;
+  dat('CH_Luong3P', [
+    { ID: 'L3001', Loai: 'Tham số', Ma: 'ngay_cong_chuan', SoTien: '26', KichHoat: 'Có' },
+    { ID: 'L3002', Loai: 'Bậc P2', Ma: 'B1', Ten: 'Bậc 1', SoTien: '1500000', DieuKien: '0' },
+  ]);
+  dat('CH_ThuLaoPL', [
+    { ID: 'TL001', NhomHS: 'Thành lập mới', CachTinh: 'Cố định', CD1: '100000', KichHoat: 'Có' },
+    { ID: 'TL002', NhomHS: 'Giấy phép', CachTinh: '% giá bán', PhanTramGiaBan: '10' },
+  ]);
+  dat(
+    'NV_CheDo',
+    nv.slice(0, 3).map((MaND, i) => ({
+      ID: ma('CD', i + 1, 4),
+      MaND,
+      TuThang: '2026-01',
+      CapBac: 'Chuyên viên',
+      LuongCB: String(5_310_000 + i * 1_000_000),
+      LuongHQ: '4270000',
+      BHXH_PT: '10,5',
+      CheDoLuong: i === 0 ? '3P' : 'Công đoạn',
+      PhuCapRieng: i === 0 ? 'AN = 730000' : '',
+    })),
+  );
+  dat('L3P_CongThang', [
+    { ID: 'CC000001', Ky: '2026-09', MaND: nv[0]!, NgayCong: '24', DiTre: '1', SoLoi: '0' },
+  ]);
+  dat(
+    'KPI_Chot',
+    phieu_chi.map((p, i) => {
+      const nguoi = nv[i]!;
+      const net = Number(p.SoTien);
+      const du_lieu = {
+        ...(i === 0 ? { CheDoLuong: '3P', CheDo: { CachThue: 'Lũy tiến' } } : {}),
+        Ky: '2026-09',
+        MaND: nguoi,
+        HoTen: ten(nguoi),
+        tong: { gross: net, net, dot1: net, dot2: 0, quyTet: 0 },
+        keys: [`DA0000${i + 1}:cd1`],
+      };
+      return {
+        ID: ma('KP', i + 1, 6),
+        Ky: '2026-09',
+        MaND: nguoi,
+        TrangThai: 'Đã chi đủ',
+        DuLieu: JSON.stringify(du_lieu),
+        DieuChinh: '[]',
+        ThucLinh: String(net),
+        Dot1: String(net),
+        Dot2: '0',
+        QuyTet: '0',
+        NguoiChot: 'ND001',
+        NgayChot: '2026-10-03 09:00:00',
+        MaTT1: p.MaTT!,
+      };
+    }),
+  );
+  dat('KPI_KT', [
+    {
+      ID: 'KK000001',
+      Ky: '2026-09',
+      MaND: nv[2]!,
+      DuLieu: JSON.stringify({
+        ky: '2026-09',
+        nv: nv[2],
+        tenNV: ten(nv[2]!),
+        diem: 92,
+        xepLoai: 'B',
+        thuLaoDong: [['Theo khách', '12 khách × 200.000', 2400000]],
+        thuLao: 2400000,
+      }),
+      Diem: '92',
+      XepLoai: 'B',
+      ThuLao: '2400000',
+      DieuChinh: '0',
+      TrangThai: 'Đã chốt',
+      NguoiChot: 'ND001',
+      NgayChot: '2026-10-03 09:00:00',
+    },
+  ]);
 }
 
 function sinh_trao_doi(

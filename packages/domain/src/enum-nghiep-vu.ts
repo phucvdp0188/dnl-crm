@@ -247,6 +247,16 @@ export const ENUM_NGHIEP_VU = {
   TT_DX: tao_enum(['Chờ duyệt', 'Cần bổ sung', 'Đã duyệt', 'Đã chi', 'Từ chối', 'Đã hủy']),
   CHE_DO_DX: tao_enum(['Nối tiếp', 'Song song']),
   NHOM_DX: tao_enum(['Nhân sự', 'Tài chính', 'Hành chính', 'Nghiệp vụ', 'Khác']),
+  // K26: lương và thù lao (Config.js:E)
+  TT_KPI: tao_enum(['Đã chốt', 'NV đã xác nhận', 'Đã chi đợt 1', 'Đã chi đủ'], {
+    'NV đã xác nhận': 'nv_xac_nhan',
+  }),
+  CHE_DO_LUONG: tao_enum(['3P', 'Công đoạn', 'Không áp dụng'], { '3P': 'luong_3p' }),
+  CACH_THUE: tao_enum(['Lũy tiến', 'Khấu trừ 10%', 'Không khấu trừ'], {
+    'Khấu trừ 10%': 'khau_tru_10',
+  }),
+  LOAI_L3P: tao_enum(['Tham số', 'Bậc P2', 'Phụ cấp', 'Nhóm P3', 'Thưởng chốt']),
+  CACH_TL: tao_enum(['Cố định', '% giá bán'], { '% giá bán': 'phan_tram' }),
   // K23: báo cáo công việc, bàn giao (Config.js:E)
   LOAI_KY_NV: tao_enum(['Tuần', 'Tháng', 'Quý', 'Năm']),
   TT_BCNV: tao_enum(['Nháp', 'Đã gửi', 'Đã xem']),

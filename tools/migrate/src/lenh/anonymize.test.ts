@@ -242,6 +242,11 @@ describe('việc định kỳ, báo cáo thuế (S7-M2)', () => {
       'ZaloLog',
       'TraoDoi',
       'DeXuat',
+      // K26
+      'NV_CheDo',
+      'L3P_CongThang',
+      'KPI_Chot',
+      'KPI_KT',
     ];
     expect(Object.keys(COT_GIU_NGUYEN).sort()).toEqual(s7m2.sort());
   });

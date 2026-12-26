@@ -5898,6 +5898,523 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hiệu suất; không có HQ_XEM thì chỉ của mình */
+        get: operations["getPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng lương cả nhóm trong phạm vi (KPI_XEM hoặc KPI_CHOT) */
+        get: operations["listPaySheets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-sheets/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách người, quyền và mốc lương 3P */
+        get: operations["getPaySheetMeta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-sheets/{nv}/{ky}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Phiếu một người một tháng (của mình, hoặc trong phạm vi) */
+        get: operations["getPaySheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-sheets:close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chốt một người hoặc cả nhóm (KPI_CHOT) */
+        post: operations["closePaySheets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-sheets/{nv}/{ky}:adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thay danh sách điều chỉnh và tính lại bảng đang "Đã chốt" (KPI_CHOT) */
+        post: operations["adjustPaySheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-sheets/{nv}/{ky}:recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tính lại bảng đang "Đã chốt" (KPI_CHOT) */
+        post: operations["recalculatePaySheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-sheets/{nv}/{ky}:confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhân viên xác nhận bảng của mình */
+        post: operations["confirmPaySheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-sheets/{nv}/{ky}:reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin mở chốt bảng chưa chi */
+        post: operations["reopenPaySheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-sheets/{nv}/{ky}:pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chi đợt 1 hoặc 2, ghi phiếu chi (KPI_CHOT, không chi cho mình) */
+        post: operations["payPaySheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chế độ lương trong phạm vi (KPI_CHOT) */
+        get: operations["listPayProfiles"];
+        put?: never;
+        /** Thêm dòng chế độ lương (KPI_CHOT) */
+        post: operations["createPayProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa dòng chế độ lương (KPI_CHOT) */
+        patch: operations["updatePayProfile"];
+        trace?: never;
+    };
+    "/v1/pay-profiles/{id}:delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xóa dòng chế độ lương (KPI_CHOT) */
+        post: operations["deletePayProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-allowances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Phụ cấp riêng từ một tháng; tính lại bảng đang chốt (KPI_CHOT) */
+        put: operations["savePayAllowances"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chấm công tháng của người hưởng 3P (KPI_CHOT) */
+        get: operations["getPayAttendance"];
+        /** Ghi chấm công; tính lại bảng đang chốt (KPI_CHOT) */
+        put: operations["savePayAttendance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-settings/3p": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng cài đặt lương 3P; mac_dinh = chưa sửa lần nào */
+        get: operations["listPayRules"];
+        put?: never;
+        /** Thêm dòng cài đặt lương 3P (CAIDAT) */
+        post: operations["createPayRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-settings/3p:init": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chép bộ mặc định cài đặt lương 3P để sửa (CAIDAT) */
+        post: operations["initPayRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-settings/3p/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa dòng cài đặt lương 3P (CAIDAT) */
+        patch: operations["updatePayRule"];
+        trace?: never;
+    };
+    "/v1/pay-settings/3p/{id}:delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xóa dòng cài đặt lương 3P (CAIDAT) */
+        post: operations["deletePayRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-settings/stage-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng đơn giá công đoạn; mac_dinh = chưa sửa lần nào */
+        get: operations["listStageRates"];
+        put?: never;
+        /** Thêm dòng đơn giá công đoạn (CAIDAT) */
+        post: operations["createStageRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-settings/stage-rates:init": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chép bộ mặc định đơn giá công đoạn để sửa (CAIDAT) */
+        post: operations["initStageRates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pay-settings/stage-rates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa dòng đơn giá công đoạn (CAIDAT) */
+        patch: operations["updateStageRate"];
+        trace?: never;
+    };
+    "/v1/pay-settings/stage-rates/{id}:delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xóa dòng đơn giá công đoạn (CAIDAT) */
+        post: operations["deleteStageRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}/kpi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thẻ KPI và P3 của dự án (theo phạm vi dự án) */
+        get: operations["getProjectKpi"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa thông tin KPI, P3 của hồ sơ */
+        patch: operations["updateProjectKpi"];
+        trace?: never;
+    };
+    "/v1/accounting-kpi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** KPI kế toán cả nhóm (KPI_XEM hoặc KPI_CHOT) */
+        get: operations["listAccountingKpi"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounting-kpi/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cấu hình thù lao kế toán */
+        get: operations["getAccountingKpiSettings"];
+        /** Sửa cấu hình thù lao kế toán (CAIDAT) */
+        put: operations["saveAccountingKpiSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounting-kpi/bonus-levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mức thưởng KPI chuẩn từng người trong phạm vi */
+        get: operations["listBonusLevels"];
+        /** Đặt hoặc bỏ mức thưởng riêng từ một tháng (CAIDAT) */
+        put: operations["saveBonusLevel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounting-kpi/{nv}/{ky}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một người một tháng (của mình, hoặc trong phạm vi) */
+        get: operations["getAccountingKpi"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounting-kpi:close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chốt một người hoặc cả nhóm (KPI_CHOT) */
+        post: operations["closeAccountingKpi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounting-kpi/{nv}/{ky}:reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin mở chốt */
+        post: operations["reopenAccountingKpi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -13946,6 +14463,953 @@ export interface components {
                 /** @enum {string} */
                 loi: "mat" | "lech_kich_thuoc";
             }[];
+        };
+        PayStaff: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            ho_ten: string;
+            vai_tro: string;
+            /** @enum {string} */
+            mang: "ke_toan" | "phap_ly" | "tat_ca";
+        };
+        PerformanceReport: {
+            /** Format: date */
+            tu: string;
+            /** Format: date */
+            den: string;
+            xem_nhom: boolean;
+            hoa_don_ky: string;
+            tong: {
+                xong: number;
+                ty_le: number | null;
+                dang_mo: number;
+                qua_han: number;
+                tg_tb: number | null;
+                cho_buoc: number;
+            };
+            nhan_vien: {
+                nhan_vien: components["schemas"]["PayStaff"];
+                xong: number;
+                dung_han: number;
+                tre: number;
+                dang_mo: number;
+                qua_han: number;
+                khach: number;
+                khach_pl: number;
+                hoa_don: number;
+                bc_tra_ve: number;
+                bc_xong: number;
+                dx_cho: number;
+                ty_le: number | null;
+                tg_tb: number | null;
+            }[];
+            danh_muc: {
+                danh_muc: string;
+                xong: number;
+                dung_han: number;
+                dang_mo: number;
+                qua_han: number;
+                ty_le: number | null;
+                tg_tb: number | null;
+            }[];
+            diem_tac: {
+                /** @enum {string} */
+                loai: "bao_cao" | "de_xuat";
+                khoa: string;
+                so: number;
+                lau_nhat: number;
+                vi_du: string;
+                tb_ngay: number;
+                nhan_vien: components["schemas"]["PayStaff"] | null;
+            }[];
+            xu_huong: {
+                ky: string;
+                xong: number;
+                ty_le: number | null;
+            }[];
+            ds_nhan_vien: components["schemas"]["PayStaff"][];
+        };
+        PayAdjustment: {
+            ten: string;
+            so_tien: number;
+            /** @enum {integer} */
+            dot: 1 | 2;
+            ly_do?: string;
+            boi?: string;
+            luc?: string;
+        };
+        PayPending3P: {
+            /** @enum {string} */
+            loai: "du_an" | "tu_van_chot" | "don_le";
+            ma: string;
+            ten: string;
+            nhom_p3: string | null;
+            /** @enum {string} */
+            vai_tro: "chinh" | "phoi_hop" | "tu_van_chot" | "phu_trach_don";
+            ty_le: number;
+            phan_viec: string | null;
+            tien: number;
+            trang_thai: string;
+            ngay_xong: string;
+            ngay_thu: string;
+            ma_don: string;
+            con_no: number | null;
+        };
+        PaySheet3P: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            phuong_phap: "3p";
+            ky: string;
+            nguoi: string;
+            ten: string;
+            thu_nghiem: boolean;
+            che_do: {
+                id: string;
+                cap_bac: string;
+                bac: string;
+                bac_goi_y: string;
+                nang_bac: boolean;
+                tham_nien: number | null;
+                ngay_vao_lam: string;
+                thu_viec: boolean;
+                dong_bhxh: boolean;
+                /** @enum {string} */
+                cach_thue: "luy_tien" | "khau_tru_10" | "khong_khau_tru";
+                so_npt: number;
+                co_che_do: boolean;
+            };
+            cong: components["schemas"]["PayWorkdays"];
+            p3: {
+                ma_da: string;
+                ten: string;
+                ma_don: string;
+                nhom_p3: string;
+                nhom_tu_dong: boolean;
+                /** @enum {string} */
+                vai_tro: "chinh" | "phoi_hop";
+                ty_le: number;
+                phan_viec: string;
+                don_gia: number;
+                tien: number;
+                ngay_xong: string;
+                ngay_thu: string;
+                ngay: string;
+                so_loi: number;
+                nguoi_khac: string[];
+                canh_bao: string;
+            }[];
+            tu_van_chot: {
+                ma_da: string;
+                ten: string;
+                ma_don: string;
+                nhom_p3: string;
+                doanh_thu: number;
+                tien: number;
+                ngay_xong: string;
+                ngay_thu: string;
+                ngay: string;
+            }[];
+            don_le: {
+                ma_don: string;
+                ma_kh: string | null;
+                ten_kh: string;
+                ten_dv: string;
+                doanh_thu: number;
+                ty_le: number;
+                tien: number;
+                ngay_xong: string;
+                ngay_thu: string;
+                ngay: string;
+            }[];
+            treo: components["schemas"]["PayPending3P"][];
+            chua_nhom: {
+                ma_da: string;
+                ten: string;
+                chinh: string;
+                xong: string;
+            }[];
+            phu_cap: {
+                ma: string;
+                ten: string;
+                muc: number;
+                muc_chung: number;
+                rieng: boolean;
+                tien: number;
+                chiu_thue: boolean;
+                dong_bhxh: boolean;
+            }[];
+            phu_cap_tat_ca: {
+                ma: string;
+                ten: string;
+                muc_chung: number;
+                muc: number;
+            }[];
+            dieu_chinh: components["schemas"]["PayAdjustment"][];
+            so_hs: number;
+            tong: {
+                p1: number;
+                p1_muc: number;
+                p2: number;
+                p2_muc: number;
+                phu_cap: number;
+                chuyen_can: number;
+                p3: number;
+                chot: number;
+                don_le: number;
+                kpi_thuong: number;
+                kpi_tru: number;
+                dieu_chinh: number;
+                gross: number;
+                bhxh_base: number;
+                bhxh: number;
+                ct_bhxh: number;
+                mien_thue: number;
+                tnct: number;
+                giam_tru: number;
+                tntt: number;
+                thue: number;
+                net: number;
+                treo: number;
+                dot1: number;
+                dot2: number;
+                quy_tet: number;
+            };
+        };
+        PayWorkdays: {
+            chuan: number;
+            ngay_cong: number;
+            di_tre: number;
+            so_loi_tay: number;
+            so_loi_du_an: number;
+            so_loi: number;
+            chua_nhap: boolean;
+            ghi_chu: string;
+        };
+        PaySheetStage: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            phuong_phap: "cong_doan";
+            ky: string;
+            nguoi: string;
+            ten: string;
+            che_do: {
+                cap_bac: string;
+                luong_cb: number;
+                luong_hq: number;
+                dinh_muc: number;
+                bhxh_pt: number;
+                tru_khac: number;
+                quy_tet_pt: number;
+                phan_tram_nhom: number;
+                co_che_do: boolean;
+            };
+            so_hs: number;
+            vuot: number;
+            ho_so: {
+                ma_da: string;
+                ten: string;
+                ma_kh: string | null;
+                nhom_hs: string;
+                nhom_tu_dong: boolean;
+                ngay_nhan: string;
+                thu_tu: number;
+                vuot: boolean;
+                trang_thai: string;
+                khong_tinh: boolean;
+                cong_doan: ({
+                    tien: number;
+                    tra: number;
+                    ngay?: string;
+                    trong_dm?: boolean;
+                    tu_dong?: boolean;
+                    giu?: boolean;
+                } | null)[];
+                dt: number;
+                dt_chinh: number;
+                von?: number;
+                vat: number;
+                lai_gop?: number;
+                thu_du: string;
+                tong: number;
+                canh_bao: string;
+                ty_le?: number | null;
+            }[];
+            up_sell: {
+                ma_da: string;
+                ten_da: string;
+                ten_dv: string;
+                so_luong: number;
+                hoa_hong: number;
+                ngay: string;
+            }[];
+            giu: {
+                ma_da: string;
+                ten: string;
+                nhom_hs: string;
+                tien: number;
+                ma_don: string;
+                con_no: number | null;
+            }[];
+            tong: {
+                cd13: number;
+                cd4: number;
+                up_sell: number;
+                thuong_nhom: number;
+                ds_nhom: number;
+                giu: number;
+                cd_trong_dinh_muc: number;
+                dieu_chinh: number;
+                gross: number;
+                bhxh: number;
+                tru_khac: number;
+                net: number;
+                dot1: number;
+                dot2: number;
+                quy_tet: number;
+                dt: number;
+                lai_gop?: number;
+            };
+            dieu_chinh: components["schemas"]["PayAdjustment"][];
+            thu_3p?: components["schemas"]["PaySheet3P"];
+        };
+        PaySheetRow: {
+            nhan_vien: components["schemas"]["PayStaff"];
+            /** @enum {string} */
+            trang_thai: "chua_chot" | "da_chot" | "nv_xac_nhan" | "da_chi_dot_1" | "da_chi_du";
+            /** @enum {string} */
+            phuong_phap: "3p" | "cong_doan";
+            co_che_do: boolean;
+            cap_bac: string;
+            so_hs: number;
+            gross: number;
+            net: number;
+            dot1: number;
+            dot2: number;
+            dinh_muc: number | null;
+            vuot: number | null;
+            cong: components["schemas"]["PayWorkdays"] | null;
+            so_treo: number | null;
+            thu_3p: {
+                net: number;
+                gross: number;
+                p3: number;
+                treo: number;
+            } | null;
+        };
+        PaySheetTeam: {
+            ky: string;
+            data: components["schemas"]["PaySheetRow"][];
+        };
+        PayGroup: {
+            ma: string;
+            ten: string;
+            so_tien: number;
+        };
+        PaySheetMeta: {
+            nhan_vien: components["schemas"]["PayStaff"][];
+            xem_nhom: boolean;
+            chot: boolean;
+            admin: boolean;
+            cai_dat: boolean;
+            /** Format: uuid */
+            toi: string;
+            /** Format: date */
+            hom_nay: string;
+            nhom_ho_so: string[];
+            l3p: {
+                thu: string;
+                chinh: string;
+                nhom_p3: components["schemas"]["PayGroup"][];
+                chot_cach: string;
+                chot_pt: number;
+            };
+        };
+        PaySheet: {
+            nhan_vien: components["schemas"]["PayStaff"];
+            ky: string;
+            phieu: components["schemas"]["PaySheet3P"] | components["schemas"]["PaySheetStage"];
+            ten_nguoi: {
+                [key: string]: string;
+            };
+            chot: {
+                /** @enum {string} */
+                trang_thai: "da_chot" | "nv_xac_nhan" | "da_chi_dot_1" | "da_chi_du";
+                version: number;
+                nguoi_chot: string | null;
+                ngay_chot: string | null;
+                ngay_xac_nhan: string | null;
+                ma_tt1: string | null;
+                ma_tt2: string | null;
+                ghi_chu: string | null;
+            } | null;
+            quyen: {
+                chot: boolean;
+                xac_nhan: boolean;
+                mo_chot: boolean;
+            };
+            quy_tet_luy_ke: number;
+        };
+        PayCloseRequest: {
+            ky: string;
+            /** Format: uuid */
+            nhan_vien_id?: string;
+            cho_thang_nay?: boolean;
+        };
+        PayCloseResult: {
+            ky: string;
+            da_chot: string[];
+            bo_qua: string[];
+        };
+        PayAdjustRequest: {
+            dong: {
+                ten: string;
+                so_tien: number;
+                /** @enum {integer} */
+                dot: 1 | 2;
+                ly_do?: string;
+            }[];
+        };
+        PayConfirmRequest: {
+            ghi_chu?: string;
+        };
+        PayPayRequest: {
+            /** @enum {integer} */
+            dot: 1 | 2;
+            /** Format: date */
+            ngay?: string;
+            /** @enum {string} */
+            hinh_thuc?: "chuyen_khoan" | "tien_mat";
+            ghi_so_quy?: boolean;
+        };
+        PayProfile: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: uuid */
+            nhan_vien_id: string | null;
+            tu_thang: string | null;
+            cap_bac: string | null;
+            luong_cb: number | null;
+            luong_hq: number | null;
+            dinh_muc: number | null;
+            bhxh_pt: number | null;
+            tru_khac: number | null;
+            quy_tet_pt: number | null;
+            phan_tram_nhom: number | null;
+            /** Format: date */
+            ngay_vao_lam: string | null;
+            ghi_chu: string | null;
+            /** @enum {string|null} */
+            che_do_luong: "luong_3p" | "cong_doan" | "khong_ap_dung" | null;
+            bac_p2: string | null;
+            /** Format: date */
+            thu_viec_den: string | null;
+            dong_bhxh: boolean | null;
+            so_npt: number | null;
+            /** @enum {string|null} */
+            cach_thue: "luy_tien" | "khau_tru_10" | "khong_khau_tru" | null;
+            phu_cap_rieng: string | null;
+            version: number;
+        };
+        PayProfileRow: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: uuid */
+            nhan_vien_id: string | null;
+            tu_thang: string | null;
+            cap_bac: string | null;
+            luong_cb: number | null;
+            luong_hq: number | null;
+            dinh_muc: number | null;
+            bhxh_pt: number | null;
+            tru_khac: number | null;
+            quy_tet_pt: number | null;
+            phan_tram_nhom: number | null;
+            /** Format: date */
+            ngay_vao_lam: string | null;
+            ghi_chu: string | null;
+            /** @enum {string|null} */
+            che_do_luong: "luong_3p" | "cong_doan" | "khong_ap_dung" | null;
+            bac_p2: string | null;
+            /** Format: date */
+            thu_viec_den: string | null;
+            dong_bhxh: boolean | null;
+            so_npt: number | null;
+            /** @enum {string|null} */
+            cach_thue: "luy_tien" | "khau_tru_10" | "khong_khau_tru" | null;
+            phu_cap_rieng: string | null;
+            version: number;
+            nhan_vien: components["schemas"]["PayStaff"];
+            duoc_sua: boolean;
+        };
+        PayProfileList: {
+            data: components["schemas"]["PayProfileRow"][];
+        };
+        PayProfileCreate: {
+            /** Format: uuid */
+            nhan_vien_id: string;
+            tu_thang?: string | null;
+            cap_bac?: string | null;
+            luong_cb?: number | null;
+            luong_hq?: number | null;
+            dinh_muc?: number | null;
+            bhxh_pt?: number | null;
+            tru_khac?: number | null;
+            quy_tet_pt?: number | null;
+            phan_tram_nhom?: number | null;
+            /** Format: date */
+            ngay_vao_lam?: string | null;
+            ghi_chu?: string | null;
+            /** @enum {string|null} */
+            che_do_luong?: "luong_3p" | "cong_doan" | "khong_ap_dung" | null;
+            bac_p2?: string | null;
+            /** Format: date */
+            thu_viec_den?: string | null;
+            dong_bhxh?: boolean | null;
+            so_npt?: number | null;
+            /** @enum {string|null} */
+            cach_thue?: "luy_tien" | "khau_tru_10" | "khong_khau_tru" | null;
+        };
+        PayProfileUpdate: {
+            tu_thang?: string | null;
+            cap_bac?: string | null;
+            luong_cb?: number | null;
+            luong_hq?: number | null;
+            dinh_muc?: number | null;
+            bhxh_pt?: number | null;
+            tru_khac?: number | null;
+            quy_tet_pt?: number | null;
+            phan_tram_nhom?: number | null;
+            /** Format: date */
+            ngay_vao_lam?: string | null;
+            ghi_chu?: string | null;
+            /** @enum {string|null} */
+            che_do_luong?: "luong_3p" | "cong_doan" | "khong_ap_dung" | null;
+            bac_p2?: string | null;
+            /** Format: date */
+            thu_viec_den?: string | null;
+            dong_bhxh?: boolean | null;
+            so_npt?: number | null;
+            /** @enum {string|null} */
+            cach_thue?: "luy_tien" | "khau_tru_10" | "khong_khau_tru" | null;
+        };
+        PayAllowanceRequest: {
+            /** Format: uuid */
+            nhan_vien_id: string;
+            ky: string;
+            muc: {
+                [key: string]: number | null;
+            };
+        };
+        PayAttendance: {
+            ky: string;
+            chuan: number;
+            data: {
+                nhan_vien: components["schemas"]["PayStaff"];
+                ngay_cong: number | null;
+                di_tre: number | null;
+                so_loi: number | null;
+                ghi_chu: string | null;
+                so_loi_du_an: number;
+                da_chot: boolean;
+                khoa: boolean;
+                duoc_sua: boolean;
+            }[];
+        };
+        PayAttendanceSave: {
+            ky: string;
+            dong: {
+                /** Format: uuid */
+                nhan_vien_id: string;
+                ngay_cong?: number | null;
+                di_tre?: number | null;
+                so_loi?: number | null;
+                ghi_chu?: string | null;
+            }[];
+        };
+        PayRule: {
+            /** Format: uuid */
+            id: string | null;
+            /** @enum {string} */
+            loai: "tham_so" | "bac_p2" | "phu_cap" | "nhom_p3" | "thuong_chot";
+            ma: string;
+            ten: string;
+            so_tien: number | null;
+            dieu_kien: string;
+            tinh_theo_cong: boolean | null;
+            dong_bhxh: boolean | null;
+            chiu_thue: boolean | null;
+            tu_thang: string | null;
+            thu_tu: number | null;
+            kich_hoat: boolean;
+            ghi_chu: string | null;
+            version: number | null;
+        };
+        PayRuleList: {
+            mac_dinh: boolean;
+            data: components["schemas"]["PayRule"][];
+        };
+        PayRuleCreate: {
+            /** @enum {string} */
+            loai: "tham_so" | "bac_p2" | "phu_cap" | "nhom_p3" | "thuong_chot";
+            ma: string;
+            ten?: string;
+            so_tien?: number | null;
+            dieu_kien?: string;
+            tinh_theo_cong?: boolean | null;
+            dong_bhxh?: boolean | null;
+            chiu_thue?: boolean | null;
+            tu_thang?: string | null;
+            thu_tu?: number | null;
+            kich_hoat?: boolean;
+            ghi_chu?: string | null;
+        };
+        PayRuleUpdate: {
+            /** @enum {string} */
+            loai?: "tham_so" | "bac_p2" | "phu_cap" | "nhom_p3" | "thuong_chot";
+            ma?: string;
+            ten?: string;
+            so_tien?: number | null;
+            dieu_kien?: string;
+            tinh_theo_cong?: boolean | null;
+            dong_bhxh?: boolean | null;
+            chiu_thue?: boolean | null;
+            tu_thang?: string | null;
+            thu_tu?: number | null;
+            kich_hoat?: boolean;
+            ghi_chu?: string | null;
+        };
+        StageRate: {
+            id: string | null;
+            thu_tu: number | null;
+            nhom_hs: string;
+            ky_hieu: string;
+            loai_da: string;
+            /** @enum {string} */
+            cach_tinh: "co_dinh" | "phan_tram";
+            cd1: number | null;
+            cd2: number | null;
+            cd3: number | null;
+            cd4: number | null;
+            phan_tram_gia_ban: number | null;
+            tran_phan_tram: number | null;
+            /** Format: date */
+            tu_ngay: string | null;
+            kich_hoat: boolean;
+            ghi_chu: string | null;
+            version: number | null;
+        };
+        StageRateList: {
+            mac_dinh: boolean;
+            data: components["schemas"]["StageRate"][];
+        };
+        StageRateCreate: {
+            thu_tu?: number | null;
+            nhom_hs: string;
+            ky_hieu?: string;
+            loai_da?: string;
+            /** @enum {string} */
+            cach_tinh: "co_dinh" | "phan_tram";
+            cd1?: number | null;
+            cd2?: number | null;
+            cd3?: number | null;
+            cd4?: number | null;
+            phan_tram_gia_ban?: number | null;
+            tran_phan_tram?: number | null;
+            /** Format: date */
+            tu_ngay?: string | null;
+            kich_hoat?: boolean;
+            ghi_chu?: string | null;
+        };
+        StageRateUpdate: {
+            thu_tu?: number | null;
+            nhom_hs?: string;
+            ky_hieu?: string;
+            loai_da?: string;
+            /** @enum {string} */
+            cach_tinh?: "co_dinh" | "phan_tram";
+            cd1?: number | null;
+            cd2?: number | null;
+            cd3?: number | null;
+            cd4?: number | null;
+            phan_tram_gia_ban?: number | null;
+            tran_phan_tram?: number | null;
+            /** Format: date */
+            tu_ngay?: string | null;
+            kich_hoat?: boolean;
+            ghi_chu?: string | null;
+        };
+        ProjectKpi: {
+            /** Format: uuid */
+            du_an_id: string;
+            version: number;
+            sua: boolean;
+            gia_tri: {
+                nhom_hs: string | null;
+                /** Format: date */
+                ngay_nhan_hs: string | null;
+                /** Format: uuid */
+                phu_trach_hs: string | null;
+                khong_tinh_kpi: boolean;
+                /** Format: date */
+                ngay_thu_du: string | null;
+                nhom_p3: string | null;
+                /** Format: uuid */
+                thanh_vien_ph: string | null;
+                so_loi_hs: number;
+                /** Format: uuid */
+                nguoi_chot: string | null;
+                chia_p3: string | null;
+            };
+            nhom_ho_so: string[];
+            ho_so: {
+                nhom_hs: string;
+                nhom_tu_dong: boolean;
+                ngay_nhan: string;
+                chu: {
+                    code: string;
+                    ho_ten: string;
+                } | null;
+                thu_tu: number;
+                dinh_muc: number;
+                vuot: boolean;
+                khong_tinh: boolean;
+                tien_cong_doan: number[];
+                cong_doan: {
+                    xong: boolean;
+                    ngay: string;
+                    nguoi: string;
+                    tu_dong: boolean;
+                    so_viec: number;
+                }[];
+                thu_du: string;
+                doanh_thu: number;
+                doanh_thu_chinh: number;
+                gia_von: number | null;
+                ma_don: string;
+                up_sell: {
+                    id: string;
+                    ten_dv: string;
+                    so_luong: number;
+                    hoa_hong: number;
+                    thanh_tien: number;
+                    gt: boolean;
+                }[];
+                tran_phan_tram: number;
+            } | null;
+            p3: {
+                /** @enum {string} */
+                ap: "chinh" | "thu";
+                nhom: components["schemas"]["PayGroup"][];
+                chot_cach: string;
+                chot_pt: number;
+                du_an: {
+                    nhom_p3: string;
+                    nhom_tu_dong: boolean;
+                    don_gia: number;
+                    chia: {
+                        code: string;
+                        ho_ten: string;
+                        khong_3p: boolean;
+                        ty_le: number;
+                        huong: number;
+                        tien: number;
+                        phan_viec: string[];
+                        chinh: boolean;
+                    }[];
+                    chia_tay: boolean;
+                    cong_ty_giu: number;
+                    tu_van_chot: {
+                        code: string;
+                        ho_ten: string;
+                        khong_3p: boolean;
+                        tien: number;
+                        ghi_tay: boolean;
+                        doanh_thu: number;
+                    } | null;
+                    ngay_xong: string;
+                    ngay_thu: string;
+                    ky_tra: string;
+                    huy: boolean;
+                    ma_don: string;
+                    con_no: number | null;
+                    trang_thai: string;
+                } | null;
+            } | null;
+        };
+        ProjectKpiUpdate: {
+            nhom_hs?: string | null;
+            /** Format: date */
+            ngay_nhan_hs?: string | null;
+            /** Format: uuid */
+            phu_trach_hs?: string | null;
+            khong_tinh_kpi?: boolean;
+            /** Format: date */
+            ngay_thu_du?: string | null;
+            nhom_p3?: string | null;
+            /** Format: uuid */
+            thanh_vien_ph?: string | null;
+            so_loi_hs?: number;
+            /** Format: uuid */
+            nguoi_chot?: string | null;
+            chia_p3?: {
+                /** Format: uuid */
+                nhan_vien_id: string;
+                ty_le: number;
+            }[] | null;
+        };
+        AccountingKpiSheet: {
+            ky: string;
+            nguoi: string;
+            so_kh: number;
+            khach: {
+                ma_kh: string;
+                ten: string;
+                so_hd: number;
+                he_so: number;
+                linh_vuc: string;
+            }[];
+            he_so: number;
+            so_hd: number;
+            diem: number;
+            /** @enum {string} */
+            xep_loai: "A" | "B" | "C" | "D";
+            muc_chuan: {
+                muc: number;
+                tu: string;
+                rieng: boolean;
+            };
+            ty_le: number;
+            bao_cao: {
+                tong: number;
+                dung: number;
+                tre: number;
+                ty_le: number;
+                ds_tre: string[];
+            };
+            viec: {
+                tong: number;
+                dung: number;
+                ty_le: number;
+            };
+            tra_ve: {
+                so: number;
+                ds: string[];
+            };
+            dong: {
+                ten: string;
+                dien_giai: string;
+                tien: number;
+            }[];
+            thu_lao: number;
+        };
+        AccountingKpi: {
+            nhan_vien: components["schemas"]["PayStaff"];
+            ky: string;
+            ap_dung: boolean;
+            phieu: components["schemas"]["AccountingKpiSheet"] | null;
+            chot: {
+                trang_thai: string;
+                version: number;
+                nguoi_chot: string | null;
+                /** Format: date-time */
+                ngay_chot: string | null;
+                thu_lao: number;
+                dieu_chinh: number;
+                ghi_chu: string | null;
+            } | null;
+            quyen: {
+                chot: boolean;
+                mo_chot: boolean;
+            };
+        };
+        AccountingKpiTeam: {
+            ky: string;
+            ap_dung: boolean;
+            chot: boolean;
+            cai_dat: boolean;
+            data: {
+                nhan_vien: components["schemas"]["PayStaff"];
+                /** @enum {string} */
+                trang_thai: "chua_chot" | "da_chot";
+                so_kh: number | null;
+                so_hd: number | null;
+                ty_le_bao_cao: number | null;
+                tre: number | null;
+                tra_ve: number | null;
+                ty_le_viec: number | null;
+                diem: number | null;
+                xep_loai: string | null;
+                thu_lao: number | null;
+            }[];
+        };
+        AccountingKpiCloseRequest: {
+            ky: string;
+            /** Format: uuid */
+            nhan_vien_id?: string;
+            dieu_chinh?: number;
+            ghi_chu?: string;
+        };
+        AccountingKpiCloseResult: {
+            ky: string;
+            da_chot: string[];
+        };
+        AccountingKpiSettings: {
+            don_gia_kh: number;
+            don_gia_hd: number;
+            dinh_muc_hd: number;
+            ty_le: {
+                A: number;
+                B: number;
+                C: number;
+                D: number;
+            };
+            ap_bat: boolean;
+            ap_diem: number;
+            ap_them: number;
+            muc: {
+                NV: number;
+                TN: number;
+                QL: number;
+            };
+            hs: {
+                dv: number;
+                tm: number;
+                sx: number;
+                xnk: number;
+                ld: number;
+            };
+            ap_dung_tu: string;
+        };
+        BonusLevelList: {
+            sua: boolean;
+            mac_dinh: {
+                NV: number;
+                TN: number;
+                QL: number;
+            };
+            data: {
+                nhan_vien: components["schemas"]["PayStaff"];
+                muc: number;
+                tu: string;
+                rieng: boolean;
+                lich_su: {
+                    tu: string;
+                    muc: number;
+                }[];
+            }[];
+        };
+        BonusLevelSave: {
+            /** Format: uuid */
+            nhan_vien_id: string;
+            tu: string;
+            muc: number | null;
         };
     };
     responses: {
@@ -26853,6 +28317,1099 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
+        };
+    };
+    getPerformance: {
+        parameters: {
+            query?: {
+                ky?: "m0" | "m1" | "q0" | "q1" | "y0" | "y1" | "y3" | "y5" | "c";
+                tu?: string;
+                den?: string;
+                nhan_vien_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerformanceReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listPaySheets: {
+        parameters: {
+            query?: {
+                ky?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaySheetTeam"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getPaySheetMeta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaySheetMeta"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getPaySheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nv: string;
+                ky: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaySheet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    closePaySheets: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayCloseRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayCloseResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    adjustPaySheet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                nv: string;
+                ky: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayAdjustRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaySheet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    recalculatePaySheet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                nv: string;
+                ky: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaySheet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    confirmPaySheet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                nv: string;
+                ky: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaySheet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    reopenPaySheet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                nv: string;
+                ky: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaySheet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    payPaySheet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                nv: string;
+                ky: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayPayRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaySheet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listPayProfiles: {
+        parameters: {
+            query?: {
+                nhan_vien_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayProfileList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createPayProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayProfileCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayProfile"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    updatePayProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayProfile"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    deletePayProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayProfile"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    savePayAllowances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayAllowanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayProfile"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getPayAttendance: {
+        parameters: {
+            query: {
+                ky: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayAttendance"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    savePayAttendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayAttendanceSave"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayAttendance"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listPayRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayRuleList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createPayRule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRuleCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayRule"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    initPayRules: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayRuleList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    updatePayRule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRuleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayRule"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    deletePayRule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayRule"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listStageRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageRateList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createStageRate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageRateCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageRate"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    initStageRates: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageRateList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    updateStageRate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageRateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageRate"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    deleteStageRate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageRate"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getProjectKpi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectKpi"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateProjectKpi: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectKpiUpdate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectKpi"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listAccountingKpi: {
+        parameters: {
+            query?: {
+                ky?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingKpiTeam"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getAccountingKpiSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingKpiSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    saveAccountingKpiSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountingKpiSettings"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingKpiSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listBonusLevels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BonusLevelList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    saveBonusLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BonusLevelSave"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BonusLevelList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getAccountingKpi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nv: string;
+                ky: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingKpi"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    closeAccountingKpi: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountingKpiCloseRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingKpiCloseResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    reopenAccountingKpi: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                nv: string;
+                ky: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingKpi"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
 }

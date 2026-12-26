@@ -6,9 +6,10 @@ export function tao_pool(database_url: string | undefined): pg.Pool {
   return new pg.Pool({ connectionString: database_url, max: 4 });
 }
 
-/** Tên bảng an toàn: `schema.bang` chỉ gồm chữ thường, số, gạch dưới. */
+/** Tên bảng an toàn: `schema.bang` chỉ gồm chữ thường, số, gạch dưới, không bắt đầu bằng số. */
 export function ten_bang(ten: string): string {
-  if (!/^[a-z_]+\.[a-z_]+$/.test(ten)) throw new Error(`Tên bảng không hợp lệ: ${ten}`);
+  if (!/^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$/.test(ten))
+    throw new Error(`Tên bảng không hợp lệ: ${ten}`);
   const [s, b] = ten.split('.');
   return `"${s}"."${b}"`;
 }

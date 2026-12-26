@@ -195,6 +195,23 @@ async function kiem_tong_tien(
     (d) => `${(d.Loai ?? '').trim()}|${ky(d.NgayTT)}|${ma_kh(d)}`,
     `coalesce(case t.loai when 'thu' then 'Thu' when 'chi' then 'Chi' end, '') || '|' || ${sql_ky_kh('ngay_tt')}`,
   );
+  // Lương, thù lao đã chốt (K26): số giữ nguyên, không tính lại.
+  for (const [sheet, bang, cot_nguon, cot_db] of [
+    ['KPI_Chot', 'hr.bang_luong', 'ThucLinh', 'thuc_linh'],
+    ['KPI_KT', 'hr.bang_kpi_ke_toan', 'ThuLao', 'thu_lao'],
+  ] as const) {
+    await kiem(
+      `${sheet}.${cot_nguon}`,
+      sheet,
+      'ID',
+      bang,
+      cot_nguon,
+      cot_db,
+      (d) => (d.Ky ?? '').trim(),
+      't.ky',
+      false,
+    );
+  }
   await kiem(
     'ChiTietDon.ThanhTien',
     'ChiTietDon',
@@ -990,7 +1007,7 @@ async function kiem_khoa_ngoai(c: pg.ClientBase, issues: SoIssue): Promise<MucKi
   // Ràng buộc FK thật đã được Postgres kiểm khi commit; kiểm lại để báo rõ nếu có ai tắt trigger.
   const { rows } = await c.query<{ n: number }>(
     `select count(*)::int as n from pg_constraint con join pg_namespace n on n.oid = con.connamespace
-      where con.contype = 'f' and not con.convalidated and n.nspname in ('sys','crm','sales','fin','ops')`,
+      where con.contype = 'f' and not con.convalidated and n.nspname in ('sys','crm','sales','fin','ops','hr')`,
   );
   if (rows[0]!.n > 0) loi.push(`${rows[0]!.n} khóa ngoại chưa được kiểm (NOT VALID)`);
   return { ten: 'khoa_ngoai', ket_qua: loi.length ? 'FAIL' : 'PASS', chi_tiet: loi };
@@ -1118,6 +1135,8 @@ async function kiem_mau(
             if (tach.ref.length) s = tach.ghi_chu;
           }
           const mong = s.trim() === '' ? null : s;
+          // Cột `not null default ''`: ô trống ở nguồn thành chuỗi rỗng.
+          if (mong === null && r[dich] === '') continue;
           if ((r[dich] ?? null) !== mong) {
             loi.push(
               `${bang} ${String(d.code)}.${dich}: DB ${JSON.stringify(r[dich])} ≠ nguồn ${JSON.stringify(mong)}`,

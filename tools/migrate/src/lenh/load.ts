@@ -92,6 +92,13 @@ export const BANG_CHA = [
   'crm.trao_doi',
   // Website (S7-M3 lát c): thẻ `[WEB:ref]` tách từ ghi chú cơ hội.
   'crm.web_lead',
+  // Lương, thù lao, KPI (K26).
+  'hr.cau_hinh_3p',
+  'hr.don_gia_cong_doan',
+  'hr.che_do_luong',
+  'hr.cong_thang',
+  'hr.bang_luong',
+  'hr.bang_kpi_ke_toan',
 ] as const;
 
 /** Bảng con: tên → [bảng cha, cột khóa ngoại về cha]. */
