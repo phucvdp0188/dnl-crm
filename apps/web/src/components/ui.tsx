@@ -589,7 +589,14 @@ export function HopThoai({
     if (!mo && d.open) d.close();
   }, [mo]);
   return (
-    <dialog ref={ref} aria-labelledby={id} onClose={dong}>
+    <dialog
+      ref={ref}
+      aria-labelledby={id}
+      // React cho `close` nổi theo cây: đóng hộp lồng bên trong không được đóng luôn hộp này.
+      onClose={(e) => {
+        if (e.target === e.currentTarget) dong();
+      }}
+    >
       {mo ? (
         <>
           <div className="the-dau hop-dau">
@@ -603,6 +610,43 @@ export function HopThoai({
       ) : null}
     </dialog>
   );
+}
+
+/**
+ * Hỏi lại trước một việc khó rút lại (bật gửi thư, bật job). `hoi` chạy ngay khi không có gì phải hỏi;
+ * nơi gọi đặt `hop` ngoài `<form>`.
+ */
+export function useXacNhan() {
+  const [cho, setCho] = useState<{ lyDo: string[]; lam: () => void } | null>(null);
+  const dong = () => setCho(null);
+  return {
+    hoi(lyDo: string[], lam: () => void) {
+      if (lyDo.length) setCho({ lyDo, lam });
+      else lam();
+    },
+    hop: (
+      <HopThoai ten="Xác nhận bật" mo={!!cho} dong={dong}>
+        {cho?.lyDo.map((l) => (
+          <p key={l}>{l}</p>
+        ))}
+        <div className="nhom-nut">
+          <button
+            type="button"
+            className="chinh"
+            onClick={() => {
+              cho?.lam();
+              dong();
+            }}
+          >
+            Xác nhận bật
+          </button>
+          <button type="button" onClick={dong}>
+            Thôi
+          </button>
+        </div>
+      </HopThoai>
+    ),
+  };
 }
 
 /** Nút mở hộp thoại; nội dung nhận hàm đóng. */

@@ -3,6 +3,7 @@ import {
   docZnsDuLieu,
   dongZnsDuLieu,
   hanToken,
+  lyDoXacNhan,
   moTaCuaSo,
   nhapTuCauHinh,
   taoPatch,
@@ -98,6 +99,22 @@ describe('cấu hình gửi Zalo', () => {
     const r = taoPatch(cau, n);
     expect(r.patch).toEqual({});
     expect(r.loi).not.toBeNull();
+  });
+
+  it('chỉ hỏi xác nhận khi bật thêm đường gửi', () => {
+    const n = nhapTuCauHinh(cau);
+    expect(lyDoXacNhan(cau, n)).toEqual([]);
+    n.giu_ket_noi = true;
+    n.zns_mau = 'MAU1';
+    n.bang_kenh[1]!.zalo = true;
+    const ly = lyDoXacNhan(cau, n);
+    expect(ly).toHaveLength(3);
+    expect(ly[2]).toContain('Nhắc nợ');
+    // Tắt bớt thì không hỏi.
+    const tat = nhapTuCauHinh(cau);
+    tat.bang_kenh[0]!.zalo = false;
+    tat.bang_kenh[1]!.email = 'khong';
+    expect(lyDoXacNhan(cau, tat)).toEqual([]);
   });
 
   it('đọc dữ liệu ZNS khóa=giá trị, giá trị có thể chứa dấu =', () => {

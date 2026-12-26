@@ -223,6 +223,7 @@ test('cài đặt bàn giao: công tắc nhắc, điều khoản, mẫu danh m�
   const nhac = page.getByRole('checkbox', { name: 'Nhắc nhân viên nộp báo cáo trong app' });
   await expect(nhac).not.toBeChecked();
   await nhac.click();
+  await nut(hop(page, 'Xác nhận bật'), 'Xác nhận bật').click();
   await expect(nhac).toBeChecked();
   await nhac.click();
   await expect(nhac).not.toBeChecked();

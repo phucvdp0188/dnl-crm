@@ -106,6 +106,21 @@ function FormKy({ vb, xong }: { vb: Vb; xong: () => void }) {
   );
 }
 
+/** Khối mẫu chưa vẽ được, mã QR không in được: người lập cần biết trước khi gửi. */
+function CanhBaoVb({ ds }: { ds: string[] | undefined }) {
+  if (!ds?.length) return null;
+  return (
+    <div className="bao canh rong" role="alert">
+      Văn bản còn thiếu, kiểm tra PDF trước khi gửi:
+      <ul>
+        {ds.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function FormTaoVb({ h, xong }: { h: S['Contract']; xong: () => void }) {
   const [loai, setLoai] = useState('hop_dong');
   const [mau, setMau] = useState('');
@@ -114,12 +129,29 @@ function FormTaoVb({ h, xong }: { h: S['Contract']; xong: () => void }) {
     queryKey: ['document-templates', loai],
     queryFn: () => lay(api.GET('/v1/document-templates', { params: { query: { loai_vb: loai } } })),
   });
+  const [canhBao, setCanhBao] = useState<string[]>([]);
   const m = useGhi(
     (body: S['DocumentCreate'], khoa) =>
       lay(api.POST('/v1/documents', { params: { header: { 'Idempotency-Key': khoa } }, body })),
-    xong,
+    (vb) => {
+      if (vb.canh_bao.length) setCanhBao(vb.canh_bao);
+      else xong();
+    },
   );
   const mauDangDung = (mauQ.data?.rows ?? []).filter((x) => x.kich_hoat);
+  if (canhBao.length) {
+    return (
+      <>
+        <p role="status">Đã lập văn bản.</p>
+        <CanhBaoVb ds={canhBao} />
+        <div className="nhom-nut">
+          <button type="button" className="chinh" onClick={xong}>
+            Đóng
+          </button>
+        </div>
+      </>
+    );
+  }
   return (
     <Form
       nut="Lập văn bản"
@@ -166,6 +198,10 @@ function FormTaoVb({ h, xong }: { h: S['Contract']; xong: () => void }) {
 function FormSuaVb({ vb, xong }: { vb: Vb; xong: () => void }) {
   const [tieuDe, setTieuDe] = useState(vb.tieu_de ?? '');
   const [bien, setBien] = useState('');
+  const chiTiet = useQuery({
+    queryKey: ['documents', 'chi-tiet', vb.id, vb.version],
+    queryFn: () => lay(api.GET('/v1/documents/{id}', { params: { path: { id: vb.id } } })),
+  });
   const m = useGhi(
     (body: S['DocumentUpdate']) =>
       lay(
@@ -192,6 +228,7 @@ function FormSuaVb({ vb, xong }: { vb: Vb; xong: () => void }) {
         m.mutate(body);
       }}
     >
+      <CanhBaoVb ds={chiTiet.data?.canh_bao} />
       <O ten="Tiêu đề" value={tieuDe} onChange={(e) => setTieuDe(e.target.value)} />
       <OVan
         ten="Điền hoặc ghi đè biến (mỗi dòng Tên=Giá trị)"

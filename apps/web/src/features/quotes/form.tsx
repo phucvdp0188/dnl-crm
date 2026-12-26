@@ -3,7 +3,7 @@
 import { tinh_bao_gia } from '@dnl/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ChonKhach } from '../../components/chon';
+import { ChonDoiTac, ChonKhach } from '../../components/chon';
 import { Form, LoiHop, O, OChon, OVan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { dienTrong, goiYTuKhach } from '../../lib/dien-khach';
@@ -346,6 +346,14 @@ export function FormBaoGia({
                   doiDong(d.khoa, { cach_ban: (e.target.value || null) as DongGui['cach_ban'] })
                 }
               />
+              {d.cach_ban === 'gioi_thieu_ncc_thu' ? (
+                <ChonDoiTac
+                  ten="Nhà cung cấp"
+                  trong="Theo dịch vụ"
+                  giaTri={d.doi_tac_code ?? ''}
+                  doi={(ma) => doiDong(d.khoa, { doi_tac_code: ma || null })}
+                />
+              ) : null}
               <O
                 ten="Ghi chú dòng"
                 value={d.ghi_chu ?? ''}

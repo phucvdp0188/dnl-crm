@@ -234,6 +234,7 @@ test('rủi ro nợ: tạm ngừng chặn lập phí, trả đủ thì khôi ph�
   let h = hop(page, 'Cấu hình rủi ro nợ phí');
   await h.getByRole('checkbox', { name: /Bật theo dõi/ }).check();
   await nut(h, 'Lưu cấu hình').click();
+  await nut(hop(page, 'Xác nhận bật'), 'Xác nhận bật').click();
   await expect(h).toBeHidden();
   expect((await api.goi('GET', '/v1/settings/debt-risk')).body.bat).toBe(true);
 

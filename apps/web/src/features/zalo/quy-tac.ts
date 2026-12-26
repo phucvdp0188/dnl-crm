@@ -129,6 +129,29 @@ export function taoPatch(goc: Cau, nhap: NhapCauHinh): { patch: Patch; loi: stri
   return { patch, loi };
 }
 
+/** Những gì vừa được bật thêm khiến khách hoặc đối tác nhận thêm tin: phải hỏi lại trước khi lưu. */
+export function lyDoXacNhan(goc: Cau, nhap: NhapCauHinh): string[] {
+  const ly: string[] = [];
+  if (nhap.giu_ket_noi && !goc.giu_ket_noi)
+    ly.push('Bật giữ kết nối: việc hằng ngày sẽ nhắn khách qua Zalo.');
+  if (nhap.nhac_no_qua_zalo && !goc.nhac_no_qua_zalo)
+    ly.push('Bật nhắc nợ qua Zalo: khách sẽ nhận tin nhắc nợ.');
+  if (nhap.zns_mau.trim() && !goc.zns_mau)
+    ly.push('Đặt mã mẫu ZNS: khách có thể nhận tin ZNS (tính phí).');
+  const them = nhap.bang_kenh.filter((r, i) => {
+    const g = goc.bang_kenh[i];
+    return (
+      !!g &&
+      ((r.zalo && !g.zalo) ||
+        (r.email !== 'khong' && g.email === 'khong') ||
+        (r.zns !== 'khong' && g.zns === 'khong'))
+    );
+  });
+  if (them.length)
+    ly.push(`Bật thêm kênh gửi cho khách hoặc đối tác: ${them.map((r) => r.ten).join(', ')}.`);
+  return ly;
+}
+
 export const EMAIL_KENH: Record<S['ZaloChannelRow']['email'], string> = {
   khong: 'Không gửi',
   song_song: 'Gửi song song với Zalo',
