@@ -16,6 +16,9 @@ const TOKEN_CONG_KHAI =
 /** Presigned URL của kho file (ADR-003): ai có chữ ký là tải hoặc ghi được đến khi hết hạn. */
 const CHU_KY_URL = /(X-Amz-(?:Signature|Credential|Security-Token)=)[^&\s"']+/gi;
 
+/** Callback OAuth (Zalo): `code`, `state` trong query là bí mật một lần; bỏ cả query. */
+const QUERY_OAUTH = /(\/oauth\/callback\?)[^#\s"']+/g;
+
 // Thứ tự quan trọng: dài trước ngắn để không cắt dở.
 const MAU: readonly RegExp[] = [
   /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, // email
@@ -26,7 +29,10 @@ const MAU: readonly RegExp[] = [
 ];
 
 export function an_chuoi(s: string): string {
-  let r = s.replace(TOKEN_CONG_KHAI, '$1:token').replace(CHU_KY_URL, `$1${DA_AN}`);
+  let r = s
+    .replace(TOKEN_CONG_KHAI, '$1:token')
+    .replace(QUERY_OAUTH, `$1${DA_AN}`)
+    .replace(CHU_KY_URL, `$1${DA_AN}`);
   for (const m of MAU) r = r.replace(m, DA_AN);
   return r;
 }
