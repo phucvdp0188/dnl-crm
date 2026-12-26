@@ -287,6 +287,10 @@ export const ENUM_NGHIEP_VU = {
     'Giấy phép KD',
     'Gói hóa đơn điện tử',
   ]),
+  // Khảo sát hài lòng (`Manage.js:ks_*`, menu 14).
+  TT_KS: tao_enum(['Chờ trả lời', 'Đã trả lời', 'Cần xử lý', 'Đã xử lý', 'Hết hạn']),
+  LOAI_KS: tao_enum(['Sau hồ sơ', 'Định kỳ']),
+  KENH_KS: tao_enum(['Email', 'Zalo', 'Link']),
   // Phí định kỳ, công nợ, đối chiếu, nhắc nợ (S7-CN, ADR-007) – xem `enum-cong-no.ts`.
   ...ENUM_CONG_NO,
   // Việc định kỳ, Bảng việc, báo cáo thuế (S7-M2, ADR-008) – xem `enum-viec-dinh-ky.ts`.

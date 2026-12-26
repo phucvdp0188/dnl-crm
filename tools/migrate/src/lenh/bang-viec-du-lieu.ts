@@ -154,6 +154,8 @@ export interface NguonBangViec {
   khoan_no: DuLieuThang['khoan_no'];
   thong_bao: ViecThongBao[];
   lich_su_bao_cao: { nguoi_lap: string | null; luc: string; hanh_dong: string }[];
+  /** Điểm khảo sát đã trả lời, khóa `kỳ|id nhân viên`. */
+  khao_sat: Map<string, number[]>;
 }
 
 export function dung_nguon(bang: CacBang): NguonBangViec {
@@ -168,6 +170,13 @@ export function dung_nguon(bang: CacBang): NguonBangViec {
     if (id && !email.has(id)) email.set(id, gio_vn(e.luc));
   }
 
+  const khao_sat = new Map<string, number[]>();
+  for (const k of lay('crm.khao_sat')) {
+    const ky = gio_vn(k.luc_tra_loi)?.slice(0, 7);
+    const nv = hoac_null(k.nv_id);
+    if (!ky || !nv || !(so(k.diem) > 0)) continue;
+    khao_sat.set(`${ky}|${nv}`, [...(khao_sat.get(`${ky}|${nv}`) ?? []), so(k.diem)]);
+  }
   const viec: ViecBang[] = [];
   const thong_bao: ViecThongBao[] = [];
   const ten_buoc = new Map<string, string[]>();
@@ -283,6 +292,7 @@ export function dung_nguon(bang: CacBang): NguonBangViec {
       luc: gio_vn(h.luc) ?? '',
       hanh_dong: s(h.hanh_dong),
     })),
+    khao_sat,
   };
 }
 
@@ -332,14 +342,14 @@ export interface DiemNhanVien {
 
 /**
  * Điểm cơ bản (`bv_score_`) của mọi nhân viên có mặt trong tháng: phụ trách khách đang hợp tác hoặc thực
- * hiện việc của tháng. Hệ mới chưa chuyển sheet `KhaoSat`, nên mặc định không có phần cộng khảo sát;
- * `khao_sat(nv)` (điểm các phiếu trong tháng) cho phép tính kèm khi so với điểm hệ cũ.
+ * hiện việc của tháng. Khảo sát lấy từ phiếu đã chuyển; `khao_sat(nv)` thay bằng nguồn khác (so với điểm
+ * hệ cũ).
  */
 export function diem_thang(
   n: NguonBangViec,
   ky: string,
   hom_nay: string,
-  khao_sat: (nv: string) => readonly number[] = () => [],
+  khao_sat: (nv: string) => readonly number[] = (nv) => n.khao_sat.get(`${ky}|${nv}`) ?? [],
 ): DiemNhanVien[] | null {
   const cfg = cau_hinh_cua_ky(n, ky);
   if (!cfg) return null;
@@ -360,10 +370,9 @@ export function diem_thang(
 
 /**
  * So điểm hệ cũ (`BangViec_Diem.csv`: `Ky, MaND, Diem`, tùy chọn `KhaoSatTB`) với điểm hệ mới.
- * Điểm chất lượng hệ cũ cộng 10 khi khảo sát hài lòng trung bình từ 4 sao (`bv_quality_`), mà hệ mới chưa
- * chuyển sheet `KhaoSat`. Có cột `KhaoSatTB` (trung bình của nhân viên trong tháng, trống = không có phiếu)
- * thì tính kèm và so đúng; không có cột thì dòng chỉ khớp khi cộng thưởng khảo sát không tính là lệch, được
- * đếm riêng (`nho_thuong`) để người rà biết.
+ * Điểm chất lượng cộng 10 khi khảo sát hài lòng trung bình từ 4 sao (`bv_quality_`). Có cột `KhaoSatTB`
+ * (trung bình của nhân viên trong tháng, trống = không có phiếu) thì dùng cột; không thì dùng phiếu đã
+ * chuyển. Không có cả hai thì dòng chỉ khớp khi cộng thưởng khảo sát được đếm riêng (`nho_thuong`).
  */
 export function so_diem_he_cu(p: {
   n: NguonBangViec;
@@ -407,7 +416,12 @@ export function so_diem_he_cu(p: {
     const tim = (ds: DiemNhanVien[] | null) => ds?.find((r) => r.nv === id_nd.get(ma));
     const x = /^\d{4}-\d{2}$/.test(ky) ? tim(tinh(ky, co_cot_ks ? 'csv' : 'goc')) : undefined;
     if (x?.diem.diem === diem_cu) continue;
-    if (x && !co_cot_ks && tim(tinh(ky, 'thuong'))?.diem.diem === diem_cu) {
+    if (
+      x &&
+      !co_cot_ks &&
+      n.khao_sat.size === 0 &&
+      tim(tinh(ky, 'thuong'))?.diem.diem === diem_cu
+    ) {
       nho_thuong++;
       continue;
     }
@@ -422,7 +436,7 @@ export function so_diem_he_cu(p: {
       `So ${cu.length} điểm hệ cũ: ${lech.length} lệch` +
       (co_cot_ks
         ? ', đã tính khảo sát theo cột KhaoSatTB'
-        : `, ${nho_thuong} chỉ khớp khi cộng thưởng khảo sát (thiếu cột KhaoSatTB; hệ mới chưa có KhaoSat)`),
+        : `, ${nho_thuong} chỉ khớp khi cộng thưởng khảo sát (không có cột KhaoSatTB lẫn sheet KhaoSat)`),
   };
 }
 

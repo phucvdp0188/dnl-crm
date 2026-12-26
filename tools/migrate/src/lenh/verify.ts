@@ -657,6 +657,7 @@ const TRA_VE_CU = /^(Trả về|Khách yêu cầu chỉnh sửa|Cơ quan KHÔNG 
 
 /** Các bảng Bảng việc đọc (`bang-viec-du-lieu.ts`). */
 const BANG_BANG_VIEC = [
+  'crm.khao_sat',
   'sys.users',
   'sys.cau_hinh_bang_viec',
   'ops.mau_cong_viec',

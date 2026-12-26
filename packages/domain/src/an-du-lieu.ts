@@ -11,7 +11,7 @@ const KHOA_BI_MAT = /pass|mat_khau|token|authorization|cookie|secret|api[_-]?key
 
 /** Token của trang và API công khai nằm trong đường dẫn: ai có token là mở được. */
 const TOKEN_CONG_KHAI =
-  /(\/(?:bao-gia|doi-chieu|duyet-bao-cao|public\/(?:quotes|reconciliations|reports))\/)[^/?#:\s"']+/g;
+  /(\/(?:bao-gia|doi-chieu|duyet-bao-cao|khao-sat|public\/(?:quotes|reconciliations|reports|surveys))\/)[^/?#:\s"']+/g;
 
 /** Presigned URL của kho file (ADR-003): ai có chữ ký là tải hoặc ghi được đến khi hết hạn. */
 const CHU_KY_URL = /(X-Amz-(?:Signature|Credential|Security-Token)=)[^&\s"']+/gi;

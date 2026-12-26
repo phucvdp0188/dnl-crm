@@ -45,6 +45,9 @@ const TEN_KHAI_BAO_TAI_CHO = new Set<TenEnum>([
   'HANH_DONG_KHOA_SO',
   // S55: văn bản sinh từ mẫu, mới ở hệ mới.
   'TT_VB',
+  // Menu 14: hai danh sách khai báo tại chỗ trong `Manage.js:ks_*`.
+  'LOAI_KS',
+  'KENH_KS',
   // 3.16.30 đổi danh sách, schema-legacy.md còn là 3.16.26: ghim ở khối `TT_GTD` cuối file.
   'TT_GTD',
 ]);

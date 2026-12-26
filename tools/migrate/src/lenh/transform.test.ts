@@ -261,7 +261,7 @@ describe('giá trị gặp trong dữ liệu thật', () => {
 
   it('tác nhân hệ thống → null, mức thông tin', () => {
     expect(kq.bang.get('ops.cong_viec')![0]!.nguoi_giao).toBeNull();
-    const i = kq.issues.ds.filter((x) => x.ma_loi === 'tac_nhan_he_thong');
+    const i = kq.issues.ds.filter((x) => x.ma_loi === 'tac_nhan_he_thong' && x.bang === 'CongViec');
     expect(i.map((x) => x.muc_do)).toEqual(['thong_tin']);
   });
 

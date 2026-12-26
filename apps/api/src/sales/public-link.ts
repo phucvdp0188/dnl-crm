@@ -11,6 +11,7 @@ import { publicLink } from '../db/schema/index.js';
 
 export const MUC_DICH_BAO_GIA = 'bao_gia';
 export const MUC_DICH_DOI_CHIEU = 'doi_chieu_cong_no';
+export const MUC_DICH_KHAO_SAT = 'khao_sat';
 
 export function tokenCuaLink(secret: string, id: string): string {
   const khoa = createHmac('sha256', secret).update('dnl:public-link').digest();
@@ -23,7 +24,7 @@ export const hashToken = (token: string) => createHash('sha256').update(token).d
 export async function taoLink(
   tx: DbOrTx,
   secret: string,
-  p: { mucDich: string; doiTuongId: string; hetHan: string; nguoiTao: string },
+  p: { mucDich: string; doiTuongId: string; hetHan: string; nguoiTao: string | null },
 ): Promise<string> {
   await tx
     .update(publicLink)

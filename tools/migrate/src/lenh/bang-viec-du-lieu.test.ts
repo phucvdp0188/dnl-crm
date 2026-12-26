@@ -117,6 +117,8 @@ describe('bang-viec-du-lieu', () => {
     const nv = v.nguoi_thuc_hien!;
     const n = {
       ...n0,
+      // Bản export không có sheet KhaoSat.
+      khao_sat: new Map<string, number[]>(),
       viec: n0.viec.map((x) =>
         x === v
           ? { ...x, lich_su_duyet: [...x.lich_su_duyet, { hd: 'tl', at: `${ky}-15 10:00:00` }] }
@@ -129,6 +131,9 @@ describe('bang-viec-du-lieu', () => {
     const thuong = diem([4.5]);
     expect(thuong).toBeGreaterThan(goc);
     expect(diem([3])).toBe(goc);
+    // Phiếu đã chuyển được tính mà không cần cột KhaoSatTB.
+    const co_phieu = { ...n, khao_sat: new Map([[`${ky}|${nv}`, [5]]]) };
+    expect(diem_thang(co_phieu, ky, HOM_NAY)!.find((x) => x.nv === nv)!.diem.diem).toBe(thuong);
 
     const so = (cu: Record<string, string>[], co_cot_ks: boolean) =>
       so_diem_he_cu({ n, cu, co_cot_ks, id_nd: new Map([['ND_X', nv]]), hom_nay: HOM_NAY });

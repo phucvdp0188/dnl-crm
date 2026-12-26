@@ -166,6 +166,9 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `LY_DO_BGKH` | `ket_thuc_hop_dong` ← Kết thúc hợp đồng · `khach_tu_lam_ke_toan` ← Khách tự làm kế toán · `chuyen_sang_don_vi_khac` ← Chuyển sang đơn vị khác · `ban_giao_dinh_ky` ← Bàn giao định kỳ · `khach_yeu_cau` ← Khách yêu cầu · `khac` ← Khác |
 | `HINH_THUC_HS` | `ban_goc` ← Bản gốc · `ban_sao` ← Bản sao · `file_dien_tu` ← File điện tử · `ban_goc_file_dien_tu` ← Bản gốc + file điện tử · `thiet_bi` ← Thiết bị |
 | `NGUON_BG` | `bao_cao_da_nop` ← Báo cáo đã nộp · `chung_tu_da_nhan` ← Chứng từ đã nhận · `chu_ky_so` ← Chữ ký số · `tai_khoan_dang_nhap` ← Tài khoản đăng nhập · `hop_dong` ← Hợp đồng · `giay_phep_kd` ← Giấy phép KD · `goi_hoa_don_dien_tu` ← Gói hóa đơn điện tử |
+| `TT_KS` | `cho_tra_loi` ← Chờ trả lời · `da_tra_loi` ← Đã trả lời · `can_xu_ly` ← Cần xử lý · `da_xu_ly` ← Đã xử lý · `het_han` ← Hết hạn |
+| `LOAI_KS` | `sau_ho_so` ← Sau hồ sơ · `dinh_ky` ← Định kỳ |
+| `KENH_KS` | `email` ← Email · `zalo` ← Zalo · `link` ← Link |
 | `TT_CN` | `cho_so_lieu` ← Chờ số liệu · `chua_thu` ← Chưa thu · `thu_mot_phan` ← Thu 1 phần · `da_thu` ← Đã thu |
 | `NGUON_CN` | `phi_dinh_ky` ← Phí định kỳ · `no_cu` ← Nợ cũ · `nhap_tay` ← Nhập tay |
 | `LOAI_KY` | `thang` ← Tháng · `quy` ← Quý · `nam` ← Năm |
@@ -969,6 +972,34 @@ Cột dẫn xuất (`lenh/cong-no.ts`):
 | `FileHDXuat` | `file_hd_xuat` | text | `giu` |
 | `GiamTru` | `giam_tru` | numeric(18,0) | `tien` |
 | `LyDoGiamTru` | `ly_do_giam_tru` | text | `giu` |
+<!-- /sinh -->
+
+### 4.21a KhaoSat → crm.khao_sat (K28)
+
+Phiếu khảo sát hài lòng. `Token` cũ (`chuỗi|hạn`) chỉ giữ hạn (`het_han`): link đã gửi cho khách không còn dùng được, link mới dùng `sys.public_link`. `NguoiGui = HỆ THỐNG` → `tu_dong = true`, người gửi trống; dòng tự gửi trùng (khách, loại, nguồn) giữ như phiếu thường. `Diem`, `NPS` ngoài thang để trống; `TrangThai` trống suy theo điểm. Cài đặt `KhaoSat_CauHinh` chuyển nguyên, `bat` bị ép tắt.
+
+<!-- sinh:bang:KhaoSat -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaKS` | `code` | text | `giu!` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `Loai` | `loai` | text | `enum:LOAI_KS!` |
+| `Nguon` | `nguon` | text | `giu` |
+| `NgayGui` | `ngay_gui` | timestamptz | `thoi_diem` |
+| `Kenh` | `kenh` | text | `enum:KENH_KS` |
+| `Token` | — | — | `bo` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_KS` |
+| `Diem` | `diem` | integer | `so_blank` |
+| `NPS` | `nps` | integer | `so_blank` |
+| `TieuChi` | `tieu_chi` | jsonb | `json` |
+| `YKien` | `y_kien` | text | `giu` |
+| `LucTraLoi` | `luc_tra_loi` | timestamptz | `thoi_diem` |
+| `NguoiTraLoi` | `nguoi_tra_loi` | text | `giu` |
+| `NV` | `nv_id` | uuid | `fk:sys.users` |
+| `XuLy` | `xu_ly` | text | `giu` |
+| `NguoiXuLy` | `nguoi_xu_ly` | uuid | `fk:sys.users` |
+| `NgayXuLy` | `ngay_xu_ly` | timestamptz | `thoi_diem` |
+| `NguoiGui` | `nguoi_gui` | uuid | `fk:sys.users` |
 <!-- /sinh -->
 
 ### 4.22 DoiChieuCN → fin.doi_chieu
@@ -2026,7 +2057,7 @@ Giá trị gốc mất số 0 đầu thì bản giả cũng mất số 0, để 
 | `pham_vi` | Mỗi người dùng: tập khách theo `scopeCustomers_` (tính lại trên nguồn) = tập theo cây `quan_ly_truc_tiep` và `roles.pham_vi` trong DB |
 | `phan_quyen` | Quyền NV/TN/QL/KH trong DB = CH_PhanQuyen |
 | `cong_no` | **Chỉ cảnh báo** (luôn PASS): `ConLai` nguồn ≠ `con_lai` sinh trong DB → `lech_cong_thuc_cn`; `TrangThai` nguồn ≠ trạng thái suy từ số tiền → `lech_trang_thai_cn`; dịch vụ bậc thang có `ChuKyThu` ngoài Tháng / Quý / 1 lần → `cau_hinh_bac_thang_nam` (Q5); dịch vụ khách đang dùng không được lập phí định kỳ (chu kỳ Gói, hoặc bậc thang thu năm không có phí riêng; 2–5 lần là thu chia đợt một việc, liệt kê để đối chiếu với đơn hàng) → `dich_vu_khong_lap_phi`; khung bậc thang có lỗ hổng hoặc chồng lấn → `bac_thang_lo_hong` (Q2) |
-| `viec_dinh_ky` | Việc nối mẫu theo (kỳ × mẫu) khớp transform; phiếu theo trạng thái, chứng từ theo kỳ, số tháng đã khóa sổ, số lần bị trả về (regex của `BangViec.js:bv_qIdx_`) khớp nguồn; việc ↔ phiếu hai chiều; khoản nợ của việc tồn tại. Cấu hình Bảng việc trong DB khớp transform. **Điểm Bảng việc** (tổng và từng nhóm) của mỗi nhân viên × tháng (tối đa 12 tháng gần nhất có việc) tính trên DB khớp tính trên transform, cùng `hom_nay` (`--hom-nay yyyy-MM-dd`, mặc định hôm nay giờ VN); có `BangViec_Diem.csv` (`Ky, MaND, Diem`, điểm hệ cũ) thì so thêm: hệ mới chưa chuyển `KhaoSat` nên cột tùy chọn `KhaoSatTB` (trung bình khảo sát của nhân viên trong tháng) cho phép tính cả thưởng khảo sát; không có cột thì điểm chỉ khớp khi cộng thưởng khảo sát không tính là lệch mà được đếm riêng. **Số bước checklist** của việc mẫu `pmkt_mau` kỳ tháng khớp nguồn; lệch với `buoc_cua_viec` theo cấu hình hiện tại chỉ cảnh báo `checklist_lech_buoc` |
+| `viec_dinh_ky` | Việc nối mẫu theo (kỳ × mẫu) khớp transform; phiếu theo trạng thái, chứng từ theo kỳ, số tháng đã khóa sổ, số lần bị trả về (regex của `BangViec.js:bv_qIdx_`) khớp nguồn; việc ↔ phiếu hai chiều; khoản nợ của việc tồn tại. Cấu hình Bảng việc trong DB khớp transform. **Điểm Bảng việc** (tổng và từng nhóm) của mỗi nhân viên × tháng (tối đa 12 tháng gần nhất có việc) tính trên DB khớp tính trên transform, cùng `hom_nay` (`--hom-nay yyyy-MM-dd`, mặc định hôm nay giờ VN); có `BangViec_Diem.csv` (`Ky, MaND, Diem`, điểm hệ cũ) thì so thêm: thưởng khảo sát tính từ phiếu `KhaoSat` đã chuyển, hoặc từ cột tùy chọn `KhaoSatTB` (trung bình khảo sát của nhân viên trong tháng) nếu có; không có cả hai thì điểm chỉ khớp khi cộng thưởng khảo sát không tính là lệch mà được đếm riêng. **Số bước checklist** của việc mẫu `pmkt_mau` kỳ tháng khớp nguồn; lệch với `buoc_cua_viec` theo cấu hình hiện tại chỉ cảnh báo `checklist_lech_buoc` |
 | `cai_dat` | Không dòng `sys.cai_dat` nào do ETL nạp (kể cả đã xóa mềm) có khóa ngoài danh sách (mục 4.3); sáu công tắc job đang tắt. Chỉ in tên khóa |
 | `issue_muc_loi` | Không có issue mức `loi` từ extract/anonymize/transform |
 

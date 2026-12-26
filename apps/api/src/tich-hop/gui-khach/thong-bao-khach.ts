@@ -32,6 +32,8 @@ export interface GuiKhach {
   noiDung: string;
   url?: string;
   nut?: string;
+  /** Thư hiện `url` thành nút `nut` thay vì dòng link trần. */
+  thuCoNut?: boolean;
   tieuDeThu: string;
   replyTo?: string;
   /** Zalo bật và OA đã kết nối. */
@@ -95,7 +97,9 @@ export async function guiChoKhach(tx: DbOrTx, p: GuiKhach): Promise<KetQuaGuiKha
         tieu_de: p.tieuDeThu,
         ...dung_thu({
           ten_cong_ty: await caiDatChu(tx, 'TenCongTy'),
-          noi_dung: p.noiDung + (p.url ? `\n${p.url}` : ''),
+          ...(p.thuCoNut && p.url && p.nut
+            ? { noi_dung: p.noiDung, nut: { chu: p.nut, url: p.url } }
+            : { noi_dung: p.noiDung + (p.url ? `\n${p.url}` : '') }),
         }),
         ...(p.replyTo ? { reply_to: p.replyTo } : {}),
       }

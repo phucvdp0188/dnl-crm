@@ -173,6 +173,7 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
     `ZaloApp_ID=${BI_MAT_GIA.zalo}`,
     'NhacNo_CauHinh={"bat":true,"moc":[5,10],"hanDon":20}',
     'RuiRoNo_CauHinh={"bat":"Có","m1":4,"taoViec":true}',
+    'KhaoSat_CauHinh={"bat":"Có","hanNgay":21}',
     'KPIKT_CauHinh={"donGiaKH":200000,"tyLeA":100,"apBat":"Có"}',
     'KPIKT_MucThuong={"ND007":[{"tu":"2026-01","muc":3500000,"boi":"ND001","luc":"2026-01-02 08:00:00"}]}',
   ];
@@ -912,6 +913,38 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
     });
   }
   dat('DoiChieuCN', dc);
+
+  // Khảo sát hài lòng (K28). Không gọi faker để các sheet sau giữ nguyên số.
+  const ks: Dong[] = [];
+  for (let i = 0; i < Math.min(16, so_kh); i++) {
+    const ngay_gui = `${ky_cuoi}-${p2(1 + i)}`;
+    const tt = nhan('TT_KS')[i % 5]!;
+    const tra_loi = ['Đã trả lời', 'Cần xử lý', 'Đã xử lý'].includes(tt);
+    const diem = tt === 'Đã trả lời' ? 4 + (i % 2) : 2;
+    ks.push({
+      ...dong_rong('KhaoSat'),
+      MaKS: ma('KS', i + 1, 6),
+      MaKH: MA_KH[(i * 3) % so_kh]!,
+      Loai: 'Định kỳ',
+      Nguon: ky_cuoi,
+      NgayGui: `${ngay_gui} 08:00:00`,
+      Kenh: nhan('KENH_KS')[i % 3]!,
+      Token: `${'k'.repeat(20)}${i}|${cong_ngay(ngay_gui, 30)}`,
+      TrangThai: tt,
+      Diem: tra_loi ? String(diem) : '',
+      NPS: tra_loi ? String(diem * 2 - (i % 2)) : '',
+      TieuChi: tra_loi ? JSON.stringify({ 'Đúng hạn': diem }) : '',
+      YKien: tra_loi ? 'Ý kiến thử' : '',
+      LucTraLoi: tra_loi ? `${ngay_gui} 17:00:00` : '',
+      NguoiTraLoi: tra_loi ? `Người Thử ${i}` : '',
+      NV: NHAN_VIEN[i % NHAN_VIEN.length]!,
+      XuLy: tt === 'Đã xử lý' ? 'Đã gọi lại khách' : '',
+      NguoiXuLy: tt === 'Đã xử lý' ? NHAN_VIEN[0]! : '',
+      NgayXuLy: tt === 'Đã xử lý' ? `${ngay_gui} 18:00:00` : '',
+      NguoiGui: i % 2 === 0 ? 'HỆ THỐNG' : NHAN_VIEN[i % NHAN_VIEN.length]!,
+    });
+  }
+  dat('KhaoSat', ks);
 
   // NhacNo: nhãn đúng `Config.js:E` và cả dạng có hậu tố (`ma_loai_nhac_no` khớp theo tiền tố).
   const nn: Dong[] = [];

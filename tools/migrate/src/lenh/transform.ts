@@ -54,6 +54,7 @@ import {
   chuyen_yeu_cau,
   hau_viec_dinh_ky,
 } from './viec-dinh-ky.js';
+import { chuyen_khao_sat } from './khao-sat.js';
 import { hau_web_lead } from './web-lead-du-lieu.js';
 import { chuyen_trao_doi, chuyen_zalo_log } from './zalo-du-lieu.js';
 import { writeFileSync } from 'node:fs';
@@ -591,6 +592,7 @@ export function transform(
       else if (spec.sheet === 'HoaDonThang') chuyen_hoa_don_thang(ban_ghi);
       else if (spec.sheet === 'CongNo') chuyen_cong_no(ban_ghi, dong, ctx, luu_tru);
       else if (spec.sheet === 'DoiChieuCN') chuyen_doi_chieu(ban_ghi);
+      else if (spec.sheet === 'KhaoSat') chuyen_khao_sat(ban_ghi, dong, nhan);
       else if (spec.sheet === 'NhacNo') chuyen_nhac_no(ban_ghi, dong);
       else if (spec.sheet === 'GiaHanTT') chuyen_gia_han(ban_ghi);
       else if (spec.sheet === 'RuiRoNo') chuyen_rui_ro(ban_ghi, dong, ctx);
