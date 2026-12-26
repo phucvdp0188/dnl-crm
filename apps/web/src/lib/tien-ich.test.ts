@@ -49,6 +49,8 @@ describe('PATCH và liên kết', () => {
     expect(duongTuThongBao(`reconciliations/${id}`)).toBe(`/reconciliations/${id}`);
     expect(duongTuThongBao(`payment-extensions/${id}`)).toBe(`/payment-extensions/${id}`);
     expect(duongTuThongBao('debt-risk')).toBe('/debt-risk');
+    // Cảnh báo sao lưu (K30).
+    expect(duongTuThongBao('system-health')).toBe('/system-health');
     expect(duongTuThongBao(`requests/${id}`)).toBe(`/requests/${id}`);
     // Thông báo nhắc tên và trao đổi (S37) trỏ về công việc, dự án.
     expect(duongTuThongBao(`tasks/${id}`)).toBe(`/tasks/${id}`);

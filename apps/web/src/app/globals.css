@@ -2120,3 +2120,17 @@ fieldset.dong-cau-hinh {
 .ds-dong > .gap-o {
   margin-bottom: 0.5rem;
 }
+
+/* Bài hướng dẫn (menu 35): `kbd` ở đây là tên nút trong câu, không đẩy sang phải. */
+.bai-hd {
+  overflow-wrap: anywhere;
+}
+
+.bai-hd h3 {
+  font-size: 0.9375rem;
+}
+
+.bai-hd kbd {
+  margin-left: 0;
+  font-size: 0.875em;
+}

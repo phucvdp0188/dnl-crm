@@ -24,7 +24,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **20 phần lớn đã có, 10 một phần, 6 chưa có**. Đếm theo dòng trong các bảng dưới: 147 ✅, 37 🟡, 32 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **22 phần lớn đã có, 8 một phần, 6 chưa có**. Đếm theo dòng trong các bảng dưới: 149 ✅, 35 🟡, 32 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
@@ -62,8 +62,8 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 32 | Người dùng | 4 | 0 | 0 | Phần lớn đã có |
 | 33 | Sao lưu dữ liệu | 1 | 3 | 0 | Một phần |
 | 34 | Cài đặt | 10 | 2 | 2 | Phần lớn đã có |
-| 35 | Hướng dẫn | 0 | 1 | 0 | Một phần |
-| 36 | Sức khỏe hệ thống | 1 | 1 | 0 | Một phần |
+| 35 | Hướng dẫn | 1 | 0 | 0 | Phần lớn đã có |
+| 36 | Sức khỏe hệ thống | 2 | 0 | 0 | Phần lớn đã có |
 
 ## Nhóm Tổng quan & nghiệp vụ hằng ngày (01–07)
 
@@ -436,7 +436,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 |---|---|---|
 | Sao lưu DB theo lịch, giữ bản, mã hóa | ✅ | `ops/staging/backup-postgres.sh`, `dnl-backup.timer` |
 | Sao lưu tệp (R2) | 🟡 | K30: `ops/staging/backup-files.sh`, `dnl-backup-files.timer` (runbook 9.1); chưa chạy với kho thật |
-| Màn cấu hình, sao lưu ngay, phạm vi thời gian, lịch sử, cảnh báo lỗi | 🟡 | C9 (2026-12-25): không làm màn. K30: cảnh báo lỗi và quá hạn (healthchecks, thông báo cho Admin), lần sao lưu gần nhất ở `GET /v1/system-health`; chưa có web |
+| Màn cấu hình, sao lưu ngay, phạm vi thời gian, lịch sử, cảnh báo lỗi | 🟡 | C9 (2026-12-25): không làm màn. K30: cảnh báo lỗi và quá hạn (healthchecks, thông báo cho Admin), lần sao lưu gần nhất ở `GET /v1/system-health`; S102: hiện và cảnh báo ở web `/system-health` |
 | Diễn tập khôi phục | 🟡 | có quy trình `runbook-staging.md` mục 13; biên bản cần chủ dự án xác nhận |
 
 ### 34. Cài đặt
@@ -462,14 +462,14 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Bài theo màn/vai trò, thêm mục, Có gì mới, nút ? | 🟡 | API K30: `/v1/help`, `/v1/help-news`, bài mặc định ở `D/huong-dan.ts`; chưa có web và nút ? (K31) |
+| Bài theo màn/vai trò, thêm mục, Có gì mới, nút ? | ✅ | API K30: `/v1/help`, `/v1/help-news`, bài mặc định ở `D/huong-dan.ts`; S102 web `/help` và nút ? |
 
 ### 36. Sức khỏe hệ thống
 
 | Tính năng | TT | Bằng chứng · còn thiếu |
 |---|---|---|
 | Liveness/readiness, Sentry | ✅ | `/v1/health`, `/v1/health/ready` |
-| Kiểm toàn vẹn dữ liệu (liên kết sai, trống, quyền tệp), chi tiết lỗi, sửa có log | 🟡 | API K30: `/v1/system-health` và `/data-checks`, `/file-checks`, chỉ đọc (sửa ở màn thường, có nhật ký); chưa có web (K31) |
+| Kiểm toàn vẹn dữ liệu (liên kết sai, trống, quyền tệp), chi tiết lỗi, sửa có log | ✅ | API K30: `/v1/system-health` và `/data-checks`, `/file-checks`, chỉ đọc (sửa ở màn thường, có nhật ký); S102 web `/system-health` |
 
 ## Yêu cầu dùng chung của đặc tả
 

@@ -1,5 +1,5 @@
 const TRANG =
-  /^(leads|contacts|customers|quotes|orders|projects|tasks|contracts|reconciliations|payment-extensions|debt-risk|reports|requests|staff-reports|staff-handovers)(\/[0-9a-f-]{36})?$/;
+  /^(leads|contacts|customers|quotes|orders|projects|tasks|contracts|reconciliations|payment-extensions|debt-risk|reports|requests|staff-reports|staff-handovers|system-health)(\/[0-9a-f-]{36})?$/;
 
 /** Biểu tượng theo `loai` của thông báo; `cn` là công nợ (đối chiếu, gia hạn, nhắc nợ, rủi ro), `bc` là báo cáo. */
 export const bieuTuongThongBao = (loai: string | null | undefined): string =>

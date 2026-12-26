@@ -103,6 +103,14 @@ export const MENU: MucMenu[] = [
     quyen: ['GIA_NHAP', 'DT_QL'],
   },
   { href: '/users', ten: 'Người dùng', icon: 'khien', nhom: 'Hệ thống', quyen: 'ND_QL' },
+  {
+    href: '/system-health',
+    ten: 'Sức khỏe hệ thống',
+    icon: 'khien',
+    nhom: 'Hệ thống',
+    quyen: 'CAIDAT',
+  },
+  { href: '/help', ten: 'Hướng dẫn', icon: 'phieu', nhom: 'Hệ thống' },
   { href: '/settings', ten: 'Cài đặt', icon: 'banh_rang', nhom: 'Hệ thống' },
 ];
 
