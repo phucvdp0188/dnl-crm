@@ -8,10 +8,34 @@
 # Caddy tự xin và tự gia hạn chứng chỉ Let's Encrypt. Điều kiện:
 #   - bản ghi DNS A của {$STAGING_HOST} đã trỏ về IP máy này;
 #   - cổng 80 và 443 mở ra Internet (ufw allow 80,443).
+# Che bí mật trong log (link công khai gửi khách: ai có token là mở được). Dùng cho MỌI logger:
+# log truy cập của site và log mặc định (lỗi proxy, 502… cũng ghi nguyên request).
+# Regexp trên URL thay bằng `:token`:
+#   1. đoạn sau tiền tố của trang/API công khai, kể cả token bị cắt cụt;
+#   2. giá trị `code`, `state` (callback OAuth Zalo);
+#   3. mọi chuỗi từ 43 ký tự base64url (dạng token của `sales/public-link.ts`), phòng route mới.
+# Header bị xóa hết (Referer, Next-Router-State-Tree, Location… đều chứa URL); chỉ ghi lại
+# User-Agent và Referer đã che bằng `log_append`.
+# Sửa file này thì chạy `node ops/staging/kiem-che-token.mjs` (cần Docker).
+(che_token) {
+	format filter {
+		wrap console
+		fields {
+			request>uri regexp `(?i)(/(?:v1/public/(?:quotes|reconciliations|reports|surveys)|bao-gia|doi-chieu|duyet-bao-cao|khao-sat)/)[^/?#:]+|([?&](?:code|state)=)[^&#]+|[A-Za-z0-9_-]{43,}` `${1}${2}:token`
+			referer regexp `(?i)(/(?:v1/public/(?:quotes|reconciliations|reports|surveys)|bao-gia|doi-chieu|duyet-bao-cao|khao-sat)/)[^/?#:]+|([?&](?:code|state)=)[^&#]+|[A-Za-z0-9_-]{43,}` `${1}${2}:token`
+			request>headers delete
+			resp_headers delete
+		}
+	}
+}
+
 {
 	email {$ACME_EMAIL}
 	# admin API chỉ nghe trong container, dùng cho healthcheck của Compose.
 	admin 127.0.0.1:2019
+	log default {
+		import che_token
+	}
 }
 
 {$STAGING_HOST} {
@@ -33,8 +57,11 @@
 		reverse_proxy web:3000
 	}
 
+	log_append user_agent {http.request.header.User-Agent}
+	log_append referer {http.request.header.Referer}
+
 	log {
 		output stdout
-		format console
+		import che_token
 	}
 }

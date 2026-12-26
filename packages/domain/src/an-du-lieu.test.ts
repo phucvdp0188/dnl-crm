@@ -30,6 +30,11 @@ describe('an_chuoi', () => {
       an_chuoi('https://x.example/b/k.pdf?X-Amz-Credential=AK%2F1&X-Amz-Signature=ab12 loi'),
     ).toBe('https://x.example/b/k.pdf?X-Amz-Credential=[đã ẩn]&X-Amz-Signature=[đã ẩn] loi');
   });
+  it('bỏ query của callback OAuth', () => {
+    expect(an_chuoi('GET /v1/integrations/zalo/oauth/callback?code=bimat1&state=bimat2 lỗi')).toBe(
+      'GET /v1/integrations/zalo/oauth/callback?[đã ẩn] lỗi',
+    );
+  });
   it('giữ số ngắn và dài hơn', () => {
     expect(an_chuoi('đơn 12345 tổng 1234567890123456')).toBe('đơn 12345 tổng 1234567890123456');
   });
@@ -80,6 +85,12 @@ describe('an_du_lieu_su_kien', () => {
       }),
     );
     expect(ra).not.toContain('bimat');
+  });
+  it('che token ở ngữ cảnh lỗi phía server của Next (captureRequestError)', () => {
+    const ra = an_du_lieu_su_kien({
+      contexts: { nextjs: { request_path: '/khao-sat/bimat5', router_path: '/khao-sat/[token]' } },
+    });
+    expect(ra.contexts.nextjs.request_path).toBe('/khao-sat/:token');
   });
   it('chịu được null và cấu trúc sâu', () => {
     let s: unknown = 'x';

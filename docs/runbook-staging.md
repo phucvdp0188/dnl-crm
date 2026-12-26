@@ -850,7 +850,8 @@ Lưu ý:
   gắn vào bundle lúc build (`docker compose -f compose.staging.yaml build --no-cache web`).
 - Đổi `.env.staging` thì chỉ cần `up -d` lại, không cần build (trừ biến của web ở trên).
 - Đổi `ops/staging/postgres.conf`: `docker compose -f compose.staging.yaml restart postgres`.
-- Đổi `ops/staging/Caddyfile`: `docker compose -f compose.staging.yaml restart caddy`.
+- Đổi `ops/staging/Caddyfile` (kể cả do `git pull`): `docker compose -f compose.staging.yaml up -d --force-recreate caddy`.
+  `up -d` thường **không** tạo lại container này nên cấu hình mới không có hiệu lực.
 - Đổi file systemd: `sudo cp … /etc/systemd/system/ && sudo systemctl daemon-reload`.
 - Dọn image cũ khi đĩa đầy: `docker image prune -f` (xem bước 13).
 
@@ -881,6 +882,60 @@ docker compose -f compose.staging.yaml logs -f --tail 200 api
 | RAM, đĩa                    | `free -h; df -h /; docker system df`                     |
 | Mọi service, 1 giờ qua      | `docker compose -f compose.staging.yaml logs --since 1h --timestamps` |
 | Phản hồi 5xx của caddy      | `docker compose -f compose.staging.yaml logs caddy \| grep -E '\"status\": ?5[0-9]{2}'` |
+
+### 12.1 Token của link công khai trong log
+
+Link báo giá, đối chiếu công nợ, duyệt báo cáo, khảo sát mang token ngay trong URL: ai có token là mở
+được. Caddy che trước khi ghi, cả log truy cập lẫn log lỗi (snippet `che_token` trong
+`ops/staging/Caddyfile`):
+
+- URL và Referer: token thành `:token`; `code`, `state` của callback Zalo cũng vậy. Mọi chuỗi từ 43 ký tự
+  base64url đều bị che, kể cả ở route chưa khai.
+- Header request và response không ghi. Còn lại: IP, method, host, đường dẫn đã che, status, thời gian,
+  kích thước, `user_agent`, `referer`.
+- Để tìm một phiếu khi gỡ lỗi: dùng thời gian, IP, đường dẫn; phía hệ thống xem nhật ký thao tác. Không
+  bật lại log URL gốc.
+
+API không ghi log request, Sentry đã che (mục 14.1).
+
+Kiểm lại sau mỗi lần sửa `Caddyfile`, **trên máy dev** (cần Docker và Node, chỉ dùng token giả):
+
+```bash
+node ops/staging/kiem-che-token.mjs
+```
+
+Đạt khi dòng cuối là `PASS`.
+
+### 12.2 Xử lý log cũ đã chứa token (làm một lần khi nâng cấp lên bản có che token)
+
+1. Lấy mã mới rồi tạo lại container caddy. Log Docker cũ (`json-file`) bị xóa cùng container; chứng chỉ
+   nằm ở volume `caddy-data` nên không phải xin lại. Site gián đoạn vài giây.
+
+```bash
+cd /opt/dnl-crm && git pull --ff-only origin main
+```
+
+```bash
+docker compose -f compose.staging.yaml up -d --force-recreate --wait caddy
+```
+
+2. Kiểm trên máy chủ: mở một link sai bất kỳ (ví dụ `https://<hostname>/bao-gia/thu`), rồi xem log. Phải
+   thấy `/bao-gia/:token`:
+
+```bash
+docker compose -f compose.staging.yaml logs caddy | grep bao-gia
+```
+
+3. Xóa các bản log caddy đã chép ra ngoài container (file lưu tay, đính kèm issue, chat, dịch vụ gom log).
+4. **Nếu log cũ có thể đã lọt ra ngoài** (người không có quyền SSH đọc được, hoặc đã chép đi): thu hồi mọi
+   link công khai còn sống rồi gửi lại cho người cần. Link cũ trả 404; "Lấy link" khảo sát tạo link mới.
+   Đổi `JWT_ACCESS_SECRET` **không** vô hiệu được link cũ vì database so theo hash của token.
+
+```bash
+docker compose -f compose.staging.yaml exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "update sys.public_link set thu_hoi_luc = now() where thu_hoi_luc is null"'
+```
+
+Callback Zalo (`code`, `state`) chỉ dùng được một lần và hết hạn nhanh, không cần xử lý thêm.
 
 ---
 
@@ -1059,7 +1114,8 @@ Kiểm tra: sau khi `up -d`, log api không có lỗi khởi động. Sentry ch�
 
 **Dữ liệu không gửi đi:** header, cookie, body, query, địa chỉ IP, thông tin người dùng (chỉ giữ `id`),
 Session Replay (tắt). Mọi chuỗi còn lại bị quét để ẩn email, SĐT, MST, CCCD và khóa tên
-`password/token/secret/authorization`. Token báo giá công khai trong URL bị thay bằng `:token`.
+`password/token/secret/authorization`. Token của mọi link công khai trong URL bị thay bằng `:token`,
+query của callback OAuth Zalo bị bỏ.
 Hàm lọc: `packages/domain/src/an-du-lieu.ts` (có test). Regex không nhận ra tên khách hay địa chỉ:
 lớp bảo vệ chính là không gửi body. **Không** thêm `Sentry.setContext`/`extra` chứa dữ liệu khách.
 
