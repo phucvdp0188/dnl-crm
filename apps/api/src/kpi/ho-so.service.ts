@@ -11,8 +11,10 @@ import {
   ho_so_kpi,
   moc_3p,
   ngay_viet_nam,
+  nguoi_nhan_ho_so,
   thu_tu_dinh_muc,
   thuong_chot,
+  tien_duoc_xem,
   ty_le_huong,
 } from '@dnl/domain';
 import { eq } from 'drizzle-orm';
@@ -26,7 +28,10 @@ import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
 import { duAn } from '../db/schema/index.js';
 import { ProjectsService } from '../ops/projects.service.js';
+import { ScopeService } from '../scope/scope.service.js';
+import { nguoiGoi, type NguoiGoi } from './chung.js';
 import { napLuong, type DuLieuLuong } from './du-lieu.js';
+import { coPhan, kiemTuSua } from './tu-sua.js';
 
 const nguoiHoacTrong = z.uuid().nullable().optional();
 export const ProjectKpiPatch = z.strictObject({
@@ -54,16 +59,18 @@ export class HoSoKpiService {
     @Inject(DB) private readonly db: Db,
     private readonly projects: ProjectsService,
     private readonly audit: AuditService,
+    private readonly scope: ScopeService,
   ) {}
 
   async get(actor: UserActor, id: string, tx: DbOrTx = this.db) {
     chiNhanVien(actor);
     const d = await this.projects.find(actor, id, tx);
     const data = await napLuong(tx, ngay_viet_nam());
+    const u = await nguoiGoi(this.scope, tx, actor, data.nguoi);
     const sua =
       actor.roleCode === 'AD' ||
-      can(actor, 'KPI_CHOT') ||
-      (await this.projects.duocSua(tx, actor, d));
+      (!coPhan(data, d.code, actor.code) &&
+        (can(actor, 'KPI_CHOT') || (await this.projects.duocSua(tx, actor, d))));
     return {
       du_an_id: d.id,
       version: d.version,
@@ -81,12 +88,12 @@ export class HoSoKpiService {
         chia_p3: d.chiaP3,
       },
       nhom_ho_so: [...new Set(data.don_gia.map((r) => r.nhom_hs))],
-      ho_so: this.hoSo(actor, data, d.code),
-      p3: this.p3(data, d.code),
+      ho_so: this.hoSo(actor, u, data, d.code),
+      p3: this.p3(u, data, d.code),
     };
   }
 
-  private hoSo(actor: UserActor, data: DuLieuLuong, ma: string) {
+  private hoSo(actor: UserActor, u: NguoiGoi, data: DuLieuLuong, ma: string) {
     const files = ho_so_kpi(data.dl, data.don_gia);
     const f = files.find((x) => x.ma_da === ma);
     if (!f) return null;
@@ -94,6 +101,7 @@ export class HoSoKpiService {
     const ky = f.ngay_nhan.slice(0, 7);
     const thu_tu = thu_tu_dinh_muc(files, f.chu, ky).get(f.ma_da) ?? 0;
     const dinh_muc = che_do_thang(data.dl.che_do, f.chu, ky)?.dinh_muc || 15;
+    const nhan = nguoi_nhan_ho_so(f);
     return {
       nhom_hs: f.nhom_hs,
       nhom_tu_dong: f.nhom_tu_dong,
@@ -103,7 +111,7 @@ export class HoSoKpiService {
       dinh_muc,
       vuot: f.khong_tinh || !thu_tu || thu_tu > dinh_muc,
       khong_tinh: f.khong_tinh,
-      tien_cong_doan: f.tien,
+      tien_cong_doan: f.tien.map((x, i) => tien_duoc_xem(u, nhan.cong_doan[i]!, x)),
       cong_doan: f.cong_doan.slice(0, 3).map((s) => ({
         xong: s.xong,
         ngay: s.ngay,
@@ -116,12 +124,15 @@ export class HoSoKpiService {
       doanh_thu_chinh: f.dt_chinh,
       gia_von: can(actor, 'GIA_NHAP') ? f.von : null,
       ma_don: f.ma_don,
-      up_sell: f.up_sell,
+      up_sell: f.up_sell.map((x) => ({
+        ...x,
+        hoa_hong: tien_duoc_xem(u, nhan.up_sell, x.hoa_hong),
+      })),
       tran_phan_tram: f.tran,
     };
   }
 
-  private p3(data: DuLieuLuong, ma: string) {
+  private p3(u: NguoiGoi, data: DuLieuLuong, ma: string) {
     const rows = data.cau_hinh;
     const moc = moc_3p(rows);
     const nay = data.dl.hom_nay.slice(0, 7);
@@ -146,13 +157,13 @@ export class HoSoKpiService {
       khong_3p: che_do_ap_dung(data.dl, rows, x, ky) === null,
     });
     const chia = Object.entries(f.chia)
-      .map(([u, ty_le]) => ({
-        ...nguoi(u),
+      .map(([x, ty_le]) => ({
+        ...nguoi(x),
         ty_le: tron(ty_le),
-        huong: tron(sh.huong[u] ?? 0),
-        tien: Math.round((gia * (sh.huong[u] ?? 0)) / 100),
-        phan_viec: f.phan[u] ?? [],
-        chinh: u === f.chinh,
+        huong: tron(sh.huong[x] ?? 0),
+        tien: tien_duoc_xem(u, x, Math.round((gia * (sh.huong[x] ?? 0)) / 100)),
+        phan_viec: f.phan[x] ?? [],
+        chinh: x === f.chinh,
       }))
       .sort((a, b) => Number(b.chinh) - Number(a.chinh) || b.ty_le - a.ty_le);
     const tong = (o: Record<string, number>) => Object.values(o).reduce((a, x) => a + x, 0);
@@ -180,7 +191,7 @@ export class HoSoKpiService {
         tu_van_chot: f.chot
           ? {
               ...nguoi(f.chot),
-              tien: thuong_chot(cau_hinh_3p(rows, ky), f),
+              tien: tien_duoc_xem(u, f.chot, thuong_chot(cau_hinh_3p(rows, ky), f)),
               ghi_tay: f.chot_tay,
               doanh_thu: f.dt,
             }
@@ -281,10 +292,15 @@ export class HoSoKpiService {
         nguoiChot: input.nguoi_chot,
         chiaP3,
       };
+      const doi = Object.entries(moi).some(
+        ([k, v]) => v !== undefined && (v ?? null) !== (d[k as keyof typeof d] ?? null),
+      );
+      if (doi) await kiemTuSua(tx, actor, d.code, data);
       await tx
         .update(duAn)
         .set({ ...moi, version: d.version + 1, updatedBy: actor.id, updatedAt: new Date() })
         .where(eq(duAn.id, d.id));
+      if (doi) await kiemTuSua(tx, actor, d.code);
       await this.audit.record(
         {
           actor,

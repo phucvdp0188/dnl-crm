@@ -1,4 +1,9 @@
-import { ENUM_CONG_NO } from '@dnl/domain';
+import {
+  ENUM_CONG_NO,
+  ENUM_NGHIEP_VU,
+  KHOAN_MUC_GOI_Y,
+  la_phieu_lien_quan_luong,
+} from '@dnl/domain';
 import { Faker, base, en, vi } from '@faker-js/faker';
 import { createHmac } from 'node:crypto';
 import { copyFileSync, existsSync } from 'node:fs';
@@ -1004,10 +1009,19 @@ export function an_danh(
 
   const lua_chon = lua_chon_de_xuat(sheets);
   // Phiếu chi lương: số tiền cũng là số lương.
-  const phieu_luong = new Set(
-    (sheets.get('KPI_Chot')?.dong ?? []).flatMap((d) => [d.MaTT1 ?? '', d.MaTT2 ?? '']),
-  );
-  phieu_luong.delete('');
+  const cot_cua = (goc: string, ds_cot: readonly string[]) =>
+    new Set(
+      [...sheets]
+        .filter(([ten]) => sheet_goc(ten) === goc)
+        .flatMap(([, s]) => s.dong.flatMap((d) => ds_cot.map((c) => (d[c] ?? '').trim())))
+        .filter((x) => x !== ''),
+    );
+  const phieu_luong = cot_cua('KPI_Chot', ['MaTT1', 'MaTT2']);
+  // Phiếu của đề xuất, hoa hồng: số tiền phải khớp chứng từ gốc nên giữ nguyên.
+  const phieu_chung_tu = new Set([
+    ...cot_cua('DeXuat', ['MaTT']),
+    ...cot_cua('HoaHong', ['MaPhieuChi']),
+  ]);
   const kq = new Map<string, Sheet>();
   for (const [ten, s] of sheets) {
     const tham_chieu = SHEET_THAM_CHIEU[ten];
@@ -1056,8 +1070,25 @@ export function an_danh(
           );
         } else moi[cot] = an_o(bo, loai, v);
       }
-      if (ten === 'ThanhToan' && phieu_luong.has(d.MaTT ?? '')) {
-        moi.SoTien = an_o(bo, 'so_tien', d.SoTien ?? '');
+      if (sheet_goc(ten) === 'ThanhToan') {
+        const ma = (d.MaTT ?? '').trim();
+        // Phiếu chi lương nhập tay ở sổ, không gắn bảng chốt.
+        const nhap_tay = la_phieu_lien_quan_luong({
+          co_chung_tu:
+            phieu_chung_tu.has(ma) || !!(d.MaDon ?? '').trim() || !!(d.DanhSachCN ?? '').trim(),
+          la_nhan_vien:
+            (d.DoiTuong ?? '').trim() === ENUM_NGHIEP_VU.DOI_TUONG_TC.nhan_cua_ma.nhan_vien,
+          khoan_muc: d.KhoanMuc ?? '',
+          ghi_chu: d.GhiChu ?? '',
+        });
+        if (nhap_tay || phieu_luong.has(ma)) {
+          moi.SoTien = an_o(bo, 'so_tien', d.SoTien ?? '');
+        }
+        const km = (d.KhoanMuc ?? '').trim();
+        // Khoản mục gõ tự do có thể chứa tên người; khoản mục gợi ý giữ nguyên.
+        if (nhap_tay && km && !(KHOAN_MUC_GOI_Y as readonly string[]).includes(km)) {
+          moi.KhoanMuc = an_o(bo, 'van_ban', km);
+        }
       }
       if (ten === 'NguoiDung') {
         const hash = (d.MatKhauHash ?? '').trim();

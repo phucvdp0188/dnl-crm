@@ -7,6 +7,7 @@ import {
   chot_nguoi_nay,
   dem_bi_tra_ve,
   doi_muc_thuong,
+  duoc_dat_muc_thuong,
   duoc_xem_nhom,
   duoc_xem_phieu,
   KPI_KE_TOAN_MAC_DINH,
@@ -571,6 +572,7 @@ export class KpiKeToanService {
       mac_dinh: cfg.muc,
       data: ds.map((n) => ({
         nhan_vien: tomTatNguoi(n),
+        sua: duoc_dat_muc_thuong(u, n.id),
         ...muc_thuong_chuan(lich_su, { id: n.id, vai_tro: n.vai_tro }, ky, cfg),
         lich_su: lich_su
           .filter((x) => x.nguoi === n.id)
@@ -592,6 +594,9 @@ export class KpiKeToanService {
       const { soNguoi, u } = await this.nguoi(tx, actor);
       const nv = soNguoi.theoUuid.get(input.nhan_vien_id);
       if (!nv) throw invalid('Không tìm thấy nhân viên.');
+      if (!duoc_dat_muc_thuong(u, nv.id)) {
+        throw khongCoQuyen('Bạn không tự đặt được mức thưởng của chính mình.');
+      }
       const all = docMucThuong(await caiDatChu(tx, 'KPIKT_MucThuong'));
       const da_chot = await tx
         .select({ ky: bangKpiKeToan.ky })

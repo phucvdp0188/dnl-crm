@@ -59,6 +59,7 @@ import {
   mauDuAn,
   users,
 } from '../db/schema/index.js';
+import { kiemTuSua } from '../kpi/tu-sua.js';
 import { mangDuAn } from '../scope/mang-sql.js';
 import { hoanThanhDonTheoDuAn } from '../sales/hoan-thanh-theo-du-an.js';
 import { ScopeService } from '../scope/scope.service.js';
@@ -662,6 +663,14 @@ export class ProjectsService {
       if (input.phu_trach_hs && input.phu_trach_hs !== cur.phuTrachHs) {
         await this.kiemNhanVien(tx, [input.phu_trach_hs]);
       }
+      // Cùng hai trường của thẻ KPI: không tự sửa đầu vào lương của mình (ADR-004, S107).
+      const doiDauVaoLuong = (
+        [
+          [input.phu_trach_hs, cur.phuTrachHs],
+          [input.ngay_nhan_hs, cur.ngayNhanHs],
+        ] as const
+      ).some(([moi, cu]) => moi !== undefined && (moi ?? null) !== (cu ?? null));
+      if (doiDauVaoLuong) await kiemTuSua(tx, actor, cur.code);
       const patch = vaoCot<typeof duAn.$inferInsert>(input, SO);
       // Dự án chưa từng có số cam kết thì giữ nguyên hạn đã chuyển từ hệ cũ.
       const doiCamKet =
@@ -691,6 +700,7 @@ export class ProjectsService {
       ].filter((u) => !nguoiDuAn(cur).includes(u));
       await this.kiemNhanVien(tx, moi);
       const row = await this.ghi(tx, actor, cur, patch, 'du_an.sua', ctx);
+      if (doiDauVaoLuong) await kiemTuSua(tx, actor, cur.code);
       await guiThongBao(tx, {
         den: moi,
         nguoiGui: actor.id,

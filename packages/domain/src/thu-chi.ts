@@ -22,6 +22,25 @@ export const KHOAN_MUC_GOI_Y = [
 ] as const;
 
 export const KHOAN_MUC_DAI_TOI_DA = 80;
+
+const TU_VE_LUONG = /\b(luong|thuong|thu lao|phu cap|bhxh)\b/;
+const khong_dau = (s: string) =>
+  s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
+
+/**
+ * Phiếu sổ thu chi có thể lộ lương của một người, để ẩn danh thay số tiền (ADR-005, ADR-004 bổ sung S107):
+ * phiếu không gắn chứng từ gốc mà đối tượng là nhân viên, hoặc khoản mục, ghi chú nói về lương. Cố ý nhận
+ * rộng ("thương" cũng khớp): nhận thừa chỉ làm một số tiền trong bộ ẩn danh thành số giả.
+ */
+export function la_phieu_lien_quan_luong(p: {
+  co_chung_tu: boolean;
+  la_nhan_vien: boolean;
+  khoan_muc: string;
+  ghi_chu: string;
+}): boolean {
+  if (p.co_chung_tu) return false;
+  return p.la_nhan_vien || TU_VE_LUONG.test(khong_dau(`${p.khoan_muc} ${p.ghi_chu}`));
+}
 export const TEN_DOI_TUONG_DAI_TOI_DA = 150;
 
 export type NguonPhieu =

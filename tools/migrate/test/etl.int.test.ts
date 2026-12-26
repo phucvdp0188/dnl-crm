@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { doc_csv, ghi_csv } from '../src/io.js';
+import { doc_csv, doc_thu_muc_csv, ghi_csv } from '../src/io.js';
 import { lenh_anonymize } from '../src/lenh/anonymize.js';
 import { lenh_extract } from '../src/lenh/extract.js';
 import { BI_MAT_GIA, lenh_fake } from '../src/lenh/fake.js';
@@ -189,6 +189,24 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
 
     expect(anh2).toEqual(anh1);
     expect(anh3).toEqual(anh1);
+  });
+
+  it('ẩn danh thay số tiền phiếu chi lương nhập tay (không gắn bảng chốt)', () => {
+    const goc = doc_thu_muc_csv(d('extract'));
+    const da_gan = new Set(
+      goc.get('KPI_Chot')!.dong.flatMap((x) => [x.MaTT1, x.MaTT2, x.MaTT].filter(Boolean)),
+    );
+    for (const x of goc.get('DeXuat')!.dong) da_gan.add(x.MaTT);
+    const nhap_tay = goc
+      .get('ThanhToan')!
+      .dong.filter((x) => x.DoiTuong === 'Nhân viên' && !x.MaDon && !da_gan.has(x.MaTT));
+    expect(nhap_tay.length).toBeGreaterThan(0);
+    const gia = new Map(
+      doc_thu_muc_csv(d('anon'))
+        .get('ThanhToan')!
+        .dong.map((x) => [x.MaTT, x.SoTien]),
+    );
+    for (const x of nhap_tay) expect(gia.get(x.MaTT), x.MaTT).not.toBe(x.SoTien);
   });
 
   it('verify PASS', async () => {
