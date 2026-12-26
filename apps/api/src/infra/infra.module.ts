@@ -1,6 +1,7 @@
 import {
   Global,
   Inject,
+  Logger,
   Module,
   type DynamicModule,
   type OnApplicationShutdown,
@@ -11,6 +12,22 @@ import { ENV, type Env } from '../config/env.js';
 import { createDb, createPool, DB, PG_POOL } from '../db/client.js';
 
 export const REDIS = Symbol('REDIS');
+
+export function createRedis(url: string, keyPrefix?: string): Redis {
+  // lazyConnect: chỉ kết nối khi có lệnh đầu tiên, để app khởi động được khi chưa cần Redis.
+  const redis = new Redis(url, { keyPrefix, maxRetriesPerRequest: 2, lazyConnect: true });
+  const log = new Logger('Redis');
+  // ioredis tự nối lại và phát `error` mỗi lần thử: chỉ ghi một dòng cho mỗi đợt mất kết nối.
+  let daGhi = false;
+  redis.on('error', (e: Error & { code?: string }) => {
+    if (!daGhi) log.warn(`Lỗi kết nối Redis (${e.code ?? e.name})`);
+    daGhi = true;
+  });
+  redis.on('ready', () => {
+    daGhi = false;
+  });
+  return redis;
+}
 
 /** Cấu hình, Postgres và Redis dùng chung toàn ứng dụng. */
 @Global()
@@ -30,13 +47,7 @@ export class InfraModule implements OnApplicationShutdown {
         { provide: DB, useFactory: (pool: pg.Pool) => createDb(pool), inject: [PG_POOL] },
         {
           provide: REDIS,
-          useFactory: () =>
-            // lazyConnect: chỉ kết nối khi có lệnh đầu tiên, để app khởi động được khi chưa cần Redis.
-            new Redis(env.REDIS_URL, {
-              keyPrefix: env.REDIS_PREFIX,
-              maxRetriesPerRequest: 2,
-              lazyConnect: true,
-            }),
+          useFactory: () => createRedis(env.REDIS_URL, env.REDIS_PREFIX),
         },
       ],
       exports: [ENV, PG_POOL, DB, REDIS],
