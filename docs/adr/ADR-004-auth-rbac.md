@@ -140,3 +140,14 @@ Chủ dự án chốt: chỉ Admin sửa ma trận vai trò × mã quyền, khô
 - `kiem_khong_vuot_quyen` (quản lý người dùng) so theo quyền vai trò sau khi sửa ma trận. Vì `ND_QL` khóa cho Admin nên chưa có đường nào cho người khác Admin quản lý tài khoản; nếu ma trận lệch trong DB, **gắn tài khoản khách/nhà cung cấp với doanh nghiệp/đối tác vẫn chỉ Admin** (`kiemQuyenLienKet`).
 - Tài khoản khách: `khach_hang_id` bắt buộc khi tạo vai trò KH; đổi liên kết tăng `session_version` và thu hồi mọi refresh token. Tài khoản nhà cung cấp: `doi_tac_id` bắt buộc nhưng chưa kiểm tồn tại vì chưa có bảng đối tác.
 - Xem nhật ký (`GET /v1/audit-log`) chỉ Admin; `before`/`after` đã bỏ khóa bí mật, IP chỉ giữ phần mạng.
+
+## Bổ sung S107 (2026-12-26): siết quyền lương, khác hệ cũ
+
+Chủ dự án chốt sau S105 (điểm 1, 2, 3, 5 ở `docs/handover/S105.md`). Quy tắc thuần: `@dnl/domain` `quyen-the-kpi.ts`, `kpi-chot.ts`, `thu-chi.ts`.
+
+- **Số tiền trên thẻ KPI dự án** (`GET /v1/projects/{id}/kpi`): tiền theo người (P3 được chia, thưởng tư vấn – chốt, bốn công đoạn, hoa hồng up-sell) chỉ trả cho người xem được lương người đó (`duoc_xem_phieu`: của mình, Admin, hoặc `KPI_XEM`/`KPI_CHOT` và trong cây cấp dưới); người khác nhận `null`. Tỷ lệ chia và bảng đơn giá vẫn công khai cho nhân viên, nên đây **không** phải bí mật tuyệt đối: người cố tính vẫn ước được.
+- **Không tự sửa đầu vào lương:** người có phần trên hồ sơ (`co_phan_luong`: phụ trách, người chính, phối hợp, được chia P3, người chốt, chủ hồ sơ, người được giao bước công đoạn, người hưởng up-sell), trừ Admin, không sửa được ô nào của thẻ KPI, và không sửa được `phu_trach_hs`, `ngay_nhan_hs` ở `PATCH /v1/projects/{id}`. Kiểm cả trước và sau khi ghi nên cũng không tự thêm mình được.
+- **Mức thưởng KPI kế toán:** người có `CAIDAT` (trừ Admin) không đặt, không bỏ mức riêng của chính mình.
+- **Ẩn danh:** phiếu sổ thu chi nhập tay liên quan lương (không gắn chứng từ gốc; đối tượng nhân viên hoặc khoản mục, ghi chú về lương) được thay số tiền bằng số giả.
+- **Giữ như hệ cũ:** người có `DT_QL` thấy phiếu chi lương trong sổ thu chi. Nhật ký hệ thống (chỉ Admin) có số lương trong `before`/`after`.
+- **Chưa chặn:** đổi quản lý dự án, giá trị, tên, mô tả, trạng thái, tạo dự án, ngày bắt đầu; bước công việc giao ở màn Công việc; % doanh số nhóm của trưởng nhóm (cách tính công đoạn) phụ thuộc ngày thu đủ và người phụ trách hồ sơ của cấp dưới.

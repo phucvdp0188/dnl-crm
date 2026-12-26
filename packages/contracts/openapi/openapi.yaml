@@ -31879,8 +31879,11 @@ components:
               type: boolean
             tien_cong_doan:
               type: array
+              description: Null khi người gọi không xem được lương người đó.
               items:
-                type: number
+                type:
+                  - number
+                  - 'null'
             cong_doan:
               type: array
               items:
@@ -31933,7 +31936,9 @@ components:
                   so_luong:
                     type: number
                   hoa_hong:
-                    type: number
+                    type:
+                      - number
+                      - 'null'
                   thanh_tien:
                     type: number
                   gt:
@@ -32015,7 +32020,9 @@ components:
                       huong:
                         type: number
                       tien:
-                        type: number
+                        type:
+                          - number
+                          - 'null'
                       phan_viec:
                         type: array
                         items:
@@ -32045,7 +32052,9 @@ components:
                     khong_3p:
                       type: boolean
                     tien:
-                      type: number
+                      type:
+                        - number
+                        - 'null'
                     ghi_tay:
                       type: boolean
                     doanh_thu:
@@ -32536,6 +32545,7 @@ components:
             type: object
             required:
               - nhan_vien
+              - sua
               - muc
               - tu
               - rieng
@@ -32543,6 +32553,9 @@ components:
             properties:
               nhan_vien:
                 $ref: '#/components/schemas/PayStaff'
+              sua:
+                type: boolean
+                description: Được đặt mức của người này (không tự đặt cho mình, trừ Admin).
               muc:
                 type: number
               tu:

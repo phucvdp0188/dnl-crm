@@ -1,7 +1,13 @@
 import { bao_cao_lai_lo } from './lai-lo.js';
 import { describe, expect, it } from 'vitest';
 import { thang_ghi_nhan } from './lai-lo.js';
-import { chuan_doi_tuong, chuan_khoan_muc, chuan_ly_do, quyen_tren_phieu } from './thu-chi.js';
+import {
+  chuan_doi_tuong,
+  chuan_khoan_muc,
+  chuan_ly_do,
+  quyen_tren_phieu,
+  la_phieu_lien_quan_luong,
+} from './thu-chi.js';
 
 describe('quyen_tren_phieu', () => {
   it.each([
@@ -81,5 +87,22 @@ describe('lãi lỗ: phiếu của đề xuất', () => {
     expect(r.doanh_thu).toEqual([]);
     expect(r.chi_phi.map((d) => [d.ten, d.tong])).toEqual([['Đề xuất nội bộ', 600]]);
     expect(r.tong).toMatchObject({ dt: 0, cp: 600, ln: -600, thu: 400, chi: 1000 });
+  });
+});
+
+describe('phiếu có thể lộ lương', () => {
+  const p = { co_chung_tu: false, la_nhan_vien: false, khoan_muc: '', ghi_chu: '' };
+
+  it('đối tượng là nhân viên, hoặc khoản mục, ghi chú về lương (không phân biệt dấu)', () => {
+    expect(la_phieu_lien_quan_luong({ ...p, la_nhan_vien: true })).toBe(true);
+    expect(la_phieu_lien_quan_luong({ ...p, khoan_muc: 'Lương & phụ cấp' })).toBe(true);
+    for (const ghi_chu of ['tra luong T9', 'Thưởng Tết', 'THÙ LAO cộng tác viên', 'Đóng BHXH']) {
+      expect(la_phieu_lien_quan_luong({ ...p, ghi_chu }), ghi_chu).toBe(true);
+    }
+  });
+
+  it('phiếu khác, và phiếu có chứng từ gốc, không nhận', () => {
+    expect(la_phieu_lien_quan_luong({ ...p, khoan_muc: 'Thuê văn phòng' })).toBe(false);
+    expect(la_phieu_lien_quan_luong({ ...p, co_chung_tu: true, la_nhan_vien: true })).toBe(false);
   });
 });

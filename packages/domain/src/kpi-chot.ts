@@ -197,6 +197,10 @@ export const thong_bao_chot = (ky: string, net: number) => ({
   noi_dung: `Thực lĩnh ${viet_tien(net)} đ. Vào mục KPI & thù lao để xem và xác nhận.`,
 });
 
+/** Chặt hơn hệ cũ (chủ dự án chốt 2026-12-26): có `CAIDAT`, và không đặt mức của chính mình (Admin: được). */
+export const duoc_dat_muc_thuong = (u: NguoiThaoTacKpi, nguoi: string) =>
+  u.la_admin || (u.cai_dat && nguoi !== u.id);
+
 /**
  * `kk_mucSave_`: đặt mức thưởng chuẩn riêng từ tháng `tu`; `muc` rỗng = bỏ mức riêng từ tháng đó. Trả lịch sử
  * mức mới của người đó.
@@ -213,6 +217,9 @@ export function doi_muc_thuong(
   },
 ): MucThuong[] {
   if (!u.cai_dat) throw new LoiNghiepVu('khong_co_quyen', 'Bạn không có quyền đổi mức thưởng.');
+  if (!duoc_dat_muc_thuong(u, p.nguoi)) {
+    throw new LoiNghiepVu('khong_co_quyen', 'Bạn không tự đặt được mức thưởng của chính mình.');
+  }
   if (!la_ky_thang(p.tu)) throw new LoiNghiepVu('thieu_thang', 'Chọn tháng áp dụng.');
   const vuong = p.thang_da_chot.filter((k) => k >= p.tu).sort()[0];
   if (vuong) {
