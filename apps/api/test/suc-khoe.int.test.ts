@@ -22,9 +22,11 @@ afterAll(async () => {
 });
 
 const BI_MAT = [TEST_S3_ENV.FILE_S3_SECRET_ACCESS_KEY, TEST_S3_ENV.FILE_S3_ACCESS_KEY_ID];
+// So cả `host:cổng`, không so riêng số cổng: "7070" có thể nằm ngẫu nhiên trong UUID, dấu thời gian.
+const KHO_TEP = new URL(TEST_S3_ENV.FILE_S3_ENDPOINT).host;
 const khongBiMat = (body: unknown) => {
   const s = JSON.stringify(body);
-  for (const b of [...BI_MAT, 'postgres://', 'postgresql://', 'redis://', '7070']) {
+  for (const b of [...BI_MAT, 'postgres://', 'postgresql://', 'redis://', KHO_TEP]) {
     expect(s).not.toContain(b);
   }
 };

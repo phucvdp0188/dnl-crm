@@ -42,6 +42,24 @@ async function admin(sql: string) {
   }
 }
 
+/** `pool.end()` trả về trước khi server đóng xong; xóa ép lúc đó sinh lỗi 57P01 không ai bắt. */
+async function cho_het_ket_noi(ten: string) {
+  const c = new pg.Client({ connectionString: ADMIN_URL });
+  await c.connect();
+  try {
+    for (let i = 0; i < 100; i++) {
+      const { rows } = await c.query(
+        `select 1 from pg_stat_activity where datname = $1 and backend_type = 'client backend' limit 1`,
+        [ten],
+      );
+      if (rows.length === 0) return;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  } finally {
+    await c.end();
+  }
+}
+
 /** Database mới, chạy migration và seed bằng CLI của @dnl/api (như người vận hành sẽ làm). */
 async function tao_csdl(): Promise<CsdlThu> {
   const ten = `dnl_etl_${randomBytes(6).toString('hex')}`;
@@ -61,6 +79,7 @@ async function tao_csdl(): Promise<CsdlThu> {
     pool,
     async xoa() {
       await pool.end();
+      await cho_het_ket_noi(ten);
       await admin(`drop database if exists ${ten} with (force)`);
     },
   };
