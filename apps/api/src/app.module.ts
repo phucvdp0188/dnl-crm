@@ -27,6 +27,7 @@ import { CaiDatModule } from './cai-dat/cai-dat.module.js';
 import { TichHopModule } from './tich-hop/tich-hop.module.js';
 import { HoSoModule } from './ho-so/ho-so.module.js';
 import { TongQuanModule } from './tong-quan/tong-quan.module.js';
+import { KpiModule } from './kpi/kpi.module.js';
 
 @Module({})
 export class AppModule {
@@ -58,6 +59,7 @@ export class AppModule {
         TongQuanModule,
         HuongDanModule,
         SucKhoeModule,
+        KpiModule,
         ...extra,
       ],
       controllers: [HealthController],

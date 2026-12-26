@@ -129,7 +129,7 @@ describe('ETL trên dữ liệu giả sạch (~200 khách)', () => {
               format_type(a.atttypid, a.atttypmod) as kieu
          from pg_attribute a join pg_class c on c.oid = a.attrelid
          join pg_namespace n on n.oid = c.relnamespace
-        where n.nspname in ('sys','crm','sales','fin','ops') and a.attnum > 0 and not a.attisdropped`,
+        where n.nspname in ('sys','crm','sales','fin','ops','hr') and a.attnum > 0 and not a.attisdropped`,
     );
     const kieu = new Map(rows.map((r) => [`${r.bang}.${r.cot}`, r.kieu]));
     const doi = (k: string) =>

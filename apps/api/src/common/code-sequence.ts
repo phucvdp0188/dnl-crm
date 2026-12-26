@@ -63,6 +63,12 @@ const BANG = {
   'sys.danh_muc': { tienTo: 'DM', doDem: 4 },
   'sys.quy_trinh_duyet': { tienTo: 'QT', doDem: 3 },
   'sales.dich_vu': { tienTo: 'G', doDem: 4 },
+  'hr.che_do_luong': { tienTo: 'CD', doDem: 4 },
+  'hr.cau_hinh_3p': { tienTo: 'L3', doDem: 3 },
+  'hr.don_gia_cong_doan': { tienTo: 'TL', doDem: 3 },
+  'hr.cong_thang': { tienTo: 'CC', doDem: 6 },
+  'hr.bang_luong': { tienTo: 'KP', doDem: 6 },
+  'hr.bang_kpi_ke_toan': { tienTo: 'KK', doDem: 6 },
   'ops.mau_du_an': { tienTo: 'MDA', doDem: 4 },
   'sys.mang_nghiep_vu': { tienTo: 'MNV', doDem: 3 },
 } as const;

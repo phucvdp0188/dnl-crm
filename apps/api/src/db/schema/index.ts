@@ -8,3 +8,4 @@ export * from './mig.js';
 export * from './tep.js';
 export * from './de-xuat.js';
 export * from './ban-giao.js';
+export * from './hr.js';

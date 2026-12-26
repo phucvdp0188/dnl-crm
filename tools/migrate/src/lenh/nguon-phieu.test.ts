@@ -6,12 +6,11 @@ import { sinh_du_lieu_gia } from './fake.js';
 import { hau_nguon_cu } from './transform.js';
 
 const bo = sinh_du_lieu_gia({ khach: 200, seed: 42 });
-// `DeXuat` được chuyển nguyên sheet, `KPI_Chot` chỉ đọc cột mã.
+// `DeXuat`, `KPI_Chot` được chuyển nguyên sheet.
 const sheets = new Map<string, Sheet>(
-  [...bo.tham_chieu, ['DeXuat', bo.sheet.get('DeXuat')!] as const].map(([ten, dong]) => [
-    ten,
-    { ten, cot: Object.keys(dong[0]!), dong },
-  ]),
+  (['DeXuat', 'KPI_Chot'] as const)
+    .map((ten) => [ten, bo.sheet.get(ten)!] as const)
+    .map(([ten, dong]) => [ten, { ten, cot: Object.keys(dong[0]!), dong }]),
 );
 
 describe('phiếu chi sinh từ đề xuất, lương', () => {
@@ -27,18 +26,18 @@ describe('phiếu chi sinh từ đề xuất, lương', () => {
   });
 
   it('ẩn danh chỉ giữ cột mã của sheet tham chiếu', () => {
-    const co_luong = new Map<string, Sheet>([
+    const co_cot_la = new Map<string, Sheet>([
       [
-        'KPI_Chot',
+        'BanGiaoNV',
         {
-          ten: 'KPI_Chot',
-          cot: ['ID', 'ThucLinh', 'MaTT1', 'MaTT2'],
-          dong: [{ ID: 'KC00001', ThucLinh: '12000000', MaTT1: 'PT000001', MaTT2: '' }],
+          ten: 'BanGiaoNV',
+          cot: ['MaBG', 'GhiChu'],
+          dong: [{ MaBG: 'BG00001', GhiChu: 'chữ thật' }],
         },
       ],
     ]);
-    const kq = an_danh(co_luong, 'k'.repeat(32), 'mat-khau-thu', new SoIssue('anonymize'));
-    expect(kq.get('KPI_Chot')!.cot).toEqual(['ID', 'MaTT1', 'MaTT2']);
-    expect(JSON.stringify(kq.get('KPI_Chot')!.dong)).not.toContain('12000000');
+    const kq = an_danh(co_cot_la, 'k'.repeat(32), 'mat-khau-thu', new SoIssue('anonymize'));
+    expect(kq.get('BanGiaoNV')!.cot).toEqual(['MaBG']);
+    expect(JSON.stringify(kq.get('BanGiaoNV')!.dong)).not.toContain('chữ thật');
   });
 });

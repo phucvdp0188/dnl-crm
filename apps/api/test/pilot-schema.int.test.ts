@@ -28,7 +28,7 @@ describe('schema pilot (S3)', () => {
       join pg_class c on c.oid = con.conrelid
       join pg_namespace n on n.oid = c.relnamespace
       where con.contype = 'f' and not con.condeferrable
-        and (n.nspname in ('crm', 'sales', 'fin', 'ops')
+        and (n.nspname in ('crm', 'sales', 'fin', 'ops', 'hr')
              or (n.nspname = 'sys' and c.relname in ('users', 'danh_muc', 'cai_dat')))`);
     expect(rows).toEqual([]);
   });

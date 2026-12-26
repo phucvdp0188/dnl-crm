@@ -26,6 +26,9 @@ export const CAI_DAT_DUOC_CHUYEN: readonly string[] = [
   'BC_HanLinkNgay',
   'DC_HanXacNhanNgay',
   'GH_MocNhac',
+  // KPI và thù lao kế toán (K26).
+  'KPIKT_CauHinh',
+  'KPIKT_MucThuong',
   // Website (lát c). `WebKhoa` là bí mật, không chuyển: hệ mới dùng khóa ở env.
   'WebBat',
   'WebNguoiNhan',

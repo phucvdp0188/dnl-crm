@@ -121,6 +121,10 @@ export type TenKhoa =
   | `khoa_so.${string}`
   /** Tiếp nhận chứng từ và báo khách của một khách. */
   | `nhan_ct.${string}`
+  /** Lương, KPI đã chốt của một người (`sys.users.id`): chốt, điều chỉnh, chi, mở lại. */
+  | `bang_luong.${string}`
+  /** Đổi cả bộ cấu hình lương hoặc mức thưởng. */
+  | 'cau_hinh_luong'
   /** Chốt điểm Bảng việc của một tháng. */
   | `diem_bang_viec.${string}`;
 

@@ -154,6 +154,11 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `TT_DX` | `cho_duyet` ← Chờ duyệt · `can_bo_sung` ← Cần bổ sung · `da_duyet` ← Đã duyệt · `da_chi` ← Đã chi · `tu_choi` ← Từ chối · `da_huy` ← Đã hủy |
 | `CHE_DO_DX` | `noi_tiep` ← Nối tiếp · `song_song` ← Song song |
 | `NHOM_DX` | `nhan_su` ← Nhân sự · `tai_chinh` ← Tài chính · `hanh_chinh` ← Hành chính · `nghiep_vu` ← Nghiệp vụ · `khac` ← Khác |
+| `TT_KPI` | `da_chot` ← Đã chốt · `nv_xac_nhan` ← NV đã xác nhận · `da_chi_dot_1` ← Đã chi đợt 1 · `da_chi_du` ← Đã chi đủ |
+| `CHE_DO_LUONG` | `luong_3p` ← 3P · `cong_doan` ← Công đoạn · `khong_ap_dung` ← Không áp dụng |
+| `CACH_THUE` | `luy_tien` ← Lũy tiến · `khau_tru_10` ← Khấu trừ 10% · `khong_khau_tru` ← Không khấu trừ |
+| `LOAI_L3P` | `tham_so` ← Tham số · `bac_p2` ← Bậc P2 · `phu_cap` ← Phụ cấp · `nhom_p3` ← Nhóm P3 · `thuong_chot` ← Thưởng chốt |
+| `CACH_TL` | `co_dinh` ← Cố định · `phan_tram` ← % giá bán |
 | `LOAI_KY_NV` | `tuan` ← Tuần · `thang` ← Tháng · `quy` ← Quý · `nam` ← Năm |
 | `TT_BCNV` | `nhap` ← Nháp · `da_gui` ← Đã gửi · `da_xem` ← Đã xem |
 | `TT_BGNV` | `nhap` ← Nháp · `da_chot` ← Đã chốt · `da_chuyen_giao` ← Đã chuyển giao |
@@ -756,7 +761,7 @@ Cơ quan thuế, BHXH… quản lý khách và tài khoản nộp tiền (K08). 
 | `TenDoiTuong` | `ten_doi_tuong` | text | `giu` |
 <!-- /sinh -->
 
-`fin.thanh_toan.nguon_cu` không có cột nguồn trên sheet `ThanhToan` (S84): `DeXuat.MaTT` cho `de_xuat`, `KPI_Chot.MaTT1`/`MaTT2` cho `kpi`, còn lại null (`Sales.js:tc_source_`). `KPI_Chot` là sheet **chỉ đọc cột mã**, chưa chuyển (K26): `extract` chỉ ghi `ID, MaTT1, MaTT2`, số lương không rời file export. Thiếu sheet thì có cảnh báo và phiếu chi đó sửa được số tiền tại sổ như phiếu thường.
+`fin.thanh_toan.nguon_cu` không có cột nguồn trên sheet `ThanhToan` (S84): `DeXuat.MaTT` cho `de_xuat`, `KPI_Chot.MaTT1`/`MaTT2` cho `kpi`, còn lại null (`Sales.js:tc_source_`).
 
 ### 4.16 DuAn → ops.du_an (+ ops.du_an_dong_don)
 
@@ -1726,6 +1731,129 @@ Hoa hồng đã chốt (K18). `ChiTiet` tách sang `fin.hoa_hong_khoan` (mục 5
 | `NguoiChot` | `nguoi_chot` | uuid | `fk:sys.users` |
 | `NgayChot` | `ngay_chot` | timestamptz | `thoi_diem` |
 | `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
+### 4.40b Lương, thù lao, KPI (K26): sáu sheet → schema `hr`
+
+- `KPI_Chot.DuLieu`, `KPI_KT.DuLieu` đổi sang hình dạng hệ mới (`lenh/kpi.ts`), **không tính lại**; bản gốc giữ ở `du_lieu_cu`. Bảng KPI kế toán công thức trước 2026-11 chỉ để hiển thị.
+- Hệ mới giữ một bảng cho một người, một tháng: dòng trùng thứ hai, hoặc `DuLieu` hỏng, là `loi`.
+- Số tiền trong cột chốt (`ThucLinh`, `Dot1`…) giữ theo cột; cột trống mới lấy từ `DuLieu`.
+- `CH_Luong3P`, `CH_ThuLaoPL` trống thì API dùng mặc định của domain. Cấu hình KPI kế toán (`KPIKT_CauHinh`, `KPIKT_MucThuong`) chuyển theo `CH_DanhMuc`.
+- Ẩn danh: số tiền lương, thù lao, mức thưởng và phiếu chi lương **thay bằng số giả** (cùng số gốc → cùng số giả); hệ số, phần trăm, số đếm giữ nguyên. `CH_Luong3P`, `CH_ThuLaoPL`, `KPIKT_CauHinh` là cấu hình, giữ nguyên (D11).
+
+<!-- sinh:bang:CH_Luong3P -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `Loai` | `loai` | text | `enum:LOAI_L3P!` |
+| `Ma` | `ma` | text | `giu` |
+| `Ten` | `ten` | text | `giu` |
+| `SoTien` | `so_tien` | numeric(18,2) | `so` |
+| `TinhTheoCong` | `tinh_theo_cong` | boolean | `co_khong` |
+| `DongBHXH` | `dong_bhxh` | boolean | `co_khong` |
+| `ChiuThue` | `chiu_thue` | boolean | `co_khong` |
+| `DieuKien` | `dieu_kien` | text | `giu` |
+| `TuThang` | `tu_thang` | text | `ky_thang` |
+| `ThuTu` | `thu_tu` | integer | `so` |
+| `KichHoat` | `kich_hoat` | boolean | `co_khong:true` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
+<!-- sinh:bang:CH_ThuLaoPL -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `NhomHS` | `nhom_hs` | text | `giu!` |
+| `KyHieu` | `ky_hieu` | text | `giu` |
+| `LoaiDA` | `loai_da` | text | `giu` |
+| `CachTinh` | `cach_tinh` | text | `enum:CACH_TL!` |
+| `CD1` | `cd1` | numeric(18,2) | `so` |
+| `CD2` | `cd2` | numeric(18,2) | `so` |
+| `CD3` | `cd3` | numeric(18,2) | `so` |
+| `CD4` | `cd4` | numeric(18,2) | `so` |
+| `PhanTramGiaBan` | `phan_tram_gia_ban` | numeric(5,2) | `phan_tram` |
+| `TranPhanTram` | `tran_phan_tram` | numeric(5,2) | `phan_tram` |
+| `TuNgay` | `tu_ngay` | date | `ngay` |
+| `ThuTu` | `thu_tu` | integer | `so` |
+| `KichHoat` | `kich_hoat` | boolean | `co_khong:true` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
+<!-- sinh:bang:NV_CheDo -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `MaND` | `nhan_vien_id` | uuid | `fk:sys.users` |
+| `TuThang` | `tu_thang` | text | `ky_thang` |
+| `CapBac` | `cap_bac` | text | `giu` |
+| `LuongCB` | `luong_cb` | numeric(18,0) | `tien` |
+| `LuongHQ` | `luong_hq` | numeric(18,0) | `tien` |
+| `DinhMuc` | `dinh_muc` | integer | `so` |
+| `BHXH_PT` | `bhxh_pt` | numeric(5,2) | `phan_tram` |
+| `TruKhac` | `tru_khac` | numeric(18,0) | `tien` |
+| `QuyTet_PT` | `quy_tet_pt` | numeric(5,2) | `phan_tram` |
+| `PhanTramNhom` | `phan_tram_nhom` | numeric(5,2) | `phan_tram` |
+| `NgayVaoLam` | `ngay_vao_lam` | date | `ngay` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+| `CheDoLuong` | `che_do_luong` | text | `enum:CHE_DO_LUONG` |
+| `BacP2` | `bac_p2` | text | `giu` |
+| `ThuViecDen` | `thu_viec_den` | date | `ngay` |
+| `DongBHXH` | `dong_bhxh` | boolean | `co_khong` |
+| `SoNPT` | `so_npt` | integer | `so` |
+| `CachThue` | `cach_thue` | text | `enum:CACH_THUE` |
+| `PhuCapRieng` | `phu_cap_rieng` | text | `giu` |
+<!-- /sinh -->
+
+<!-- sinh:bang:L3P_CongThang -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `Ky` | `ky` | text | `ky_thang!` |
+| `MaND` | `nhan_vien_id` | uuid | `fk:sys.users!` |
+| `NgayCong` | `ngay_cong` | numeric(5,2) | `so` |
+| `DiTre` | `di_tre` | numeric(5,2) | `so` |
+| `SoLoi` | `so_loi` | numeric(5,2) | `so` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+| `NguoiNhap` | `nguoi_nhap` | uuid | `fk:sys.users` |
+| `NgayNhap` | `ngay_nhap` | timestamptz | `thoi_diem` |
+<!-- /sinh -->
+
+<!-- sinh:bang:KPI_Chot -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `Ky` | `ky` | text | `ky_thang!` |
+| `MaND` | `nhan_vien_id` | uuid | `fk:sys.users!` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_KPI!` |
+| `DuLieu` | `du_lieu_cu` | jsonb | `json` |
+| `DieuChinh` | `dieu_chinh` | jsonb | `json` |
+| `ThucLinh` | `thuc_linh` | numeric(18,0) | `tien` |
+| `Dot1` | `dot1` | numeric(18,0) | `tien` |
+| `Dot2` | `dot2` | numeric(18,0) | `tien` |
+| `QuyTet` | `quy_tet` | numeric(18,0) | `tien` |
+| `NguoiChot` | `nguoi_chot` | uuid | `fk:sys.users` |
+| `NgayChot` | `ngay_chot` | timestamptz | `thoi_diem` |
+| `NgayXacNhan` | `ngay_xac_nhan` | timestamptz | `thoi_diem` |
+| `MaTT1` | `ma_tt1` | text | `giu` |
+| `MaTT2` | `ma_tt2` | text | `giu` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+<!-- /sinh -->
+
+<!-- sinh:bang:KPI_KT -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `Ky` | `ky` | text | `ky_thang!` |
+| `MaND` | `nhan_vien_id` | uuid | `fk:sys.users!` |
+| `DuLieu` | `du_lieu_cu` | jsonb | `json` |
+| `Diem` | `diem` | numeric(5,2) | `so` |
+| `XepLoai` | `xep_loai` | text | `giu` |
+| `ThuLao` | `thu_lao` | numeric(18,0) | `tien` |
+| `DieuChinh` | `dieu_chinh` | numeric(18,0) | `tien` |
+| `GhiChu` | `ghi_chu` | text | `giu` |
+| `TrangThai` | `trang_thai` | text | `enum:TT_KPI!` |
+| `NguoiChot` | `nguoi_chot` | uuid | `fk:sys.users` |
+| `NgayChot` | `ngay_chot` | timestamptz | `thoi_diem` |
 <!-- /sinh -->
 
 ## 5. Bảng con tách từ JSON

@@ -1,5 +1,6 @@
 import { MA_QUYEN, MA_TRAN_MAC_DINH, type MaQuyen } from '@dnl/domain';
 import { chuyen_bao_cao_nv } from './bao-cao-nv.js';
+import { chuyen_bang_luong, chuyen_kpi_ke_toan } from './kpi.js';
 import { chuyen_de_xuat, chuyen_loai_de_xuat, COT_BINH_LUAN_DX } from './de-xuat.js';
 import path from 'node:path';
 import { chuan_mat_khau, chuan_mot_la_true, salt_hop_le, tach_danh_sach } from '../chuan-hoa.js';
@@ -343,6 +344,11 @@ const MAC_DINH_COT: Record<string, number | string> = {
   'crm.goi_hddt.trang_thai': 'dang_dung',
   'crm.co_quan_quan_ly.thu_tu': 0,
   'ops.mau_ban_giao.thu_tu': 0,
+  'hr.cau_hinh_3p.ma': '',
+  'hr.cau_hinh_3p.ten': '',
+  'hr.cau_hinh_3p.dieu_kien': '',
+  'hr.don_gia_cong_doan.ky_hieu': '',
+  'hr.don_gia_cong_doan.loai_da': '',
 };
 
 function chuyen_con(con: BangConSpec, dong: Dong, id_cha: string, ctx: NguCanh): BanGhi[] {
@@ -566,6 +572,12 @@ export function transform(
       }
       if (!bo && spec.sheet === 'BaoCaoNV') {
         bo = chuyen_bao_cao_nv(ban_ghi, ctx, bang.get(spec.dich) ?? []);
+      }
+      if (!bo && spec.sheet === 'KPI_Chot') {
+        bo = chuyen_bang_luong(ban_ghi, ctx, bang.get(spec.dich) ?? []);
+      }
+      if (!bo && spec.sheet === 'KPI_KT') {
+        bo = chuyen_kpi_ke_toan(ban_ghi, ctx, bang.get(spec.dich) ?? []);
       }
       if (bo) {
         tk.so_bo++;

@@ -138,16 +138,7 @@ export async function lenh_extract(tc: TuyChonExtract) {
 
   for (const [ten, cot] of Object.entries(SHEET_THAM_CHIEU)) {
     const s = sheets.get(ten);
-    const thieu = s ? cot.filter((c) => !s.cot.includes(c)) : [];
     // Sheet bàn giao chỉ để cảnh báo ở transform; vắng thì không mất gì.
-    if ((!s || thieu.length > 0) && ten === 'KPI_Chot') {
-      issues.them({
-        muc_do: 'canh_bao',
-        bang: ten,
-        ma_loi: s ? 'thieu_cot' : 'thieu_sheet',
-        thong_diep: 'Phiếu chi từ đề xuất hoặc lương sẽ không được đánh dấu nguồn',
-      });
-    }
     if (!s) continue;
     const dong = s.dong.map((d) => Object.fromEntries(cot.map((c) => [c, d[c] ?? ''])));
     const sha = ghi_csv(path.join(tc.ra, `${ten}.csv`), [...cot], dong);
