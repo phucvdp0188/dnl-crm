@@ -15180,7 +15180,8 @@ export interface components {
                 dinh_muc: number;
                 vuot: boolean;
                 khong_tinh: boolean;
-                tien_cong_doan: number[];
+                /** @description Null khi người gọi không xem được lương người đó. */
+                tien_cong_doan: (number | null)[];
                 cong_doan: {
                     xong: boolean;
                     ngay: string;
@@ -15197,7 +15198,7 @@ export interface components {
                     id: string;
                     ten_dv: string;
                     so_luong: number;
-                    hoa_hong: number;
+                    hoa_hong: number | null;
                     thanh_tien: number;
                     gt: boolean;
                 }[];
@@ -15219,7 +15220,7 @@ export interface components {
                         khong_3p: boolean;
                         ty_le: number;
                         huong: number;
-                        tien: number;
+                        tien: number | null;
                         phan_viec: string[];
                         chinh: boolean;
                     }[];
@@ -15229,7 +15230,7 @@ export interface components {
                         code: string;
                         ho_ten: string;
                         khong_3p: boolean;
-                        tien: number;
+                        tien: number | null;
                         ghi_tay: boolean;
                         doanh_thu: number;
                     } | null;
@@ -15396,6 +15397,8 @@ export interface components {
             };
             data: {
                 nhan_vien: components["schemas"]["PayStaff"];
+                /** @description Được đặt mức của người này (không tự đặt cho mình, trừ Admin). */
+                sua: boolean;
                 muc: number;
                 tu: string;
                 rieng: boolean;

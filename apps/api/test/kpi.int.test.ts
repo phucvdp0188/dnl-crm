@@ -1,7 +1,14 @@
 import { ngay_viet_nam } from '@dnl/domain';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { congViec, duAn, thanhToan, thongBao } from '../src/db/schema/index.js';
+import {
+  congViec,
+  duAn,
+  rolePermissions,
+  thanhToan,
+  thongBao,
+  users,
+} from '../src/db/schema/index.js';
 import { createCrmWorld, type CrmWorld, type Res } from './support/crm.js';
 import { expectSchema } from './support/openapi.js';
 
@@ -227,6 +234,18 @@ describe('KPI kế toán', () => {
     const cd = hopLe('AccountingKpiSettings', await w.call('NV1', 'GET', '/v1/accounting-kpi/settings')); // prettier-ignore
     expect(await ma('QL', 'PUT', '/v1/accounting-kpi/settings', { body: cd })).toBe(403);
     hopLe('BonusLevelList', await w.call('NV1', 'GET', '/v1/accounting-kpi/bonus-levels'));
+    // Người không phải Admin được cấp CAIDAT (ma trận lệch) vẫn không tự đặt mức của mình.
+    const [{ roleId }] = (await w.tdb.db
+      .select({ roleId: users.roleId })
+      .from(users)
+      .where(eq(users.id, w.id.QL!))) as [{ roleId: number }];
+    const cap = { roleId, permissionCode: 'CAIDAT' };
+    await w.tdb.db.insert(rolePermissions).values(cap);
+    const minh = { nhan_vien_id: w.id.QL, tu: KY, muc: 9_000_000 };
+    expect(await ma('QL', 'PUT', '/v1/accounting-kpi/bonus-levels', { body: minh })).toBe(403);
+    await w.tdb.db
+      .delete(rolePermissions)
+      .where(and(eq(rolePermissions.roleId, roleId), eq(rolePermissions.permissionCode, 'CAIDAT')));
     const muc = { nhan_vien_id: w.id.NV1, tu: KY, muc: 9_000_000 };
     expect(await ma('NV1', 'PUT', '/v1/accounting-kpi/bonus-levels', { body: muc })).toBe(403);
     const sau = hopLe('AccountingKpi', await w.call('NV1', 'GET', kt('NV1')));
@@ -254,5 +273,65 @@ describe('hiệu suất, thẻ KPI dự án', () => {
     expect(await ma('NV3', 'GET', url)).toBe(404);
     expect(await ma('KHA', 'GET', url)).toBe(403);
     expect(await ma('NV3', 'PATCH', url, { body: { so_loi_hs: 1 }, version: d!.version })).toBe(404); // prettier-ignore
+  });
+
+  it('thẻ KPI: số tiền chỉ cho người xem được lương người đó', async () => {
+    const [d] = await w.tdb.db.select().from(duAn).where(eq(duAn.code, 'DA90001'));
+    const url = `/v1/projects/${d!.id}/kpi`;
+    const nhom = hopLe('PayRuleList', await w.call('AD', 'GET', '/v1/pay-settings/3p')).data.find(
+      (r: { loai: string }) => r.loai === 'nhom_p3',
+    ).ma;
+    const ma_nv = async (x: string) =>
+      (await w.tdb.db.select().from(users).where(eq(users.id, w.id[x]!)))[0]!.code;
+    const [nv1, nv2] = [await ma_nv('NV1'), await ma_nv('NV2')];
+    await w.tdb.db
+      .update(duAn)
+      .set({ thanhVien: [w.id.NV2!], nhomP3: nhom, chiaP3: `${nv1}=60; ${nv2}=40` })
+      .where(eq(duAn.id, d!.id));
+
+    const xem = async (who: string) => hopLe('ProjectKpi', await w.call(who, 'GET', url));
+    const tien = (b: Awaited<ReturnType<typeof xem>>, code: string) =>
+      b.p3.du_an.chia.find((x: { code: string }) => x.code === code).tien;
+
+    // NV2 là thành viên: thấy phần của mình, không thấy của NV1.
+    const cuaNv2 = await xem('NV2');
+    expect(typeof tien(cuaNv2, nv2)).toBe('number');
+    expect(tien(cuaNv2, nv1)).toBeNull();
+    expect(cuaNv2.ho_so.tien_cong_doan).toEqual([null, null, null, null]);
+    expect(cuaNv2.sua).toBe(false);
+    // TN1 xem được lương cấp dưới; Admin tất cả.
+    for (const who of ['TN1', 'AD']) {
+      const b = await xem(who);
+      expect(typeof tien(b, nv1), who).toBe('number');
+      expect(typeof tien(b, nv2), who).toBe('number');
+      expect(b.ho_so.tien_cong_doan[0], who).toBe(60_000);
+    }
+  });
+
+  it('người có phần trên hồ sơ không tự sửa đầu vào lương', async () => {
+    const hienTai = async () =>
+      (await w.tdb.db.select().from(duAn).where(eq(duAn.code, 'DA90001')))[0]!;
+    const d = await hienTai();
+    const url = `/v1/projects/${d.id}/kpi`;
+    const sua = async (who: string, path: string, body: object) =>
+      ma(who, 'PATCH', path, { body, version: (await hienTai()).version });
+
+    // NV1: quản lý dự án và phụ trách hồ sơ.
+    expect(hopLe('ProjectKpi', await w.call('NV1', 'GET', url)).sua).toBe(false);
+    expect(await sua('NV1', url, { ngay_thu_du: `${KY}-20` })).toBe(403);
+    expect(await sua('NV1', `/v1/projects/${d.id}`, { ngay_nhan_hs: `${KY}-03` })).toBe(403);
+    // Gửi lại giá trị cũ không phải là sửa.
+    expect(await sua('NV1', `/v1/projects/${d.id}`, { ngay_nhan_hs: d.ngayNhanHs })).toBe(200);
+
+    // QL không có phần: sửa được, nhưng không tự thêm mình.
+    expect(await sua('QL', url, { ngay_thu_du: `${KY}-20` })).toBe(200);
+    const chia = { chia_p3: [{ nhan_vien_id: w.id.QL, ty_le: 100 }] };
+    expect(await sua('QL', url, chia)).toBe(403);
+    expect(await sua('QL', url, { nguoi_chot: w.id.QL })).toBe(403);
+    expect(await sua('QL', `/v1/projects/${d.id}`, { phu_trach_hs: w.id.QL })).toBe(403);
+    const sau = await hienTai();
+    expect([sau.chiaP3, sau.nguoiChot, sau.phuTrachHs]).toEqual([d.chiaP3, null, d.phuTrachHs]);
+
+    expect(await sua('AD', url, { nguoi_chot: w.id.QL })).toBe(200);
   });
 });

@@ -215,6 +215,17 @@ describe('mức thưởng riêng', () => {
     ]);
   });
 
+  it('không tự đặt hay bỏ mức của mình, trừ Admin', () => {
+    const minh = { ...p, nguoi: 'u1', thang_da_chot: [] };
+    expect(() => doi_muc_thuong(cd, minh)).toThrow('của chính mình');
+    expect(() => doi_muc_thuong(cd, { ...minh, muc: '' })).toThrow('của chính mình');
+    expect(doi_muc_thuong({ ...cd, la_admin: true }, minh)).toContainEqual({
+      nguoi: 'u1',
+      tu: '2027-01',
+      muc: 4000000,
+    });
+  });
+
   it('chặn thiếu quyền, sai tháng, tháng đã chốt', () => {
     expect(() => doi_muc_thuong(nguoi(), p)).toThrow('quyền đổi mức thưởng');
     expect(() => doi_muc_thuong(cd, { ...p, tu: '' })).toThrow('Chọn tháng áp dụng.');

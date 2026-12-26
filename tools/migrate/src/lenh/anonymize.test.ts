@@ -328,3 +328,52 @@ describe('cột ngoài SCHEMA (đối chiếu 3.16.30, A8)', () => {
     expect(JSON.stringify(issues.ds)).not.toContain('SERIAL-THAT');
   });
 });
+
+describe('phiếu chi lương nhập tay trong sổ thu chi', () => {
+  const phieu = (MaTT: string, o: Record<string, string>) => ({
+    MaTT,
+    Loai: 'Chi',
+    SoTien: '12345000',
+    DoiTuong: 'Khác',
+    MaDon: '',
+    DanhSachCN: '',
+    KhoanMuc: '',
+    GhiChu: '',
+    TenDoiTuong: 'Người Bí Mật',
+    ...o,
+  });
+  const kq = an_danh(
+    new Map([
+      sheet('ThanhToan', [
+        phieu('PT000001', { DoiTuong: 'Nhân viên' }),
+        phieu('PT000002', { KhoanMuc: 'Lương chị Bí Mật', SoTien: '7.500.000' }),
+        phieu('PT000003', { KhoanMuc: 'Lương & phụ cấp' }),
+        phieu('PT000004', { KhoanMuc: 'Thuê văn phòng' }),
+        phieu('PT000005', { DoiTuong: 'Nhân viên' }),
+        phieu('PT000006', { GhiChu: 'Chi lương', MaDon: 'DH000001' }),
+      ]),
+      sheet('DeXuat', [{ MaDX: 'DX0001', MaTT: 'PT000005' }]),
+    ]),
+    KHOA,
+    'matkhau-thu-123',
+    new SoIssue('anonymize'),
+  );
+  const [nv, tu_do, goi_y, khac, cua_de_xuat, cua_don] = kq.get('ThanhToan')!.dong;
+
+  it('thay số tiền và thông tin nhận diện', () => {
+    for (const d of [nv!, tu_do!, goi_y!]) {
+      expect(d.SoTien, d.MaTT).not.toBe('12345000');
+      expect(d.SoTien).toMatch(/^\d+000$/);
+      expect(d.TenDoiTuong).not.toContain('Bí Mật');
+    }
+    expect(tu_do!.SoTien).toHaveLength(7);
+    expect(tu_do!.KhoanMuc).not.toContain('Bí Mật');
+    expect(goi_y!.KhoanMuc).toBe('Lương & phụ cấp');
+    // Cùng số gốc → cùng số giả, để tổng theo chứng từ vẫn khớp.
+    expect(goi_y!.SoTien).toBe(nv!.SoTien);
+  });
+
+  it('phiếu không liên quan, phiếu có chứng từ gốc giữ số', () => {
+    for (const d of [khac!, cua_de_xuat!, cua_don!]) expect(d.SoTien, d.MaTT).toBe('12345000');
+  });
+});
