@@ -29,6 +29,7 @@ import { locTuThe } from '../dashboard/bo-loc';
 import { api, lay } from '../../lib/api';
 import { luaChon, ngay, nhan, tien } from '../../lib/dinh-dang';
 import { useDanhSach, useDichVu, useMe, useNhanVien, useQuyen, useTre } from '../../lib/hooks';
+import { NutGuiKhaoSat } from '../khao-sat/gui';
 import { mangRieng, tabViecDinhKy } from '../viec-dinh-ky/quy-tac';
 import type { S } from '../../lib/kieu';
 import { TheDichVuKhach } from './dich-vu';
@@ -302,6 +303,12 @@ export function ChiTietKhach({ id }: { id: string }) {
                 <NutHop nut="Sửa" ten="Sửa khách hàng">
                   {(dong) => <FormKhach k={k} xong={dong} />}
                 </NutHop>
+              ) : null}
+              {coQuyen('KH_XEM') ? (
+                <NutGuiKhaoSat
+                  nut="Khảo sát"
+                  khach={{ id: k.id, nhan: `${k.code} · ${k.ten_dn ?? ''}` }}
+                />
               ) : null}
               {coChungTu ? (
                 <Link className="nut" href={`/document-checklists?khach_hang_id=${k.id}`}>
