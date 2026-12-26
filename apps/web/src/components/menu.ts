@@ -84,6 +84,9 @@ export const MENU: MucMenu[] = [
     nhom: 'Triển khai',
     quyen: ['BG_NV', 'BG_KH'],
   },
+  { href: '/performance', ten: 'Hiệu suất', icon: 'bao_cao', nhom: 'Triển khai' },
+  { href: '/pay-sheets', ten: 'KPI & thù lao', icon: 'tien', nhom: 'Triển khai' },
+  { href: '/accounting-kpi', ten: 'KPI kế toán', icon: 'bao_cao', nhom: 'Triển khai' },
   { href: '/receivables', ten: 'Công nợ', icon: 'tien', nhom: 'Tài chính', quyen: 'CN_XEM' },
   { href: '/partners', ten: 'Đối tác', icon: 'toa', nhom: 'Tài chính', quyen: 'DT_QL' },
   {

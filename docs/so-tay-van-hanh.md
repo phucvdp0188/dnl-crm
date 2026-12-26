@@ -745,8 +745,8 @@ và không tính vào bảng dưới.
 | Thước đo | Đã xong | Tổng | Tỷ lệ |
 | --- | ---: | ---: | ---: |
 | Hạng mục kế hoạch **trước chuyển hẳn** | 28 | 30 | **93%** |
-| Toàn bộ hạng mục kế hoạch | 31 | 43 | 72% |
-| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 164 | 216 dòng | khoảng 76% |
+| Toàn bộ hạng mục kế hoạch | 33 | 43 | 77% |
+| Tính năng theo đặc tả 36 menu (một phần tính nửa điểm) | khoảng 170 | 216 dòng | khoảng 79% |
 
 "Hạng mục" là một phiên `Kxx` hoặc một lát tích hợp. Các hạng mục nặng nhẹ khác nhau nên tỷ lệ chỉ để theo dõi, không phải
 ước tính thời gian. Đang làm, đã mở PR chưa merge, hoặc làm một phần chưa tính là xong (lát g tính từ khi PR S68 merge). Phiên S52 (API Tổng quan bổ sung) và S70–S78 (giao diện, khối PDF, bộ mẫu và lệnh nạp, trình bày PDF, thông tin công ty) là việc thêm ngoài kế hoạch gốc, không tính vào bảng. Dòng 36 menu đếm theo dấu ✅ 🟡 ❌ trong [`doi-chieu-36-menu.md`](doi-chieu-36-menu.md), do từng phiên tự cập nhật (đọc mã, chưa nghiệm thu).
@@ -759,13 +759,15 @@ và không tính vào bảng dưới.
 | 2. Đợt B phần đầu | Cài đặt, bán hàng, công nợ | 6/6: K12–K17 | Hết (xem việc còn treo ở 8.4) | Có (menu 11 đã làm ở K14, K15) |
 | 3. Tích hợp | Email, website, Zalo | 8/9: lát x, a, b, c, d, e, f, g | **1:** h (chuyển hẳn; S69 mới chuẩn bị runbook) | Có |
 | 4. Đợt B phần sau | Đối tác, người giới thiệu, thu chi, lãi lỗ | 4/4: K18–K21 | Hết | Có (chốt 2026-12-24) |
-| 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 3/13: K22, K23, K24 | **10:** K25–K31, K33–K35 (K30 đang làm) | Không (K32 đã bỏ) |
+| 5. Đợt C | Đề xuất, bàn giao, KPI và lương, khảo sát, hướng dẫn, đọc tờ khai, ZNS | 5/13: K22–K26 | **8:** K27–K31, K33–K35 (K27 đã mở PR, K30 đang làm) | Không (K32 đã bỏ) |
 
 K33 (trong chặng 5) đã rút khỏi phạm vi bắt buộc trước chuyển hẳn, làm sau (chủ dự án chốt 2026-12-23, câu M1 của [`runbook-cutover.md`](runbook-cutover.md)).
 
 K22 (đề xuất nội bộ, menu 18; S88): ngày 2026-12-25 chủ dự án yêu cầu làm ngay. K22 **không** vì thế thành điều kiện chuyển hẳn. API, domain, ETL, web (S95) đã merge. Xem [`handover/S88.md`](handover/S88.md), [`handover/S91.md`](handover/S91.md), [`handover/S95.md`](handover/S95.md).
 
 K23 (báo cáo công việc, bàn giao, menu 25, 26; S93): API, domain, ETL, web (S99) đã merge. Staging cần `db:migrate` (0035, 0036). K23 không thành điều kiện chuyển hẳn. Xem [`handover/S93.md`](handover/S93.md), [`handover/S99.md`](handover/S99.md).
+
+K25–K27 (hiệu suất, KPI, lương, menu 19–21): domain, API, ETL (S105), web (S106). Staging cần `db:migrate` (0039, 0040). Không thành điều kiện chuyển hẳn; KPI, lương vẫn làm tay vài tháng đầu. Xem [`handover/S105.md`](handover/S105.md), [`handover/S106.md`](handover/S106.md).
 
 Đối chiếu mã 3.16.30 (S94): công thức tiền không đổi; chỗ chặn chuyển hẳn A1–A5, A8 đã sửa (S96, S98); A6 để K35; A10–A13 ghi vào runbook chuyển hẳn (chưa làm).
 
@@ -791,6 +793,7 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 
 - Deploy lại staging (đến PR #154): build lại `api`, `web`, `migrate`, chạy `db:migrate` (đến 0037) và `db:seed`. Sau deploy, nhập thông tin công ty và logo ở Cài đặt → Công ty, rồi tải thử báo giá và một hợp đồng. Bộ mẫu đã nạp ngày 2026-12-23.
 - Sau S95, S99: bấm thử Đề xuất, Báo cáo công việc, Bàn giao trên staging bằng tài khoản Kế toán, Nhân viên, Quản lý, Admin. Lập biên bản bàn giao **trước** khi khóa tài khoản người nghỉ. Còn thiếu: xuất Excel ba danh sách, ô "BC nhân viên" trên Tổng quan, khách xem biên bản trên cổng ([`handover/S99.md`](handover/S99.md)).
+- Sau S106: bấm thử Hiệu suất, KPI & thù lao, KPI kế toán trên staging bằng tài khoản Nhân viên, TN, Admin; đối chiếu một kỳ lương với hệ cũ trước khi dùng (C13); quyết các điểm quyền lương ở [`handover/S105.md`](handover/S105.md).
 - Sau S96, S98: chạy ETL trên file export đã ẩn danh (mới thử dữ liệu giả); xem lại điều 10.3 trong mẫu hợp đồng sau khi nạp.
 - Rà soát trước vận hành (S80): danh sách việc xếp nhóm, đề xuất chia phiên và việc của chủ dự án ở [`ra-soat-truoc-van-hanh.md`](ra-soat-truoc-van-hanh.md).
 - Chốt 2026-12-24: xây K18–K21 trước ngày chuyển hẳn (thu chi, hoa hồng, đối tác); KPI, lương vẫn làm tay vài tháng đầu.
