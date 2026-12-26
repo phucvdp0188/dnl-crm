@@ -212,6 +212,8 @@ test('dự án và công việc: sửa bằng giao diện', async ({ page, playw
   await o(f, 'Lý do sửa doanh thu').fill('Thỏa thuận lại với khách');
   await f.getByLabel('Kết luận').fill('Kết luận e2e');
   await nut(f, 'Lưu dự án').click();
+  // Hộp thoại đóng sau khi các truy vấn tải lại xong; ô nhập trong hộp còn chứa cùng chữ.
+  await expect(f).toHaveCount(0);
   await expect(h1(page)).toContainText('Dự án e2e đã đổi');
   await expect(page.getByText('Thỏa thuận lại với khách')).toBeVisible();
   await expect(page.getByText('Kết luận e2e')).toBeVisible();

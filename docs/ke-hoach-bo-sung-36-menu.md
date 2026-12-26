@@ -238,7 +238,7 @@ Sau merge (chủ dự án):
 
 **K25–K27 – KPI**
 - [x] Kết quả chuẩn theo C13 khớp từng cột, gồm làm tròn; NV không áp dụng 3P; nhóm việc không phát sinh.
-- [x] Đổi đầu vào sau chốt không đổi kết quả; NV chỉ xem phiếu của mình.
+- [x] Đổi đầu vào sau chốt không đổi kết quả; NV chỉ xem phiếu của mình. (web S106, `e2e/kpi.spec.ts`; chưa đối chiếu kỳ thật)
 
 **K28 / K29 – Khảo sát**
 - [ ] Link hết hạn, trả lời hai lần, điểm thấp báo đúng người; không lộ dữ liệu khách khác.

@@ -25,6 +25,8 @@ export const TRANG_CAI_DAT = [
   { href: '/settings/jobs', ten: 'Việc tự động', canQuyen: true },
   { href: '/settings/approval-workflows', ten: 'Quy trình duyệt', canQuyen: false },
   { href: '/settings/work-board', ten: 'Cột Bảng việc', canQuyen: true },
+  { href: '/settings/pay', ten: 'Lương 3P, đơn giá', canQuyen: true },
+  { href: '/settings/accounting-kpi', ten: 'KPI kế toán', canQuyen: true },
   { href: '/settings/services', ten: 'Dịch vụ và giá', canQuyen: true },
   { href: '/settings/project-templates', ten: 'Mẫu dự án', canQuyen: true },
   { href: '/settings/document-templates', ten: 'Mẫu văn bản', canQuyen: true },

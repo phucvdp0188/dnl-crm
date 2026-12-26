@@ -35,6 +35,7 @@ import { FormViec } from '../tasks/form';
 import { FormSuaDuAn } from './form-sua';
 import { DongThoiGianDuAn } from './dong-thoi-gian';
 import { FormDuAn } from './form';
+import { TheKpiDuAn } from './the-kpi';
 import { coNhanCamKet, conLai } from './quy-tac';
 import { bangXuatDuAn } from './xuat';
 
@@ -243,6 +244,7 @@ export function ChiTietDuAn({ id }: { id: string }) {
                 <BangViec rows={viec.rows} />
                 <TaiThem q={viec} />
               </The>
+              <TheKpiDuAn id={p.id} />
               <DongThoiGianDuAn rows={viec.rows} />
               <TraoDoi loai="du_an" id={p.id} />
             </div>

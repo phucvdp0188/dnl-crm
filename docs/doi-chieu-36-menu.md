@@ -8,6 +8,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 - **Mã đối chiếu:** `origin/main` tại `6ac1b93` (sau PR #82). Đối chiếu bằng cách **đọc mã**, không chạy app, không bấm thử, không đọc dữ liệu khách. Nhãn ✅ nghĩa là "có mã", chưa phải "đã nghiệm thu".
 - **Cập nhật S80 (2026-12-24, `5afa5c3`):** sửa các dòng đã cũ (menu 02, 08, 10, 24, 34) và đếm lại bảng tổng hợp. Danh sách tính năng chưa làm và mức ảnh hưởng: [`ra-soat-truoc-van-hanh.md`](ra-soat-truoc-van-hanh.md).
 - **Cập nhật S92 (2026-12-25, `8bda32b`):** các dòng menu 18, 28–31 đã được phiên S82–S90 ghi; sửa dòng menu 30 sau S90 và đếm lại số tổng. Menu 18 mới có API, web đang làm. Web menu 18 xong ở S95 (menu 18 lên "Phần lớn đã có", số tổng đã đếm lại).
+- **Cập nhật S106 (2026-12-26):** menu 19–21 sau API (S105) và web (S106), đếm lại số tổng.
 - **Trạng thái:** ✅ đã có · 🟡 một phần · ❌ thiếu. "Chỉ DB" = có bảng/cột (và ETL nếu tab cũ đã chuyển) nhưng chưa có API/web.
 - **Viết tắt đường dẫn:**
 
@@ -24,7 +25,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **22 phần lớn đã có, 8 một phần, 6 chưa có**. Đếm theo dòng trong các bảng dưới: 149 ✅, 35 🟡, 32 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **23 phần lớn đã có, 8 một phần, 5 chưa có**. Đếm theo dòng trong các bảng dưới: 152 ✅, 36 🟡, 28 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
@@ -46,9 +47,9 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 16 | Công việc | 13 | 0 | 1 | Phần lớn đã có |
 | 17 | Dự án | 5 | 3 | 0 | Phần lớn đã có |
 | 18 | Đề xuất nội bộ | 2 | 1 | 0 | Phần lớn đã có |
-| 19 | Hiệu suất | 0 | 1 | 1 | Một phần |
-| 20 | KPI & thù lao | 0 | 0 | 2 | Chưa có |
-| 21 | KPI kế toán | 0 | 1 | 1 | Một phần |
+| 19 | Hiệu suất | 0 | 2 | 0 | Một phần |
+| 20 | KPI & thù lao | 1 | 1 | 0 | Một phần |
+| 21 | KPI kế toán | 2 | 0 | 0 | Phần lớn đã có |
 | 22 | Hồ sơ & dữ liệu | 6 | 3 | 3 | Một phần |
 | 23 | Báo cáo & phê duyệt | 4 | 1 | 0 | Phần lớn đã có |
 | 24 | Trao đổi với khách | 0 | 1 | 0 | Một phần |
@@ -305,22 +306,22 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Chọn kỳ, bảng theo NV, truy việc nguồn, Excel | ❌ | chỉ có điểm Bảng việc (`ops.diem_bang_viec`) và khối lượng việc trên Tổng quan |
+| Chọn kỳ, bảng theo NV, truy việc nguồn, Excel | 🟡 | `GET /v1/performance` (S105), web `/performance` (S106); chưa truy được việc nguồn (API không trả) |
 | Giữ hạn gốc/hạn áp dụng, người làm tại mốc xong, số lần trả | 🟡 | có `so_lan_tra_lai`, `lich_su_duyet`; không lưu hạn gốc riêng |
 
 ### 20. KPI & thù lao
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Chấm công & lỗi; phiếu lương 3P; P1/P2/P3, phụ cấp, chuyên cần, đơn lẻ, KPI, gross, khấu trừ, thực lĩnh, treo | ❌ | không có; `CH_Luong3P`, `NV_CheDo`, `L3P_CongThang`, `CH_ThuLaoPL` chưa chuyển |
-| Chốt nhóm, khóa kỳ, phiên bản công thức, Excel | ❌ | chỉ mã quyền `KPI_*` |
+| Chấm công & lỗi; phiếu lương 3P; P1/P2/P3, phụ cấp, chuyên cần, đơn lẻ, KPI, gross, khấu trừ, thực lĩnh, treo | ✅ | API, ETL (S105), web `/pay-sheets`, `/settings/pay` (S106); chưa đối chiếu một kỳ thật (C13) |
+| Chốt nhóm, khóa kỳ, phiên bản công thức, Excel | 🟡 | chốt, mở chốt, chi, xuất Excel (S105, S106); chưa hiện phiên bản công thức |
 
 ### 21. KPI kế toán
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Điểm theo nhóm việc, trọng số nhóm, chất lượng | 🟡 | `D/bang-viec.ts`, `/v1/work-board/config`, chốt `diem_bang_viec` |
-| Công thức thù lao, mức thưởng từng người, loại, thù lao, trạng thái, màn riêng | ❌ | `KPI_Chot`, `KPI_KT` chưa chuyển |
+| Điểm theo nhóm việc, trọng số nhóm, chất lượng | ✅ | `/v1/accounting-kpi` (S105), web `/accounting-kpi` (S106); danh sách việc trễ, bị trả còn trống |
+| Công thức thù lao, mức thưởng từng người, loại, thù lao, trạng thái, màn riêng | ✅ | như trên, cài đặt `/settings/accounting-kpi`; chưa đối chiếu một kỳ thật (C13) |
 
 ### 22. Hồ sơ & dữ liệu
 
