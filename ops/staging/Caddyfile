@@ -8,11 +8,13 @@
 # Caddy tự xin và tự gia hạn chứng chỉ Let's Encrypt. Điều kiện:
 #   - bản ghi DNS A của {$STAGING_HOST} đã trỏ về IP máy này;
 #   - cổng 80 và 443 mở ra Internet (ufw allow 80,443).
-# Che bí mật trong log (link công khai gửi khách: ai có token là mở được). Dùng cho MỌI logger:
+# Che bí mật (link công khai gửi khách: ai có token là mở được) và dữ liệu cá nhân trong log. Dùng cho MỌI logger:
 # log truy cập của site và log mặc định (lỗi proxy, 502… cũng ghi nguyên request).
 # Regexp trên URL thay bằng `:token`:
 #   1. đoạn sau tiền tố của trang/API công khai, kể cả token bị cắt cụt;
-#   2. giá trị `code`, `state` (callback OAuth Zalo);
+#   2. giá trị `code`, `state` (callback OAuth Zalo), `token` (push token), `q` (tên, SĐT, MST,
+#      email khách), `actor` (username), `nha_cung_cap`, và query lồng sau `%3F` trong `tiep`.
+#      Route thêm tham số mang dữ liệu cá nhân thì thêm tên vào đây;
 #   3. mọi chuỗi từ 43 ký tự base64url (dạng token của `sales/public-link.ts`), phòng route mới.
 # Header bị xóa hết (Referer, Next-Router-State-Tree, Location… đều chứa URL); chỉ ghi lại
 # User-Agent và Referer đã che bằng `log_append`.
@@ -21,8 +23,8 @@
 	format filter {
 		wrap console
 		fields {
-			request>uri regexp `(?i)(/(?:v1/public/(?:quotes|reconciliations|reports|surveys)|bao-gia|doi-chieu|duyet-bao-cao|khao-sat)/)[^/?#:]+|([?&](?:code|state)=)[^&#]+|[A-Za-z0-9_-]{43,}` `${1}${2}:token`
-			referer regexp `(?i)(/(?:v1/public/(?:quotes|reconciliations|reports|surveys)|bao-gia|doi-chieu|duyet-bao-cao|khao-sat)/)[^/?#:]+|([?&](?:code|state)=)[^&#]+|[A-Za-z0-9_-]{43,}` `${1}${2}:token`
+			request>uri regexp `(?i)(/(?:v1/public/(?:quotes|reconciliations|reports|surveys)|bao-gia|doi-chieu|duyet-bao-cao|khao-sat)/)[^/?#:]+|([?&](?:code|state|q|actor|token|nha_cung_cap)=|[?&]tiep=[^&#]*?%3F)[^&#]+|[A-Za-z0-9_-]{43,}` `${1}${2}:token`
+			referer regexp `(?i)(/(?:v1/public/(?:quotes|reconciliations|reports|surveys)|bao-gia|doi-chieu|duyet-bao-cao|khao-sat)/)[^/?#:]+|([?&](?:code|state|q|actor|token|nha_cung_cap)=|[?&]tiep=[^&#]*?%3F)[^&#]+|[A-Za-z0-9_-]{43,}` `${1}${2}:token`
 			request>headers delete
 			resp_headers delete
 		}

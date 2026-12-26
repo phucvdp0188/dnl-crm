@@ -1,10 +1,10 @@
 /**
- * Kiểm Caddy không ghi token link công khai vào log. Chạy trên máy dev (cần Docker):
+ * Kiểm Caddy không ghi token link công khai và dữ liệu cá nhân trong query vào log. Chạy trên máy dev (cần Docker):
  *
  *   node ops/staging/kiem-che-token.mjs [đường dẫn Caddyfile]
  *
  * Dựng đúng `ops/staging/Caddyfile` với STAGING_HOST=localhost và một upstream giả (`api`, `web`),
- * gửi token GIẢ qua mọi đường (URL, Referer, header Next, Location, cổng 80, upstream tắt = 502),
+ * gửi giá trị GIẢ qua mọi đường (URL, Referer, header Next, Location, cổng 80, upstream tắt = 502),
  * rồi soát `docker logs`. Container, mạng riêng, cổng ngẫu nhiên trên 127.0.0.1; tự dọn.
  */
 import { spawnSync } from 'node:child_process';
@@ -25,7 +25,17 @@ const TOKEN = 'TokenGia_khong-that_0123456789abcdefghijklm';
 const TOKEN_CUT = TOKEN.slice(0, 20); // link bị ứng dụng thư cắt cụt
 const CODE = 'maOauthGia123';
 const STATE = 'trangThaiGia456';
+// Dữ liệu cá nhân giả trong query, mã hóa như trình duyệt gửi.
+const TEN = encodeURIComponent('Nguyễn Văn Giả');
+const SDT = '0900000000';
+const MST = '0300000000';
+const EMAIL = encodeURIComponent('khach.gia@example.test');
+const USERNAME = 'nv.gia';
+const PUSH = encodeURIComponent('ExponentPushToken[pushGia123]');
+const NCC = 'NccGiaABC';
+const LONG = 'tuKhoaLongGia';
 const BI_MAT = [TOKEN, TOKEN_CUT, TOKEN.slice(-20), CODE, STATE];
+BI_MAT.push(TEN, SDT, MST, EMAIL, USERNAME, PUSH, NCC, LONG);
 
 const DUONG_DAN = [
   `/bao-gia/${TOKEN}`,
@@ -44,6 +54,15 @@ const DUONG_DAN = [
   `/trang-moi-chua-khai/${TOKEN}`,
   `/login?next=%2Fbao-gia%2F${TOKEN}`,
   `/v1/integrations/zalo/oauth/callback?code=${CODE}&state=${STATE}`,
+  `/v1/customers?q=${TEN}&limit=20`,
+  `/v1/search?q=${SDT}`,
+  `/v1/customers.csv?ky=2026-12&q=${MST}`,
+  `/v1/contacts?limit=20&Q=${EMAIL}`,
+  `/v1/audit-log?actor=${USERNAME}&limit=50`,
+  `/v1/me/push-tokens?token=${PUSH}`,
+  `/v1/vendor-orders?nha_cung_cap=${NCC}`,
+  `/login?tiep=%2Fcustomers%3Fq%3D${LONG}`,
+  `/login?tiep=%2Fwork-board`,
 ];
 
 const HEADER = {
@@ -135,6 +154,7 @@ try {
     (await goi('https', c443, `/bao-gia/${TOKEN}`, { 'x-kiem-chuyen': '1' })) === 308,
     'không chuyển hướng 308',
   );
+  await goi('https', c443, '/v1/referer', { referer: `https://localhost/customers?q=${SDT}` });
   for (const d of DUONG_DAN) await goi('http', c80, d);
   docker('rm', '-f', `${ten}-gia`);
   for (const d of DUONG_DAN) kiem((await goi('https', c443, d)) >= 500, `upstream tắt: ${d}`);
@@ -157,6 +177,16 @@ try {
     '/v1/public/surveys/:token:respond',
     '/trang-moi-chua-khai/:token',
     '/oauth/callback?code=:token&state=:token',
+    // Tên tham số, đường dẫn và tham số thường phải còn để gỡ lỗi.
+    '/v1/customers?q=:token&limit=20',
+    '/v1/customers.csv?ky=2026-12&q=:token',
+    '/v1/contacts?limit=20&Q=:token',
+    '/v1/audit-log?actor=:token&limit=50',
+    '/v1/me/push-tokens?token=:token',
+    '/v1/vendor-orders?nha_cung_cap=:token',
+    '/login?tiep=%2Fcustomers%3F:token',
+    '/login?tiep=%2Fwork-board',
+    'https://localhost/customers?q=:token',
   ];
   for (const s of phai_co) {
     kiem(
@@ -189,4 +219,4 @@ if (loi.length) {
   console.error(`FAIL (${loi.length}):\n- ${loi.join('\n- ')}`);
   process.exit(1);
 }
-console.log('PASS: log Caddy không còn token, code, state.');
+console.log('PASS: log Caddy không còn token, code, state, dữ liệu cá nhân trong query.');

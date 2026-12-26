@@ -883,7 +883,7 @@ docker compose -f compose.staging.yaml logs -f --tail 200 api
 | Mọi service, 1 giờ qua      | `docker compose -f compose.staging.yaml logs --since 1h --timestamps` |
 | Phản hồi 5xx của caddy      | `docker compose -f compose.staging.yaml logs caddy \| grep -E '\"status\": ?5[0-9]{2}'` |
 
-### 12.1 Token của link công khai trong log
+### 12.1 Token link công khai và dữ liệu cá nhân trong log
 
 Link báo giá, đối chiếu công nợ, duyệt báo cáo, khảo sát mang token ngay trong URL: ai có token là mở
 được. Caddy che trước khi ghi, cả log truy cập lẫn log lỗi (snippet `che_token` trong
@@ -891,6 +891,21 @@ Link báo giá, đối chiếu công nợ, duyệt báo cáo, khảo sát mang t
 
 - URL và Referer: token thành `:token`; `code`, `state` của callback Zalo cũng vậy. Mọi chuỗi từ 43 ký tự
   base64url đều bị che, kể cả ở route chưa khai.
+- Query mang dữ liệu cá nhân hoặc bí mật: giữ tên tham số, giá trị thành `:token` (bộ lọc chỉ có một chuỗi
+  thay thế). Ví dụ `/v1/customers?q=:token&limit=20`.
+
+  | Tham số         | Nội dung                                    |
+  | --------------- | ------------------------------------------- |
+  | `q`             | Ô tìm kiếm: tên, SĐT, MST, email khách      |
+  | `actor`         | Username nhân viên (lọc nhật ký)            |
+  | `nha_cung_cap`  | Tên nhà cung cấp nhập tự do                 |
+  | `token`         | Expo push token                             |
+  | `code`, `state` | Callback OAuth Zalo                         |
+  | `tiep`          | Giữ đường dẫn, chỉ che phần sau `%3F`       |
+
+  Các tham số khác (id, ngày, kỳ, trạng thái, phân trang, mã nội bộ) ghi nguyên. **Route thêm tham số mang
+  dữ liệu cá nhân** (ví dụ lọc theo SĐT) thì thêm tên vào cả hai dòng `regexp` của `che_token` và một ca vào
+  bài kiểm.
 - Header request và response không ghi. Còn lại: IP, method, host, đường dẫn đã che, status, thời gian,
   kích thước, `user_agent`, `referer`.
 - Để tìm một phiếu khi gỡ lỗi: dùng thời gian, IP, đường dẫn; phía hệ thống xem nhật ký thao tác. Không
@@ -906,7 +921,7 @@ node ops/staging/kiem-che-token.mjs
 
 Đạt khi dòng cuối là `PASS`.
 
-### 12.2 Xử lý log cũ đã chứa token (làm một lần khi nâng cấp lên bản có che token)
+### 12.2 Xử lý log cũ đã chứa token, query (làm một lần khi nâng cấp lên bản có che)
 
 1. Lấy mã mới rồi tạo lại container caddy. Log Docker cũ (`json-file`) bị xóa cùng container; chứng chỉ
    nằm ở volume `caddy-data` nên không phải xin lại. Site gián đoạn vài giây.
@@ -934,6 +949,8 @@ docker compose -f compose.staging.yaml logs caddy | grep bao-gia
 ```bash
 docker compose -f compose.staging.yaml exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "update sys.public_link set thu_hoi_luc = now() where thu_hoi_luc is null"'
 ```
+
+Log cũ cũng chứa giá trị query (`q`…); bước 1 và 3 xóa luôn.
 
 Callback Zalo (`code`, `state`) chỉ dùng được một lần và hết hạn nhanh, không cần xử lý thêm.
 
