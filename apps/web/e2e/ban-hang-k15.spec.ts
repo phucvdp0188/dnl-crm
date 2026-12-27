@@ -4,7 +4,19 @@
  */
 import { MA_TRAN_MAC_DINH, type MaVaiTro } from '@dnl/domain';
 import { expect, test } from '@playwright/test';
-import { Api, chon, dangNhap, dangNhapBang, hop, khop, nut, o, taoDon, UNG_VIEN } from './ho-tro';
+import {
+  Api,
+  chon,
+  dangNhap,
+  dangNhapBang,
+  hop,
+  khop,
+  nut,
+  o,
+  taoDon,
+  UNG_VIEN,
+  moMuc,
+} from './ho-tro';
 
 const h1 = (page: import('@playwright/test').Page) => page.getByRole('heading', { level: 1 });
 const duoi = () => Math.random().toString(36).slice(2, 7).toUpperCase();
@@ -16,7 +28,7 @@ test('tổng quan bán hàng: đổi kỳ, thẻ số, bảng', async ({ page, p
   await taoDon(admin, khach.id);
   await admin.dong();
   await dangNhap(page);
-  await page.getByRole('link', { name: 'Tổng quan bán hàng' }).first().click();
+  await (await moMuc(page, 'Tổng quan bán hàng')).click();
   await expect(h1(page)).toHaveText('Tổng quan bán hàng');
   await expect(
     page.getByRole('list', { name: 'Số chính' }).or(page.getByLabel('Số chính')),

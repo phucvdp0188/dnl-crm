@@ -4,7 +4,7 @@
  * File được đọc lại bằng exceljs rồi đối chiếu với chính API, dùng token của đúng người đang xuất.
  */
 import { expect, test } from '@playwright/test';
-import { Api, chon, dangNhap, dangNhapBang, khop, UNG_VIEN, locNhanh, xuat } from './ho-tro';
+import { Api, chon, dangNhap, dangNhapBang, khop, UNG_VIEN, locNhanh, xuat, moMuc } from './ho-tro';
 
 const dem = (v: string | number | null | undefined) => Number(v);
 
@@ -257,10 +257,7 @@ test.describe('danh sách hợp đồng, nhãn tab, nhãn nút khóa sổ', () =
   test('danh sách hợp đồng: lọc trạng thái, mở chi tiết', async ({ page, playwright }) => {
     const admin = await Api.dangNhap(playwright, 'admin');
     await dangNhap(page);
-    await page
-      .getByRole('navigation', { name: 'Menu chính' })
-      .getByRole('link', { name: 'Hợp đồng', exact: true })
-      .click();
+    await (await moMuc(page, 'Hợp đồng')).click();
     await expect(page).toHaveURL(/\/contracts$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Hợp đồng' })).toBeVisible();
     const hang = page.locator('table.bang tbody tr');

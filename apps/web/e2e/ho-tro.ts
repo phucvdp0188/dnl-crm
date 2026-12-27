@@ -248,3 +248,64 @@ export async function sqlE2e(cau: string, thamSo: unknown[] = []): Promise<void>
     await client.end();
   }
 }
+
+/** Menu N5 (S115): trên máy tính cột trái chỉ có trang của nhóm đang mở, nhóm chọn ở thanh trên. */
+const menuChinh = (page: Page) => page.getByRole('navigation', { name: 'Menu chính' });
+const tabNhom = (page: Page) =>
+  page.getByRole('navigation', { name: 'Nhóm menu' }).getByRole('link');
+
+async function chonTab(page: Page, i: number) {
+  const tab = tabNhom(page).nth(i);
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-current', 'true');
+}
+
+/** Liên kết menu tên `ten`: mở lần lượt các nhóm cho tới khi thấy. */
+export async function moMuc(page: Page, ten: string): Promise<Locator> {
+  const lk = menuChinh(page).getByRole('link', { name: ten, exact: true });
+  if (await lk.count()) return lk;
+  const so = await tabNhom(page).count();
+  for (let i = 0; i < so; i++) {
+    await chonTab(page, i);
+    if (await lk.count()) return lk;
+  }
+  throw new Error(`Không thấy mục menu "${ten}"`);
+}
+
+/** Số liên kết menu tên `ten` qua mọi nhóm (0 nghĩa là người dùng không thấy mục đó). */
+export async function soMuc(page: Page, ten: string): Promise<number> {
+  const lk = menuChinh(page).getByRole('link', { name: ten, exact: true });
+  let n = 0;
+  const so = await tabNhom(page).count();
+  for (let i = 0; i < so; i++) {
+    await chonTab(page, i);
+    n += await lk.count();
+  }
+  return n;
+}
+
+/** Tên mọi mục menu theo thứ tự: tab "Tổng quan", rồi các trang của từng nhóm. */
+export async function tenCacMuc(page: Page): Promise<string[]> {
+  const kq: string[] = [];
+  const so = await tabNhom(page).count();
+  for (let i = 0; i < so; i++) {
+    await chonTab(page, i);
+    const ten = (await tabNhom(page).nth(i).innerText()).trim();
+    if (ten === 'Tổng quan') {
+      kq.push(ten);
+      continue;
+    }
+    kq.push(
+      ...(await menuChinh(page)
+        .getByRole('link')
+        .evaluateAll((ds) =>
+          ds.map((d) => {
+            const b = d.cloneNode(true) as HTMLElement;
+            b.querySelectorAll('.huy-hieu').forEach((x) => x.remove());
+            return (b.textContent ?? '').trim();
+          }),
+        )),
+    );
+  }
+  return kq;
+}

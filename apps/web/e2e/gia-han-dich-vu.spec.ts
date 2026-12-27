@@ -4,7 +4,19 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { Api, chon, dangNhap, dangNhapBang, hop, khop, nut, o, the, UNG_VIEN } from './ho-tro';
+import {
+  Api,
+  chon,
+  dangNhap,
+  dangNhapBang,
+  hop,
+  khop,
+  nut,
+  o,
+  the,
+  UNG_VIEN,
+  moMuc,
+} from './ho-tro';
 
 /** `yyyy-MM-dd` cách hôm nay `n` ngày, theo giờ Việt Nam. */
 function ngayCach(n: number): string {
@@ -39,7 +51,7 @@ test('chữ ký số: thêm, liên hệ, gia hạn hai cách, ngừng, dùng l�
   const admin = await Api.dangNhap(playwright, 'admin');
   const khach = await khachDau(admin);
   await dangNhap(page);
-  await page.getByRole('link', { name: 'Gia hạn dịch vụ' }).click();
+  await (await moMuc(page, 'Gia hạn dịch vụ')).click();
   await expect(heading(page, 'Gia hạn dịch vụ')).toBeVisible();
   await page.getByRole('link', { name: 'Chữ ký số', exact: true }).click();
   await expect(heading(page, 'Chữ ký số')).toBeVisible();

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { chon, dangNhap } from './ho-tro';
+import { chon, dangNhap, moMuc } from './ho-tro';
 
 test('đổi mẫu giao diện: mặc định A, chọn G+H thì nhớ sau khi tải lại', async ({ page }) => {
   await dangNhap(page);
@@ -30,9 +30,7 @@ test('mẫu A: số việc quá hạn cạnh Bảng việc, không đổi tên m
     r.fulfill({ json: { rows: [{ id: '1' }, { id: '2' }], next_cursor: null } }),
   );
   await dangNhap(page);
-  const muc = page
-    .getByRole('navigation', { name: 'Menu chính' })
-    .getByRole('link', { name: 'Bảng việc', exact: true });
+  const muc = await moMuc(page, 'Bảng việc');
   await expect(muc).toHaveAccessibleDescription('2 việc quá hạn của tôi');
   await expect(muc.locator('.huy-hieu')).toHaveText('2');
 

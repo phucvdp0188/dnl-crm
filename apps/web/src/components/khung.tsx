@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import logoDnl from '../assets/logo-dnl.png';
 import { api, lay, phien } from '../lib/api';
 import { GIAO_DIEN, doc_giao_dien, doi_giao_dien, useGiaoDien } from '../lib/giao-dien';
 import { usePhien } from '../lib/hooks';
 import { BieuTuong } from './bieu-tuong';
 import { Chuong } from './chuong';
-import { MENU_DAY, menuTheoQuyen } from './menu';
+import { MENU_DAY, gomTheoNhom, menuTheoQuyen, trangDauNhom } from './menu';
 import { mangRieng } from '../features/viec-dinh-ky/quy-tac';
 import { TimNhanh } from './tim-nhanh';
 import { NutHoi } from '../features/huong-dan/nut-hoi';
@@ -38,6 +39,7 @@ export function Khung({ children }: { children: ReactNode }) {
   const router = useRouter();
   const duong = usePathname();
   const [moMenu, setMoMenu] = useState(false);
+  const [nhomCuoi, setNhomCuoi] = useState('');
 
   const giaoDien = useGiaoDien();
   const coBangViec =
@@ -90,46 +92,50 @@ export function Khung({ children }: { children: ReactNode }) {
       ? `${quaHan.data.rows.length}${quaHan.data.next_cursor ? '+' : ''}`
       : null;
   const day = MENU_DAY.flatMap((h) => muc.filter((m) => m.href === h));
+  const nhom = gomTheoNhom(muc);
+  // Nhóm đang mở theo đường dẫn; trang không có trong menu giữ nhóm vừa dùng.
+  const nhomDuong = muc.find((m) => dangO(duong, m.href))?.nhom;
+  if (nhomDuong !== undefined && nhomDuong !== nhomCuoi) setNhomCuoi(nhomDuong);
+  const nhomMo = nhomDuong ?? nhomCuoi;
 
   return (
-    <div className="khung">
+    <div className="khung" data-nhom-mo={nhomMo}>
       <a href="#noi-dung" className="bo-qua">
         Bỏ qua menu
       </a>
-      <nav className={moMenu ? 'ben mo-menu' : 'ben'} id="menu" aria-label="Menu chính">
-        <div className="cong-ty">
-          <i aria-hidden="true">D</i>
-          <span>
-            <strong>DNL CRM</strong>
-            <small>Kế toán · Pháp lý · Thuế</small>
-          </span>
-        </div>
-        {muc.map((m, i) => (
-          <Fragment key={m.href}>
-            {m.nhom && m.nhom !== muc[i - 1]?.nhom ? <p className="nhom-menu">{m.nhom}</p> : null}
+      <header className="dinh">
+        <button
+          type="button"
+          className="nut-menu"
+          aria-expanded={moMenu}
+          aria-controls="menu"
+          onClick={() => setMoMenu(!moMenu)}
+        >
+          ☰ Menu
+        </button>
+        <Link href="/" className="logo-dinh">
+          <i aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element -- logo nhỏ, đã gắn vào bundle */}
+            <img src={logoDnl.src} width={logoDnl.width} height={logoDnl.height} alt="" />
+          </i>
+          <strong>DNL CRM</strong>
+        </Link>
+        <nav className="tab-nhom" aria-label="Nhóm menu">
+          {nhom.map((n) => (
             <Link
-              href={m.href}
-              onClick={() => setMoMenu(false)}
-              aria-current={dangO(duong, m.href) ? 'page' : undefined}
-              aria-describedby={m.href === '/work-board' && soQuaHan ? 'so-qua-han' : undefined}
+              key={n.ten}
+              href={trangDauNhom(nhom, n.ten)}
+              aria-current={n.ten === nhomMo ? 'true' : undefined}
             >
-              <BieuTuong ten={m.icon} />
-              {m.ten}
-              {m.href === '/work-board' && soQuaHan ? (
-                <span className="huy-hieu" aria-hidden="true">
-                  {soQuaHan}
-                </span>
-              ) : null}
+              {n.ten || 'Tổng quan'}
             </Link>
-          </Fragment>
-        ))}
-        {soQuaHan ? (
-          <span id="so-qua-han" className="an">
-            {soQuaHan} việc quá hạn của tôi
-          </span>
-        ) : null}
-        <div className="chon-giao-dien">
-          <label htmlFor="giao-dien">Giao diện</label>
+          ))}
+        </nav>
+        <TimNhanh />
+        <NutHoi nhom={NHOM_TRANG} />
+        <Chuong />
+        <label className="chon-giao-dien-dinh">
+          <span className="an">Giao diện</span>
           <select
             id="giao-dien"
             value={giaoDien}
@@ -141,28 +147,48 @@ export function Khung({ children }: { children: ReactNode }) {
               </option>
             ))}
           </select>
-        </div>
+        </label>
+        <Link href="/change-password" title="Đổi mật khẩu" className="ten-toi">
+          <BieuTuong ten="toi" />
+          <span>{me.ho_ten}</span>
+        </Link>
+        <DangXuat />
+      </header>
+      <nav className={moMenu ? 'ben mo-menu' : 'ben'} id="menu" aria-label="Menu chính">
+        {nhom.map((n) => (
+          <div
+            key={n.ten}
+            className="nhom-ben"
+            data-nhom={n.ten}
+            data-mo={n.ten === nhomMo ? '' : undefined}
+          >
+            {n.ten ? <p className="nhom-menu">{n.ten}</p> : null}
+            {n.muc.map((m) => (
+              <Link
+                key={m.href}
+                href={m.href}
+                onClick={() => setMoMenu(false)}
+                aria-current={dangO(duong, m.href) ? 'page' : undefined}
+                aria-describedby={m.href === '/work-board' && soQuaHan ? 'so-qua-han' : undefined}
+              >
+                <BieuTuong ten={m.icon} />
+                {m.ten}
+                {m.href === '/work-board' && soQuaHan ? (
+                  <span className="huy-hieu" aria-hidden="true">
+                    {soQuaHan}
+                  </span>
+                ) : null}
+              </Link>
+            ))}
+          </div>
+        ))}
+        {soQuaHan ? (
+          <span id="so-qua-han" className="an">
+            {soQuaHan} việc quá hạn của tôi
+          </span>
+        ) : null}
       </nav>
       <div className="phan-chinh">
-        <header className="dinh">
-          <button
-            type="button"
-            className="nut-menu"
-            aria-expanded={moMenu}
-            aria-controls="menu"
-            onClick={() => setMoMenu(!moMenu)}
-          >
-            ☰ Menu
-          </button>
-          <TimNhanh />
-          <NutHoi nhom={NHOM_TRANG} />
-          <Chuong />
-          <Link href="/change-password" title="Đổi mật khẩu" className="ten-toi">
-            <BieuTuong ten="toi" />
-            <span>{me.ho_ten}</span>
-          </Link>
-          <DangXuat />
-        </header>
         <main className="noi-dung" id="noi-dung">
           {children}
         </main>

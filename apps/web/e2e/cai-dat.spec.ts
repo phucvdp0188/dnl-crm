@@ -4,7 +4,7 @@
  * Dữ liệu đặt ở năm sau hoặc xa hơn và được xóa lại, để không làm đổi hạn của các bài khác.
  */
 import { expect, test } from '@playwright/test';
-import { chon, dangNhap, dangNhapBang, hop, nut, o, UNG_VIEN } from './ho-tro';
+import { chon, dangNhap, dangNhapBang, hop, nut, o, UNG_VIEN, moMuc } from './ho-tro';
 
 const namSau = new Date().getFullYear() + 1;
 const NGAY = `${namSau}-07-14`;
@@ -15,7 +15,7 @@ const THANG = '2029-01';
 test.describe.serial('cài đặt', () => {
   test('ngày nghỉ: thêm, trùng ngày báo lỗi, sửa, xóa', async ({ page }) => {
     await dangNhap(page);
-    await page.getByRole('link', { name: 'Cài đặt', exact: true }).click();
+    await (await moMuc(page, 'Cài đặt')).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Ngày nghỉ' })).toBeVisible();
     await chon(page, 'Năm').selectOption(String(namSau));
 

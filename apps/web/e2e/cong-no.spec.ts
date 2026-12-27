@@ -4,7 +4,7 @@
  */
 import { MA_TRAN_MAC_DINH, type MaVaiTro } from '@dnl/domain';
 import { expect, test, type Locator } from '@playwright/test';
-import { Api, dangNhap, dangNhapBang, hop, nut, o, UNG_VIEN, type Vai } from './ho-tro';
+import { Api, dangNhap, dangNhapBang, hop, nut, o, UNG_VIEN, type Vai, soMuc } from './ho-tro';
 
 interface CN {
   id: string;
@@ -151,8 +151,7 @@ for (const vai of VAI) {
     const q = (m: string) => (MA_TRAN_MAC_DINH[vai as MaVaiTro] as Set<string>).has(m);
     const ten = UNG_VIEN[vai][0]!;
     await dangNhapBang(page, ten);
-    const menu = page.getByRole('navigation', { name: 'Menu chính' });
-    await expect(menu.getByRole('link', { name: 'Công nợ' })).toHaveCount(q('CN_XEM') ? 1 : 0);
+    expect(await soMuc(page, 'Công nợ')).toBe(q('CN_XEM') ? 1 : 0);
     if (!q('CN_XEM')) return;
     await page.goto('/receivables');
     await expect(page.getByRole('heading', { level: 1, name: 'Công nợ' })).toBeVisible();
