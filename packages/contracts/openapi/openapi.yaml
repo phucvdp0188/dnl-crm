@@ -7698,6 +7698,26 @@ paths:
           $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/Problem'
+  /v1/zalo/expiring-contacts:
+    get:
+      operationId: listZaloExpiringContacts
+      summary: Khách sắp mất Zalo, một dòng mỗi người liên hệ (TD_GUI, nhân viên)
+      description: >-
+        Người liên hệ đã liên kết Zalo của khách "Đang hợp tác" trong phạm vi (vai trò Nhân viên: chỉ khách mình phụ
+        trách), thuộc một trong ba: cửa sổ còn mở và còn tối đa 48 giờ; đã đóng nhưng nhắn OA trong 14 ngày; đang ưu
+        tiên email. Còn mở trước, rồi giờ còn lại tăng dần. `khach_hang` chỉ gồm khách người gọi được thấy. Không gửi
+        tin nào; vẫn trả dữ liệu khi Zalo tắt.
+      tags: [zalo]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloExpiringList' }
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
   /v1/zalo/unlinked:
     get:
       operationId: listZaloUnlinked
@@ -22774,6 +22794,61 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Conversation' }
         next_cursor: { type: [string, 'null'] }
+    ZaloExpiringList:
+      type: object
+      additionalProperties: false
+      required: [so_sap_dong, so_da_dong, items]
+      properties:
+        so_sap_dong: { type: integer, description: Còn mở và còn tối đa 48 giờ }
+        so_da_dong: { type: integer }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ZaloExpiringContact' }
+    ZaloExpiringContact:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          lien_he_id,
+          ho_ten,
+          sdt,
+          tuong_tac_cuoi,
+          mo,
+          con_gio,
+          so_tin_chua_phan_hoi,
+          uu_tien_email,
+          loi_nhan,
+          khach_hang,
+        ]
+      properties:
+        lien_he_id: { type: string, format: uuid }
+        ho_ten: { type: string }
+        sdt: { type: [string, 'null'] }
+        tuong_tac_cuoi: { type: [string, 'null'], format: date-time }
+        mo: { type: boolean, description: Cửa sổ còn mở; false thì hiện "Đã đóng" }
+        con_gio: { type: [integer, 'null'], description: Số giờ còn lại; không dương khi đã đóng }
+        so_tin_chua_phan_hoi: { type: integer, description: Số tin giữ kết nối chưa được phản hồi }
+        uu_tien_email: { type: boolean }
+        loi_nhan: { type: string, description: Lời nhắn soạn sẵn để nhân viên chép }
+        khach_hang:
+          type: array
+          items: { $ref: '#/components/schemas/ZaloExpiringCustomer' }
+    ZaloExpiringCustomer:
+      type: object
+      additionalProperties: false
+      required: [id, ma, ten_dn, vai_tro, nv_phu_trach]
+      properties:
+        id: { type: string, format: uuid }
+        ma: { type: string }
+        ten_dn: { type: [string, 'null'] }
+        vai_tro: { type: string, description: Vai trò của người này ở doanh nghiệp; có thể rỗng }
+        nv_phu_trach:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [id, ho_ten]
+          properties:
+            id: { type: string, format: uuid }
+            ho_ten: { type: string }
     OutboxChannel:
       type: string
       enum: [email, zalo_tu_van, zns]

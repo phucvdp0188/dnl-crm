@@ -274,8 +274,10 @@ Lát c–h dùng điều kiện nghiệm thu ở `s07-m3-ke-hoach.md` mục 3.
 | C8 | Giữ cách đánh số của hệ cũ. Văn bản đã gửi muốn sửa thì tạo phiên bản mới; bản đã ký thì khóa, thay đổi bằng phụ lục. Chủ dự án gom mẫu đang dùng thật, xóa hết thông tin khách, để ngoài repo (K14). |
 | C13 | Golden test KPI dùng cấu hình lương mặc định của mã cũ (`Kpi.js:l3p_mau_`) và nhân viên giả, chạy công thức cũ lấy kết quả chuẩn. Chỉ chứng minh tính giống mã cũ; trước khi dùng thật DNL đối chiếu một kỳ (K25). |
 | C15 | Bỏ K32. Mật khẩu thuế, BHXH lưu trong trình quản lý mật khẩu, không đưa vào app. |
+| C17 | Chiến dịch ZNS quảng bá (tốn phí): **có làm** (chủ dự án, 2026-12-26): công ty có dùng, làm ở K35 sau K34. Ngân sách mặc định như hệ cũ **1.000.000 đ/tháng**, sửa được. Việc sửa Q14 S7-M3 (ZNS chỉ dự phòng) làm cùng K35. |
 | C20 | Theo bảng "Phạm vi chuyển hẳn" ở mục 2 (sửa 2026-12-24: K18–K21 bắt buộc). |
 | C21 | Sau khi gộp màn khóa sổ vào "Nhập liệu PMKT" (K07), tài khoản mảng Pháp lý **không còn xem, khóa hay mở khóa sổ** trên web: **chấp nhận** (chủ dự án, 2026-12-16; PR #92). |
+| C22 | Menu 06 "Khách sắp mất Zalo": **một dòng mỗi người liên hệ**, liệt kê các doanh nghiệp của người đó trong dòng, không tách theo cặp người–doanh nghiệp như hệ cũ (chủ dự án, 2026-12-26). |
 
 ### 5.2 Còn mở
 
@@ -291,7 +293,6 @@ Cột "Đề xuất" là mặc định nếu chủ dự án đồng ý.
 | C12 | Đề xuất nội bộ (dữ liệu cũ 3 dòng) có dùng thật không? | Làm ở đợt C | K22 |
 | C14 | Câu hỏi, thang điểm, cách tính NPS, khi nào gửi khảo sát? | Theo cài đặt hệ cũ | K28 |
 | C16 | Có mẫu tờ khai XML, C12 PDF (dữ liệu giả) để viết bộ đọc không? | Chủ dự án cung cấp | K33 |
-| C17 | Chiến dịch ZNS quảng bá (tốn phí) có làm không, ngân sách bao nhiêu? Sửa Q14 S7-M3? | Làm sau cùng | K35 |
 | C18 | Cổng khách, cổng NCC có trong phạm vi chuyển hẳn không? | Theo Q15 S7-M2: link công khai trước | đợt B |
 | C19 | Thứ tự giữa đợt A và các lát tích hợp c–g (cùng chiếm hàng đợi `apps/api`)? | **K03 làm trước lát d** (chốt 2026-12-16); còn lại: K06 → lát e → K08 | lịch |
 

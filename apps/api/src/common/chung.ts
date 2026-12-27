@@ -102,6 +102,8 @@ export type TenKhoa =
   | 'jobs.daily.rui_ro_no'
   | 'jobs.daily.nhac_gia_han'
   | 'jobs.daily.giu_ket_noi'
+  /** Thông báo "khách sắp mất Zalo": một vòng nền một lúc, mỗi ngày một lần. */
+  | 'zalo.sap_mat'
   | 'jobs.daily.nhac_hddt'
   /** Kiểm trùng rồi ghi nợ thuế, nợ bảo hiểm, gói HĐĐT của một khách. */
   | `ho_so.${string}`
