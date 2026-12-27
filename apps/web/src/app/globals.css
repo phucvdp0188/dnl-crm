@@ -2204,3 +2204,132 @@ fieldset.dong-cau-hinh {
   opacity: 0;
   cursor: pointer;
 }
+
+/* Trang đăng nhập (S116): nửa trái giới thiệu, nửa phải là biểu mẫu. */
+.dn {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+
+.dn-trai {
+  background: linear-gradient(155deg, #0e2238 0%, #0a4a7c 100%);
+  color: #fff;
+  padding: clamp(24px, 4vw, 56px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-xl);
+}
+
+.dn-logo {
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px 16px;
+  width: 112px;
+}
+
+.dn-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dn-lon {
+  margin: 0 0 var(--s-sm);
+  font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.25;
+  max-width: 18ch;
+}
+
+.dn-phu {
+  margin: 0;
+  color: #cfe0f1;
+}
+
+.dn-chan {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #b4cbe3;
+}
+
+.dn-phai {
+  display: grid;
+  place-items: center;
+  padding: var(--s-lg);
+  background: var(--card);
+}
+
+.dn-hop {
+  width: min(380px, 100%);
+}
+
+.dn-hop h1 {
+  margin: 0 0 var(--s-xs);
+}
+
+.dn-hop > .mo {
+  margin: 0 0 var(--s-lg);
+}
+
+.dn-hop input {
+  min-height: 44px;
+}
+
+.dn-hop .nhom-nut button.chinh {
+  min-height: 44px;
+  width: 100%;
+  justify-content: center;
+}
+
+.dn-mk {
+  position: relative;
+}
+
+.dn-mk input {
+  padding-right: 64px;
+}
+
+.dn-mk button {
+  position: absolute;
+  inset: 0 4px 0 auto;
+  min-height: 0;
+  padding: 0 var(--s-sm);
+  background: none;
+  border: 0;
+  color: var(--pri);
+  font-weight: 600;
+}
+
+.dn-hop > .dn-quen {
+  margin: var(--s-lg) 0 0;
+  font-size: 0.8125rem;
+}
+
+.dn-logo-nho {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .dn {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+
+  .dn-trai {
+    display: none;
+  }
+
+  .dn-phai {
+    align-items: start;
+    padding-top: var(--s-xl);
+  }
+
+  .dn-logo-nho {
+    display: block;
+    width: 88px;
+    margin-bottom: var(--s-lg);
+    border: 1px solid var(--line);
+  }
+}
