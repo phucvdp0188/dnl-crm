@@ -12,6 +12,7 @@ import {
   nut,
   o,
   the,
+  moMuc,
 } from './ho-tro';
 
 const nhan = (ten: TenEnum, ma: string) => nhan_enum(ten, ma)!;
@@ -32,7 +33,7 @@ test('từ cơ hội đến dự án hoàn thành', async ({ page, browser }) =>
   await dangNhap(page);
 
   await test.step('tạo cơ hội', async () => {
-    await page.getByRole('link', { name: 'Cơ hội', exact: true }).click();
+    await (await moMuc(page, 'Cơ hội')).click();
     await nut(page, 'Thêm cơ hội').click();
     const h = hop(page, 'Thêm cơ hội');
     await o(h, 'Tên cơ hội').fill(tenCoHoi);
@@ -44,7 +45,7 @@ test('từ cơ hội đến dự án hoàn thành', async ({ page, browser }) =>
   });
 
   await test.step('kéo thẻ sang Tư vấn', async () => {
-    await page.getByRole('link', { name: 'Cơ hội', exact: true }).click();
+    await (await moMuc(page, 'Cơ hội')).click();
     const cot = (gd: string) => the(page, `Cột ${nhan('GD_CH', gd)}`);
     const theCoHoi = (gd: string) => cot(gd).getByRole('listitem').filter({ hasText: tenCoHoi });
     // Thả ở đầu cột: thả giữa cột dài thì Playwright cuộn trang lúc đang giữ chuột và nhấc nhầm thẻ.

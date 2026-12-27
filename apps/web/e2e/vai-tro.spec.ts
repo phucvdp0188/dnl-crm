@@ -4,8 +4,8 @@
  * Tài khoản là dữ liệu giả của e2e; chọn tài khoản theo dữ liệu phụ trách thực tế, không giả định.
  */
 import { MA_TRAN_MAC_DINH, type MaVaiTro } from '@dnl/domain';
-import { expect, test, type Page, type PlaywrightWorkerArgs } from '@playwright/test';
-import { Api, type Dong, dangNhapBang, hop, nut, UNG_VIEN, type Vai } from './ho-tro';
+import { expect, test, type PlaywrightWorkerArgs } from '@playwright/test';
+import { Api, type Dong, dangNhapBang, hop, nut, UNG_VIEN, type Vai, tenCacMuc } from './ho-tro';
 
 const VAI: Vai[] = ['NV', 'TN', 'QL', 'AD'];
 const coQuyen = (vai: Vai, ma: string) =>
@@ -50,8 +50,6 @@ const MENU: [string, string | null][] = [
   ['Cài đặt', null],
 ];
 
-const menuChinh = (page: Page) => page.getByRole('navigation', { name: 'Menu chính' });
-
 interface Ngu {
   api: Api;
   khach: Dong[];
@@ -94,9 +92,7 @@ for (const vai of VAI) {
     ).map(([t]) => t);
     // So tên truy cập, không so chữ: huy hiệu việc quá hạn (aria-hidden) nằm trong link "Bảng việc"
     // và tải xong lúc nào tùy máy.
-    const muc = menuChinh(page).getByRole('link');
-    await expect(muc).toHaveCount(mong.length);
-    for (const [i, ten] of mong.entries()) await expect(muc.nth(i)).toHaveAccessibleName(ten);
+    expect(await tenCacMuc(page)).toEqual(mong);
     // Người dùng chỉ Admin
     expect(mong.includes('Người dùng')).toBe(vai === 'AD');
     await page.goto('/users');

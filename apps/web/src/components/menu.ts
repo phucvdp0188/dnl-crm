@@ -126,3 +126,24 @@ export const menuTheoQuyen = (quyen: readonly string[], phapLy = false) =>
     (m) =>
       (!m.quyen || [m.quyen].flat().some((q) => quyen.includes(q))) && !(phapLy && m.khongPhapLy),
   );
+
+export interface NhomMuc {
+  /** Rỗng cho "Tổng quan" (không thuộc nhóm nào). */
+  ten: string;
+  muc: MucMenu[];
+}
+
+/** Gom các mục theo nhóm, giữ thứ tự xuất hiện; nhóm không còn mục nào thì không có. */
+export const gomTheoNhom = (muc: readonly MucMenu[]): NhomMuc[] => {
+  const kq: NhomMuc[] = [];
+  for (const m of muc) {
+    const cuoi = kq[kq.length - 1];
+    if (cuoi && cuoi.ten === m.nhom) cuoi.muc.push(m);
+    else kq.push({ ten: m.nhom, muc: [m] });
+  }
+  return kq;
+};
+
+/** Trang đầu tiên của nhóm, nơi tab nhóm trên thanh trên dẫn tới. */
+export const trangDauNhom = (nhom: readonly NhomMuc[], ten: string): string =>
+  nhom.find((n) => n.ten === ten)?.muc[0]?.href ?? '/';

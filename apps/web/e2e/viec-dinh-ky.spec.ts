@@ -3,7 +3,7 @@
  * Ngày chạy đặt cố định ở 2027 nên không phụ thuộc hôm nay và không đụng việc có sẵn của dữ liệu giả.
  */
 import { expect, test } from '@playwright/test';
-import { Api, chon, dangNhap, dangNhapBang, hop, nut, o, UNG_VIEN } from './ho-tro';
+import { Api, chon, dangNhap, dangNhapBang, hop, nut, o, UNG_VIEN, moMuc } from './ho-tro';
 
 const LICH = 'E2E nghĩa vụ ngày 5';
 const MAU = 'E2E đối soát tháng';
@@ -17,7 +17,7 @@ test.describe.serial('việc định kỳ', () => {
 
   test('lịch nghĩa vụ: hạn đã lùi ngày nghỉ, dấu rà soát', async ({ page, playwright }) => {
     await dangNhap(page);
-    await page.getByRole('link', { name: 'Việc định kỳ' }).click();
+    await (await moMuc(page, 'Việc định kỳ')).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Lịch nghĩa vụ năm' })).toBeVisible();
 
     await nut(page, 'Thêm việc vào lịch').click();

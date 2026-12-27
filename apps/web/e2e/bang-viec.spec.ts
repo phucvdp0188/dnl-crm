@@ -4,7 +4,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { Api, chon, dangNhapBang, hop, khop, nut, o, UNG_VIEN } from './ho-tro';
+import { Api, chon, dangNhapBang, hop, khop, nut, o, UNG_VIEN, moMuc } from './ho-tro';
 
 const NGAY_CHAY = '2027-05-05';
 const LY_DO = 'Thiếu số liệu (giả)';
@@ -509,10 +509,7 @@ test.describe.serial('bảng việc và khóa sổ', () => {
     await expect(thang).toHaveValue('2025-03');
 
     // Tháng đổi từ bên ngoài (menu bỏ `ky`) thì ô vẫn theo URL.
-    await page
-      .getByRole('navigation', { name: 'Menu chính' })
-      .getByRole('link', { name: 'Bảng việc' })
-      .click();
+    await (await moMuc(page, 'Bảng việc')).click();
     await expect(page).toHaveURL(/\/work-board$/);
     await expect(thang).not.toHaveValue('2025-03');
   });

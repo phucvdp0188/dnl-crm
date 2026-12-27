@@ -1,6 +1,17 @@
 /** S102 (K31): hướng dẫn trong app (menu 35), sức khỏe hệ thống và cảnh báo sao lưu (menu 36, 33). */
 import { expect, test } from '@playwright/test';
-import { Api, dangNhap, dangNhapBang, hop, kiemDienThoai, nut, o, sqlE2e, the } from './ho-tro';
+import {
+  Api,
+  dangNhap,
+  dangNhapBang,
+  hop,
+  kiemDienThoai,
+  nut,
+  o,
+  sqlE2e,
+  the,
+  soMuc,
+} from './ho-tro';
 
 test('Hướng dẫn: nút ? mở bài của màn đang xem; Admin sửa, ẩn, khôi phục, đăng tin', async ({
   page,
@@ -73,11 +84,7 @@ test('Hướng dẫn và sức khỏe: nhân viên chỉ đọc bài của mình
   await expect(page.locator('summary').getByText('Sức khỏe hệ thống')).toHaveCount(0);
   await expect(nut(page, 'Thêm bài')).toHaveCount(0);
   await expect(nut(page, 'Thêm tin')).toHaveCount(0);
-  await expect(
-    page.getByRole('navigation', { name: 'Menu chính' }).getByRole('link', {
-      name: 'Sức khỏe hệ thống',
-    }),
-  ).toHaveCount(0);
+  expect(await soMuc(page, 'Sức khỏe hệ thống')).toBe(0);
   await page.goto('/system-health');
   await expect(page.getByText('Bạn không có quyền xem sức khỏe hệ thống.')).toBeVisible();
 });

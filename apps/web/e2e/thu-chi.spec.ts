@@ -16,6 +16,7 @@ import {
   the,
   UNG_VIEN,
   xuat,
+  soMuc,
 } from './ho-tro';
 
 // Ô tìm kiểu search mang vai trò searchbox.
@@ -106,8 +107,7 @@ test('sổ thu chi và lãi lỗ', async ({ page, playwright }, info) => {
 
 test('nhân viên không có DT_QL: xem sổ, không lập, không có Lãi lỗ', async ({ page }) => {
   await dangNhapBang(page, UNG_VIEN.NV[0]!);
-  const menu = page.getByRole('navigation', { name: 'Menu chính' });
-  await expect(menu.getByRole('link', { name: 'Lãi lỗ', exact: true })).toHaveCount(0);
+  expect(await soMuc(page, 'Lãi lỗ')).toBe(0);
   await page.goto('/cash-entries');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sổ thu chi');
   await expect(page.getByText('Đang tải…')).toHaveCount(0);
