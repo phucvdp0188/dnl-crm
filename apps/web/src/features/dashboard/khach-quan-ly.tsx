@@ -61,7 +61,10 @@ export function KhachQuanLy({
           {Object.entries(k.theo_tinh_trang).map(([ma, so], i) => (
             <Fragment key={ma}>
               {i ? ' · ' : ''}
-              <Link href={duongDanKhach(goc, { tinh_trang: ma, nhom_ql: 'dang_va_tam_dung' })}>
+              <Link
+                className="nhan-lk"
+                href={duongDanKhach(goc, { tinh_trang: ma, nhom_ql: 'dang_va_tam_dung' })}
+              >
                 {nhan('TINH_TRANG_DN', ma)} {so}
               </Link>
             </Fragment>
