@@ -18,6 +18,7 @@ import { REDIS } from '../../infra/infra.module.js';
 import type { Redis } from 'ioredis';
 import { ScopeService } from '../../scope/scope.service.js';
 import { khoaSinhMa, tinhMaLienHe } from './ma-lien-ket.js';
+import { dsSapMat } from './sap-mat.js';
 import { ghiTraoDoiVaoKhach, khachCuaUid } from './su-kien.js';
 import { ZALO_CTX, type ZaloCtx } from './zalo-ctx.js';
 
@@ -114,6 +115,12 @@ export class ZaloLienKetService {
       cfg,
     );
     return { da_lien_ket: c.da_lien_ket, mo: c.mo, con_gio: c.con_gio, het_luc: iso(c.het_luc) };
+  }
+
+  /** Menu 06. Chỉ đọc nên vẫn xem được khi Zalo tắt. */
+  async sapMat(actor: UserActor) {
+    ZaloLienKetService.nhanVien(actor);
+    return dsSapMat(this.db, this.scope, actor, new Date());
   }
 
   /** Mã và trạng thái liên kết của một người liên hệ. Mã chỉ trả cho người có quyền trong phạm vi. */

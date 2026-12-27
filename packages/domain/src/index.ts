@@ -39,6 +39,7 @@ export * from './gia-han-dich-vu.js';
 export * from './ho-so.js';
 export * from './hddt.js';
 export * from './kenh-gui.js';
+export * from './zalo-sap-mat.js';
 export * from './web-lead.js';
 export * from './mau-email-cong-viec.js';
 export * from './thong-bao-nop.js';

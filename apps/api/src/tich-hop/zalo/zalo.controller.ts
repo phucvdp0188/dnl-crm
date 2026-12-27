@@ -266,6 +266,12 @@ export class ZaloLienKetController {
     return this.svc.goLienKet(actor, parseId(id), requestContext(req));
   }
 
+  @Get('zalo/expiring-contacts')
+  @RequirePermission('TD_GUI')
+  sapMat(@CurrentActor() actor: UserActor) {
+    return this.svc.sapMat(actor);
+  }
+
   @Get('zalo/unlinked')
   @RequirePermission('TD_GUI')
   hop(@CurrentActor() actor: UserActor, @Query() q: unknown) {

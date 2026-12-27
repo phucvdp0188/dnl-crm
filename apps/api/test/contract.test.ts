@@ -139,6 +139,7 @@ describe('OpenAPI khớp API', () => {
         '/v1/contacts/{id}/zalo',
         '/v1/contacts/{id}/zalo:reset-code',
         '/v1/contacts/{id}/zalo:unlink',
+        '/v1/zalo/expiring-contacts',
         '/v1/zalo/unlinked',
         '/v1/zalo/unlinked/{uid}:assign',
         '/v1/customers/{id}/conversations',

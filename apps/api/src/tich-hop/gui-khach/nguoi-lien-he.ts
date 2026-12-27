@@ -13,6 +13,17 @@ export interface LienHeCuaKhach {
   dong: Map<string, LienHeRow>;
 }
 
+export const hoSoLienHe = (l: LienHeRow): HoSoLienHe => ({
+  id: l.id,
+  ho_ten: l.hoTen ?? '',
+  chuc_danh: l.chucDanh,
+  email: l.email,
+  sdt: l.sdt,
+  zalo_uid: l.zaloUid,
+  zalo_tuong_tac_cuoi: l.zaloTuongTacCuoi,
+  zalo_uu_tien_email: l.zaloUuTienEmail ?? false,
+});
+
 export async function docNguoiLienHe(tx: DbOrTx, khachId: string): Promise<LienHeCuaKhach | null> {
   const [kh] = await tx.select().from(khachHang).where(eq(khachHang.id, khachId));
   if (!kh) return null;
@@ -33,16 +44,7 @@ export async function docNguoiLienHe(tx: DbOrTx, khachId: string): Promise<LienH
   const dong = new Map<string, LienHeRow>();
   const hoSo = (l: LienHeRow): HoSoLienHe => {
     dong.set(l.id, l);
-    return {
-      id: l.id,
-      ho_ten: l.hoTen ?? '',
-      chuc_danh: l.chucDanh,
-      email: l.email,
-      sdt: l.sdt,
-      zalo_uid: l.zaloUid,
-      zalo_tuong_tac_cuoi: l.zaloTuongTacCuoi,
-      zalo_uu_tien_email: l.zaloUuTienEmail ?? false,
-    };
+    return hoSoLienHe(l);
   };
   const nguoi = gom_nguoi_lien_he(
     gan.map(({ r, lh }): GanLienHe => ({

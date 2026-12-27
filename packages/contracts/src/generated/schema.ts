@@ -3652,6 +3652,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/zalo/expiring-contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Khách sắp mất Zalo, một dòng mỗi người liên hệ (TD_GUI, nhân viên)
+         * @description Người liên hệ đã liên kết Zalo của khách "Đang hợp tác" trong phạm vi (vai trò Nhân viên: chỉ khách mình phụ trách), thuộc một trong ba: cửa sổ còn mở và còn tối đa 48 giờ; đã đóng nhưng nhắn OA trong 14 ngày; đang ưu tiên email. Còn mở trước, rồi giờ còn lại tăng dần. `khach_hang` chỉ gồm khách người gọi được thấy. Không gửi tin nào; vẫn trả dữ liệu khi Zalo tắt.
+         */
+        get: operations["listZaloExpiringContacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/zalo/unlinked": {
         parameters: {
             query?: never;
@@ -10151,6 +10171,43 @@ export interface components {
         ConversationPage: {
             rows: components["schemas"]["Conversation"][];
             next_cursor: string | null;
+        };
+        ZaloExpiringList: {
+            /** @description Còn mở và còn tối đa 48 giờ */
+            so_sap_dong: number;
+            so_da_dong: number;
+            items: components["schemas"]["ZaloExpiringContact"][];
+        };
+        ZaloExpiringContact: {
+            /** Format: uuid */
+            lien_he_id: string;
+            ho_ten: string;
+            sdt: string | null;
+            /** Format: date-time */
+            tuong_tac_cuoi: string | null;
+            /** @description Cửa sổ còn mở; false thì hiện "Đã đóng" */
+            mo: boolean;
+            /** @description Số giờ còn lại; không dương khi đã đóng */
+            con_gio: number | null;
+            /** @description Số tin giữ kết nối chưa được phản hồi */
+            so_tin_chua_phan_hoi: number;
+            uu_tien_email: boolean;
+            /** @description Lời nhắn soạn sẵn để nhân viên chép */
+            loi_nhan: string;
+            khach_hang: components["schemas"]["ZaloExpiringCustomer"][];
+        };
+        ZaloExpiringCustomer: {
+            /** Format: uuid */
+            id: string;
+            ma: string;
+            ten_dn: string | null;
+            /** @description Vai trò của người này ở doanh nghiệp; có thể rỗng */
+            vai_tro: string;
+            nv_phu_trach: {
+                /** Format: uuid */
+                id: string;
+                ho_ten: string;
+            } | null;
         };
         /** @enum {string} */
         OutboxChannel: "email" | "zalo_tu_van" | "zns";
@@ -23360,6 +23417,28 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
+        };
+    };
+    listZaloExpiringContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloExpiringList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     listZaloUnlinked: {
