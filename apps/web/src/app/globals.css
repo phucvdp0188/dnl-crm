@@ -54,13 +54,28 @@ a {
   text-decoration: none;
 }
 
-/* Liên kết nằm giữa câu chữ vẫn gạch chân để phân biệt không chỉ bằng màu. */
+/* Liên kết nằm giữa câu chữ vẫn gạch chân để phân biệt không chỉ bằng màu;
+   link trong danh sách và ô thông tin đậm hơn chữ quanh nó thay cho gạch chân. */
 p a,
 .mo a,
 .bao a,
+.ds-tep a {
+  text-decoration: underline;
+}
+
 dd a,
 .noi-dung li a {
-  text-decoration: underline;
+  font-weight: 600;
+}
+
+/* Liên kết dạng nhãn nằm trong câu (lọc nhanh): nền nhạt thay cho gạch chân. */
+.nhan-lk {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pri) 10%, transparent);
+  font-weight: 600;
+  text-decoration: none;
 }
 
 /* Thẻ cơ hội trên bảng kanban: tên đậm, không gạch chân. */
