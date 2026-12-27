@@ -13,6 +13,12 @@
       "bundleIdentifier": "vn.dnl.crm",
       "supportsTablet": false
     },
-    "plugins": ["expo-router", "expo-secure-store", "expo-notifications"]
+    "plugins": ["expo-router", "expo-secure-store", "expo-notifications"],
+    "extra": {
+      "eas": {
+        "projectId": "b8d1cc8d-ac3f-4dfa-b4fc-056c914dc0f7"
+      }
+    },
+    "owner": "tuvandnls-team"
   }
 }
