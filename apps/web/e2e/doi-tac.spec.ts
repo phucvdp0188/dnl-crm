@@ -16,6 +16,7 @@ import {
   o,
   the,
   UNG_VIEN,
+  soMuc,
 } from './ho-tro';
 
 const h1 = (page: import('@playwright/test').Page) => page.getByRole('heading', { level: 1 });
@@ -147,9 +148,8 @@ test('đối tác, người giới thiệu, hoa hồng', async ({ page, playwrig
 
 test('nhân viên không có quyền: không có menu, trang báo lỗi', async ({ page }) => {
   await dangNhapBang(page, UNG_VIEN.NV[0]!);
-  const menu = page.getByRole('navigation', { name: 'Menu chính' });
   for (const ten of ['Đối tác', 'Người giới thiệu', 'Hoa hồng']) {
-    await expect(menu.getByRole('link', { name: ten, exact: true })).toHaveCount(0);
+    expect(await soMuc(page, ten)).toBe(0);
   }
   await page.goto('/partners');
   await expect(page.getByRole('alert').filter({ hasText: /quyền/ })).toBeVisible();

@@ -14,6 +14,7 @@ import {
   sqlE2e,
   UNG_VIEN,
   type Dong,
+  moMuc,
 } from './ho-tro';
 
 async function kiemDienThoai(page: Page, info: TestInfo, ten: string) {
@@ -49,7 +50,7 @@ test('nợ thuế: thêm, sửa, nhập CSV có dòng trùng và dòng lỗi, xu
   await admin.dong();
   const kyMoi = ky();
   await dangNhap(page);
-  await page.getByRole('link', { name: 'Hồ sơ & dữ liệu' }).first().click();
+  await (await moMuc(page, 'Hồ sơ & dữ liệu')).click();
   await expect(heading(page)).toBeVisible();
   await page.getByRole('link', { name: 'Nợ thuế', exact: true }).click();
 
@@ -113,7 +114,7 @@ test('nợ thuế: thêm, sửa, nhập CSV có dòng trùng và dòng lỗi, xu
   await kiemDienThoai(page, info, 'no-thue');
 
   // Cột nợ trong danh sách khách
-  await page.getByRole('link', { name: 'Khách hàng', exact: true }).first().click();
+  await (await moMuc(page, 'Khách hàng')).click();
   // Khoản nợ thuế 5.000.000 vừa nhập hiện dưới công nợ của khách.
   await page.getByRole('searchbox', { name: 'Tìm', exact: true }).fill(khach.code);
   await expect(page.getByRole('row').filter({ hasText: khach.code }).first()).toContainText('Thuế');

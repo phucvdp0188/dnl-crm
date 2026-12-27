@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chon, dangNhap, hop, nut, o } from './ho-tro';
+import { chon, dangNhap, hop, nut, o, moMuc, soMuc } from './ho-tro';
 
 const TEN_DANG_NHAP = 'thu.nv01';
 const MAT_KHAU_MOI = 'mat-khau-moi-456';
@@ -20,10 +20,7 @@ test('Admin tạo tài khoản, người mới đổi mật khẩu tạm, Admin 
   page,
 }) => {
   await dangNhap(page);
-  await page
-    .getByRole('navigation', { name: 'Menu chính' })
-    .getByRole('link', { name: 'Người dùng', exact: true })
-    .click();
+  await (await moMuc(page, 'Người dùng')).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Người dùng' })).toBeVisible();
 
   // Tạo tài khoản
@@ -63,11 +60,7 @@ test('Admin tạo tài khoản, người mới đổi mật khẩu tạm, Admin 
   await nut(page, 'Đổi mật khẩu').click();
   await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible();
   // Nhân viên không thấy menu Người dùng
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Menu chính' })
-      .getByRole('link', { name: 'Người dùng', exact: true }),
-  ).toHaveCount(0);
+  expect(await soMuc(page, 'Người dùng')).toBe(0);
   await dangXuat(page);
 
   // Admin khóa
