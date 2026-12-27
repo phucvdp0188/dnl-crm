@@ -39,12 +39,12 @@ const MAC_DINH = {
 };
 
 describe('cài đặt', () => {
-  it('tab cấu hình Bảng việc, ma trận quyền, nhắc gia hạn, Email, Zalo, Website và Tin đi chỉ hiện khi có CAIDAT', () => {
+  it('tab cấu hình Bảng việc, ma trận quyền, nhắc gia hạn, Email, Zalo, Website, Khảo sát và Tin đi chỉ hiện khi có CAIDAT', () => {
     expect(tabCaiDat({ permissions: [] }).map((t) => t.ten)).toEqual([
       'Ngày nghỉ',
       'Quy trình duyệt',
     ]);
-    expect(tabCaiDat({ permissions: ['CAIDAT'] })).toHaveLength(21);
+    expect(tabCaiDat({ permissions: ['CAIDAT'] })).toHaveLength(22);
     // Nhật ký chỉ Admin.
     expect(tabCaiDat({ permissions: ['CAIDAT'] }).map((t) => t.ten)).not.toContain('Nhật ký');
     expect(

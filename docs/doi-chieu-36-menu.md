@@ -25,7 +25,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 ## Tổng hợp
 
-36 menu: **23 phần lớn đã có, 9 một phần, 4 chưa có**. Đếm theo dòng trong các bảng dưới: 153 ✅, 39 🟡, 24 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
+36 menu: **24 phần lớn đã có, 8 một phần, 4 chưa có**. Đếm theo dòng trong các bảng dưới: 156 ✅, 36 🟡, 24 ❌ (dòng to nhỏ khác nhau, không phải % khối lượng). "Phần lớn đã có" = ít nhất 60% số dòng là ✅.
 
 | # | Menu | ✅ | 🟡 | ❌ | Mức |
 |---|---|---:|---:|---:|---|
@@ -42,7 +42,7 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | 11 | Tổng quan bán hàng | 2 | 0 | 0 | Phần lớn đã có |
 | 12 | Đơn hàng | 6 | 4 | 1 | Một phần |
 | 13 | Gia hạn dịch vụ | 5 | 0 | 0 | Phần lớn đã có |
-| 14 | Khảo sát hài lòng | 1 | 3 | 0 | Một phần |
+| 14 | Khảo sát hài lòng | 4 | 0 | 0 | Phần lớn đã có |
 | 15 | Hợp đồng & báo giá | 9 | 1 | 0 | Phần lớn đã có |
 | 16 | Công việc | 13 | 0 | 1 | Phần lớn đã có |
 | 17 | Dự án | 5 | 3 | 0 | Phần lớn đã có |
@@ -240,9 +240,9 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 
 | Tính năng / trường | TT | Bằng chứng · còn thiếu |
 |---|---|---|
-| Danh sách, lọc trạng thái; gửi thủ công (khách, loại, hồ sơ, kênh) | 🟡 | S108 API `/v1/surveys`; chưa có web (K29) |
-| Cài đặt tự gửi (độ trễ, chu kỳ, ngưỡng điểm, hạn link, mẫu) | 🟡 | S108 `/v1/settings/surveys`, `jobs:daily`, tắt mặc định; chưa có web (K29) |
-| Link công khai, điểm, NPS, ý kiến, cảnh báo | 🟡 | S108 `/v1/public/surveys/{token}`; chưa có trang `/khao-sat/[token]` (K29) |
+| Danh sách, lọc trạng thái; gửi thủ công (khách, loại, hồ sơ, kênh) | ✅ | S108 API `/v1/surveys`; S111 web `W/khao-sat` (`/surveys`, nút ở trang khách); e2e `khao-sat.spec.ts` |
+| Cài đặt tự gửi (độ trễ, chu kỳ, ngưỡng điểm, hạn link, mẫu) | ✅ | S108 `/v1/settings/surveys`, `jobs:daily`, tắt mặc định; S111 `/settings/surveys` |
+| Link công khai, điểm, NPS, ý kiến, cảnh báo | ✅ | S108 `/v1/public/surveys/{token}`; S111 trang `/khao-sat/[token]` |
 | Phần điểm khảo sát trong điểm Bảng việc | ✅ | S108 `bang-viec/du-lieu-thang.ts`, `khao-sat.int.test.ts` |
 
 ### 15. Hợp đồng & báo giá

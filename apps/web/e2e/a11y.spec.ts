@@ -61,6 +61,8 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['Zalo chờ gán', '/zalo-inbox', 'Zalo chờ gán'],
   ['hướng dẫn', '/help', 'Hướng dẫn'],
   ['sức khỏe hệ thống', '/system-health', 'Sức khỏe hệ thống'],
+  ['khảo sát', '/surveys', 'Khảo sát hài lòng'],
+  ['cài đặt khảo sát', '/settings/surveys', 'Cài đặt khảo sát'],
 ];
 
 async function quet(page: Page, ten: string) {

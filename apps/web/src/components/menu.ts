@@ -30,6 +30,7 @@ export const MENU: MucMenu[] = [
     nhom: 'Bán hàng',
     quyen: 'GH_XEM',
   },
+  { href: '/surveys', ten: 'Khảo sát hài lòng', icon: 'tick', nhom: 'Bán hàng', quyen: 'KH_XEM' },
   {
     href: '/partner-referrals',
     ten: 'Khách gửi đối tác',

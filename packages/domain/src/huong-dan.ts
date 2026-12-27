@@ -136,6 +136,16 @@ export const HUONG_DAN_MAC_DINH: readonly MucMacDinh[] = [
     'Chữ ký số, hóa đơn điện tử và dịch vụ có thời hạn sắp hết hạn.',
   ),
   muc(
+    'surveys',
+    'Khảo sát hài lòng',
+    'nhan_vien',
+    'Phiếu mời khách đánh giá dịch vụ (1–5 sao, mức sẵn sàng giới thiệu) và kết quả nhận được.',
+    '1. Bấm `Gửi khảo sát`, chọn khách, rồi gửi email hoặc lấy link để gửi qua Zalo.',
+    '2. Khách chấm điểm thấp thì phiếu ở trạng thái **Cần xử lý** và người phụ trách nhận thông báo.',
+    '3. Liên hệ khách, mở phiếu và bấm `Ghi xử lý`.',
+    '- Mỗi lần lấy link đều được ghi vào nhật ký. Cài đặt tự gửi dành cho người có quyền cài đặt.',
+  ),
+  muc(
     'partner-referrals',
     'Khách gửi đối tác',
     'nhan_vien',

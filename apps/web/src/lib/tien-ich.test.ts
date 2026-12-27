@@ -52,6 +52,7 @@ describe('PATCH và liên kết', () => {
     // Cảnh báo sao lưu (K30).
     expect(duongTuThongBao('system-health')).toBe('/system-health');
     expect(duongTuThongBao(`requests/${id}`)).toBe(`/requests/${id}`);
+    expect(duongTuThongBao(`surveys/${id}`)).toBe(`/surveys/${id}`);
     // Thông báo nhắc tên và trao đổi (S37) trỏ về công việc, dự án.
     expect(duongTuThongBao(`tasks/${id}`)).toBe(`/tasks/${id}`);
     expect(duongTuThongBao(`projects/${id}`)).toBe(`/projects/${id}`);
