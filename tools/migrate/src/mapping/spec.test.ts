@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { TIEU_DE_SHEET } from '../legacy/sheets.js';
+import { COT_TUY_CHON, SHEET_TUY_CHON, TIEU_DE_SHEET } from '../legacy/sheets.js';
 import { phan_tich_quy_tac } from './quy-tac.js';
 import { BANG } from './spec.js';
 import { cap_nhat_tai_lieu } from './tai-lieu.js';
@@ -34,13 +34,13 @@ describe('spec ánh xạ', () => {
     },
   );
 
-  it('có đủ 46 sheet (CH_PhanQuyen xử lý riêng) và 9 bảng con', () => {
+  it('có đủ 49 sheet (CH_PhanQuyen xử lý riêng) và 10 bảng con', () => {
     expect(BANG.map((b) => b.sheet).sort()).toEqual(
       Object.keys(TIEU_DE_SHEET)
         .filter((s) => s !== 'CH_PhanQuyen')
         .sort(),
     );
-    expect(BANG.flatMap((b) => b.con ?? []).map((c) => c.dich)).toHaveLength(9);
+    expect(BANG.flatMap((b) => b.con ?? []).map((c) => c.dich)).toHaveLength(10);
   });
 });
 
@@ -66,7 +66,13 @@ describe('legacy/sheets.ts', () => {
       if (m) theo_sheet.set(m[1]!, m[2]!.split('|'));
     }
     for (const [sheet, cot] of Object.entries(TIEU_DE_SHEET)) {
-      expect(cot, sheet).toEqual(theo_sheet.get(sheet));
+      // Sheet, cột của mã 3.16.30 chưa có trong `headers.csv`.
+      if (SHEET_TUY_CHON.has(sheet)) continue;
+      const tuy_chon = COT_TUY_CHON[sheet] ?? [];
+      expect(
+        cot.filter((c) => !tuy_chon.includes(c)),
+        sheet,
+      ).toEqual(theo_sheet.get(sheet));
     }
   });
 });

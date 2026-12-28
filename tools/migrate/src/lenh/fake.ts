@@ -17,6 +17,7 @@ import { hash_pbkdf2_cu, hash_sha256_cu } from '../mat-khau.js';
 import { BANG } from '../mapping/spec.js';
 import { trang_thai_tu_so } from './cong-no.js';
 import { sinh_zalo } from './fake-zalo.js';
+import { sinh_zns } from './fake-zns.js';
 import { sinh_doi_tac } from './fake-doi-tac.js';
 import { sinh_ho_so } from './fake-ho-so.js';
 import { gay_loi_viec_dinh_ky, sinh_viec_dinh_ky } from './fake-viec-dinh-ky.js';
@@ -1323,6 +1324,8 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   });
   // Zalo (S7-M3 lát d): Faker riêng, dãy ngẫu nhiên phía trên không đổi.
   sinh_zalo({ seed: tc.seed, sheet, nv: NV });
+  // Chiến dịch ZNS (K35a): Faker riêng.
+  sinh_zns({ seed: tc.seed, sheet, nv: NV });
   // Gói HĐĐT, cơ quan quản lý (K08): Faker riêng.
   sinh_ho_so({ seed: tc.seed, sheet, nv: NV });
   // Đối tác, người giới thiệu, hoa hồng (K18): Faker riêng.
@@ -1339,6 +1342,7 @@ export function sinh_du_lieu_gia(tc: TuyChonFake): BoDuLieuGia {
   for (const b of BANG) {
     // Sheet Zalo sinh bằng Faker riêng; không rút số ở đây để dãy ngẫu nhiên phía sau không đổi.
     const faker_rieng = ['ZaloLog', 'TraoDoi', 'HoaDonDienTu', 'KH_CoQuan', 'DoiTac'];
+    faker_rieng.push('ZNS_Mau', 'ZNS_ChienDich', 'ZNS_Gui');
     faker_rieng.push('NguoiGioiThieu', 'GioiThieuDT', 'HoaHong', 'BaoCaoNV', 'CH_MauBanGiao');
     faker_rieng.push(
       'CH_Luong3P',

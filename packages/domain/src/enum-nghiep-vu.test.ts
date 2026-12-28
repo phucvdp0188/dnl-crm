@@ -50,6 +50,12 @@ const TEN_KHAI_BAO_TAI_CHO = new Set<TenEnum>([
   'KENH_KS',
   // 3.16.30 đổi danh sách, schema-legacy.md còn là 3.16.26: ghim ở khối `TT_GTD` cuối file.
   'TT_GTD',
+  // Menu 07: mã và danh sách của `ZaloZNS.js` (3.16.30), không nằm trong `Config.js:E`.
+  'TT_ZNS_CD',
+  'LICH_ZNS',
+  'NGUON_ZNS',
+  'TT_ZNS_GUI',
+  'TAG_ZNS',
 ]);
 
 describe('ENUM_NGHIEP_VU', () => {

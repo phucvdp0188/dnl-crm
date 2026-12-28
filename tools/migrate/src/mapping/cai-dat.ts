@@ -8,7 +8,12 @@
  * Mọi bước ghi dữ liệu ra (`extract`, `anonymize`, `load --nguon`) che giá trị của khóa không được
  * chuyển; `transform` bỏ dòng đó và tắt công tắc job.
  */
-import { doc_cau_hinh_khao_sat, doc_cau_hinh_nhac_no, doc_cau_hinh_rui_ro } from '@dnl/domain';
+import {
+  TEN_CAI_DAT_ZNS,
+  doc_cau_hinh_khao_sat,
+  doc_cau_hinh_nhac_no,
+  doc_cau_hinh_rui_ro,
+} from '@dnl/domain';
 import type { Dong, Sheet } from '../io.js';
 
 export const CAI_DAT_DUOC_CHUYEN: readonly string[] = [
@@ -36,6 +41,8 @@ export const CAI_DAT_DUOC_CHUYEN: readonly string[] = [
   'RuiRoNo_CauHinh',
   // Khảo sát hài lòng (K28): `bat` bị ép tắt.
   'KhaoSat_CauHinh',
+  // Chiến dịch ZNS (K35a). Không chuyển `ZaloZNS_Template` (điều kiện A10).
+  ...Object.values(TEN_CAI_DAT_ZNS),
   // ETL đọc khi transform.
   'MauSinhChecklist',
   'BangViec_CauHinh',

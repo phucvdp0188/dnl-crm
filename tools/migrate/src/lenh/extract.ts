@@ -17,7 +17,9 @@ import { SoIssue } from '../issue.js';
 import {
   SHEET_CHINH,
   SHEET_LUU_TRU as BAN_DO_LUU_TRU,
+  COT_TUY_CHON,
   SHEET_PILOT,
+  SHEET_TUY_CHON,
   SHEET_THAM_CHIEU,
   TIEU_DE_SHEET,
   sheet_goc,
@@ -98,7 +100,7 @@ export async function lenh_extract(tc: TuyChonExtract) {
     const s = sheets.get(ten);
     const mong_doi = TIEU_DE_SHEET[sheet_goc(ten)]!;
     if (!s) {
-      if (!(ten in SHEET_CHINH)) {
+      if (!(ten in SHEET_CHINH) && !SHEET_TUY_CHON.has(ten)) {
         issues.them({
           muc_do: 'loi',
           bang: ten,
@@ -109,7 +111,7 @@ export async function lenh_extract(tc: TuyChonExtract) {
       continue;
     }
     for (const c of mong_doi) {
-      if (!s.cot.includes(c)) {
+      if (!s.cot.includes(c) && !COT_TUY_CHON[ten]?.includes(c)) {
         issues.them({
           muc_do: 'canh_bao',
           bang: ten,

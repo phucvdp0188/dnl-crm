@@ -247,6 +247,9 @@ describe('việc định kỳ, báo cáo thuế (S7-M2)', () => {
       'L3P_CongThang',
       'KPI_Chot',
       'KPI_KT',
+      'ZNS_Mau',
+      'ZNS_Gui',
+      'ZNS_ChienDich',
     ];
     expect(Object.keys(COT_GIU_NGUYEN).sort()).toEqual(s7m2.sort());
   });

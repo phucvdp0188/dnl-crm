@@ -400,7 +400,7 @@ describe('OpenAPI khớp API', () => {
     expect(Object.keys(spec.paths).filter((p) => p.includes('::'))).toEqual([]);
   });
 
-  it('enum MaQuyen trùng 50 mã của domain, VaiTro trùng 6 vai trò', () => {
+  it('enum MaQuyen trùng mã quyền của domain, VaiTro trùng 6 vai trò', () => {
     expect(schemas.MaQuyen!.enum).toEqual([...MA_QUYEN]);
     expect((schemas.VaiTro!.properties!.code as Schema).enum).toEqual(MA_VAI_TRO);
   });

@@ -195,6 +195,17 @@ async function kiem_tong_tien(
     (d) => `${(d.Loai ?? '').trim()}|${ky(d.NgayTT)}|${ma_kh(d)}`,
     `coalesce(case t.loai when 'thu' then 'Thu' when 'chi' then 'Chi' end, '') || '|' || ${sql_ky_kh('ngay_tt')}`,
   );
+  // Chi phí ZNS theo tháng và khách (K35a): là số trừ vào ngân sách.
+  await kiem(
+    'ZNS_Gui.DonGia',
+    'ZNS_Gui',
+    'ID',
+    'crm.zns_gui',
+    'DonGia',
+    'chi_phi',
+    nhom_ky_kh('ThoiGian'),
+    `coalesce(to_char(t.luc at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM'), '-') || '|' || coalesce(kh.code, '-')`,
+  );
   // Lương, thù lao đã chốt (K26): số giữ nguyên, không tính lại.
   for (const [sheet, bang, cot_nguon, cot_db] of [
     ['KPI_Chot', 'hr.bang_luong', 'ThucLinh', 'thuc_linh'],
@@ -1047,6 +1058,18 @@ export function giong_nhau(db: unknown, tf: unknown, kieu: string): boolean {
 
 /** Cột spec ghi `giu` nhưng ETL còn dẫn xuất tiếp (`viec-dinh-ky.ts`): không so với chuỗi gốc. */
 const DAN_XUAT = new Set([
+  // ZNS (K35a, `zns-du-lieu.ts`).
+  'crm.zns_mau.tag',
+  'crm.zns_mau.da_duyet',
+  'crm.zns_chien_dich.bo_loc',
+  'crm.zns_chien_dich.lich',
+  'crm.zns_chien_dich.trang_thai',
+  'crm.zns_chien_dich.ly_do',
+  'crm.zns_gui.nguon',
+  'crm.zns_gui.sdt',
+  'crm.zns_gui.template_id',
+  'crm.zns_gui.trang_thai',
+  'crm.zns_gui.ghi_chu',
   'sys.mang_nghiep_vu.mang',
   'sys.mang_nghiep_vu.loai_du_lieu',
   'ops.cong_viec.ky',

@@ -130,6 +130,7 @@ export const TIEU_DE_SHEET: Readonly<Record<string, readonly string[]>> = {
     'LaDoiTacGui',
     'DauMoiDT',
     'MaDTGui',
+    'ZNS_TuChoi',
   ],
   KH_LienHe: [
     'ID',
@@ -1133,9 +1134,70 @@ export const TIEU_DE_SHEET: Readonly<Record<string, readonly string[]>> = {
     'MaTT2',
     'GhiChu',
   ],
+  ZNS_Mau: [
+    'ID',
+    'TemplateID',
+    'Ten',
+    'Tag',
+    'DonGia',
+    'GiaTay',
+    'ThamSo',
+    'Map',
+    'TrangThai',
+    'ChiChienDich',
+    'DongBoLuc',
+  ],
+  ZNS_Gui: [
+    'ID',
+    'ThoiGian',
+    'Nguon',
+    'MaCD',
+    'MaKH',
+    'SDT',
+    'TemplateID',
+    'DonGia',
+    'TrangThai',
+    'MaLoi',
+    'KetQua',
+    'MsgID',
+  ],
+  ZNS_ChienDich: [
+    'MaCD',
+    'Ten',
+    'TemplateID',
+    'ThamSo',
+    'BoLoc',
+    'NoiDungOA',
+    'Lich',
+    'HenLuc',
+    'MoiNgay',
+    'TrangThai',
+    'NguoiTao',
+    'NgayTao',
+    'NguoiDuyet',
+    'NgayDuyet',
+    'LyDo',
+    'UocTinh',
+    'UocOA',
+    'UocChiPhi',
+    'DanhSach',
+    'DaGui',
+    'ThanhCong',
+    'Loi',
+    'ChiPhi',
+  ],
 };
 
 export const SHEET_PILOT = Object.keys(TIEU_DE_SHEET);
+
+/**
+ * Sheet, cột chỉ có từ mã 3.16.30 (chiến dịch ZNS, K35a): export cũ hơn không có thì không báo lỗi.
+ * `docs/input/headers.csv` (2026-11-27) cũng chưa có.
+ */
+export const SHEET_TUY_CHON: ReadonlySet<string> = new Set(['ZNS_Mau', 'ZNS_Gui', 'ZNS_ChienDich']);
+export const COT_TUY_CHON: Readonly<Record<string, readonly string[]>> = {
+  KhachHang: ['ZNS_TuChoi'],
+};
 
 /**
  * Sheet **chỉ đọc vài cột mã**, chưa được chuyển: chỉ để cảnh báo. Cột không liệt kê không bao giờ rời file export.

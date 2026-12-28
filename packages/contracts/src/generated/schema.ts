@@ -7385,10 +7385,10 @@ export interface components {
             ten: string;
         };
         /**
-         * @description Mã quyền giữ nguyên hệ cũ (`Config.js:PERMISSIONS`), thêm `CN_GIAMTRU`, `CN_DUYET` cho các thao tác hệ cũ viết cứng vai trò (Q13, S7-CN), và `BV_*` cho Bảng việc (S7-M2).
+         * @description Mã quyền giữ nguyên hệ cũ (`Config.js:PERMISSIONS`), thêm `CN_GIAMTRU`, `CN_DUYET` cho các thao tác hệ cũ viết cứng vai trò (Q13, S7-CN), `BV_*` cho Bảng việc (S7-M2), `ZNS_*` cho chiến dịch ZNS (K35).
          * @enum {string}
          */
-        MaQuyen: "KH_XEM" | "KH_SUA" | "CV_SUA" | "CV_GIAO" | "HS_SUA" | "KH_UPLOAD" | "BC_LAP" | "BC_DUYET1" | "BC_DUYET2" | "BC_XACNHAN" | "KH_DUYETBC" | "CN_XEM" | "CN_THU" | "CN_LAP" | "HD_XEM" | "HD_SUA" | "TK_XEM" | "TK_SUA" | "TD_GUI" | "BCNV_LAP" | "BCNV_XEM" | "BG_NV" | "BG_KH" | "SAOLUU" | "ND_QL" | "CAIDAT" | "DH_XEM" | "DH_SUA" | "GIA_NHAP" | "DT_QL" | "HH_QL" | "GH_XEM" | "CO_HOI" | "DA_XEM" | "DA_TAO" | "DX_TAO" | "DX_XEM" | "DX_CHI" | "HQ_XEM" | "KPI_XEM" | "KPI_CHOT" | "LICH_SUA" | "CN_GIAMTRU" | "CN_DUYET" | "BV_DUYET" | "BV_KHOASO" | "BV_MOKHOA" | "BV_XEMNHOM" | "BV_CHOT" | "BV_XEMCTY" | "KH_PHI";
+        MaQuyen: "KH_XEM" | "KH_SUA" | "CV_SUA" | "CV_GIAO" | "HS_SUA" | "KH_UPLOAD" | "BC_LAP" | "BC_DUYET1" | "BC_DUYET2" | "BC_XACNHAN" | "KH_DUYETBC" | "CN_XEM" | "CN_THU" | "CN_LAP" | "HD_XEM" | "HD_SUA" | "TK_XEM" | "TK_SUA" | "TD_GUI" | "BCNV_LAP" | "BCNV_XEM" | "BG_NV" | "BG_KH" | "SAOLUU" | "ND_QL" | "CAIDAT" | "DH_XEM" | "DH_SUA" | "GIA_NHAP" | "DT_QL" | "HH_QL" | "GH_XEM" | "CO_HOI" | "DA_XEM" | "DA_TAO" | "DX_TAO" | "DX_XEM" | "DX_CHI" | "HQ_XEM" | "KPI_XEM" | "KPI_CHOT" | "LICH_SUA" | "CN_GIAMTRU" | "CN_DUYET" | "BV_DUYET" | "BV_KHOASO" | "BV_MOKHOA" | "BV_XEMNHOM" | "BV_CHOT" | "BV_XEMCTY" | "KH_PHI" | "ZNS_CD" | "ZNS_DUYET";
         /** @description Tương đương `Auth.js:auth_publicUser_`. */
         Me: {
             /** Format: uuid */

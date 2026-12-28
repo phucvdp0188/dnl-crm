@@ -197,18 +197,50 @@ export const MA_QUYEN_KHACH_MOI = [
 
 export type MaQuyenKhachMoi = (typeof MA_QUYEN_KHACH_MOI)[number]['ma'];
 
+/**
+ * K35: chiến dịch ZNS có phí. Hai mã của hệ cũ 3.16.28 (`Config.js:PERMISSIONS`), khai riêng để 42 mã gốc
+ * (`MA_QUYEN_HE_CU`, bản 3.16.26) không đổi. Ma trận mặc định như hệ cũ: Quản lý và Admin.
+ */
+export const MA_QUYEN_ZNS = [
+  {
+    ma: 'ZNS_CD',
+    mo_ta: 'Tạo chiến dịch ZNS (có phí)',
+    mac_dinh: { NV: 'Không', TN: 'Không', QL: 'Có', AD: 'Có', KH: 'Không' },
+  },
+  {
+    ma: 'ZNS_DUYET',
+    mo_ta: 'Duyệt chiến dịch ZNS',
+    mac_dinh: { NV: 'Không', TN: 'Không', QL: 'Có', AD: 'Có', KH: 'Không' },
+  },
+] as const satisfies readonly {
+  ma: string;
+  mo_ta: string;
+  mac_dinh: Record<'NV' | 'TN' | 'QL' | 'AD' | 'KH', CoKhong>;
+}[];
+
+export type MaQuyenZns = (typeof MA_QUYEN_ZNS)[number]['ma'];
+
 /** 42 mã của hệ cũ (khớp sheet `CH_PhanQuyen`). */
 export const MA_QUYEN_HE_CU: readonly string[] = PERMISSIONS_HE_CU.map((p) => p[0]);
 
 const PERMISSIONS = [
   ...PERMISSIONS_HE_CU,
-  ...[...MA_QUYEN_CONG_NO_MOI, ...MA_QUYEN_BANG_VIEC_MOI, ...MA_QUYEN_KHACH_MOI].map(
+  ...[
+    ...MA_QUYEN_CONG_NO_MOI,
+    ...MA_QUYEN_BANG_VIEC_MOI,
+    ...MA_QUYEN_KHACH_MOI,
+    ...MA_QUYEN_ZNS,
+  ].map(
     (q) => [q.ma, q.mo_ta, q.mac_dinh.NV, q.mac_dinh.TN, q.mac_dinh.QL, q.mac_dinh.KH] as const,
   ),
 ];
 
 export type MaQuyen =
-  (typeof PERMISSIONS_HE_CU)[number][0] | MaQuyenCongNoMoi | MaQuyenBangViecMoi | MaQuyenKhachMoi;
+  | (typeof PERMISSIONS_HE_CU)[number][0]
+  | MaQuyenCongNoMoi
+  | MaQuyenBangViecMoi
+  | MaQuyenKhachMoi
+  | MaQuyenZns;
 
 export const MA_QUYEN: readonly MaQuyen[] = PERMISSIONS.map((p) => p[0]);
 
