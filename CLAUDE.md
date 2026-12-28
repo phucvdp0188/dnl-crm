@@ -121,9 +121,11 @@ CI (`.github/workflows/ci.yml`) chạy lint, format, typecheck, test, test:int (
 
 Web (`apps/web`): mọi lần gọi API đi qua `src/lib/api.ts` (phiên, refresh một lần một lúc); ghi bằng `useGhi` (Idempotency-Key), PATCH gửi `If-Match` và chỉ trường đã đổi. Lần đầu chạy e2e cần `pnpm --filter @dnl/web exec playwright install chromium`.
 
-## Triển khai staging (ADR-002)
+## Triển khai (ADR-002)
 
-Staging là một VM nhỏ chạy Docker Compose, **dữ liệu ẩn danh hoặc giả, không bao giờ dữ liệu khách thật**. Từng bước cho người vận hành: `docs/runbook-staging.md`.
+**Production** (chốt 2026-12-28) chạy trên VPS trước đây làm staging, thay hẳn staging: `compose.production.yaml`, `.env.production` (mẫu `.env.production.example`), unit ở `ops/production/`, từng bước ở `docs/runbook-production.md`. `MOI_TRUONG=production`; email, Zalo, job gửi mặc định tắt, ngân sách ZNS phải đặt về 0 bằng tay (mã mặc định 1.000.000 đ). Phiên Claude không SSH hay chạy lệnh trên máy chủ.
+
+`compose.staging.yaml` giữ lại để dựng staging khi cần: **dữ liệu ẩn danh hoặc giả, không bao giờ dữ liệu khách thật**; từng bước: `docs/runbook-staging.md`. Caddyfile, `postgres.conf` và script sao lưu trong `ops/staging/` dùng chung cho cả hai.
 
 | File                               | Nội dung                                                                            |
 | ---------------------------------- | ----------------------------------------------------------------------------------- |

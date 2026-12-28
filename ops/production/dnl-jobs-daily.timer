@@ -1,0 +1,15 @@
+[Unit]
+Description=DNL CRM - chạy job hằng ngày lúc 06:00 giờ Việt Nam
+
+[Timer]
+# Hậu tố múi giờ trong OnCalendar cần systemd >= 252; Ubuntu 24.04 LTS có systemd 255.
+# Ghi rõ Asia/Ho_Chi_Minh để đúng giờ dù múi giờ của máy bị đổi.
+OnCalendar=*-*-* 06:00:00 Asia/Ho_Chi_Minh
+# Máy tắt hoặc chưa chạy đến giờ thì chạy bù khi bật lại (lệnh chạy lại an toàn).
+Persistent=true
+# Tránh đúng 06:00:00 tuyệt đối, đỡ trùng với các việc khác.
+RandomizedDelaySec=120
+Unit=dnl-jobs-daily.service
+
+[Install]
+WantedBy=timers.target

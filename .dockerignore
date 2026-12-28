@@ -42,6 +42,7 @@ etl-data
 # Compose và runbook không ảnh hưởng image
 compose.yaml
 compose.staging.yaml
+compose.production.yaml
 ops
 Dockerfile
 **/Dockerfile

@@ -3,6 +3,9 @@
 Dành cho chủ dự án. Từng bước copy-paste được, chạy trên VPS 4 vCPU / 8 GB RAM / 55 GB NVMe,
 tên miền `crm.mocongty.net`.
 
+> **Từ 2026-12-28 VPS này chuyển thành production** ([`runbook-production.md`](runbook-production.md)). Tài liệu này còn dùng
+> cho một máy staging khác nếu dựng lại, và cho các mục chung (cứng hóa máy, log, khôi phục) mà runbook production trỏ tới.
+
 > **TUYỆT ĐỐI KHÔNG NẠP DỮ LIỆU KHÁCH THẬT VÀO STAGING.**
 > Staging chỉ dùng **dữ liệu ẩn danh** (ADR-005) hoặc dữ liệu giả. Đây là quyết định của
 > ADR-002 và theo Luật bảo vệ dữ liệu cá nhân 91/2025/QH15: không đưa dữ liệu thật vào dev hoặc staging.
@@ -1227,7 +1230,7 @@ API gửi push nền cho thông báo mới của nhân viên. **Mặc định t�
 
 ## 16. Kho file Cloudflare R2 (ADR-003)
 
-> **Chỉ file giả.** Chưa có ý kiến pháp lý (Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP; `docs/ghi-chu-phap-ly-r2.md`) thì không đưa file khách thật lên R2.
+> **Chỉ file giả** trên staging. File khách thật chỉ ở production, theo `docs/ghi-chu-phap-ly-r2.md`.
 
 Bỏ qua mục này thì ứng dụng vẫn chạy; chỉ các route `/v1/files` trả 503.
 

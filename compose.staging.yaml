@@ -31,7 +31,7 @@ services:
       - '443:443'
       - '443:443/udp' # HTTP/3
     environment:
-      STAGING_HOST: ${STAGING_HOST:?thiếu STAGING_HOST}
+      APP_HOST: ${STAGING_HOST:?thiếu STAGING_HOST}
       ACME_EMAIL: ${ACME_EMAIL:?thiếu ACME_EMAIL}
       TZ: Asia/Ho_Chi_Minh
     volumes:

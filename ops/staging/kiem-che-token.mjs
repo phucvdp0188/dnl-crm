@@ -3,7 +3,7 @@
  *
  *   node ops/staging/kiem-che-token.mjs [đường dẫn Caddyfile]
  *
- * Dựng đúng `ops/staging/Caddyfile` với STAGING_HOST=localhost và một upstream giả (`api`, `web`),
+ * Dựng đúng `ops/staging/Caddyfile` với APP_HOST=localhost và một upstream giả (`api`, `web`),
  * gửi giá trị GIẢ qua mọi đường (URL, Referer, header Next, Location, cổng 80, upstream tắt = 502),
  * rồi soát `docker logs`. Container, mạng riêng, cổng ngẫu nhiên trên 127.0.0.1; tự dọn.
  */
@@ -131,7 +131,7 @@ try {
   );
   docker(
     ...['run', '-d', '--name', `${ten}-caddy`, '--network', ten],
-    ...['-e', 'STAGING_HOST=localhost', '-e', 'ACME_EMAIL=kiem@example.test'],
+    ...['-e', 'APP_HOST=localhost', '-e', 'ACME_EMAIL=kiem@example.test'],
     ...['-p', '127.0.0.1::443', '-p', '127.0.0.1::80'],
     ...['-v', `${caddyfile}:/etc/caddy/Caddyfile:ro`, IMAGE],
   );

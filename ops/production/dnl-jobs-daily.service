@@ -1,0 +1,21 @@
+[Unit]
+Description=DNL CRM production - job hằng ngày (báo giá hết hạn, trạng thái hợp đồng, nhắc hẹn cơ hội)
+Documentation=file:///opt/dnl-crm/docs/runbook-production.md
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/dnl-crm
+# Gọi CLI trực tiếp: image prod không có TypeScript nên pnpm script `jobs:daily` không chạy được.
+# Lệnh này chạy lại an toàn (idempotent), nên timer có Persistent=true là không sao.
+ExecStart=/usr/bin/docker compose --env-file /opt/dnl-crm/.env.production -f /opt/dnl-crm/compose.production.yaml exec -T api node dist/cli.js jobs:daily
+# Báo "đã chạy xong" (tùy chọn). Dấu `-` ở đầu lệnh: lỗi ping không làm hỏng dịch vụ.
+# Chỉ chạy khi ExecStart thành công; không có URL thì bỏ qua. Đọc đúng một biến, không nạp cả .env.production.
+ExecStartPost=-/bin/sh -c 'U=$$(grep -m1 "^HC_JOBS_URL=" /opt/dnl-crm/.env.production | cut -d= -f2-); [ -z "$$U" ] || /usr/bin/curl -fsS -m 10 --retry 2 "$$U" > /dev/null'
+# Lỗi hoặc quá giờ thì báo ngay cho dead-man switch, không đợi hết chu kỳ.
+ExecStopPost=-/bin/sh -c '[ "$$SERVICE_RESULT" = success ] && exit 0; U=$$(grep -m1 "^HC_JOBS_URL=" /opt/dnl-crm/.env.production | cut -d= -f2-); [ -z "$$U" ] || /usr/bin/curl -fsS -m 10 --retry 2 "$$U/fail" > /dev/null'
+TimeoutStartSec=900
+# Log vào journald: journalctl -u dnl-jobs-daily
+StandardOutput=journal
+StandardError=journal

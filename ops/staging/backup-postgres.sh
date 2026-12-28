@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Sao lưu Postgres của staging: pg_dump -> gpg (AES256) -> file .dump.gpg.
+# Sao lưu Postgres (staging và production): pg_dump -> gpg (AES256) -> file .dump.gpg.
 #
 # Chạy bằng systemd timer mỗi ngày (ops/staging/dnl-backup.timer) hoặc bằng tay:
 #   sudo systemctl start dnl-backup.service
 #   /opt/dnl-crm/ops/staging/backup-postgres.sh
 #
 # Giữ bao nhiêu bản:
-#   - staging: BACKUP_KEEP (mặc định 7) bản hằng ngày;
-#   - production theo ADR-002: 30 bản hằng ngày + 12 bản hằng tháng, mã hóa,
-#     đẩy sang object storage ở VÙNG KHÁC, và thử khôi phục mỗi tháng có ghi biên bản.
+#   - BACKUP_KEEP (mặc định 7) bản hằng ngày;
+#   - BACKUP_KEEP_THANG (mặc định 0 = tắt) bản hằng tháng: bản đầu tiên thành công của mỗi tháng, ở BACKUP_DIR/thang.
+# Production theo ADR-002: 30 + 12, đẩy sang object storage ở VÙNG KHÁC, và thử khôi phục mỗi tháng có ghi biên bản
+# (ops/production/khoi-phuc-thu.sh). Khi bật bản tháng, đích xa chia `ngay/` và `thang/`; xóa bản quá hạn ở đó bằng
+# lifecycle rule của bucket, script không xóa gì ở đích xa.
 #
 # Mất passphrase là mất bản sao lưu: giữ một bản copy của BACKUP_PASSPHRASE_FILE
 # ở nơi khác với máy này (trình quản lý mật khẩu).
@@ -44,6 +46,7 @@ trap ghi_ket_qua EXIT
 
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/dnl}"
 BACKUP_KEEP="${BACKUP_KEEP:-7}"
+BACKUP_KEEP_THANG="${BACKUP_KEEP_THANG:-0}"
 BACKUP_PASSPHRASE_FILE="${BACKUP_PASSPHRASE_FILE:-/etc/dnl/backup.pass}"
 POSTGRES_USER="${POSTGRES_USER:?thiếu POSTGRES_USER trong $ENV_FILE}"
 POSTGRES_DB="${POSTGRES_DB:?thiếu POSTGRES_DB trong $ENV_FILE}"
@@ -77,19 +80,41 @@ mv "$TAM" "$DICH"
 chmod 600 "$DICH"
 echo "[$(date --iso-8601=seconds)] Xong: $DICH ($(du -h "$DICH" | cut -f1))"
 
-# Đẩy sang object storage ở vùng khác (xem docs/runbook-staging.md mục 10).
-if [[ -n "${BACKUP_RCLONE_REMOTE:-}" ]]; then
-  echo "[$(date --iso-8601=seconds)] Đẩy sang $BACKUP_RCLONE_REMOTE"
-  rclone copy "$DICH" "$BACKUP_RCLONE_REMOTE" --no-traverse
+# Bản hằng tháng: nếu tháng này chưa có thì giữ thêm bản vừa tạo.
+THU_MUC_THANG="$BACKUP_DIR/thang"
+if ((BACKUP_KEEP_THANG > 0)); then
+  mkdir -p "$THU_MUC_THANG"
+  chmod 700 "$THU_MUC_THANG"
+  if ! compgen -G "$THU_MUC_THANG/${POSTGRES_DB}-${NHAN:0:6}*.dump.gpg" >/dev/null; then
+    cp -p "$DICH" "$THU_MUC_THANG/"
+    echo "[$(date --iso-8601=seconds)] Giữ bản của tháng ${NHAN:0:6}"
+  fi
 fi
 
-# Dọn bản cũ: giữ BACKUP_KEEP bản mới nhất.
-# `ls -1t` sắp theo thời gian sửa; `tail -n +N` lấy từ bản thứ N trở đi.
-mapfile -t CU < <(ls -1t "$BACKUP_DIR"/"${POSTGRES_DB}"-*.dump.gpg 2>/dev/null | tail -n +"$((BACKUP_KEEP + 1))")
-for f in "${CU[@]:-}"; do
-  [[ -n "$f" ]] || continue
-  echo "[$(date --iso-8601=seconds)] Xóa bản cũ: $f"
-  rm -f -- "$f"
-done
+# Dọn bản cũ trong một thư mục: giữ $2 bản mới nhất theo tên (tên mang ngày giờ).
+don_ban_cu() {
+  local f
+  while IFS= read -r f; do
+    echo "[$(date --iso-8601=seconds)] Xóa bản cũ: $f"
+    rm -f -- "$f"
+  done < <(printf '%s\n' "$1"/"${POSTGRES_DB}"-*.dump.gpg | sort -r | tail -n +"$(($2 + 1))")
+}
+
+don_ban_cu "$BACKUP_DIR" "$BACKUP_KEEP"
+if ((BACKUP_KEEP_THANG > 0)); then
+  don_ban_cu "$THU_MUC_THANG" "$BACKUP_KEEP_THANG"
+fi
+
+# Đẩy sang object storage ở vùng khác (xem docs/runbook-staging.md mục 10, docs/runbook-production.md mục 4).
+if [[ -n "${BACKUP_RCLONE_REMOTE:-}" ]]; then
+  echo "[$(date --iso-8601=seconds)] Đẩy sang $BACKUP_RCLONE_REMOTE"
+  if ((BACKUP_KEEP_THANG > 0)); then
+    rclone copy "$DICH" "$BACKUP_RCLONE_REMOTE/ngay" --no-traverse
+    # Cả thư mục, để lần đẩy tháng bị lỗi được bù ở lần sau (tệp đã có thì bỏ qua).
+    rclone copy "$THU_MUC_THANG" "$BACKUP_RCLONE_REMOTE/thang" --ignore-existing
+  else
+    rclone copy "$DICH" "$BACKUP_RCLONE_REMOTE" --no-traverse
+  fi
+fi
 
 echo "[$(date --iso-8601=seconds)] Hiện giữ $(ls -1 "$BACKUP_DIR"/"${POSTGRES_DB}"-*.dump.gpg 2>/dev/null | wc -l) bản (giới hạn $BACKUP_KEEP)."

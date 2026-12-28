@@ -1,0 +1,200 @@
+name: dnl-prod
+
+# Production trên một VM (ADR-002, bổ sung 2026-12-28): thay hẳn staging trên cùng máy, cùng hostname.
+# Tên project khác `dnl-staging` nên volume mới: database trắng, volume staging còn nguyên để quay lui.
+# Hai stack KHÔNG chạy cùng lúc (cùng giữ cổng 80, 443).
+#
+# Hướng dẫn từng bước: docs/runbook-production.md
+#   docker compose -f compose.production.yaml build
+#   docker compose -f compose.production.yaml up -d --wait
+#
+# Một hostname duy nhất (${APP_HOST}): caddy chuyển /v1/* sang api, còn lại sang web.
+# Chỉ caddy publish cổng; postgres và redis không mở cổng nào ra ngoài.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '5'
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp' # HTTP/3
+    environment:
+      APP_HOST: ${APP_HOST:?thiếu APP_HOST}
+      ACME_EMAIL: ${ACME_EMAIL:?thiếu ACME_EMAIL}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ./ops/staging/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # chứng chỉ Let's Encrypt
+      - caddy-config:/config
+    healthcheck:
+      # API quản trị nội bộ của Caddy (chỉ nghe trên localhost của container).
+      test: ['CMD', 'wget', '--spider', '-q', 'http://127.0.0.1:2019/config/']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Gắn vào bundle lúc build: đổi hostname thì phải build lại web.
+        NEXT_PUBLIC_API_URL: https://${APP_HOST:?thiếu APP_HOST}
+        # Sentry phía trình duyệt, cũng gắn lúc build; bỏ trống = tắt. Đổi giá trị thì build lại web.
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+        NEXT_PUBLIC_SENTRY_ENVIRONMENT: production
+    image: dnl-crm/web:production
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      # Sentry phía server của Next (runtime); bỏ trống = tắt.
+      SENTRY_DSN: ${SENTRY_DSN_WEB:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: dnl-crm/api:production
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3001'
+      TZ: Asia/Ho_Chi_Minh
+      # Cố định, thắng `.env.production`. Không phải `staging` nên EMAIL_CHE_DO=that và ZALO_CHE_DO=that được phép;
+      # cả hai mặc định `tat` và chỉ bật bằng bước riêng trong runbook.
+      MOI_TRUONG: production
+    healthcheck:
+      # Liveness thuần (/v1/health): caddy phụ thuộc `api: service_healthy`, nên nếu dùng readiness thì
+      # `up -d` đúng lúc DB lỗi sẽ làm cả site không lên. Việc phát hiện DB/Redis hỏng nằm ở monitor
+      # bên ngoài gọi /v1/health/ready (runbook mục 14), vì Docker không tự khắc phục được lỗi đó.
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    # Không có `ports`: chỉ các service trong mạng này gọi được.
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?thiếu POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?thiếu POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?thiếu POSTGRES_DB}
+      # scram-sha-256 cho cả kết nối trong mạng nội bộ.
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: '--auth-host=scram-sha-256'
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./ops/staging/postgres.conf:/etc/postgresql/postgresql.conf:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    # Không có `ports`. Vẫn đặt mật khẩu: một container bị chiếm thì không đọc được session.
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'yes',
+        '--requirepass',
+        '${REDIS_PASSWORD:?thiếu REDIS_PASSWORD}',
+        '--maxmemory',
+        '256mb',
+        '--maxmemory-policy',
+        'noeviction',
+      ]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?thiếu REDIS_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli --no-auth-warning -a "$$REDIS_PASSWORD" ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # Chỉ chạy khi cần nạp dữ liệu (profile `etl`), không chạy cùng `up -d`:
+  #   docker compose -f compose.production.yaml --profile etl run --rm migrate load --in /data/transform
+  # /data là thư mục ./etl-data trên máy chủ, mount read-only. Lúc chuyển dữ liệu thật: quyền 700, xóa sau khi xong.
+  migrate:
+    build:
+      context: .
+      dockerfile: tools/migrate/Dockerfile
+    image: dnl-crm/migrate:production
+    profiles: ['etl']
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env.production
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ./etl-data:/data:ro
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:
+  caddy-config:
