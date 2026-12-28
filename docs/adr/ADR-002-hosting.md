@@ -49,7 +49,8 @@ Chủ dự án chốt (C2 của `docs/runbook-cutover.md`), khác bảng môi tr
 - Trước khi chuyển hẳn, được **nạp thử dữ liệu thật** vào production để nghiệm thu và đối chiếu KPI, lương, với mọi kênh
   gửi và job tắt, rồi xóa về trắng (`docs/runbook-production.md` mục 9). Đây là ngoại lệ của câu "production chỉ có dữ
   liệu thật sau khi chuyển hẳn".
-- Chưa đưa file khách thật lên R2 khi chưa có ý kiến pháp lý.
+- File khách thật trên R2: được phép, tuân theo thỏa thuận với khách (chủ dự án báo ý kiến luật sư 15/12/2026;
+  `docs/ghi-chu-phap-ly-r2.md`).
 
 Hệ quả:
 

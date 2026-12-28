@@ -231,9 +231,9 @@ Mất cả VPS thì cần: repo, `.env.production` (cất một bản mã hóa n
 
 ## 5. Kho file R2
 
-> **Chưa đưa file khách thật lên R2 khi chưa có ý kiến pháp lý** ([`ghi-chu-phap-ly-r2.md`](ghi-chu-phap-ly-r2.md)).
-> Ở bước này chỉ file giả. Trước khi nạp dữ liệu thật (mục 9) phải để trống lại `FILE_S3_*` nếu chưa có ý kiến
-> (route file trả 503, không ai tải lên được).
+> File khách thật được phép đưa lên R2, **tuân theo thỏa thuận với khách** (ý kiến luật sư, chủ dự án báo 15/12/2026;
+> [`ghi-chu-phap-ly-r2.md`](ghi-chu-phap-ly-r2.md)). Ở bước này vẫn **chỉ file giả**, và để trống lại `FILE_S3_*` trong
+> lúc nạp thử (mục 9): database thử bị xóa, còn file đã lên R2 thì ở lại vì ứng dụng không xóa file.
 
 Tạo bucket `dnl-crm-prod` và token riêng chỉ cho bucket đó, CORS `https://crm.mocongty.net`
 ([`runbook-staging.md`](runbook-staging.md) mục 16.1). Điền `FILE_S3_*` bằng `nano .env.production`, rồi:
@@ -338,7 +338,7 @@ docker compose -f compose.production.yaml exec -T postgres psql -U dnl -d dnl_cr
 
 ## 9. Nghiệm thu và đối chiếu KPI, lương bằng dữ liệu thật (nạp thử)
 
-Điều kiện: mục 4 đạt; `EMAIL_CHE_DO=tat`, `ZALO_CHE_DO=tat`; `FILE_S3_*` trống nếu chưa có ý kiến pháp lý.
+Điều kiện: mục 4 đạt; `EMAIL_CHE_DO=tat`, `ZALO_CHE_DO=tat`; `FILE_S3_*` để trống (mục 5).
 Đây là dữ liệu khách thật trên máy chủ: chỉ chủ dự án (hoặc người được giao) làm, chỉ người cần nghiệm thu được đăng nhập.
 
 1. Tắt timer sao lưu trong lúc nạp thử (dữ liệu lấy lại được từ hệ cũ, không để thêm bản sao dữ liệu thật):

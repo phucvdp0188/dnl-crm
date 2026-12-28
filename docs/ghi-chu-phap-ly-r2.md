@@ -13,6 +13,13 @@
 riêng từng câu, gồm việc có phải lập và nộp hồ sơ đánh giá tác động chuyển dữ liệu ra nước ngoài hay không (mục 3).
 Dev và staging vẫn **chỉ dùng dữ liệu giả hoặc đã ẩn danh** (`CLAUDE.md`).
 
+## Quyết định của chủ dự án về hồ sơ chuyển dữ liệu ra nước ngoài (28/12/2026)
+
+Hỏi: có phải nộp hồ sơ đánh giá tác động chuyển dữ liệu ra nước ngoài (R2) hay không. Chủ dự án trả lời: **"Không cần"**.
+
+Đây là **quyết định của chủ dự án, không phải ý kiến luật sư** (ý kiến ngày 15/12 không trả lời riêng câu này). Mục 3 và
+câu hỏi 2 ở mục 5 giữ nguyên để tra cứu lại nếu cần.
+
 ## 1. Văn bản đang áp dụng
 
 - **Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15**, hiệu lực 01/01/2026 [1].

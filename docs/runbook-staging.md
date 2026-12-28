@@ -1230,7 +1230,7 @@ API gửi push nền cho thông báo mới của nhân viên. **Mặc định t�
 
 ## 16. Kho file Cloudflare R2 (ADR-003)
 
-> **Chỉ file giả.** Chưa có ý kiến pháp lý (Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP; `docs/ghi-chu-phap-ly-r2.md`) thì không đưa file khách thật lên R2.
+> **Chỉ file giả** trên staging. File khách thật chỉ ở production, theo `docs/ghi-chu-phap-ly-r2.md`.
 
 Bỏ qua mục này thì ứng dụng vẫn chạy; chỉ các route `/v1/files` trả 503.
 

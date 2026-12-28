@@ -411,7 +411,7 @@ Chỉ ghi **tên** biến. Giá trị do CDA hoặc VH tự điền trên máy c
 | DNS và TLS | Bản ghi A cho hostname production; TLS qua Caddy. `WEB_BASE_URL`, `CORS_ORIGINS` = `https://<hostname>` | CDA |
 | Bí mật riêng của production (`.env.production`) | `POSTGRES_PASSWORD`, `DATABASE_URL`, `REDIS_PASSWORD`, `REDIS_URL`, `JWT_ACCESS_SECRET`; passphrase sao lưu cất nơi khác bản dump | VH |
 | Sao lưu vùng khác | `BACKUP_RCLONE_REMOTE`, 30 bản ngày + 12 bản tháng (ADR-002); diễn tập khôi phục mỗi tháng | VH |
-| Kho file R2 | Bucket và token riêng, `FILE_S3_*`, CORS cho hostname production. **Chưa đưa file khách thật** khi chưa có ý kiến pháp lý ([`ghi-chu-phap-ly-r2.md`](ghi-chu-phap-ly-r2.md)) | CDA |
+| Kho file R2 | Bucket và token riêng, `FILE_S3_*`, CORS cho hostname production. File khách thật: được phép theo ý kiến luật sư (chủ dự án báo 15/12/2026), phải tuân theo thỏa thuận với khách ([`ghi-chu-phap-ly-r2.md`](ghi-chu-phap-ly-r2.md)) | CDA |
 | Email (CDA báo đã tạo Resend + DNS; khóa SMTP, thư thử **chưa kiểm**) | Tài khoản Resend, gói đủ ngày cao điểm (miễn phí 100 thư/ngày), tên miền gửi `Verified`, TXT `_dmarc`, khóa riêng production; `EMAIL_*`, `SMTP_*`; hộp `EMAIL_REPLY_TO` có người đọc | CDA |
 | Website | Quyền quản trị WordPress; `WEB_KET_NOI_KHOA` (mới, khác staging) | CDA + VH |
 | Zalo (CDA báo đã có OA; cấu hình ứng dụng Zalo **chưa kiểm**) | Quyền quản trị OA và App cho ít nhất hai người; `ZALO_APP_ID`, `ZALO_APP_SECRET`, `ZALO_OA_SECRET`, `TICH_HOP_KHOA` (`openssl rand -base64 32`); OA thử nghiệm (tùy chọn) | CDA + VH |
