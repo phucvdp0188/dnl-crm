@@ -114,7 +114,7 @@ function FormNganSach({ c, mau }: { c: S['ZnsSettings']; mau: S['ZnsTemplate'][]
         </label>
         <div className="rong">
           <h3>Mẫu theo loại tin tự động</h3>
-          <p className="mo">
+          <p>
             Loại tin nào được dùng kênh ZNS đặt ở <Link href="/settings/zalo">Cài đặt › Zalo</Link>.
           </p>
           <Bang

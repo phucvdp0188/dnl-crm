@@ -93,6 +93,8 @@ test('a11y: trang đăng nhập', async ({ page }) => {
 });
 
 test('a11y: các trang chính (Admin)', async ({ page }) => {
+  // Hơn 60 trang: quá thời hạn mặc định trên máy chậm.
+  test.setTimeout(420_000);
   await dangNhap(page);
   for (const [ten, duong, tieuDe] of TRANG) {
     await test.step(ten, async () => {

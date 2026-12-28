@@ -75,7 +75,8 @@ test('ZNS: cài đặt, soạn, duyệt chéo, dừng, gửi thử, báo cáo, k
     await kiemDienThoai(page, info, 'cai-dat-zns');
 
     // Quản lý soạn: phải xem trước mới lưu được.
-    const ql = await browser.newPage();
+    const ngoai = await browser.newContext();
+    const ql = await ngoai.newPage();
     await dangNhapBang(ql, 'nv002');
     await ql.goto('/zns/new');
     await o(ql, 'Tên chiến dịch').fill(tenCd);
@@ -97,7 +98,7 @@ test('ZNS: cài đặt, soạn, duyệt chéo, dừng, gửi thử, báo cáo, k
     await nut(hopGui, 'Gửi cho người duyệt').click();
     await expect(ql.getByText('Chờ duyệt', { exact: true })).toBeVisible();
     await expect(nut(ql, 'Duyệt')).toHaveCount(0);
-    await ql.close();
+    await ngoai.close();
 
     // Admin: thông báo mở danh sách, rồi duyệt, dừng, tiếp tục.
     await page.goto('/');
