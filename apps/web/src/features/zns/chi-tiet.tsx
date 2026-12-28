@@ -8,33 +8,41 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
+  Bang,
   CacTruong,
   Form,
   LoiHop,
   Nhan,
   NutHop,
   O,
+  OChon,
   OVan,
   SoChinh,
   Tai,
+  TaiThem,
   The,
   ThongBaoTot,
   TieuDe,
   Truong,
 } from '../../components/ui';
 import { api, khop, lay } from '../../lib/api';
-import { nhan, thoiDiem } from '../../lib/dinh-dang';
-import { useGhi, useMe, useNhanVien, useQuyen } from '../../lib/hooks';
+import { luaChon, nhan, thoiDiem } from '../../lib/dinh-dang';
+import { useDanhSach, useGhi, useMe, useNhanVien, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { KhongCoQuyen } from '../bang-viec/chung';
-import { CanhBaoKenh, TabZns, useCaiDatZns, useMauZns } from './chung';
+import { CanhBaoKenh, TabZns, useCaiDatZns, useHanMucZns, useMauZns } from './chung';
 import { FormChienDich } from './form';
 import {
+  chuDuHanMuc,
+  chuHanMuc,
   conLaiCd,
   conNganSach,
   dong,
   dongChiPhi,
+  KENH_TIN,
+  lyDoTin,
   MAU_CD,
+  MAU_TIN,
   moTaBoLoc,
   moTaLich,
   thaoTac,
@@ -57,59 +65,35 @@ function BoLoc({ cd }: { cd: Cd }) {
   return <Dong ds={moTaBoLoc(cd.bo_loc, (id) => nv.find((u) => u.id === id)?.ho_ten ?? '…')} />;
 }
 
-/**
- * Số người nhận và chi phí trước khi gửi duyệt hoặc duyệt. Có `ZNS_CD` thì tính lại ngay lúc mở; chỉ có
- * quyền duyệt thì dùng số ước tính lúc lưu (API không cho xem trước).
- */
+/** Số người nhận và chi phí tính lại lúc mở hộp gửi duyệt hoặc duyệt. */
 function ChiPhiTruocKhiGui({ cd }: { cd: Cd }) {
-  const coQuyen = useQuyen();
-  const tinhDuoc = coQuyen('ZNS_CD');
   const caiDat = useCaiDatZns();
+  const hanMuc = useHanMucZns();
   const moi = useQuery({
     queryKey: ['zns', 'xem-truoc', cd.id, cd.version],
-    enabled: tinhDuoc,
     gcTime: 0,
     queryFn: () =>
-      lay(
-        api.POST('/v1/zns/campaigns:preview', {
-          body: {
-            template_id: cd.template_id,
-            tham_so: cd.tham_so,
-            bo_loc: cd.bo_loc,
-            noi_dung_oa: cd.noi_dung_oa,
-            lich: cd.lich,
-            hen_luc: cd.hen_luc,
-            moi_ngay: cd.moi_ngay,
-          },
-        }),
-      ),
+      lay(api.GET('/v1/zns/campaigns/{id}/estimate', { params: { path: { id: cd.id } } })),
   });
-  const con = caiDat.data ? conNganSach(caiDat.data) : null;
   return (
     <>
       <LoiHop loi={moi.error} />
-      {tinhDuoc ? (
-        moi.data ? (
-          <Dong
-            ds={dongChiPhi({
+      {moi.data ? (
+        <Dong
+          ds={[
+            ...dongChiPhi({
               zns: moi.data.thong_ke.zns,
               oa: moi.data.thong_ke.oa,
               chi_phi: moi.data.chi_phi,
               con: moi.data.con_ngan_sach,
-            })}
-          />
-        ) : moi.error ? null : (
-          <p className="mo" role="status">
-            Đang tính…
-          </p>
-        )
-      ) : (
-        <>
-          <Dong
-            ds={dongChiPhi({ zns: cd.uoc_tinh, oa: cd.uoc_oa, chi_phi: cd.uoc_chi_phi, con })}
-          />
-          <p className="mo">Số ước tính lúc lưu; danh sách người nhận được tính lại khi duyệt.</p>
-        </>
+            }),
+            `Hạn mức Zalo hôm nay: ${chuDuHanMuc(hanMuc, moi.data.thong_ke.zns, cd.lich, cd.moi_ngay)}`,
+          ]}
+        />
+      ) : moi.error ? null : (
+        <p className="mo" role="status">
+          Đang tính…
+        </p>
       )}
       <p>Ai nhận:</p>
       <BoLoc cd={cd} />
@@ -358,6 +342,7 @@ function ThaoTac({ cd, sua }: { cd: Cd; sua: () => void }) {
 
 function SoGui({ cd }: { cd: Cd }) {
   const t = cd.tong_ket;
+  const hanMuc = useHanMucZns();
   return (
     <The ten="Theo dõi gửi">
       <SoChinh
@@ -368,9 +353,65 @@ function SoGui({ cd }: { cd: Cd }) {
           { ten: 'Bị chặn', gia_tri: t.chan },
           { ten: 'Không rõ kết quả', gia_tri: t.khong_ro },
           { ten: 'Đã chi (kể cả gửi thử)', gia_tri: dong(t.chi_phi) },
+          { ten: 'Hạn mức Zalo hôm nay', gia_tri: chuHanMuc(hanMuc) },
         ]}
       />
       <p className="mo">Tin đang chờ và không rõ kết quả được tính như đã chi.</p>
+    </The>
+  );
+}
+
+/** Nhật ký từng tin, không kèm khách: người có quyền chiến dịch không nhất thiết được xem khách đó. */
+function NhatKy({ cd }: { cd: Cd }) {
+  const [tt, setTt] = useState('');
+  const ds = useDanhSach(
+    // Số tổng đổi (vòng gửi, gửi thử) thì nhật ký tải lại.
+    ['zns', 'nhat-ky', cd.id, tt, cd.tong_ket],
+    async (cursor) => {
+      const r = await lay(
+        api.GET('/v1/zns/campaigns/{id}/messages', {
+          params: {
+            path: { id: cd.id },
+            query: { trang_thai: (tt || undefined) as S['ZnsMessage']['trang_thai'], cursor },
+          },
+        }),
+      );
+      return { rows: r.data, next_cursor: r.next_cursor };
+    },
+  );
+  return (
+    <The ten="Nhật ký gửi">
+      <OChon
+        ten="Trạng thái tin"
+        trong="Tất cả"
+        luaChon={luaChon('TT_ZNS_GUI')}
+        value={tt}
+        onChange={(e) => setTt(e.target.value)}
+      />
+      <LoiHop loi={ds.error} />
+      {ds.isPending ? (
+        <p className="mo" role="status">
+          Đang tải…
+        </p>
+      ) : (
+        <Bang
+          moTa="Nhật ký gửi của chiến dịch"
+          rong="Chưa có tin nào."
+          rows={ds.rows}
+          cot={[
+            { ten: 'Lúc', o: (x) => thoiDiem(x.luc) },
+            { ten: 'Kênh', o: (x) => KENH_TIN[x.kenh] },
+            {
+              ten: 'Trạng thái',
+              o: (x) => <Nhan mau={MAU_TIN[x.trang_thai]}>{nhan('TT_ZNS_GUI', x.trang_thai)}</Nhan>,
+            },
+            { ten: 'Lý do lỗi, chặn', o: lyDoTin },
+            { ten: 'Chi phí', so: true, o: (x) => dong(x.chi_phi) },
+          ]}
+        />
+      )}
+      <TaiThem q={ds} />
+      <p className="mo">Nhật ký không ghi tên khách hay số điện thoại.</p>
     </The>
   );
 }
@@ -420,6 +461,7 @@ function NoiDung({ cd }: { cd: Cd }) {
             <ThaoTac cd={cd} sua={() => setSua(true)} />
           </The>
           <SoGui cd={cd} />
+          <NhatKy cd={cd} />
         </>
       )}
     </>

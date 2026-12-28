@@ -304,3 +304,64 @@ describe('thông báo nộp', () => {
     loi(await tao('NV1', { tax_debt_ids: chon.tax_debt_ids }), 400);
   });
 });
+
+describe('khoản nợ trong form công việc', () => {
+  const them = async (kh: string, ky: string) => {
+    const [r] = await w.tdb.db
+      .insert(noThue)
+      .values({
+        code: `NT9${ky.slice(-2)}${kh.slice(0, 4)}`,
+        khachHangId: kh,
+        loaiThue: 'gtgt',
+        ky,
+        conNo: '1000',
+      }) // prettier-ignore
+      .returning({ id: noThue.id });
+    return { loai: 'thue' as const, id: r!.id };
+  };
+  const tao = (who: string, body: object) =>
+    w.call(who, 'POST', '/v1/tasks', {
+      body: { khach_hang_id: w.kh.K1, tieu_de: 'Thông báo nộp thuế', ...body },
+    });
+
+  it('gắn khi tạo, đổi khi sửa; sai khách, mảng Pháp lý bị chặn', async () => {
+    const a = await them(w.kh.K1!, '2027-01');
+    const b = await them(w.kh.K1!, '2027-02');
+    const khac = await them(w.kh.K2!, '2027-03');
+
+    const r = await tao('NV1', { khoan_no: [a, a] });
+    const v = ok(r, 201);
+    expectSchema('Task', r, 201);
+    expect(v.khoan_no).toEqual([a]);
+
+    loi(await tao('NV1', { khoan_no: [khac] }), 400);
+    const sua = (who: string, khoan_no: object[], version: number) =>
+      w.call(who, 'PATCH', `/v1/tasks/${v.id}`, { body: { khoan_no }, version });
+    loi(await sua('NV1', [a, khac], v.version), 400);
+
+    const doi = ok(await sua('NV1', [b, a], v.version));
+    expect(doi.khoan_no).toEqual([b, a]);
+    expect(doi.version).toBe(v.version + 1);
+
+    // Khoản đã gắn mà bị xóa sau đó không chặn việc lưu lại.
+    await w.tdb.db.update(noThue).set({ deletedAt: new Date() }).where(eq(noThue.id, a.id));
+    const xoa = ok(await sua('NV1', [a], doi.version));
+    expect(xoa.khoan_no).toEqual([a]);
+    expect(ok(await sua('NV1', [], xoa.version)).khoan_no).toEqual([]);
+
+    const pl = await tao('PL', { khoan_no: [b] });
+    expect(pl.status, JSON.stringify(pl.body)).toBe(403);
+  });
+
+  it('người thực hiện được chọn khi tạo thông báo nộp', async () => {
+    const no = await them(w.kh.K3!, '2027-04');
+    const r = ok(
+      await w.call('QL', 'POST', '/v1/debt-notices', {
+        body: { tax_debt_ids: [no.id], nguoi_thuc_hien: w.id.NV2 },
+      }),
+    );
+    const viec = ok(await w.call('QL', 'GET', `/v1/tasks/${r.viec[0].cong_viec_id}`));
+    expect(viec.nguoi_thuc_hien).toBe(w.id.NV2);
+    expect(viec.khoan_no).toEqual([no]);
+  });
+});

@@ -88,6 +88,8 @@ test('ZNS: cài đặt, soạn, duyệt chéo, dừng, gửi thử, báo cáo, k
     await expect(xem).toContainText('Nhận ZNS có phí');
     await expect(xem).toContainText('Loại khách đã từ chối tin quảng bá ZNS');
     await expect(xem).toContainText('Chúc mừng năm mới');
+    await expect(xem).toContainText('Hạn mức Zalo hôm nay');
+    await expect(xem).toContainText('còn 480 / 500 tin');
     await kiemDienThoai(ql, info, 'zns-soan');
     await nut(ql, 'Lưu nháp').click();
     await expect(ql.getByRole('heading', { level: 1, name: tenCd })).toBeVisible();
@@ -115,6 +117,7 @@ test('ZNS: cài đặt, soạn, duyệt chéo, dừng, gửi thử, báo cáo, k
     const hopDuyet = page.getByRole('dialog');
     await expect(hopDuyet).toContainText('tin ZNS có phí');
     await expect(hopDuyet).toContainText('Vòng gửi chiến dịch đang tắt');
+    await expect(hopDuyet).toContainText('Hạn mức Zalo hôm nay: Đủ (còn 480 / 500 tin)');
     await nut(hopDuyet, 'Duyệt và cho gửi').click();
     await expect(page.getByText('Đã duyệt', { exact: true })).toBeVisible();
     await nut(page, 'Dừng gửi').click();
@@ -139,6 +142,11 @@ test('ZNS: cài đặt, soạn, duyệt chéo, dừng, gửi thử, báo cáo, k
     await nut(thu, 'Gửi thử một tin').click();
     await expect(thu).toContainText('Đã xếp hàng gửi tin thử, chi phí 250 đ');
     await nut(thu, 'Đóng').click();
+    // Nhật ký từng tin: có tin thử, không có số điện thoại.
+    const nhatKy = the(page, 'Nhật ký gửi');
+    await expect(nhatKy.getByRole('row').filter({ hasText: 'Gửi thử' })).toContainText('250 đ');
+    await expect(nhatKy).not.toContainText('0900000001');
+    await kiemDienThoai(page, info, 'zns-nhat-ky');
 
     await page.goto('/zns/report');
     await expect(page.getByRole('row').filter({ hasText: tenCd })).toContainText('250 đ');

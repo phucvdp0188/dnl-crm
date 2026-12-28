@@ -21,6 +21,7 @@ import { parseBody } from '../common/problem.js';
 import { requireIfMatch, setETag } from '../common/version.js';
 import {
   CampaignBody,
+  CampaignMessageQuery,
   CampaignPatch,
   CampaignPreviewBody,
   CampaignQuery,
@@ -49,6 +50,12 @@ export class ZnsSettingsController {
   @RequirePermission('CAIDAT')
   save(@CurrentActor() actor: UserActor, @Body() body: unknown, @Req() req: FastifyRequest) {
     return this.service.saveSettings(actor, parseBody(ZnsSettingsBody, body), requestContext(req));
+  }
+
+  @Get('quota')
+  @Authenticated()
+  quota(@CurrentActor() actor: UserActor) {
+    return this.service.hanMuc(actor);
   }
 
   @Get('report')
@@ -132,6 +139,18 @@ export class ZnsCampaignsController {
     const out = await this.service.get(actor, parseId(id));
     setETag(reply, out.version);
     return out;
+  }
+
+  @Get(':id([^:/]+)/estimate')
+  @Authenticated()
+  estimate(@CurrentActor() actor: UserActor, @Param('id') id: string) {
+    return this.service.estimate(actor, parseId(id));
+  }
+
+  @Get(':id([^:/]+)/messages')
+  @Authenticated()
+  messages(@CurrentActor() actor: UserActor, @Param('id') id: string, @Query() query: unknown) {
+    return this.service.messages(actor, parseId(id), parseBody(CampaignMessageQuery, query));
   }
 
   @Post()

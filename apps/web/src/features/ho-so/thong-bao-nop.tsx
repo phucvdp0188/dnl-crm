@@ -3,6 +3,7 @@
 /** "Thông báo nộp": từ khoản còn nợ tạo việc theo dõi (mỗi khách một việc) và gửi email nếu chọn. */
 import Link from 'next/link';
 import { useState } from 'react';
+import { ChonNhanVien } from '../../components/chon';
 import { Bang, Form, NutHop, O, ThongBaoTot } from '../../components/ui';
 import { api, lay } from '../../lib/api';
 import { tien } from '../../lib/dinh-dang';
@@ -22,6 +23,7 @@ export function FormThongBaoNop({
   const [ids] = useState({ thue, baoHiem });
   const [email, setEmail] = useState(true);
   const [han, setHan] = useState('');
+  const [nguoi, setNguoi] = useState('');
   const [kq, setKq] = useState<S['DebtNoticeResult'] | null>(null);
   const m = useGhi(
     (_: void, khoa) =>
@@ -33,6 +35,7 @@ export function FormThongBaoNop({
             insurance_debt_ids: ids.baoHiem,
             gui_email: email,
             ...(han ? { han_xu_ly: han } : {}),
+            ...(nguoi ? { nguoi_thuc_hien: nguoi } : {}),
           },
         }),
       ),
@@ -82,6 +85,13 @@ export function FormThongBaoNop({
           email thông báo cho khách
         </span>
       </label>
+      <ChonNhanVien
+        ten="Người thực hiện"
+        trong="— Người phụ trách khách —"
+        giaTri={nguoi}
+        doi={setNguoi}
+      />
+      <p className="mo rong">Khách đang có việc cùng loại thì việc đó giữ người thực hiện cũ.</p>
       <O
         ten="Hạn xử lý"
         type="date"

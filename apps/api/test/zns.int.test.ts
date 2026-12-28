@@ -344,3 +344,65 @@ describe('cài đặt và mẫu', () => {
     expect(moi.code).toMatch(/^ZM\d{4}$/);
   });
 });
+
+describe('nhật ký, hạn mức, xem số liệu lúc duyệt', () => {
+  it('nhật ký không trả khách, số điện thoại hay mã tin Zalo', async () => {
+    const cd = await daDuyet();
+    await caiDat('ZNS_VongGui', 'true');
+    await db().update(khachHang).set({ znsTuChoi: true }).where(eq(khachHang.id, w.kh.K3!));
+    await xepTinChienDich(ctx);
+    await vong();
+
+    const r = await w.call('QL', 'GET', `/v1/zns/campaigns/${cd.id}/messages`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expectSchema('ZnsMessageList', r, 200);
+    expect(r.body.data).toHaveLength(3);
+    for (const d of r.body.data) {
+      expect(Object.keys(d).sort()).toEqual(
+        ['chi_phi', 'ghi_chu', 'id', 'kenh', 'luc', 'ma_loi', 'trang_thai'].sort(),
+      );
+    }
+    const chu = JSON.stringify(r.body);
+    for (const x of ['0900000', '8490000', 'gia-zns', w.kh.K1!, w.kh.K3!]) {
+      expect(chu).not.toContain(x);
+    }
+
+    const chan = await w.call(
+      'QL',
+      'GET',
+      `/v1/zns/campaigns/${cd.id}/messages?trang_thai=chan&limit=1`,
+    );
+    expect(chan.body.data).toMatchObject([{ kenh: 'zns', ghi_chu: 'tu_choi', chi_phi: 0 }]);
+    const trang1 = await w.call('QL', 'GET', `/v1/zns/campaigns/${cd.id}/messages?limit=2`);
+    const trang2 = await w.call(
+      'QL',
+      'GET',
+      `/v1/zns/campaigns/${cd.id}/messages?limit=2&cursor=${trang1.body.next_cursor}`,
+    );
+    expect(trang2.body.data).toHaveLength(1);
+    expect((await w.call('NV1', 'GET', `/v1/zns/campaigns/${cd.id}/messages`)).status).toBe(403);
+  });
+
+  it('estimate tính lại trên chiến dịch đã lưu, không trả khách mẫu', async () => {
+    const cd = await taoChienDich();
+    await db().update(khachHang).set({ znsTuChoi: true }).where(eq(khachHang.id, w.kh.K3!));
+    const r = await w.call('AD', 'GET', `/v1/zns/campaigns/${cd.id}/estimate`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expectSchema('ZnsCampaignEstimate', r, 200);
+    expect(r.body).toMatchObject({ chi_phi: 400, thong_ke: { zns: 2, loai_tru: 1 } });
+    expect(r.body.xem_truoc).toBeUndefined();
+    expect((await w.call('NV1', 'GET', `/v1/zns/campaigns/${cd.id}/estimate`)).status).toBe(403);
+  });
+
+  it('hạn mức Zalo: lỗi thì null, lấy được thì nhớ tạm', async () => {
+    const hoi = () => w.call('QL', 'GET', '/v1/zns/quota');
+    expect((await w.call('NV1', 'GET', '/v1/zns/quota')).status).toBe(403);
+    gia.datLoi('hanMucZns', new LoiZalo('tam', 'zalo_mang'));
+    expect((await hoi()).body).toEqual({ han_muc: null });
+    const r = await hoi();
+    expectSchema('ZnsQuota', r, 200);
+    expect(r.body).toEqual({ han_muc: { tong: 500, con: 480 } });
+    gia.hanMuc = { tong: 500, con: 1 };
+    expect((await hoi()).body.han_muc.con).toBe(480);
+  });
+});

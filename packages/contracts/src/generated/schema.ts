@@ -6744,6 +6744,23 @@ export interface paths {
         patch: operations["updateZnsSettings"];
         trace?: never;
     };
+    "/v1/zns/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hạn mức ZNS còn lại trong ngày (CAIDAT, ZNS_CD hoặc ZNS_DUYET) */
+        get: operations["getZnsQuota"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/zns/report": {
         parameters: {
             query?: never;
@@ -6868,6 +6885,40 @@ export interface paths {
         head?: never;
         /** Sửa chiến dịch nháp hoặc bị từ chối (ZNS_CD) */
         patch: operations["updateZnsCampaign"];
+        trace?: never;
+    };
+    "/v1/zns/campaigns/{id}/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tính lại người nhận và chi phí của chiến dịch đã lưu (ZNS_CD hoặc ZNS_DUYET) */
+        get: operations["estimateZnsCampaign"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zns/campaigns/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhật ký từng tin, không kèm khách (ZNS_CD hoặc ZNS_DUYET) */
+        get: operations["listZnsCampaignMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/zns/campaigns/{id}:submit": {
@@ -9265,6 +9316,7 @@ export interface components {
             luc: string | null;
         };
         Task: {
+            khoan_no: components["schemas"]["TaskDebtRef"][];
             cho_viec: string[];
             checklist_xong: number;
             checklist_tong: number;
@@ -9326,8 +9378,16 @@ export interface components {
             buoc_sau: components["schemas"]["TaskStep"][];
             bi_khoa: boolean;
         };
+        TaskDebtRef: {
+            /** @enum {string} */
+            loai: "thue" | "bao_hiem";
+            /** Format: uuid */
+            id: string;
+        };
         /** @description Cần `tieu_de` hoặc `mau_id`. Có loại phiếu báo cáo (nhập hoặc theo mẫu) thì bắt buộc `ky`. */
         TaskCreate: {
+            /** @description Khoản nợ thuế, BHXH đưa vào thông báo nộp; thay cả danh sách. */
+            khoan_no?: components["schemas"]["TaskDebtRef"][];
             /**
              * Format: uuid
              * @description Mẫu việc sự vụ đang bật.
@@ -9356,6 +9416,8 @@ export interface components {
             du_an_id?: string | null;
         };
         TaskUpdate: {
+            /** @description Khoản nợ thuế, BHXH đưa vào thông báo nộp; thay cả danh sách. */
+            khoan_no?: components["schemas"]["TaskDebtRef"][];
             danh_muc?: string | null;
             /** @enum {string|null} */
             uu_tien?: "thap" | "trung_binh" | "cao" | null;
@@ -16577,6 +16639,36 @@ export interface components {
             ten_mau: string | null;
             /** @enum {string|null} */
             tag: "giao_dich" | "cham_soc" | "quang_ba" | null;
+        };
+        ZnsQuota: {
+            han_muc: {
+                tong: number;
+                con: number;
+            } | null;
+        };
+        ZnsCampaignEstimate: {
+            thong_ke: components["schemas"]["ZnsRecipientStats"];
+            don_gia: number;
+            chi_phi: number;
+            con_ngan_sach: number;
+            du_ngan_sach: boolean;
+        };
+        ZnsMessage: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            luc: string;
+            /** @enum {string} */
+            kenh: "zns" | "oa" | "thu";
+            /** @enum {string} */
+            trang_thai: "dang_cho" | "thanh_cong" | "loi" | "khong_ro" | "chan";
+            ma_loi: string | null;
+            ghi_chu: string | null;
+            chi_phi: number;
+        };
+        ZnsMessageList: {
+            data: components["schemas"]["ZnsMessage"][];
+            next_cursor: string | null;
         };
         ZnsTotals: {
             da_gui: number;
@@ -31298,6 +31390,30 @@ export interface operations {
             409: components["responses"]["Problem"];
         };
     };
+    getZnsQuota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsQuota"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     getZnsReport: {
         parameters: {
             query?: never;
@@ -31615,6 +31731,63 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    estimateZnsCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsCampaignEstimate"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listZnsCampaignMessages: {
+        parameters: {
+            query?: {
+                trang_thai?: "dang_cho" | "thanh_cong" | "loi" | "khong_ro" | "chan";
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsMessageList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     submitZnsCampaign: {

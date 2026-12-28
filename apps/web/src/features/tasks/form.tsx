@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ChonKhach, ChonNhanVien } from '../../components/chon';
 import { Form, Gap, Nhom, O, OChon, OVan } from '../../components/ui';
 import { api, lay } from '../../lib/api';
@@ -9,6 +9,7 @@ import { luaChon } from '../../lib/dinh-dang';
 import { useGhi, useMe, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { ChonNhieuNhanVien } from './chon-nhieu';
+import { ChonKhoanNo } from './khoan-no';
 import { kiemTao, loaiPhieu, thanhBodyTao, type LoaiKy, type NhapViecMoi } from './quy-tac';
 
 const LOAI_KY = [
@@ -49,6 +50,9 @@ export function FormViec({
     ghi_chu: '',
   });
   const [loiWeb, setLoiWeb] = useState<Error | null>(null);
+  const [khoanNo, setKhoanNo] = useState<S['TaskDebtRef'][]>([]);
+  // Đã tự nhập hạn thì ô khoản nợ không đè.
+  const hanTay = useRef(false);
   const dat = (k: keyof NhapViecMoi) => (e: { target: { value: string } }) =>
     setV((x) => ({ ...x, [k]: e.target.value }));
 
@@ -84,7 +88,9 @@ export function FormViec({
       onGui={() => {
         const l = kiemTao(v, lapPhieu);
         setLoiWeb(l ? new Error(l) : null);
-        if (!l) m.mutate(thanhBodyTao(v, lapPhieu, !!mauChon?.loai_bc));
+        if (l) return;
+        const body = thanhBodyTao(v, lapPhieu, !!mauChon?.loai_bc);
+        m.mutate(khoanNo.length ? { ...body, khoan_no: khoanNo } : body);
       }}
     >
       <Nhom ten="Nội dung" cot={3}>
@@ -147,7 +153,15 @@ export function FormViec({
         />
       </Nhom>
       <Nhom ten="Thời hạn" cot={3}>
-        <O ten="Hạn xử lý" type="date" value={v.han_xu_ly} onChange={dat('han_xu_ly')} />
+        <O
+          ten="Hạn xử lý"
+          type="date"
+          value={v.han_xu_ly}
+          onChange={(e) => {
+            hanTay.current = !!e.target.value;
+            dat('han_xu_ly')(e);
+          }}
+        />
         <OChon
           ten="Ưu tiên"
           trong="— Mặc định —"
@@ -157,6 +171,15 @@ export function FormViec({
         />
         <O ten="Danh mục" value={v.danh_muc} onChange={dat('danh_muc')} />
       </Nhom>
+      <ChonKhoanNo
+        khachHangId={v.khach_hang_id}
+        ten={[v.tieu_de, mauChon?.ten_viec]}
+        chon={khoanNo}
+        doi={setKhoanNo}
+        goiYHan={(han) => {
+          if (!hanTay.current) setV((x) => ({ ...x, han_xu_ly: han }));
+        }}
+      />
       <Gap
         ten="Kỳ và phiếu báo cáo"
         ghiChu="Mở khi việc có lập phiếu"

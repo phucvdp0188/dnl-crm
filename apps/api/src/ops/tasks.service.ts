@@ -57,6 +57,7 @@ import {
 } from '../bang-viec/duyet-viec.service.js';
 import { taoPhieu } from '../bao-cao/tao-phieu.js';
 import { can, type UserActor } from '../auth/actor.js';
+import { chiKeToan } from '../ho-so/chung.js';
 import {
   invalid,
   khachTrongPhamVi,
@@ -85,9 +86,12 @@ import {
   baoCao,
   congViec,
   congViecChecklist,
+  congViecKhoanNo,
   duAn,
   khachHang,
   mauCongViec,
+  noBaoHiem,
+  noThue,
   users,
 } from '../db/schema/index.js';
 import { mangCongViec } from '../scope/mang-sql.js';
@@ -107,6 +111,11 @@ const chung = {
   nguoi_giam_sat: uuidRef,
   ghi_chu: text(4000),
   checklist: z.array(z.string().trim().min(1).max(300)).max(100).optional(),
+  /** Khoản nợ thuế, BHXH đưa vào thông báo nộp; thay cả danh sách (`CongViec.MaNo`). */
+  khoan_no: z
+    .array(z.strictObject({ loai: z.enum(['thue', 'bao_hiem']), id: z.uuid() }))
+    .max(300)
+    .optional(),
 };
 export const TaskCreateBody = z.strictObject({
   ...chung,
@@ -314,6 +323,76 @@ export class TasksService {
       : [];
   }
 
+  /**
+   * `bs_noCheck_`: khoản gắn thêm phải còn, đúng khách của việc và khách trong phạm vi người gọi. Khác hệ cũ:
+   * sai thì báo lỗi, không âm thầm bỏ. Khoản đã gắn từ trước được giữ lại mà không kiểm lại.
+   */
+  private async datKhoanNo(
+    tx: DbOrTx,
+    actor: UserActor,
+    viec: CongViec,
+    khoan: NonNullable<z.infer<typeof TaskPatchBody>['khoan_no']>,
+    ctx: RequestContext,
+  ): Promise<void> {
+    chiKeToan(actor);
+    const khoa = (k: { loai: string; id: string }) => `${k.loai}:${k.id}`;
+    const cu = await this.khoanNo(tx, viec.id);
+    const moi = [...new Map(khoan.map((k) => [khoa(k), k])).values()];
+    if (cu.map(khoa).join() === moi.map(khoa).join()) return;
+    const daCo = new Set(cu.map(khoa));
+    for (const [loai, bang] of [
+      ['thue', noThue],
+      ['bao_hiem', noBaoHiem],
+    ] as const) {
+      const ids = moi.filter((k) => k.loai === loai && !daCo.has(khoa(k))).map((k) => k.id);
+      if (!ids.length) continue;
+      if (!viec.khachHangId) throw invalid('Công việc chưa gắn khách hàng.');
+      const rows = await tx
+        .select({ id: bang.id })
+        .from(bang)
+        .where(
+          and(
+            isNull(bang.deletedAt),
+            inArray(bang.id, ids),
+            eq(bang.khachHangId, viec.khachHangId),
+            this.scope.khachCondition(actor, sql`${bang.khachHangId}`),
+          ),
+        );
+      if (rows.length !== ids.length) {
+        throw invalid('Có khoản nợ không còn hoặc không thuộc khách hàng của công việc.');
+      }
+    }
+    await tx.delete(congViecKhoanNo).where(eq(congViecKhoanNo.congViecId, viec.id));
+    if (moi.length) {
+      await tx
+        .insert(congViecKhoanNo)
+        .values(
+          moi.map((k, i) => ({ congViecId: viec.id, stt: i + 1, loai: k.loai, khoanNoId: k.id })),
+        );
+    }
+    await this.audit.record(
+      {
+        actor,
+        action: 'cong_viec.gan_khoan_no',
+        entity: 'ops.cong_viec',
+        entityId: viec.id,
+        before: { khoan_no: cu },
+        after: { khoan_no: moi },
+        ctx,
+      },
+      tx,
+    );
+  }
+
+  private async khoanNo(tx: DbOrTx, congViecId: string) {
+    const rows = await tx
+      .select({ loai: congViecKhoanNo.loai, id: congViecKhoanNo.khoanNoId })
+      .from(congViecKhoanNo)
+      .where(eq(congViecKhoanNo.congViecId, congViecId))
+      .orderBy(asc(congViecKhoanNo.stt));
+    return rows as { loai: 'thue' | 'bao_hiem'; id: string }[];
+  }
+
   private async view(tx: DbOrTx, row: CongViec) {
     const [tom] = await this.rows(tx, [row]);
     const dauMuc = await this.checklist(tx, row.id);
@@ -371,6 +450,7 @@ export class TasksService {
         sau.map((s) => s.id),
       ),
       bi_khoa: truoc.some((t) => !cong_viec_da_dong(t.trang_thai)),
+      khoan_no: await this.khoanNo(tx, row.id),
     };
   }
 
@@ -472,7 +552,7 @@ export class TasksService {
     ctx: RequestContext,
   ) {
     chiNhanVien(actor);
-    const { checklist, du_an_id, khach_hang_id, mau_id, loai_bc, ky, ...rest } = input;
+    const { checklist, du_an_id, khach_hang_id, mau_id, loai_bc, ky, khoan_no, ...rest } = input;
     const mau = mau_id ? await this.mauSuVu(tx, mau_id) : undefined;
     const tieuDe = rest.tieu_de ?? mau?.tenViec;
     if (!tieuDe) throw invalid('Nhập tiêu đề công việc.');
@@ -541,6 +621,7 @@ export class TasksService {
         .insert(congViecChecklist)
         .values(dauMuc.map((noiDung, i) => ({ congViecId: row!.id, stt: i + 1, noiDung })));
     }
+    if (khoan_no?.length) await this.datKhoanNo(tx, actor, row!, khoan_no, ctx);
     if (loaiBc) {
       if (!khachId) throw invalid('Công việc chưa gắn khách hàng, không lập được phiếu báo cáo.');
       const bc = await taoPhieu(
@@ -838,7 +919,7 @@ export class TasksService {
     return this.db.transaction(async (tx) => {
       const cur = await this.khoa(actor, id, version, tx);
       const n = await this.duyet.kiemChuaKhoa(tx, cur);
-      const { checklist, ...rest } = input;
+      const { checklist, khoan_no, ...rest } = input;
       if (checklist) {
         kiem_sua_checklist({ trang_thai: cur.trangThai, can_xac_nhan: n.can_xac_nhan });
         // Chủ dự án chốt 2026-12-10: việc cần xác nhận thì chỉ người duyệt hợp lệ được bớt bước.
@@ -881,6 +962,7 @@ export class TasksService {
         const pt = tien_do_checklist(await this.checklist(tx, id));
         if (pt !== null && cur.trangThai !== 'hoan_thanh') patch.tienDo = String(pt);
       }
+      if (khoan_no) await this.datKhoanNo(tx, actor, cur, khoan_no, ctx);
       const row = await this.ghi(tx, actor, cur, patch, 'cong_viec.sua', ctx);
       const nhanMoi = [
         ...(doiNguoi || doiHan ? [row.nguoiThucHien] : []),

@@ -25,8 +25,8 @@ import { thayDoi } from '../../lib/thay-doi';
 import { KhongCoQuyen } from '../bang-viec/chung';
 import { TabCaiDat } from '../cai-dat/chung';
 import { lyDoXacNhanZns, O_SO, thanCaiDat, tuCaiDat, type NhapZns } from './cai-dat-quy-tac';
-import { SoNganSach, TabZns, useCaiDatZns, useMauZns } from './chung';
-import { dong, nhanMau, thamSoMau } from './quy-tac';
+import { SoNganSach, TabZns, useCaiDatZns, useMauZns, useHanMucZns } from './chung';
+import { dong, nhanMau, thamSoMau, chuHanMuc } from './quy-tac';
 
 function FormNganSach({ c, mau }: { c: S['ZnsSettings']; mau: S['ZnsTemplate'][] }) {
   const [v, setV] = useState<NhapZns>(() => tuCaiDat(c));
@@ -349,6 +349,7 @@ function DanhSachMau({ mau }: { mau: S['ZnsTemplate'][] }) {
 function NoiDung() {
   const caiDat = useCaiDatZns();
   const mau = useMauZns();
+  const hanMuc = useHanMucZns();
   return (
     <Tai q={caiDat}>
       {(c) => (
@@ -356,6 +357,7 @@ function NoiDung() {
           {(d) => (
             <>
               <SoNganSach c={c} />
+              <p>Hạn mức Zalo hôm nay: {chuHanMuc(hanMuc)}.</p>
               {c.zalo_bat ? null : (
                 <p className="bao canh" role="note">
                   Kênh Zalo đang tắt trên máy chủ: chưa gửi và chưa đồng bộ được.
