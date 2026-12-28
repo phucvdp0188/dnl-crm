@@ -263,7 +263,7 @@ Dòng `Nhom = CaiDat` sang `sys.cai_dat`: `GiaTri = "Ten=giá trị"` tách ở 
 | API hệ mới đang đọc | `TenCongTy`, `TenVietTat`, `VAT_MacDinh`, `PhuThuXNK_MacDinh`, `HanThanhToanNgay`, `HanThuQuyNgay`, `KyHieuHD_KT`, `KyHieuHD_PL`, `BoChungTu`, `BG_HanLinkNgay`, `BC_HanLinkNgay`, `DC_HanXacNhanNgay`, `NhacNo_CauHinh`, `RuiRoNo_CauHinh`, `GH_MocNhac`, `WebBat`, `WebNguoiNhan` |
 | ETL đọc | `MauSinhChecklist`, `BangViec_CauHinh` |
 | Thông tin công ty, in văn bản | Các khóa còn lại của `Docs.js:DOC_SETTING_KEYS` (MST, địa chỉ, tài khoản ngân hàng, mẫu nội dung chuyển khoản…) |
-| Không chuyển | Mọi khóa khác, gồm `Web*`, `Zalo*`, `Email*`, `SaoLuu_*`, `LogoCongTy`, `ChiaSeFile` và bốn công tắc `LapPhiTuDong`, `SinhViecTuDong`, `NhacBaoCaoTuDong`, `NhacGiaHanTuDong` |
+| Không chuyển | Mọi khóa khác, gồm `ZNS_NganSach`, `ZNS_TuDong`, `ZNS_ChienDich`, `ZNS_TranNgay` (mục 4.50), `Web*`, `Zalo*`, `Email*`, `SaoLuu_*`, `LogoCongTy`, `ChiaSeFile` và bốn công tắc `LapPhiTuDong`, `SinhViecTuDong`, `NhacBaoCaoTuDong`, `NhacGiaHanTuDong` |
 
 - **Bí mật không đi qua bước nào:** `extract`, `anonymize` và bản chép `staging` của `load --nguon` giữ dòng nhưng chỉ còn `Ten=`; issue không ghi giá trị cài đặt.
 - **Công tắc job:** `NhacNo_CauHinh`, `RuiRoNo_CauHinh` trùng tên giữa hai hệ nên ETL giữ tham số và ép `"bat": false` (JSON hỏng → `{"bat":false}`, `cau_hinh_hong`). Mỗi lần `load` lại đều tắt hai công tắc này.
@@ -1895,7 +1895,7 @@ Hoa hồng đã chốt (K18). `ChiTiet` tách sang `fin.hoa_hong_khoan` (mục 5
 
 ### 4.50 Chiến dịch ZNS (K35a, `ZaloZNS.js` 3.16.30)
 
-Ba sheet `ZNS_*` và cột `KhachHang.ZNS_TuChoi` chỉ có từ mã 3.16.30: export cũ hơn không có thì không báo lỗi, `docs/input/headers.csv` cũng chưa có. Cài đặt `ZNS_*` trong `CH_DanhMuc` được chuyển; `ZaloZNS_Template` thì không (điều kiện A10).
+Ba sheet `ZNS_*` và cột `KhachHang.ZNS_TuChoi` chỉ có từ mã 3.16.30: export cũ hơn không có thì không báo lỗi, `docs/input/headers.csv` cũng chưa có. Cài đặt `ZNS_*` trong `CH_DanhMuc` được chuyển, **trừ bốn ô tiền** `ZNS_NganSach`, `ZNS_TuDong`, `ZNS_ChienDich`, `ZNS_TranNgay` (S129: hệ mới mặc định 0, người vận hành tự đặt); `ZaloZNS_Template` cũng không (điều kiện A10).
 
 - `ZNS_Mau`: `Tag` 1/2/3 → giao dịch/chăm sóc/quảng bá; `TrangThai = Đã duyệt` → `da_duyet`; trùng `TemplateID` giữ dòng đầu.
 - `ZNS_ChienDich`: chiến dịch `Đã duyệt`, `Đang gửi` → **`dung`** (bấm tiếp tục mới gửi); `BoLoc` đổi khóa, người phụ trách không còn vẫn giữ lọc để không mở rộng người nhận. `DaGui`, `ThanhCong`, `Loi`, `ChiPhi` không chuyển, tính từ `zns_gui`.

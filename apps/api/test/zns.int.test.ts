@@ -53,6 +53,11 @@ beforeEach(async () => {
   // Test chạy bất kỳ giờ nào trong ngày.
   await caiDat('ZNS_GioTu', '00:00');
   await caiDat('ZNS_GioDen', '23:59');
+  // Mặc định bốn ô tiền là 0 (không chi): đặt ngân sách rõ ràng.
+  await caiDat('ZNS_NganSach', '1000000');
+  await caiDat('ZNS_TuDong', '300000');
+  await caiDat('ZNS_ChienDich', '700000');
+  await caiDat('ZNS_TranNgay', '100000');
   await caiDat('ZaloZNS_Template', '12345');
   await db()
     .update(khachHang)

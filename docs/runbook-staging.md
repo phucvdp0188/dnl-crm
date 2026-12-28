@@ -1408,7 +1408,7 @@ Token tự làm mới mỗi ngày ở bước `zalo_token` của `jobs:daily` (r
 
 ### 18.6 ZNS: ngân sách, mẫu, chiến dịch (menu 07)
 
-ZNS tính tiền mỗi tin. Mặc định **không gửi gì**: ngân sách bằng 0 là không chi, mẫu chưa có đơn giá bị chặn, vòng gửi chiến dịch tắt. Chưa có màn web (K35c), dùng API với tài khoản có quyền.
+ZNS tính tiền mỗi tin. Mặc định **không gửi gì**: bốn ô tiền mặc định 0 và 0 là không chi, mẫu chưa có đơn giá bị chặn, vòng gửi chiến dịch tắt. Chưa có màn web (K35c), dùng API với tài khoản có quyền.
 
 1. `POST /v1/zns/templates:sync` (`CAIDAT`; OA cần quyền "Quản lý Message Template"), rồi `GET /v1/zns/templates`. Đối chiếu đơn giá với bảng giá Zalo, sửa bằng `PATCH /v1/zns/templates/{id}` (`don_gia`); giá sửa tay không bị đồng bộ ghi đè.
 2. `PATCH /v1/zns/settings`: `ngan_sach`, `tu_dong`, `chien_dich`, `tran_ngay` (VND), giờ gửi. ZNS tự động dùng mẫu theo loại tin (`loai_mau`), không có thì `ZaloZNS_Template`. **Dữ liệu chuyển từ hệ cũ có thể đã gán sẵn mẫu theo loại**: đặt ngân sách là các loại đó bắt đầu gửi.

@@ -366,7 +366,7 @@ Không thêm mã quyền mới; test `routes-declared` mở rộng cho ba route 
 
 ## Bổ sung K35a (2026-12-28): ZNS có ngân sách và chiến dịch
 
-Chủ dự án chốt 2026-12-26: công ty có dùng chiến dịch ZNS; ngân sách mặc định 1.000.000 đ/tháng, sửa được trong cài đặt. Điều này bổ sung Q14 (ZNS không còn chỉ là bước dự phòng).
+Chủ dự án chốt 2026-12-26: công ty có dùng chiến dịch ZNS; ngân sách mặc định 1.000.000 đ/tháng, sửa được trong cài đặt (**đổi 2026-12-28, S129:** bốn ô tiền mặc định 0 là không chi, và ETL không chuyển ngân sách của hệ cũ). Điều này bổ sung Q14 (ZNS không còn chỉ là bước dự phòng).
 
 - Quy tắc thuần ở `@dnl/domain` `zns.ts` (nguồn `ZaloZNS.js`, golden `docs/input/golden/zns`); bảng `crm.zns_mau`, `zns_chien_dich`, `zns_nguoi_nhan`, `zns_gui`. Chi phí và số tin tính từ `zns_gui`, không lưu cột tổng.
 - Khác hệ cũ: ô ngân sách (tháng, tự động, chiến dịch, trần ngày) bằng 0 là **không chi**; mẫu chưa có đơn giá bị **chặn**; tin `Không rõ` và tin đang chờ tính như đã chi; tin OA miễn phí không tính vào giới hạn tin/khách; duyệt kiểm cả phần chiến dịch lẫn tổng tháng; người nhận đã chốt được kiểm lại lúc gửi.

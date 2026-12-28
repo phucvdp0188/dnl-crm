@@ -70,6 +70,10 @@ beforeEach(async () => {
     ['ZNS_GioTu', '00:00'],
     ['ZNS_GioDen', '23:59'],
     ['ZNS_KhongTrung', '0'],
+    ['ZNS_NganSach', '1000000'],
+    ['ZNS_TuDong', '300000'],
+    ['ZNS_ChienDich', '700000'],
+    ['ZNS_TranNgay', '100000'],
   ]) {
     await db.execute(sql`insert into sys.cai_dat (code, ten, gia_tri) values (${ten}, ${ten}, ${gt})
       on conflict (code) do nothing`);

@@ -16,6 +16,14 @@ import {
 } from '@dnl/domain';
 import type { Dong, Sheet } from '../io.js';
 
+/** Ngân sách ZNS đặt tay trên hệ mới: chép từ hệ cũ là chi tiền khi chưa ai bật. */
+const TIEN_ZNS = new Set<string>([
+  TEN_CAI_DAT_ZNS.ngan_sach,
+  TEN_CAI_DAT_ZNS.tu_dong,
+  TEN_CAI_DAT_ZNS.chien_dich,
+  TEN_CAI_DAT_ZNS.tran_ngay,
+]);
+
 export const CAI_DAT_DUOC_CHUYEN: readonly string[] = [
   // API hệ mới đang đọc.
   'TenCongTy',
@@ -41,8 +49,8 @@ export const CAI_DAT_DUOC_CHUYEN: readonly string[] = [
   'RuiRoNo_CauHinh',
   // Khảo sát hài lòng (K28): `bat` bị ép tắt.
   'KhaoSat_CauHinh',
-  // Chiến dịch ZNS (K35a). Không chuyển `ZaloZNS_Template` (điều kiện A10).
-  ...Object.values(TEN_CAI_DAT_ZNS),
+  // Chiến dịch ZNS (K35a). Không chuyển `ZaloZNS_Template` (điều kiện A10) và bốn ô tiền (S129).
+  ...Object.values(TEN_CAI_DAT_ZNS).filter((ten) => !TIEN_ZNS.has(ten)),
   // ETL đọc khi transform.
   'MauSinhChecklist',
   'BangViec_CauHinh',

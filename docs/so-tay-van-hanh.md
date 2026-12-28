@@ -783,7 +783,7 @@ Ghi để phiên điều phối mới không phải dựa vào lịch sử chat.
 - Bấm thử trên staging bằng tài khoản Kế toán, Nhân viên, TN, Quản lý, Admin: Đề xuất, Báo cáo công việc, Bàn giao (lập biên bản **trước** khi khóa tài khoản người nghỉ); Hiệu suất, KPI & thù lao, KPI kế toán; Khảo sát; Hướng dẫn, Sức khỏe hệ thống; Khách sắp mất Zalo; Chiến dịch ZNS; đọc tờ khai, C12, Thông báo nộp.
 - KPI, lương: đối chiếu một kỳ với hệ cũ trên máy của chủ dự án **trước khi dùng** (C13); ba điểm quyền lương còn lại ở [`handover/S105.md`](handover/S105.md). Còn thiếu từ S99 (theo handover): xuất Excel ba danh sách, ô "BC nhân viên" trên Tổng quan, khách xem biên bản trên cổng.
 - Đọc tờ khai XML và C12 (S123, S124) mới thử với file giả: thử vài file thật trên máy của chủ dự án, không đưa vào repo hay staging. Đọc file đã đính kèm cần R2 cho phép `GET` từ tên miền web (chưa thử).
-- ZNS (S120, S122, S125, S126): chưa thử với Zalo thật; cần mẫu được Zalo duyệt và đơn giá thật (V10). Sau khi chuyển dữ liệu, loại tin đã gán mẫu tự gửi ZNS khi ngân sách tự động lớn hơn 0, nên đặt ngân sách trước khi bật.
+- ZNS (S120, S122, S125, S126): chưa thử với Zalo thật; cần mẫu được Zalo duyệt và đơn giá thật (V10). Sau khi chuyển dữ liệu, loại tin đã gán mẫu tự gửi ZNS khi ngân sách tự động lớn hơn 0, nên đặt ngân sách trước khi bật. Ngân sách mặc định 0 và không chuyển từ hệ cũ (S129).
 - Khảo sát tự gửi và giữ kết nối Zalo (`ZaloGiuKetNoi`) tắt mặc định; chưa bật giữ kết nối thì không có thông báo sắp mất.
 - e2e giữa các worktree dùng chung database `dnl_e2e` và cổng 3000, 3001: không chạy hai bộ cùng lúc. `trao-doi.spec.ts` đổi cửa sổ Zalo mà không trả lại.
 - Sau S96, S98: chạy ETL trên file export đã ẩn danh (mới thử dữ liệu giả); xem lại điều 10.3 trong mẫu hợp đồng sau khi nạp.
