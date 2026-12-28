@@ -700,6 +700,43 @@ dialog .nhom-o legend {
   background: color-mix(in srgb, var(--pri) 18%, transparent);
 }
 
+/* Nút dạng liên kết trong bảng (tên nhân viên chọn được, mã phiếu mở hộp thoại): như liên kết, không gạch chân. */
+.bang td .nut-chu,
+.bang td .lien-ket {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.bang td .nut-chu:hover:not(:disabled),
+.bang td .lien-ket:hover:not(:disabled) {
+  color: color-mix(in srgb, var(--pri) 85%, var(--ink));
+}
+
+.bang td.ma .lien-ket {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--pri) 10%, transparent);
+  color: color-mix(in srgb, var(--pri) 85%, var(--ink));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bang td.ma .lien-ket:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--pri) 18%, transparent);
+}
+
+/* Đoạn chỉ có một liên kết là một thao tác ("Mở…", "Xem…"), không phải chữ trong câu. */
+p > a:only-child {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+p > a:only-child::after {
+  content: ' →';
+}
+
 /* Dòng có liên kết: rê chuột thì nổi lên (nền nhạt, vạch xanh bên trái) và bấm được cả dòng. */
 @media (hover: hover) {
   .bang tbody tr:has(a[href]) {
