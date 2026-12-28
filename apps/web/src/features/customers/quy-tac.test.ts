@@ -44,6 +44,7 @@ describe('thân yêu cầu khách', () => {
       loai_kh: 'doanh_nghiep',
       co_lao_dong: true,
       la_doi_tac_gui: false,
+      zns_tu_choi: false,
     });
   });
 

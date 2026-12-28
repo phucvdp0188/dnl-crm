@@ -19,6 +19,7 @@ const MENU: [string, string | null][] = [
   ['Khách hàng', 'KH_XEM'],
   ['Zalo chờ gán', 'TD_GUI'],
   ['Khách sắp mất Zalo', 'TD_GUI'],
+  ['Chiến dịch ZNS', 'ZNS_CD|ZNS_DUYET'],
   ['Tổng quan bán hàng', 'DH_XEM'],
   ['Báo giá', 'HD_XEM'],
   ['Hợp đồng', 'HD_XEM'],

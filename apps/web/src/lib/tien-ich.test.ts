@@ -53,6 +53,7 @@ describe('PATCH và liên kết', () => {
     expect(duongTuThongBao('system-health')).toBe('/system-health');
     // Nhắc khách sắp mất Zalo (menu 06).
     expect(duongTuThongBao('zalo-expiring')).toBe('/zalo-expiring');
+    expect(duongTuThongBao('zns')).toBe('/zns');
     expect(duongTuThongBao(`requests/${id}`)).toBe(`/requests/${id}`);
     expect(duongTuThongBao(`surveys/${id}`)).toBe(`/surveys/${id}`);
     // Thông báo nhắc tên và trao đổi (S37) trỏ về công việc, dự án.
