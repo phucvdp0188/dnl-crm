@@ -162,6 +162,7 @@ const MO_TA: Record<string, string> = {
   '/contacts': 'Đầu mối liên hệ của khách',
   '/customers': 'Hồ sơ, tình trạng, công nợ',
   '/zalo-inbox': 'Tin nhắn chưa gán cho khách',
+  '/zalo-expiring': 'Cần nhắc nhắn lại Zalo OA',
   '/sales': 'Doanh thu, phễu, đơn mới',
   '/quotes': 'Soạn, gửi, chốt báo giá',
   '/contracts': 'Hiệu lực và hết hạn',
