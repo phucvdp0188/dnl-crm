@@ -55,6 +55,7 @@ import {
   hau_viec_dinh_ky,
 } from './viec-dinh-ky.js';
 import { chuyen_khao_sat } from './khao-sat.js';
+import { chuyen_zns_chien_dich, chuyen_zns_gui, chuyen_zns_mau, hau_zns } from './zns-du-lieu.js';
 import { hau_web_lead } from './web-lead-du-lieu.js';
 import { chuyen_trao_doi, chuyen_zalo_log } from './zalo-du-lieu.js';
 import { writeFileSync } from 'node:fs';
@@ -399,9 +400,6 @@ function chuyen_con(con: BangConSpec, dong: Dong, id_cha: string, ctx: NguCanh):
   return kq;
 }
 
-/** `ZaloZNS.js:zns_ensure_` (3.16.30) tự ghi vào `CH_PhanQuyen`; hệ mới chưa có chức năng ZNS. */
-const QUYEN_CHUA_CHUYEN = new Set(['ZNS_CD', 'ZNS_DUYET']);
-
 function chuyen_ma_tran_quyen(sheet: Sheet | undefined, issues: SoIssue): MaTranQuyen | null {
   if (!sheet) return null;
   const vai_tro: Record<VaiTroCoCot, Set<MaQuyen>> = {
@@ -415,17 +413,6 @@ function chuyen_ma_tran_quyen(sheet: Sheet | undefined, issues: SoIssue): MaTran
   for (const dong of sheet.dong) {
     const ma = (dong.ChucNang ?? '').trim();
     if (ma === '') continue;
-    if (QUYEN_CHUA_CHUYEN.has(ma)) {
-      issues.them({
-        muc_do: 'thong_tin',
-        bang: 'CH_PhanQuyen',
-        code: ma,
-        cot: 'ChucNang',
-        ma_loi: 'quyen_chua_chuyen',
-        thong_diep: 'Quyền chiến dịch ZNS chưa có ở hệ mới, không chuyển',
-      });
-      continue;
-    }
     if (!(MA_QUYEN as readonly string[]).includes(ma)) {
       issues.them({
         muc_do: 'loi',
@@ -433,7 +420,7 @@ function chuyen_ma_tran_quyen(sheet: Sheet | undefined, issues: SoIssue): MaTran
         code: ma,
         cot: 'ChucNang',
         ma_loi: 'ma_quyen_la',
-        thong_diep: 'Mã quyền không có trong 42 mã của hệ cũ, bỏ qua',
+        thong_diep: 'Mã quyền không có trong các mã của hệ, bỏ qua',
       });
       continue;
     }
@@ -563,6 +550,7 @@ export function transform(
       if (!bo && spec.sheet === 'NguoiDung' && !ban_ghi.ho_ten) {
         ban_ghi.ho_ten = ban_ghi.username ?? code;
       }
+      if (!bo && spec.sheet === 'ZNS_Gui') bo = chuyen_zns_gui(ban_ghi, dong);
       if (!bo && spec.sheet === 'ZaloLog') bo = chuyen_zalo_log(ban_ghi, dong, ctx);
       if (!bo && spec.sheet === 'CH_MangNghiepVu') bo = chuyen_mang_nghiep_vu(ban_ghi, dong, ctx);
       if (!bo && spec.sheet === 'TraoDoi') bo = chuyen_trao_doi(ban_ghi, dong, ctx);
@@ -593,6 +581,8 @@ export function transform(
       else if (spec.sheet === 'CongNo') chuyen_cong_no(ban_ghi, dong, ctx, luu_tru);
       else if (spec.sheet === 'DoiChieuCN') chuyen_doi_chieu(ban_ghi);
       else if (spec.sheet === 'KhaoSat') chuyen_khao_sat(ban_ghi, dong, nhan);
+      else if (spec.sheet === 'ZNS_Mau') chuyen_zns_mau(ban_ghi, dong);
+      else if (spec.sheet === 'ZNS_ChienDich') chuyen_zns_chien_dich(ban_ghi, dong, ctx);
       else if (spec.sheet === 'NhacNo') chuyen_nhac_no(ban_ghi, dong);
       else if (spec.sheet === 'GiaHanTT') chuyen_gia_han(ban_ghi);
       else if (spec.sheet === 'RuiRoNo') chuyen_rui_ro(ban_ghi, dong, ctx);
@@ -708,6 +698,7 @@ export function transform(
   }
 
   hau_mang_nghiep_vu({ bang, thong_ke, issues });
+  hau_zns({ bang, thong_ke, issues });
   hau_web_lead(bang, issues);
   hau_viec_dinh_ky({
     bang,

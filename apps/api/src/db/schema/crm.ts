@@ -14,7 +14,17 @@ import {
   type AnyPgColumn,
   numeric,
 } from 'drizzle-orm/pg-core';
-import { cotChuan, enumText, kiemEnum, nguoiDung, phanTram, thoiDiem, tien } from './_chung.js';
+import {
+  cotBangCon,
+  cotChuan,
+  enumText,
+  kiemEnum,
+  nguoiDung,
+  phanTram,
+  thoiDiem,
+  tien,
+} from './_chung.js';
+import { tinDi } from './sys.js';
 import { donHang } from './sales.js';
 import { duAn } from './ops.js';
 
@@ -103,6 +113,8 @@ export const khachHang = crm.table(
     laDoiTacGui: boolean('la_doi_tac_gui').notNull().default(false),
     dauMoiDt: text('dau_moi_dt'),
     khGuiId: uuid('kh_gui_id').references((): AnyPgColumn => khachHang.id),
+    /** Khách từ chối tin quảng bá ZNS (`KhachHang.ZNS_TuChoi`): chiến dịch không gửi cho khách này. */
+    znsTuChoi: boolean('zns_tu_choi').notNull().default(false),
   },
   (t) => [
     kiemEnum('khach_hang', t.loaiHinh, 'LOAI_HINH'),
@@ -559,5 +571,118 @@ export const khaoSat = crm.table(
     uniqueIndex('khao_sat_tu_dong_idx')
       .on(t.khachHangId, t.loai, t.nguon)
       .where(sql`${t.tuDong} and ${t.deletedAt} is null`),
+  ],
+);
+
+/** ZNS_Mau – mẫu ZNS đã đồng bộ từ Zalo, đơn giá và ghép tham số (menu 07, K35). */
+export const znsMau = crm.table(
+  'zns_mau',
+  {
+    ...cotChuan(),
+    templateId: text('template_id').notNull(),
+    ten: text('ten'),
+    tag: enumText('tag'),
+    /** Đồng/tin; 0 là chưa có giá, không gửi được. */
+    donGia: tien('don_gia').notNull().default('0'),
+    /** Đơn giá sửa tay: đồng bộ không ghi đè. */
+    giaTay: boolean('gia_tay').notNull().default(false),
+    /** Tên tham số của mẫu. */
+    thamSo: jsonb('tham_so').notNull().default([]),
+    /** Tham số → giá trị hoặc trường CRM `{TenKH}`. */
+    ghepTruong: jsonb('ghep_truong').notNull().default({}),
+    daDuyet: boolean('da_duyet').notNull().default(false),
+    chiChienDich: boolean('chi_chien_dich').notNull().default(false),
+    dongBoLuc: thoiDiem('dong_bo_luc'),
+  },
+  (t) => [
+    kiemEnum('zns_mau', t.tag, 'TAG_ZNS'),
+    check('zns_mau_don_gia_chk', sql`${t.donGia} >= 0`),
+    uniqueIndex('zns_mau_template_uq')
+      .on(t.templateId)
+      .where(sql`${t.deletedAt} is null`),
+  ],
+);
+
+/** ZNS_ChienDich. Số đã gửi, thành công, lỗi, chi phí tính từ `zns_gui`, không lưu ở đây. */
+export const znsChienDich = crm.table(
+  'zns_chien_dich',
+  {
+    ...cotChuan(),
+    ten: text('ten').notNull(),
+    templateId: text('template_id').notNull(),
+    /** Giá trị nhập tay cho tham số mẫu. */
+    thamSo: jsonb('tham_so').notNull().default({}),
+    /** `BoLocZns` của `@dnl/domain`. */
+    boLoc: jsonb('bo_loc').notNull().default({}),
+    noiDungOa: text('noi_dung_oa'),
+    lich: enumText('lich').notNull().default('ngay'),
+    henLuc: thoiDiem('hen_luc'),
+    moiNgay: integer('moi_ngay').notNull().default(0),
+    trangThai: enumText('trang_thai').notNull().default('nhap'),
+    nguoiDuyet: nguoiDung('nguoi_duyet'),
+    ngayDuyet: thoiDiem('ngay_duyet'),
+    lyDo: text('ly_do'),
+    uocTinh: integer('uoc_tinh').notNull().default(0),
+    uocOa: integer('uoc_oa').notNull().default(0),
+    uocChiPhi: tien('uoc_chi_phi').notNull().default('0'),
+  },
+  (t) => [
+    kiemEnum('zns_chien_dich', t.lich, 'LICH_ZNS'),
+    kiemEnum('zns_chien_dich', t.trangThai, 'TT_ZNS_CD'),
+    index('zns_chien_dich_trang_thai_idx').on(t.trangThai),
+  ],
+);
+
+/** Danh sách chốt lúc duyệt (`ZNS_ChienDich.DanhSach`): mỗi khách một dòng, `sdt` (ZNS) hoặc `uid` (tin OA). */
+export const znsNguoiNhan = crm.table(
+  'zns_nguoi_nhan',
+  {
+    ...cotBangCon(),
+    chienDichId: uuid('chien_dich_id')
+      .notNull()
+      .references((): AnyPgColumn => znsChienDich.id, { onDelete: 'cascade' }),
+    khachHangId: uuid('khach_hang_id')
+      .notNull()
+      .references((): AnyPgColumn => khachHang.id),
+    sdt: text('sdt'),
+    uid: text('uid'),
+  },
+  (t) => [
+    uniqueIndex('zns_nguoi_nhan_khach_uq').on(t.chienDichId, t.khachHangId),
+    uniqueIndex('zns_nguoi_nhan_stt_uq').on(t.chienDichId, t.stt),
+    check('zns_nguoi_nhan_dich_chk', sql`num_nonnulls(${t.sdt}, ${t.uid}) = 1`),
+  ],
+);
+
+/** ZNS_Gui – nhật ký gửi, là nguồn tính chi phí và giới hạn số tin. */
+export const znsGui = crm.table(
+  'zns_gui',
+  {
+    ...cotChuan(),
+    luc: thoiDiem('luc').notNull(),
+    nguon: enumText('nguon').notNull(),
+    /** Loại tin nghiệp vụ của tin tự động. */
+    loaiTin: text('loai_tin'),
+    chienDichId: uuid('chien_dich_id').references((): AnyPgColumn => znsChienDich.id),
+    khachHangId: uuid('khach_hang_id').references((): AnyPgColumn => khachHang.id),
+    sdt: text('sdt'),
+    /** Tin OA miễn phí gửi thay ZNS: không tính tiền, không tính vào giới hạn số tin. */
+    quaOa: boolean('qua_oa').notNull().default(false),
+    templateId: text('template_id'),
+    chiPhi: tien('chi_phi').notNull().default('0'),
+    trangThai: enumText('trang_thai').notNull(),
+    maLoi: text('ma_loi'),
+    ghiChu: text('ghi_chu'),
+    msgId: text('msg_id'),
+    tinDiId: uuid('tin_di_id').references((): AnyPgColumn => tinDi.id, { onDelete: 'set null' }),
+  },
+  (t) => [
+    kiemEnum('zns_gui', t.nguon, 'NGUON_ZNS'),
+    kiemEnum('zns_gui', t.trangThai, 'TT_ZNS_GUI'),
+    check('zns_gui_chi_phi_chk', sql`${t.chiPhi} >= 0`),
+    index('zns_gui_luc_idx').on(t.luc),
+    index('zns_gui_khach_idx').on(t.khachHangId, t.luc),
+    index('zns_gui_chien_dich_idx').on(t.chienDichId),
+    uniqueIndex('zns_gui_tin_di_uq').on(t.tinDiId),
   ],
 );

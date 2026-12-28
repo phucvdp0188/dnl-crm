@@ -47,6 +47,16 @@ export type LoaiGiaTri =
   | 'ten_dang_nhap'
   | 'zalo_uid'
   | 'link'
+  /** `ZNS_Gui.SDT`: số dạng 84…, hoặc chữ "OA" (tin miễn phí) giữ nguyên. */
+  | 'sdt_zns'
+  /** `ZNS_Gui.KetQua`: giữ mã loại tin (và "thu"), thay lời báo lỗi. */
+  | 'zns_ket_qua'
+  /** Chữ có biến `{TenKH}`: giữ biến, thay phần chữ. */
+  | 'van_ban_giu_bien'
+  /** `ZNS_*.ThamSo`, `Map` `{tham_so: chữ}`: mỗi giá trị như `van_ban_giu_bien`. */
+  | 'json_tham_so'
+  /** `ZNS_ChienDich.DanhSach` `[{MaKH, phone | oa}]`. */
+  | 'json_nguoi_nhan'
   /** Nhiều link, mỗi dòng một link (cột file của hệ cũ): thay từng link, giữ số dòng. */
   | 'ds_link'
   | 'van_ban'
@@ -90,6 +100,15 @@ export type LoaiGiaTri =
 
 /** Cột cần ẩn danh theo sheet. Cột không có ở đây giữ nguyên. */
 export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGiaTri>>>> = {
+  ZNS_Mau: { Map: 'json_tham_so' },
+  ZNS_Gui: { SDT: 'sdt_zns', KetQua: 'zns_ket_qua', MsgID: 'chuoi_cung_dang' },
+  ZNS_ChienDich: {
+    Ten: 'van_ban',
+    ThamSo: 'json_tham_so',
+    NoiDungOA: 'van_ban_giu_bien',
+    LyDo: 'van_ban',
+    DanhSach: 'json_nguoi_nhan',
+  },
   KhaoSat: { Token: 'giu_han_token', YKien: 'van_ban', NguoiTraLoi: 'ten_nguoi', XuLy: 'van_ban' },
   NguoiDung: { TenDangNhap: 'ten_dang_nhap', HoTen: 'ten_nguoi', SDT: 'sdt', Email: 'email' },
   LienHe: {
@@ -335,6 +354,49 @@ export const COT_AN_DANH: Readonly<Record<string, Readonly<Record<string, LoaiGi
  * phải nằm ở đây hoặc ở `COT_AN_DANH`, để cột mới không lọt qua ẩn danh vì quên khai.
  */
 export const COT_GIU_NGUYEN: Readonly<Record<string, readonly string[]>> = {
+  ZNS_Mau: [
+    'ID',
+    'TemplateID',
+    'Ten',
+    'Tag',
+    'DonGia',
+    'GiaTay',
+    'ThamSo',
+    'TrangThai',
+    'ChiChienDich',
+    'DongBoLuc',
+  ],
+  ZNS_Gui: [
+    'ID',
+    'ThoiGian',
+    'Nguon',
+    'MaCD',
+    'MaKH',
+    'TemplateID',
+    'DonGia',
+    'TrangThai',
+    'MaLoi',
+  ],
+  ZNS_ChienDich: [
+    'MaCD',
+    'TemplateID',
+    'BoLoc',
+    'Lich',
+    'HenLuc',
+    'MoiNgay',
+    'TrangThai',
+    'NguoiTao',
+    'NgayTao',
+    'NguoiDuyet',
+    'NgayDuyet',
+    'UocTinh',
+    'UocOA',
+    'UocChiPhi',
+    'DaGui',
+    'ThanhCong',
+    'Loi',
+    'ChiPhi',
+  ],
   HoSoChungTu: ['ID', 'MaKH', 'Ky', 'LoaiChungTu', 'TrangThai', 'NgayNhan', 'NguoiCapNhat'],
   BaoCao: [
     'MaBC',
@@ -829,6 +891,29 @@ function an_json(
     return JSON.stringify(v);
   }
   if (loai === 'json_van_ban') return JSON.stringify(an_json_van_ban(bo, v));
+  if (loai === 'json_tham_so') {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return '';
+    return JSON.stringify(
+      Object.fromEntries(Object.entries(v).map(([k, x]) => [k, an_giu_bien(bo, String(x ?? ''))])),
+    );
+  }
+  if (loai === 'json_nguoi_nhan') {
+    // Chỉ giữ ba khóa ETL đọc; khóa khác có thể mang tên, số điện thoại.
+    const ds = Array.isArray(v) ? v : [];
+    return JSON.stringify(
+      ds.flatMap((x: unknown) => {
+        if (!x || typeof x !== 'object') return [];
+        const o = x as Record<string, unknown>;
+        return [
+          {
+            MaKH: o.MaKH,
+            ...(o.phone ? { phone: an_sdt_zns(bo, String(o.phone)) } : {}),
+            ...(o.oa ? { oa: bo.thay('zalo_uid', String(o.oa)) } : {}),
+          },
+        ];
+      }),
+    );
+  }
   if (loai === 'json_luong') return JSON.stringify(an_luong(bo, v));
   if (loai === 'json_so_lieu') return JSON.stringify(an_so_lieu(bo, v));
   if (loai === 'json_buoc_duyet') return JSON.stringify(an_buoc(bo, v));
@@ -924,6 +1009,22 @@ const MAU_MA_TRONG_CAU = /\b(?:BC|CV|DA|DH)\d{3,}\b/g;
 const MAU_EMAIL = /[^\s,;+→]+@[^\s,;+→]+/g;
 
 /** Ẩn danh một ô không phải JSON. */
+/** Số `84…` thay cùng số giả với dạng `0…` ở bảng khác. */
+function an_sdt_zns(bo: BoAnDanh, s: string): string {
+  const t = s.trim();
+  if (t === '' || t === 'OA') return s;
+  const m = /^84(\d{9})$/.exec(t);
+  return m ? `84${bo.thay('sdt', `0${m[1]!}`).slice(1)}` : bo.thay('sdt', s);
+}
+
+const MAU_BIEN = /\{\w+\}/g;
+function an_giu_bien(bo: BoAnDanh, s: string): string {
+  const bien = s.match(MAU_BIEN) ?? [];
+  const con = s.replace(MAU_BIEN, '');
+  if (!/[\p{L}\p{N}]/u.test(con)) return s;
+  return [bo.thay('van_ban', con.trim()), ...bien].join(' ');
+}
+
 export function an_o(bo: BoAnDanh, loai: LoaiGiaTri, s: string): string {
   if (s.trim() === '') return s;
   switch (loai) {
@@ -950,6 +1051,12 @@ export function an_o(bo: BoAnDanh, loai: LoaiGiaTri, s: string): string {
       const ma = s.match(MAU_MA_TRONG_CAU);
       return bo.thay('van_ban', s) + (ma ? ` ${ma.join(' ')}` : '');
     }
+    case 'sdt_zns':
+      return an_sdt_zns(bo, s);
+    case 'zns_ket_qua':
+      return /^\w+$/.test(s.trim()) ? s : bo.thay('van_ban', s);
+    case 'van_ban_giu_bien':
+      return an_giu_bien(bo, s);
     case 'tk_chi_tiet':
       return s
         .split('\n')

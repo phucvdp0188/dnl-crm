@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MENU, gomTheoNhom, menuTheoQuyen, trangDauNhom } from './menu';
+import { MENU, gomTheoNhom, menuTheoQuyen, moTa, trangDauNhom } from './menu';
 
 describe('gomTheoNhom', () => {
   it('giữ thứ tự nhóm và đủ mọi mục', () => {
@@ -21,5 +21,11 @@ describe('gomTheoNhom', () => {
     const nhom = gomTheoNhom(menuTheoQuyen(['CN_XEM']));
     expect(trangDauNhom(nhom, 'Tài chính')).toBe('/receivables');
     expect(trangDauNhom(nhom, 'Nhóm không có')).toBe('/');
+  });
+});
+
+describe('moTa', () => {
+  it('mọi mục menu đều có mô tả', () => {
+    expect(MENU.filter((m) => !moTa(m.href)).map((m) => m.href)).toEqual([]);
   });
 });

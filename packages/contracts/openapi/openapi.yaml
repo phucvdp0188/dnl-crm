@@ -15318,7 +15318,7 @@ components:
       type: string
       description: >-
         Mã quyền giữ nguyên hệ cũ (`Config.js:PERMISSIONS`), thêm `CN_GIAMTRU`, `CN_DUYET` cho các
-        thao tác hệ cũ viết cứng vai trò (Q13, S7-CN), và `BV_*` cho Bảng việc (S7-M2).
+        thao tác hệ cũ viết cứng vai trò (Q13, S7-CN), `BV_*` cho Bảng việc (S7-M2), `ZNS_*` cho chiến dịch ZNS (K35).
       enum:
         - KH_XEM
         - KH_SUA
@@ -15371,6 +15371,8 @@ components:
         - BV_CHOT
         - BV_XEMCTY
         - KH_PHI
+        - ZNS_CD
+        - ZNS_DUYET
 
     Me:
       type: object
