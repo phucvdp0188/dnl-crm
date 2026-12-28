@@ -109,6 +109,18 @@ export const HUONG_DAN_MAC_DINH: readonly MucMacDinh[] = [
     '- Khách nhắn lại OA (ví dụ “OK”) thì dòng rời danh sách.',
     '- Màn này không tự gửi tin cho khách.',
   ),
+  muc(
+    'zns',
+    'Chiến dịch ZNS',
+    'nhan_vien',
+    'Gửi tin Zalo hàng loạt cho khách. Tin ZNS tính phí; tin Zalo OA cho khách còn trong cửa sổ thì miễn phí.',
+    '1. `Soạn chiến dịch`: chọn mẫu, ai nhận, lịch gửi, bấm `Xem trước` để thấy số người nhận và chi phí.',
+    '2. `Gửi duyệt`. Người duyệt khác người soạn (trừ Admin) bấm `Duyệt` thì mới gửi.',
+    '3. Theo dõi ở trang chiến dịch; `Dừng gửi` hủy tin chưa gửi, tin đã gửi không thu hồi được.',
+    '- `Gửi thử` gửi một tin thật, có phí.',
+    '- Khách từ chối tin quảng bá: chọn ở hồ sơ khách.',
+    '- Ngân sách, mẫu và vòng gửi ở Cài đặt › ZNS. Vòng gửi tắt thì chiến dịch đã duyệt chưa gửi.',
+  ),
   muc('sales', 'Tổng quan bán hàng', 'nhan_vien', 'Số liệu cơ hội, báo giá, đơn hàng trong kỳ.'),
   muc(
     'quotes',

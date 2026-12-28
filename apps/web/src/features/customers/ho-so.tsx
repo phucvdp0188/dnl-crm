@@ -46,6 +46,7 @@ export function HoSoKhach({ d }: { d: S['Customer360'] }) {
       </Truong>
       <Truong ten="Số điện thoại">{k.sdt}</Truong>
       <Truong ten="Email">{k.email}</Truong>
+      <Truong ten="Tin quảng bá ZNS">{k.zns_tu_choi ? 'Khách từ chối nhận' : null}</Truong>
       <Truong ten="Loại hình">{nhan('LOAI_HINH', k.loai_hinh)}</Truong>
       <Truong ten="Lĩnh vực">{nhan('LINH_VUC', k.linh_vuc)}</Truong>
       <Truong ten="Xuất nhập khẩu">{coKhong(k.co_xnk)}</Truong>

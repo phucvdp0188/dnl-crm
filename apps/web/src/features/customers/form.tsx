@@ -98,6 +98,13 @@ export function FormKhach({ k, xong }: { k?: S['Customer']; xong: (k: S['Custome
         {chuT('chuc_vu_ndd', 'Chức vụ')}
         {chuT('sdt', 'Số điện thoại', { inputMode: 'tel' })}
         {chuT('email', 'Email', { type: 'email' })}
+        <OChon
+          ten="Từ chối tin quảng bá ZNS"
+          goiY="Chọn Có thì chiến dịch ZNS không gửi cho khách này."
+          luaChon={LA_CO}
+          value={v.zns_tu_choi}
+          onChange={dat('zns_tu_choi')}
+        />
       </Nhom>
       <Nhom ten="Quan hệ với công ty">
         {chuT('ngay_bat_dau', 'Ngày bắt đầu', { type: 'date' })}

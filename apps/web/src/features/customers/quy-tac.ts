@@ -38,6 +38,7 @@ export function tuKhach(k: S['Customer'] | undefined) {
     nguon_khach: k?.nguon_khach ?? '',
     ngt_code: k?.ngt_code ?? '',
     la_doi_tac_gui: k?.la_doi_tac_gui ? 'true' : 'false',
+    zns_tu_choi: k?.zns_tu_choi ? 'true' : 'false',
     dau_moi_dt: k?.dau_moi_dt ?? '',
     kh_gui_id: k?.kh_gui_id ?? '',
     lien_he_id: k?.lien_he_id ?? '',
@@ -89,6 +90,7 @@ export function thanhBody(v: NhapKhach): S['CustomerInput'] {
     co_lao_dong: thanhBool(v.co_lao_dong),
     dong_kpcd: thanhBool(v.dong_kpcd),
     la_doi_tac_gui: v.la_doi_tac_gui === 'true',
+    zns_tu_choi: v.zns_tu_choi === 'true',
     phu_thu_xnk: v.phu_thu_xnk.trim() ? Number(v.phu_thu_xnk) : null,
   } as S['CustomerInput'];
 }

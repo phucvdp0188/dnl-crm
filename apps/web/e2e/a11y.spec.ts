@@ -64,6 +64,10 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['sức khỏe hệ thống', '/system-health', 'Sức khỏe hệ thống'],
   ['khảo sát', '/surveys', 'Khảo sát hài lòng'],
   ['cài đặt khảo sát', '/settings/surveys', 'Cài đặt khảo sát'],
+  ['chiến dịch ZNS', '/zns', 'Chiến dịch ZNS'],
+  ['soạn chiến dịch ZNS', '/zns/new', 'Soạn chiến dịch ZNS'],
+  ['chi phí ZNS', '/zns/report', 'Chi phí ZNS'],
+  ['cài đặt ZNS', '/settings/zns', 'Cài đặt ZNS'],
 ];
 
 async function quet(page: Page, ten: string) {
