@@ -250,7 +250,7 @@ Sau merge (chủ dự án):
 ### Nhánh nhạy cảm và tích hợp
 
 **K33 – XML / C12**
-- [ ] File hỏng, sai khách, nhập lại không ghi trùng.
+- [x] File hỏng, sai khách, nhập lại không ghi trùng. (S123, S124; file giả, chưa thử file thật)
 
 **K34 – Khách sắp mất Zalo**
 - [x] Một người thuộc hai DN chỉ một dòng; khách phản hồi thì hạn làm mới và dòng rời danh sách.

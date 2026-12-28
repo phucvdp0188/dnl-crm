@@ -24,8 +24,10 @@ import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
 import { bangPhang, layHetTrang, tenTepXuat } from '../../lib/xuat';
-import { LocKhach, NutXoaDong, soTien } from './chung';
+import { cotChon, LocKhach, NutXoaDong, soTien } from './chung';
+import { NutCaiDatBh, NutNhapC12 } from './c12';
 import { NutNhapCsv } from './nhap-csv';
+import { NutThongBaoNop } from './thong-bao-nop';
 import {
   dongBaoHiem,
   KHOAN_BH,
@@ -40,7 +42,10 @@ type Dong = S['InsuranceDebt'];
 type KhoanBh = NonNullable<Dong['khoan']>;
 
 export function TabNoBaoHiem() {
-  const sua = useQuyen()('HS_SUA');
+  const quyen = useQuyen();
+  const sua = quyen('HS_SUA');
+  const baoNop = quyen('CV_SUA');
+  const [chon, setChon] = useState<ReadonlySet<string>>(new Set());
   const [khach, setKhach] = useState('');
   const [khoan, setKhoan] = useState('');
   const [tt, setTt] = useState('');
@@ -90,8 +95,11 @@ export function TabNoBaoHiem() {
                   ),
               }}
             />
+            <NutNhapC12 />
           </>
         ) : null}
+        {baoNop ? <NutThongBaoNop baoHiem={[...chon]} xong={() => setChon(new Set())} /> : null}
+        {quyen('CAIDAT') ? <NutCaiDatBh /> : null}
         <NutXuat
           dung={async () => {
             const rows = await layHetTrang(tai);
@@ -188,6 +196,7 @@ export function TabNoBaoHiem() {
             rows={ds.rows}
             rong="Chưa có khoản nợ BHXH, KPCĐ nào khớp bộ lọc."
             cot={[
+              ...(baoNop ? [cotChon<Dong>(chon, setChon, 'nợ BHXH')] : []),
               { ten: 'Khách', o: (r) => `${r.khach_hang_code ?? ''} · ${r.ten_khach_hang ?? ''}` },
               { ten: 'Kỳ', o: (r) => r.ky ?? '—' },
               { ten: 'Khoản', o: (r) => nhanTrong(KHOAN_BH, r.khoan) },

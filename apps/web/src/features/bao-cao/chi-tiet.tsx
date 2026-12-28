@@ -22,6 +22,7 @@ import { ngay, nhan, thoiDiem } from '../../lib/dinh-dang';
 import type { S } from '../../lib/kieu';
 import { useTenNhanVien } from '../cong-no/chung';
 import { DsFile, NhanBc } from './chung';
+import { TheToKhai } from './to-khai';
 import { cacBuoc, tachDong, tenCap } from './quy-tac';
 import {
   FormDuyet,
@@ -172,6 +173,8 @@ function NoiDung({ d }: { d: Phieu }) {
           </Truong>
         </CacTruong>
       </The>
+
+      <TheToKhai d={d} />
 
       {d.nguoi_duyet_c1 || d.nguoi_duyet_c2 || d.kh_duyet_luc || d.ngay_gui_kh ? (
         <The ten="Phê duyệt">

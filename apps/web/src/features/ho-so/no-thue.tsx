@@ -23,14 +23,19 @@ import { useDanhSach, useGhi, useQuyen } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
 import { layHetTrang, tenTepXuat, bangPhang } from '../../lib/xuat';
-import { LocKhach, NutXoaDong, soTien } from './chung';
+import { cotChon, LocKhach, NutXoaDong, soTien } from './chung';
 import { NutNhapCsv } from './nhap-csv';
+import { NutThongBaoNop } from './thong-bao-nop';
+import { NutQuyTacToKhai, NutToKhai } from './to-khai';
 import { dongNoThue, KY_THUE, LOAI_THUE, MAU, nhanTrong, TT_NO, type BodyNoThue } from './quy-tac';
 
 type Dong = S['TaxDebt'];
 
 export function TabNoThue() {
-  const sua = useQuyen()('HS_SUA');
+  const quyen = useQuyen();
+  const sua = quyen('HS_SUA');
+  const baoNop = quyen('CV_SUA');
+  const [chon, setChon] = useState<ReadonlySet<string>>(new Set());
   const [khach, setKhach] = useState('');
   const [ky, setKy] = useState('');
   const [loai, setLoai] = useState('');
@@ -73,8 +78,11 @@ export function TabNoThue() {
                   ),
               }}
             />
+            <NutToKhai nut="Đọc tờ khai XML" />
+            <NutQuyTacToKhai />
           </>
         ) : null}
+        {baoNop ? <NutThongBaoNop thue={[...chon]} xong={() => setChon(new Set())} /> : null}
         <NutXuat
           dung={async () => {
             const rows = await layHetTrang(tai);
@@ -167,6 +175,7 @@ export function TabNoThue() {
             rows={ds.rows}
             rong="Chưa có khoản nợ thuế nào khớp bộ lọc."
             cot={[
+              ...(baoNop ? [cotChon<Dong>(chon, setChon, 'nợ thuế')] : []),
               { ten: 'Khách', o: (r) => `${r.khach_hang_code ?? ''} · ${r.ten_khach_hang ?? ''}` },
               { ten: 'Loại', o: (r) => nhanTrong(LOAI_THUE, r.loai_thue) },
               { ten: 'Kỳ', o: (r) => r.ky ?? '—' },

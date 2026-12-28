@@ -107,6 +107,8 @@ export class ThongBaoNopService {
           and(
             isNull(bang.deletedAt),
             inArray(bang.id, ids),
+            // Đã chuyển kỳ sau thì nằm trong thông báo kỳ sau, dù dữ liệu cũ còn ghi còn nợ.
+            sql`${bang.trangThai} is distinct from 'da_chuyen_ky_sau'`,
             this.scope.khachCondition(actor, sql`${bang.khachHangId}` as SQL),
           ),
         )

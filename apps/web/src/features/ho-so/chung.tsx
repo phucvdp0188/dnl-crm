@@ -69,3 +69,32 @@ export function NutXoaDong({
     </NutHop>
   );
 }
+
+/** Cột ô chọn cho "Thông báo nộp": chỉ dòng còn nợ. */
+export function cotChon<
+  T extends {
+    id: string;
+    con_no: number | null;
+    ky: string | null;
+    khach_hang_code: string | null;
+    trang_thai: string | null;
+  },
+>(chon: ReadonlySet<string>, dat: (s: ReadonlySet<string>) => void, loai: string) {
+  return {
+    ten: 'Chọn',
+    o: (r: T) =>
+      r.con_no && r.con_no > 0 && r.trang_thai !== 'da_chuyen_ky_sau' ? (
+        <input
+          type="checkbox"
+          aria-label={`Chọn ${loai} ${r.khach_hang_code ?? ''} kỳ ${r.ky ?? ''}`}
+          checked={chon.has(r.id)}
+          onChange={(e) => {
+            const n = new Set(chon);
+            if (e.target.checked) n.add(r.id);
+            else n.delete(r.id);
+            dat(n);
+          }}
+        />
+      ) : null,
+  };
+}
