@@ -37,6 +37,8 @@ export * from './rui-ro-no.js';
 export * from './van-hanh-rui-ro.js';
 export * from './gia-han-dich-vu.js';
 export * from './ho-so.js';
+export * from './to-khai.js';
+export * from './c12.js';
 export * from './hddt.js';
 export * from './kenh-gui.js';
 export * from './zalo-sap-mat.js';
