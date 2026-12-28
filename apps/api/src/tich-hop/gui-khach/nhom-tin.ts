@@ -5,13 +5,19 @@
  *
  * **Nhiều nhất một lần:** tin `khong_ro` (không biết đã đi chưa) được coi như đã đi, không kích hoạt dự phòng.
  */
-import { email_theo_ket_qua, type DauVaoGui, type KeHoachGui } from '@dnl/domain';
+import {
+  email_theo_ket_qua,
+  type DauVaoGui,
+  type KeHoachGui,
+  type LoaiTinKhach,
+} from '@dnl/domain';
 import { asc, eq } from 'drizzle-orm';
 import type { DbOrTx } from '../../db/client.js';
 import { nhomTin, tinDi } from '../../db/schema/index.js';
 import type { KetQuaTin, TinRow } from '../hang-doi/doi-tuong.js';
 import { xepTin } from '../hang-doi/xep-tin.js';
 import { xepTinZns } from '../zalo/xep-tin-zalo.js';
+import { ghiTinZns, khoaNganSach, kiemTinZns } from '../zns/so-zns.js';
 
 /** Tin Zalo và ZNS quá giờ này chưa gửi được (chưa kết nối OA…) thì bỏ, chuyển sang bước sau. */
 export const HAN_ZALO_MS = 24 * 3600_000;
@@ -71,18 +77,47 @@ async function xepBuocSau(
     doiTuongId: n.id,
   };
   if (!soOk && dp.zns && !zns.length) {
-    const r = await xepTinZns(tx, {
-      ...chung,
-      den: dp.zns.sdt,
-      noiDung: {
-        template_id: dp.zns.mau_id,
-        data: dp.zns.du_lieu,
-        tracking_id: dp.zns.tracking_id,
-      },
-      khoaTrung: `${dp.khoa}:zns`,
-      hetHanLuc: new Date(luc.getTime() + HAN_ZALO_MS),
-    });
-    return !!r;
+    await khoaNganSach(tx);
+    const tin = {
+      nguon: 'tu_dong' as const,
+      khachId: n.khachHangId,
+      templateId: dp.zns.mau_id,
+      loaiTin: n.loai,
+    };
+    const gap = dp.dv.bang[n.loai as LoaiTinKhach]?.gap ?? false;
+    const v = await kiemTinZns(tx, { ...tin, gap, now: luc });
+    const so = {
+      luc,
+      nguon: tin.nguon,
+      loaiTin: n.loai,
+      khachHangId: n.khachHangId,
+      sdt: dp.zns.sdt,
+      templateId: dp.zns.mau_id,
+      createdBy: n.createdBy,
+    };
+    if (v.duoc) {
+      const r = await xepTinZns(tx, {
+        ...chung,
+        den: dp.zns.sdt,
+        noiDung: {
+          template_id: dp.zns.mau_id,
+          data: dp.zns.du_lieu,
+          tracking_id: dp.zns.tracking_id,
+        },
+        khoaTrung: `${dp.khoa}:zns`,
+        hetHanLuc: new Date(luc.getTime() + HAN_ZALO_MS),
+      });
+      if (r) {
+        await ghiTinZns(tx, { ...so, chiPhi: String(v.gia), trangThai: 'dang_cho', tinDiId: r.id });
+      }
+      return !!r;
+    }
+    // Bị chặn: bỏ hẳn bước ZNS (không để nó đi sau email) và xét email như ZNS hỏng.
+    await ghiTinZns(tx, { ...so, trangThai: 'chan', ghiChu: v.thong_bao });
+    await tx
+      .update(nhomTin)
+      .set({ duPhong: { ...dp, zns: null } })
+      .where(eq(nhomTin.id, n.id));
   }
   if (!dp.thu) return false;
   const can = email_theo_ket_qua(dp.dv as DauVaoGui, dp.kh as KeHoachGui, {

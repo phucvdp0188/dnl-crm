@@ -19,6 +19,7 @@ import type { EmailSender, KetQuaGui } from '../email/email-sender.js';
 import { taoCongGui } from '../email/smtp-email-sender.js';
 import { baoKetQua, type KetQuaTin, type TinRow } from './doi-tuong.js';
 import { daDungHomNay, dauNgayMai, emailDuTru, khoaHanMuc } from './han-muc.js';
+import { khoaNganSach } from '../zns/so-zns.js';
 import type { NoiDungEmail } from './xep-tin.js';
 
 const CHU_KY_MS = 15_000;
@@ -41,6 +42,8 @@ export async function dongTinQuaHan(
   luc = new Date(),
 ): Promise<{ khong_ro: number; het_han: number }> {
   return db.transaction(async (tx) => {
+    // Đóng tin có thể xếp bước dự phòng ZNS: lấy khóa ngân sách trước khi xếp tin nào.
+    await khoaNganSach(tx);
     const ket = await tx
       .update(tinDi)
       .set({ trangThai: 'khong_ro', ketQuaMa: 'tien_trinh_dung' })

@@ -5,6 +5,8 @@
  */
 import {
   LoiZalo,
+  type ChiTietMauZns,
+  type MauZnsZalo,
   MA_LOI_TOKEN,
   type NutZalo,
   type ThongTinOa,
@@ -18,6 +20,8 @@ const URL_OA = 'https://openapi.zalo.me/v2.0/oa/getoa';
 const URL_CS = 'https://openapi.zalo.me/v3.0/oa/message/cs';
 const URL_ZNS = 'https://business.openapi.zalo.me/message/template';
 const URL_GAN_DAY = 'https://openapi.zalo.me/v2.0/oa/listrecentchat';
+const URL_MAU = 'https://business.openapi.zalo.me/template/all';
+const URL_MAU_CT = 'https://business.openapi.zalo.me/template/info/v2';
 const TIMEOUT_MS = 15_000;
 
 type Json = Record<string, unknown>;
@@ -143,6 +147,37 @@ export class ZaloThat implements ZaloClient {
     });
     ZaloThat.kiemLoi(b);
     return { msgId: chuoi(((b.data ?? {}) as Json).msg_id) };
+  }
+
+  async danhSachMauZns(access: string): Promise<MauZnsZalo[]> {
+    const b = await this.yeuCau(`${URL_MAU}?offset=0&limit=100&status=1`, {
+      method: 'GET',
+      headers: { access_token: access },
+    });
+    ZaloThat.kiemLoi(b);
+    const ds = Array.isArray(b.data) ? (b.data as Json[]) : [];
+    return ds.map((m) => ({
+      templateId: chuoi(m.templateId) ?? '',
+      ten: chuoi(m.templateName) ?? '',
+      trangThai: chuoi(m.status) ?? '',
+    }));
+  }
+
+  async chiTietMauZns(access: string, templateId: string): Promise<ChiTietMauZns> {
+    const b = await this.yeuCau(`${URL_MAU_CT}?template_id=${encodeURIComponent(templateId)}`, {
+      method: 'GET',
+      headers: { access_token: access },
+    });
+    ZaloThat.kiemLoi(b);
+    const d = (b.data ?? {}) as Json;
+    const ts = Array.isArray(d.listParams) ? (d.listParams as Json[]) : [];
+    return {
+      ten: chuoi(d.templateName) ?? '',
+      tag: chuoi(d.templateTag) ?? chuoi(d.tag) ?? '',
+      donGia: Number(d.price) || 0,
+      thamSo: ts.map((x) => chuoi(x.name) ?? '').filter(Boolean),
+      trangThai: chuoi(d.status) ?? '',
+    };
   }
 
   async danhSachChatGanDay(access: string, offset: number, count: number): Promise<TinZaloChat[]> {

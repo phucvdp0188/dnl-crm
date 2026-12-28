@@ -88,6 +88,8 @@ export type TenKhoa =
   | `bao_cao_nv.${string}`
   | 'mau_ban_giao'
   | 'tin_di.han_muc'
+  /** Đọc số đã chi ZNS rồi xếp tin (`tich-hop/zns/so-zns.ts`). */
+  | 'zns.ngan_sach'
   | 'nguoi_dung'
   | 'cai_dat.phan_mang'
   | 'cai_dat.dich_vu'

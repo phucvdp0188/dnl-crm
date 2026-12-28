@@ -18,6 +18,7 @@ import {
   tinDi,
   traoDoi,
   zaloSuKien,
+  znsMau,
 } from '../src/db/schema/index.js';
 import { guiChoKhach } from '../src/tich-hop/gui-khach/thong-bao-khach.js';
 import { HopThuGia } from '../src/tich-hop/email/email-sender.js';
@@ -63,6 +64,24 @@ beforeEach(async () => {
   await db.delete(bangLienHe);
   await db.delete(caiDat).where(sql`${caiDat.ten} like 'Zalo%' or ${caiDat.ten} like 'NhacNo%'`);
   await db.update(khachHang).set({ email: null, zaloNhacGiuLuc: null });
+  // ZNS có ngân sách và quy tắc (K35b): mẫu có giá, gửi mọi giờ, không chặn trùng mẫu giữa các ca.
+  await db.execute(sql`truncate crm.zns_gui, crm.zns_mau cascade`);
+  for (const [ten, gt] of [
+    ['ZNS_GioTu', '00:00'],
+    ['ZNS_GioDen', '23:59'],
+    ['ZNS_KhongTrung', '0'],
+  ]) {
+    await db.execute(sql`insert into sys.cai_dat (code, ten, gia_tri) values (${ten}, ${ten}, ${gt})
+      on conflict (code) do nothing`);
+  }
+  await db.insert(znsMau).values(
+    ['12345', 'mau1'].map((templateId, i) => ({
+      code: `ZM900${i}`,
+      templateId,
+      donGia: '200',
+      daDuyet: true,
+    })),
+  );
 });
 
 const db = () => w.tdb.db;

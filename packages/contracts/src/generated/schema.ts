@@ -6605,6 +6605,255 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/zns/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ngân sách ZNS và số đã chi (CAIDAT, ZNS_CD hoặc ZNS_DUYET) */
+        get: operations["getZnsSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa ngân sách, mẫu theo loại, bật vòng gửi (CAIDAT) */
+        patch: operations["updateZnsSettings"];
+        trace?: never;
+    };
+    "/v1/zns/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi phí và hiệu quả ZNS (CAIDAT, ZNS_CD hoặc ZNS_DUYET) */
+        get: operations["getZnsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zns/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mẫu ZNS (CAIDAT, ZNS_CD hoặc ZNS_DUYET) */
+        get: operations["listZnsTemplates"];
+        put?: never;
+        /** Thêm tay một mẫu (CAIDAT) */
+        post: operations["createZnsTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zns/templates:sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đồng bộ mẫu từ Zalo (CAIDAT)
+         * @description Không ghi đè đơn giá sửa tay, giữ ghép tham số đã sửa.
+         */
+        post: operations["syncZnsTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zns/templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa đơn giá, ghép tham số (CAIDAT) */
+        patch: operations["updateZnsTemplate"];
+        trace?: never;
+    };
+    "/v1/zns/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chiến dịch ZNS (ZNS_CD hoặc ZNS_DUYET) */
+        get: operations["listZnsCampaigns"];
+        put?: never;
+        /** Tạo chiến dịch nháp (ZNS_CD) */
+        post: operations["createZnsCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zns/campaigns:preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xem trước người nhận và chi phí, không ghi gì (ZNS_CD) */
+        post: operations["previewZnsCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zns/campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một chiến dịch (ZNS_CD hoặc ZNS_DUYET) */
+        get: operations["getZnsCampaign"];
+        put?: never;
+        post?: never;
+        /** Xóa chiến dịch nháp hoặc bị từ chối (ZNS_CD) */
+        delete: operations["deleteZnsCampaign"];
+        options?: never;
+        head?: never;
+        /** Sửa chiến dịch nháp hoặc bị từ chối (ZNS_CD) */
+        patch: operations["updateZnsCampaign"];
+        trace?: never;
+    };
+    "/v1/zns/campaigns/{id}:submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi duyệt (ZNS_CD) */
+        post: operations["submitZnsCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zns/campaigns/{id}:approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duyệt và chốt danh sách người nhận (ZNS_DUYET)
+         * @description Người tạo không tự duyệt, trừ Admin. Kiểm ngân sách chiến dịch và tổng tháng.
+         */
+        post: operations["approveZnsCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zns/campaigns/{id}:reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Từ chối (ZNS_DUYET) */
+        post: operations["rejectZnsCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zns/campaigns/{id}:stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dừng, hủy tin chưa gửi (ZNS_CD) */
+        post: operations["stopZnsCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zns/campaigns/{id}:resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tiếp tục chiến dịch đã dừng (ZNS_CD) */
+        post: operations["resumeZnsCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/zns/campaigns/{id}:test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi thử một tin có phí (ZNS_CD) */
+        post: operations["testZnsCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7649,6 +7898,7 @@ export interface components {
         };
         /** @description Tài khoản khách hàng không nhận các cột nội bộ. */
         Customer: {
+            zns_tu_choi: boolean;
             /** Format: uuid */
             id: string;
             code: string;
@@ -7823,6 +8073,8 @@ export interface components {
             /** @description Mã người giới thiệu. */
             ngt_code?: string | null;
             thu_muc_drive?: string | null;
+            /** @description Khách từ chối tin quảng bá ZNS. */
+            zns_tu_choi?: boolean;
             /** @description null: theo mặc định (có khi có lao động). */
             dong_kpcd?: boolean | null;
             /** @enum {string|null} */
@@ -15785,6 +16037,250 @@ export interface components {
             };
             y_kien?: string;
             ten?: string;
+        };
+        ZnsSpent: {
+            thang: number;
+            tu_dong: number;
+            chien_dich: number;
+            ngay: number;
+            so_tin: number;
+        };
+        ZnsSettings: {
+            ngan_sach: number;
+            tu_dong: number;
+            chien_dich: number;
+            tran_ngay: number;
+            canh_bao: number;
+            toi_da_khach: number;
+            khong_trung: number;
+            vuot_gap: boolean;
+            gio_tu: string;
+            gio_den: string;
+            vong_gui: boolean;
+            zalo_bat: boolean;
+            mau_chung: string;
+            loai_mau: {
+                loai: string;
+                ten: string;
+                mau: string;
+                toi_da: number;
+            }[];
+            da_dung: components["schemas"]["ZnsSpent"];
+        };
+        ZnsSettingsPatch: {
+            ngan_sach?: number;
+            tu_dong?: number;
+            chien_dich?: number;
+            tran_ngay?: number;
+            canh_bao?: number;
+            vuot_gap?: boolean;
+            toi_da_khach?: number;
+            khong_trung?: number;
+            gio_tu?: string;
+            gio_den?: string;
+            vong_gui?: boolean;
+            loai_mau?: {
+                loai: string;
+                mau: string;
+                toi_da: number;
+            }[];
+        };
+        ZnsTemplate: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            template_id: string;
+            ten: string | null;
+            /** @enum {string|null} */
+            tag: "giao_dich" | "cham_soc" | "quang_ba" | null;
+            don_gia: number;
+            gia_tay: boolean;
+            tham_so: string[];
+            ghep_truong: {
+                [key: string]: string;
+            };
+            da_duyet: boolean;
+            chi_chien_dich: boolean;
+            /** Format: date-time */
+            dong_bo_luc: string | null;
+        };
+        ZnsTemplateList: {
+            data: components["schemas"]["ZnsTemplate"][];
+        };
+        ZnsTemplateCreate: {
+            template_id: string;
+            ten?: string;
+            /** @enum {string} */
+            tag?: "giao_dich" | "cham_soc" | "quang_ba";
+            don_gia?: number;
+        };
+        ZnsTemplatePatch: {
+            don_gia?: number;
+            ghep_truong?: {
+                [key: string]: string;
+            };
+            chi_chien_dich?: boolean;
+        };
+        ZnsSyncResult: {
+            so_mau: number;
+        };
+        ZnsFilter: {
+            trang_thai?: string[];
+            ke_toan?: boolean;
+            loai_kh?: string;
+            /** Format: uuid */
+            nv_id?: string;
+            co_mst?: boolean;
+            khong_nhan_ngay?: number;
+            bo_no_qua_han?: boolean;
+            oa_mien_phi?: boolean;
+        };
+        ZnsCampaignCreate: {
+            ten: string;
+            template_id: string;
+            tham_so?: {
+                [key: string]: string;
+            };
+            bo_loc?: components["schemas"]["ZnsFilter"];
+            noi_dung_oa?: string;
+            /** @enum {string} */
+            lich?: "ngay" | "hen" | "chia_dot";
+            /** Format: date-time */
+            hen_luc?: string | null;
+            moi_ngay?: number;
+        };
+        ZnsCampaignPatch: {
+            ten?: string;
+            template_id?: string;
+            tham_so?: {
+                [key: string]: string;
+            };
+            bo_loc?: components["schemas"]["ZnsFilter"];
+            noi_dung_oa?: string;
+            /** @enum {string} */
+            lich?: "ngay" | "hen" | "chia_dot";
+            /** Format: date-time */
+            hen_luc?: string | null;
+            moi_ngay?: number;
+        };
+        ZnsCampaignPreviewRequest: {
+            ten?: string;
+            template_id: string;
+            tham_so?: {
+                [key: string]: string;
+            };
+            bo_loc?: components["schemas"]["ZnsFilter"];
+            noi_dung_oa?: string;
+            /** @enum {string} */
+            lich?: "ngay" | "hen" | "chia_dot";
+            /** Format: date-time */
+            hen_luc?: string | null;
+            moi_ngay?: number;
+        };
+        ZnsRecipientStats: {
+            khop: number;
+            khong_sdt: number;
+            loai_tru: number;
+            oa: number;
+            zns: number;
+        };
+        ZnsCampaignPreview: {
+            thieu: string[];
+            thong_ke: components["schemas"]["ZnsRecipientStats"];
+            don_gia: number;
+            chi_phi: number;
+            con_ngan_sach: number;
+            du_ngan_sach: boolean;
+            xem_truoc: {
+                khach: string;
+                data: {
+                    [key: string]: string;
+                };
+                oa: string;
+            };
+            ten_mau: string | null;
+            /** @enum {string|null} */
+            tag: "giao_dich" | "cham_soc" | "quang_ba" | null;
+        };
+        ZnsTotals: {
+            da_gui: number;
+            thanh_cong: number;
+            loi: number;
+            chan: number;
+            khong_ro: number;
+            dang_cho: number;
+            chi_phi: number;
+        };
+        ZnsCampaign: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            version: number;
+            ten: string;
+            template_id: string;
+            ten_mau: string | null;
+            tham_so: {
+                [key: string]: string;
+            };
+            bo_loc: components["schemas"]["ZnsFilter"];
+            noi_dung_oa: string;
+            /** @enum {string} */
+            lich: "ngay" | "hen" | "chia_dot";
+            /** Format: date-time */
+            hen_luc: string | null;
+            moi_ngay: number;
+            /** @enum {string} */
+            trang_thai: "nhap" | "cho_duyet" | "tu_choi" | "da_duyet" | "dang_gui" | "dung" | "xong";
+            ly_do: string | null;
+            uoc_tinh: number;
+            uoc_oa: number;
+            uoc_chi_phi: number;
+            /** Format: uuid */
+            nguoi_tao: string | null;
+            ten_nguoi_tao: string | null;
+            /** Format: uuid */
+            nguoi_duyet: string | null;
+            ten_nguoi_duyet: string | null;
+            /** Format: date-time */
+            ngay_duyet: string | null;
+            /** Format: date-time */
+            created_at: string;
+            tong_ket: components["schemas"]["ZnsTotals"];
+        };
+        ZnsCampaignList: {
+            data: components["schemas"]["ZnsCampaign"][];
+            next_cursor: string | null;
+        };
+        ZnsReject: {
+            ly_do?: string;
+        };
+        ZnsTestSend: {
+            sdt?: string;
+        };
+        ZnsTestResult: {
+            chi_phi: number;
+        };
+        ZnsReport: {
+            ngan_sach: number;
+            da_dung: components["schemas"]["ZnsSpent"];
+            tu_dong: {
+                gui: number;
+                thanh_cong: number;
+                chi_phi: number;
+            };
+            chien_dich: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                ten: string;
+                /** @enum {string} */
+                trang_thai: "nhap" | "cho_duyet" | "tu_choi" | "da_duyet" | "dang_gui" | "dung" | "xong";
+                tong_ket: components["schemas"]["ZnsTotals"];
+                phan_hoi: number;
+                don_hang: number;
+                chi_phi_don: number | null;
+            }[];
         };
     };
     responses: {
@@ -30112,6 +30608,561 @@ export interface operations {
             409: components["responses"]["Problem"];
             410: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
+        };
+    };
+    getZnsSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    updateZnsSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZnsSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getZnsReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listZnsTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsTemplateList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    createZnsTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZnsTemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsTemplate"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    syncZnsTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsSyncResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            502: components["responses"]["Problem"];
+        };
+    };
+    updateZnsTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZnsTemplatePatch"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsTemplate"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listZnsCampaigns: {
+        parameters: {
+            query?: {
+                trang_thai?: "nhap" | "cho_duyet" | "tu_choi" | "da_duyet" | "dang_gui" | "dung" | "xong";
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` của trang trước. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsCampaignList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    createZnsCampaign: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZnsCampaignCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsCampaign"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    previewZnsCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZnsCampaignPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsCampaignPreview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getZnsCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsCampaign"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    deleteZnsCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    updateZnsCampaign: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZnsCampaignPatch"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsCampaign"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    submitZnsCampaign: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsCampaign"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    approveZnsCampaign: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsCampaign"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    rejectZnsCampaign: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `"<version>"` của bản ghi đang sửa. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZnsReject"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsCampaign"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    stopZnsCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsCampaign"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    resumeZnsCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsCampaign"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    testZnsCampaign: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chuỗi duy nhất cho một lần ghi (nên dùng UUID); gửi lại khi mất mạng. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZnsTestSend"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZnsTestResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
 }

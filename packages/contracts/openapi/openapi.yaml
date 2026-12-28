@@ -13869,6 +13869,388 @@ paths:
         '409': { $ref: '#/components/responses/Problem' }
         '410': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/Problem' }
+  /v1/zns/settings:
+    get:
+      operationId: getZnsSettings
+      summary: 'Ngân sách ZNS và số đã chi (CAIDAT, ZNS_CD hoặc ZNS_DUYET)'
+      tags: [zns]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsSettings' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateZnsSettings
+      summary: 'Sửa ngân sách, mẫu theo loại, bật vòng gửi (CAIDAT)'
+      tags: [zns]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { '$ref': '#/components/schemas/ZnsSettingsPatch' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsSettings' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/report:
+    get:
+      operationId: getZnsReport
+      summary: 'Chi phí và hiệu quả ZNS (CAIDAT, ZNS_CD hoặc ZNS_DUYET)'
+      tags: [zns]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsReport' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/templates:
+    get:
+      operationId: listZnsTemplates
+      summary: 'Mẫu ZNS (CAIDAT, ZNS_CD hoặc ZNS_DUYET)'
+      tags: [zns]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsTemplateList' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createZnsTemplate
+      summary: 'Thêm tay một mẫu (CAIDAT)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { '$ref': '#/components/schemas/ZnsTemplateCreate' }
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsTemplate' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/templates:sync:
+    post:
+      operationId: syncZnsTemplates
+      summary: 'Đồng bộ mẫu từ Zalo (CAIDAT)'
+      description: 'Không ghi đè đơn giá sửa tay, giữ ghép tham số đã sửa.'
+      tags: [zns]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsSyncResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+  /v1/zns/templates/{id}:
+    patch:
+      operationId: updateZnsTemplate
+      summary: 'Sửa đơn giá, ghép tham số (CAIDAT)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/Id' }
+        - { '$ref': '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { '$ref': '#/components/schemas/ZnsTemplatePatch' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsTemplate' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/campaigns:
+    get:
+      operationId: listZnsCampaigns
+      summary: 'Chiến dịch ZNS (ZNS_CD hoặc ZNS_DUYET)'
+      tags: [zns]
+      parameters:
+        - {
+            'name': 'trang_thai',
+            'in': 'query',
+            'required': false,
+            'schema':
+              {
+                'type': 'string',
+                'enum': ['nhap', 'cho_duyet', 'tu_choi', 'da_duyet', 'dang_gui', 'dung', 'xong'],
+              },
+          }
+        - { '$ref': '#/components/parameters/Limit' }
+        - { '$ref': '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsCampaignList' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createZnsCampaign
+      summary: 'Tạo chiến dịch nháp (ZNS_CD)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { '$ref': '#/components/schemas/ZnsCampaignCreate' }
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsCampaign' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/campaigns:preview:
+    post:
+      operationId: previewZnsCampaign
+      summary: 'Xem trước người nhận và chi phí, không ghi gì (ZNS_CD)'
+      tags: [zns]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { '$ref': '#/components/schemas/ZnsCampaignPreviewRequest' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsCampaignPreview' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/campaigns/{id}:
+    get:
+      operationId: getZnsCampaign
+      summary: 'Một chiến dịch (ZNS_CD hoặc ZNS_DUYET)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsCampaign' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateZnsCampaign
+      summary: 'Sửa chiến dịch nháp hoặc bị từ chối (ZNS_CD)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/Id' }
+        - { '$ref': '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { '$ref': '#/components/schemas/ZnsCampaignPatch' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsCampaign' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: deleteZnsCampaign
+      summary: 'Xóa chiến dịch nháp hoặc bị từ chối (ZNS_CD)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/Id' }
+      responses:
+        '204':
+          description: Thành công
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/campaigns/{id}:submit:
+    post:
+      operationId: submitZnsCampaign
+      summary: 'Gửi duyệt (ZNS_CD)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/Id' }
+        - { '$ref': '#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsCampaign' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/campaigns/{id}:approve:
+    post:
+      operationId: approveZnsCampaign
+      summary: 'Duyệt và chốt danh sách người nhận (ZNS_DUYET)'
+      description: 'Người tạo không tự duyệt, trừ Admin. Kiểm ngân sách chiến dịch và tổng tháng.'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/Id' }
+        - { '$ref': '#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsCampaign' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/campaigns/{id}:reject:
+    post:
+      operationId: rejectZnsCampaign
+      summary: 'Từ chối (ZNS_DUYET)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/Id' }
+        - { '$ref': '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { '$ref': '#/components/schemas/ZnsReject' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsCampaign' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/campaigns/{id}:stop:
+    post:
+      operationId: stopZnsCampaign
+      summary: 'Dừng, hủy tin chưa gửi (ZNS_CD)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsCampaign' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/campaigns/{id}:resume:
+    post:
+      operationId: resumeZnsCampaign
+      summary: 'Tiếp tục chiến dịch đã dừng (ZNS_CD)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsCampaign' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/campaigns/{id}:test:
+    post:
+      operationId: testZnsCampaign
+      summary: 'Gửi thử một tin có phí (ZNS_CD)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/Id' }
+        - { '$ref': '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { '$ref': '#/components/schemas/ZnsTestSend' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsTestResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth:
@@ -16145,7 +16527,9 @@ components:
         - la_doi_tac_gui
         - kh_gui_id
         - dau_moi_dt
+        - zns_tu_choi
       properties:
+        zns_tu_choi: { type: boolean }
         id:
           type: string
           format: uuid
@@ -16495,6 +16879,9 @@ components:
         thu_muc_drive:
           type: [string, 'null']
           maxLength: 500
+        zns_tu_choi:
+          type: boolean
+          description: 'Khách từ chối tin quảng bá ZNS.'
         dong_kpcd:
           type: [boolean, 'null']
           description: 'null: theo mặc định (có khi có lao động).'
@@ -33122,3 +33509,493 @@ components:
         tieu_chi: { type: object, additionalProperties: { type: integer, minimum: 1, maximum: 5 } }
         y_kien: { type: string, maxLength: 2000 }
         ten: { type: string, maxLength: 120 }
+    ZnsSpent:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['thang', 'tu_dong', 'chien_dich', 'ngay', 'so_tin'],
+        'properties':
+          {
+            'thang': { 'type': 'integer' },
+            'tu_dong': { 'type': 'integer' },
+            'chien_dich': { 'type': 'integer' },
+            'ngay': { 'type': 'integer' },
+            'so_tin': { 'type': 'integer' },
+          },
+      }
+    ZnsSettings:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required':
+          [
+            'ngan_sach',
+            'tu_dong',
+            'chien_dich',
+            'tran_ngay',
+            'canh_bao',
+            'toi_da_khach',
+            'khong_trung',
+            'vuot_gap',
+            'gio_tu',
+            'gio_den',
+            'vong_gui',
+            'zalo_bat',
+            'mau_chung',
+            'loai_mau',
+            'da_dung',
+          ],
+        'properties':
+          {
+            'ngan_sach': { 'type': 'integer' },
+            'tu_dong': { 'type': 'integer' },
+            'chien_dich': { 'type': 'integer' },
+            'tran_ngay': { 'type': 'integer' },
+            'canh_bao': { 'type': 'integer' },
+            'toi_da_khach': { 'type': 'integer' },
+            'khong_trung': { 'type': 'integer' },
+            'vuot_gap': { 'type': 'boolean' },
+            'gio_tu': { 'type': 'string' },
+            'gio_den': { 'type': 'string' },
+            'vong_gui': { 'type': 'boolean' },
+            'zalo_bat': { 'type': 'boolean' },
+            'mau_chung': { 'type': 'string' },
+            'loai_mau':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required': ['loai', 'ten', 'mau', 'toi_da'],
+                    'properties':
+                      {
+                        'loai': { 'type': 'string' },
+                        'ten': { 'type': 'string' },
+                        'mau': { 'type': 'string' },
+                        'toi_da': { 'type': 'integer' },
+                      },
+                  },
+              },
+            'da_dung': { '$ref': '#/components/schemas/ZnsSpent' },
+          },
+      }
+    ZnsSettingsPatch:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': [],
+        'properties':
+          {
+            'ngan_sach': { 'type': 'integer', 'minimum': 0, 'maximum': 999999999999 },
+            'tu_dong': { 'type': 'integer', 'minimum': 0, 'maximum': 999999999999 },
+            'chien_dich': { 'type': 'integer', 'minimum': 0, 'maximum': 999999999999 },
+            'tran_ngay': { 'type': 'integer', 'minimum': 0, 'maximum': 999999999999 },
+            'canh_bao': { 'type': 'integer', 'minimum': 0, 'maximum': 100 },
+            'vuot_gap': { 'type': 'boolean' },
+            'toi_da_khach': { 'type': 'integer', 'minimum': 0, 'maximum': 999999999999 },
+            'khong_trung': { 'type': 'integer', 'minimum': 0, 'maximum': 3650 },
+            'gio_tu': { 'type': 'string', 'pattern': "^([01]\\d|2[0-3]):[0-5]\\d$" },
+            'gio_den': { 'type': 'string', 'pattern': "^([01]\\d|2[0-3]):[0-5]\\d$" },
+            'vong_gui': { 'type': 'boolean' },
+            'loai_mau':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required': ['loai', 'mau', 'toi_da'],
+                    'properties':
+                      {
+                        'loai': { 'type': 'string' },
+                        'mau': { 'type': 'string', 'maxLength': 50 },
+                        'toi_da': { 'type': 'integer', 'minimum': 0, 'maximum': 1000 },
+                      },
+                  },
+              },
+          },
+      }
+    ZnsTemplate:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required':
+          [
+            'id',
+            'code',
+            'version',
+            'template_id',
+            'ten',
+            'tag',
+            'don_gia',
+            'gia_tay',
+            'tham_so',
+            'ghep_truong',
+            'da_duyet',
+            'chi_chien_dich',
+            'dong_bo_luc',
+          ],
+        'properties':
+          {
+            'id': { 'type': 'string', 'format': 'uuid' },
+            'code': { 'type': 'string' },
+            'version': { 'type': 'integer' },
+            'template_id': { 'type': 'string' },
+            'ten': { 'type': ['string', 'null'] },
+            'tag':
+              { 'type': ['string', 'null'], 'enum': ['giao_dich', 'cham_soc', 'quang_ba', null] },
+            'don_gia': { 'type': 'integer' },
+            'gia_tay': { 'type': 'boolean' },
+            'tham_so': { 'type': 'array', 'items': { 'type': 'string' } },
+            'ghep_truong': { 'type': 'object', 'additionalProperties': { 'type': 'string' } },
+            'da_duyet': { 'type': 'boolean' },
+            'chi_chien_dich': { 'type': 'boolean' },
+            'dong_bo_luc': { 'type': ['string', 'null'], 'format': 'date-time' },
+          },
+      }
+    ZnsTemplateList:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['data'],
+        'properties':
+          { 'data': { 'type': 'array', 'items': { '$ref': '#/components/schemas/ZnsTemplate' } } },
+      }
+    ZnsTemplateCreate:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['template_id'],
+        'properties':
+          {
+            'template_id':
+              { 'type': 'string', 'minLength': 3, 'maxLength': 50, 'pattern': '^[A-Za-z0-9_-]*$' },
+            'ten': { 'type': 'string', 'maxLength': 200 },
+            'tag': { 'type': 'string', 'enum': ['giao_dich', 'cham_soc', 'quang_ba'] },
+            'don_gia': { 'type': 'integer', 'minimum': 0, 'maximum': 999999999999 },
+          },
+      }
+    ZnsTemplatePatch:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': [],
+        'properties':
+          {
+            'don_gia': { 'type': 'integer', 'minimum': 0, 'maximum': 999999999999 },
+            'ghep_truong': { 'type': 'object', 'additionalProperties': { 'type': 'string' } },
+            'chi_chien_dich': { 'type': 'boolean' },
+          },
+      }
+    ZnsSyncResult:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['so_mau'],
+        'properties': { 'so_mau': { 'type': 'integer' } },
+      }
+    ZnsFilter:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': [],
+        'properties':
+          {
+            'trang_thai': { 'type': 'array', 'items': { 'type': 'string' } },
+            'ke_toan': { 'type': 'boolean' },
+            'loai_kh': { 'type': 'string', 'maxLength': 100 },
+            'nv_id': { 'type': 'string', 'format': 'uuid' },
+            'co_mst': { 'type': 'boolean' },
+            'khong_nhan_ngay': { 'type': 'integer', 'minimum': 0, 'maximum': 3650 },
+            'bo_no_qua_han': { 'type': 'boolean' },
+            'oa_mien_phi': { 'type': 'boolean' },
+          },
+      }
+    ZnsCampaignCreate:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['ten', 'template_id'],
+        'properties':
+          {
+            'ten': { 'type': 'string', 'maxLength': 150 },
+            'template_id': { 'type': 'string', 'maxLength': 50 },
+            'tham_so':
+              { 'type': 'object', 'additionalProperties': { 'type': 'string', 'maxLength': 200 } },
+            'bo_loc': { '$ref': '#/components/schemas/ZnsFilter' },
+            'noi_dung_oa': { 'type': 'string', 'maxLength': 1500 },
+            'lich': { 'type': 'string', 'enum': ['ngay', 'hen', 'chia_dot'] },
+            'hen_luc': { 'type': ['string', 'null'], 'format': 'date-time' },
+            'moi_ngay': { 'type': 'integer', 'minimum': 0, 'maximum': 100000 },
+          },
+      }
+    ZnsCampaignPatch:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': [],
+        'properties':
+          {
+            'ten': { 'type': 'string', 'maxLength': 150 },
+            'template_id': { 'type': 'string', 'maxLength': 50 },
+            'tham_so':
+              { 'type': 'object', 'additionalProperties': { 'type': 'string', 'maxLength': 200 } },
+            'bo_loc': { '$ref': '#/components/schemas/ZnsFilter' },
+            'noi_dung_oa': { 'type': 'string', 'maxLength': 1500 },
+            'lich': { 'type': 'string', 'enum': ['ngay', 'hen', 'chia_dot'] },
+            'hen_luc': { 'type': ['string', 'null'], 'format': 'date-time' },
+            'moi_ngay': { 'type': 'integer', 'minimum': 0, 'maximum': 100000 },
+          },
+      }
+    ZnsCampaignPreviewRequest:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['template_id'],
+        'properties':
+          {
+            'ten': { 'type': 'string', 'maxLength': 150 },
+            'template_id': { 'type': 'string', 'maxLength': 50 },
+            'tham_so':
+              { 'type': 'object', 'additionalProperties': { 'type': 'string', 'maxLength': 200 } },
+            'bo_loc': { '$ref': '#/components/schemas/ZnsFilter' },
+            'noi_dung_oa': { 'type': 'string', 'maxLength': 1500 },
+            'lich': { 'type': 'string', 'enum': ['ngay', 'hen', 'chia_dot'] },
+            'hen_luc': { 'type': ['string', 'null'], 'format': 'date-time' },
+            'moi_ngay': { 'type': 'integer', 'minimum': 0, 'maximum': 100000 },
+          },
+      }
+    ZnsRecipientStats:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['khop', 'khong_sdt', 'loai_tru', 'oa', 'zns'],
+        'properties':
+          {
+            'khop': { 'type': 'integer' },
+            'khong_sdt': { 'type': 'integer' },
+            'loai_tru': { 'type': 'integer' },
+            'oa': { 'type': 'integer' },
+            'zns': { 'type': 'integer' },
+          },
+      }
+    ZnsCampaignPreview:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required':
+          [
+            'thieu',
+            'thong_ke',
+            'don_gia',
+            'chi_phi',
+            'con_ngan_sach',
+            'du_ngan_sach',
+            'xem_truoc',
+            'ten_mau',
+            'tag',
+          ],
+        'properties':
+          {
+            'thieu': { 'type': 'array', 'items': { 'type': 'string' } },
+            'thong_ke': { '$ref': '#/components/schemas/ZnsRecipientStats' },
+            'don_gia': { 'type': 'integer' },
+            'chi_phi': { 'type': 'integer' },
+            'con_ngan_sach': { 'type': 'integer' },
+            'du_ngan_sach': { 'type': 'boolean' },
+            'xem_truoc':
+              {
+                'type': 'object',
+                'additionalProperties': false,
+                'required': ['khach', 'data', 'oa'],
+                'properties':
+                  {
+                    'khach': { 'type': 'string' },
+                    'data': { 'type': 'object', 'additionalProperties': { 'type': 'string' } },
+                    'oa': { 'type': 'string' },
+                  },
+              },
+            'ten_mau': { 'type': ['string', 'null'] },
+            'tag':
+              { 'type': ['string', 'null'], 'enum': ['giao_dich', 'cham_soc', 'quang_ba', null] },
+          },
+      }
+    ZnsTotals:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['da_gui', 'thanh_cong', 'loi', 'chan', 'khong_ro', 'dang_cho', 'chi_phi'],
+        'properties':
+          {
+            'da_gui': { 'type': 'integer' },
+            'thanh_cong': { 'type': 'integer' },
+            'loi': { 'type': 'integer' },
+            'chan': { 'type': 'integer' },
+            'khong_ro': { 'type': 'integer' },
+            'dang_cho': { 'type': 'integer' },
+            'chi_phi': { 'type': 'integer' },
+          },
+      }
+    ZnsCampaign:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required':
+          [
+            'id',
+            'code',
+            'version',
+            'ten',
+            'template_id',
+            'ten_mau',
+            'tham_so',
+            'bo_loc',
+            'noi_dung_oa',
+            'lich',
+            'hen_luc',
+            'moi_ngay',
+            'trang_thai',
+            'ly_do',
+            'uoc_tinh',
+            'uoc_oa',
+            'uoc_chi_phi',
+            'nguoi_tao',
+            'ten_nguoi_tao',
+            'nguoi_duyet',
+            'ten_nguoi_duyet',
+            'ngay_duyet',
+            'created_at',
+            'tong_ket',
+          ],
+        'properties':
+          {
+            'id': { 'type': 'string', 'format': 'uuid' },
+            'code': { 'type': 'string' },
+            'version': { 'type': 'integer' },
+            'ten': { 'type': 'string' },
+            'template_id': { 'type': 'string' },
+            'ten_mau': { 'type': ['string', 'null'] },
+            'tham_so': { 'type': 'object', 'additionalProperties': { 'type': 'string' } },
+            'bo_loc': { '$ref': '#/components/schemas/ZnsFilter' },
+            'noi_dung_oa': { 'type': 'string' },
+            'lich': { 'type': 'string', 'enum': ['ngay', 'hen', 'chia_dot'] },
+            'hen_luc': { 'type': ['string', 'null'], 'format': 'date-time' },
+            'moi_ngay': { 'type': 'integer' },
+            'trang_thai':
+              {
+                'type': 'string',
+                'enum': ['nhap', 'cho_duyet', 'tu_choi', 'da_duyet', 'dang_gui', 'dung', 'xong'],
+              },
+            'ly_do': { 'type': ['string', 'null'] },
+            'uoc_tinh': { 'type': 'integer' },
+            'uoc_oa': { 'type': 'integer' },
+            'uoc_chi_phi': { 'type': 'integer' },
+            'nguoi_tao': { 'type': ['string', 'null'], 'format': 'uuid' },
+            'ten_nguoi_tao': { 'type': ['string', 'null'] },
+            'nguoi_duyet': { 'type': ['string', 'null'], 'format': 'uuid' },
+            'ten_nguoi_duyet': { 'type': ['string', 'null'] },
+            'ngay_duyet': { 'type': ['string', 'null'], 'format': 'date-time' },
+            'created_at': { 'type': 'string', 'format': 'date-time' },
+            'tong_ket': { '$ref': '#/components/schemas/ZnsTotals' },
+          },
+      }
+    ZnsCampaignList:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['data', 'next_cursor'],
+        'properties':
+          {
+            'data': { 'type': 'array', 'items': { '$ref': '#/components/schemas/ZnsCampaign' } },
+            'next_cursor': { 'type': ['string', 'null'] },
+          },
+      }
+    ZnsReject:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': [],
+        'properties': { 'ly_do': { 'type': 'string', 'maxLength': 300 } },
+      }
+    ZnsTestSend:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': [],
+        'properties': { 'sdt': { 'type': 'string', 'maxLength': 30 } },
+      }
+    ZnsTestResult:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['chi_phi'],
+        'properties': { 'chi_phi': { 'type': 'integer' } },
+      }
+    ZnsReport:
+      {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['ngan_sach', 'da_dung', 'tu_dong', 'chien_dich'],
+        'properties':
+          {
+            'ngan_sach': { 'type': 'integer' },
+            'da_dung': { '$ref': '#/components/schemas/ZnsSpent' },
+            'tu_dong':
+              {
+                'type': 'object',
+                'additionalProperties': false,
+                'required': ['gui', 'thanh_cong', 'chi_phi'],
+                'properties':
+                  {
+                    'gui': { 'type': 'integer' },
+                    'thanh_cong': { 'type': 'integer' },
+                    'chi_phi': { 'type': 'integer' },
+                  },
+              },
+            'chien_dich':
+              {
+                'type': 'array',
+                'items':
+                  {
+                    'type': 'object',
+                    'additionalProperties': false,
+                    'required':
+                      [
+                        'id',
+                        'code',
+                        'ten',
+                        'trang_thai',
+                        'tong_ket',
+                        'phan_hoi',
+                        'don_hang',
+                        'chi_phi_don',
+                      ],
+                    'properties':
+                      {
+                        'id': { 'type': 'string', 'format': 'uuid' },
+                        'code': { 'type': 'string' },
+                        'ten': { 'type': 'string' },
+                        'trang_thai':
+                          {
+                            'type': 'string',
+                            'enum':
+                              [
+                                'nhap',
+                                'cho_duyet',
+                                'tu_choi',
+                                'da_duyet',
+                                'dang_gui',
+                                'dung',
+                                'xong',
+                              ],
+                          },
+                        'tong_ket': { '$ref': '#/components/schemas/ZnsTotals' },
+                        'phan_hoi': { 'type': 'integer' },
+                        'don_hang': { 'type': 'integer' },
+                        'chi_phi_don': { 'type': ['integer', 'null'] },
+                      },
+                  },
+              },
+          },
+      }
