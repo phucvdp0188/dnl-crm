@@ -291,6 +291,12 @@ export const ENUM_NGHIEP_VU = {
   TT_KS: tao_enum(['Chờ trả lời', 'Đã trả lời', 'Cần xử lý', 'Đã xử lý', 'Hết hạn']),
   LOAI_KS: tao_enum(['Sau hồ sơ', 'Định kỳ']),
   KENH_KS: tao_enum(['Email', 'Zalo', 'Link']),
+  // Chiến dịch ZNS (`ZaloZNS.js`, menu 07). Hệ cũ lưu mã (`ngay`, `tuDong`, tag `1`…); ETL đổi sang đây.
+  TT_ZNS_CD: tao_enum(['Nháp', 'Chờ duyệt', 'Từ chối', 'Đã duyệt', 'Đang gửi', 'Dừng', 'Xong']),
+  LICH_ZNS: tao_enum(['Gửi ngay', 'Hẹn giờ', 'Chia đợt'], { 'Gửi ngay': 'ngay', 'Hẹn giờ': 'hen' }),
+  NGUON_ZNS: tao_enum(['Tự động', 'Chiến dịch']),
+  TT_ZNS_GUI: tao_enum(['Đang chờ', 'Thành công', 'Lỗi', 'Chặn', 'Không rõ']),
+  TAG_ZNS: tao_enum(['Giao dịch', 'Chăm sóc', 'Quảng bá']),
   // Phí định kỳ, công nợ, đối chiếu, nhắc nợ (S7-CN, ADR-007) – xem `enum-cong-no.ts`.
   ...ENUM_CONG_NO,
   // Việc định kỳ, Bảng việc, báo cáo thuế (S7-M2, ADR-008) – xem `enum-viec-dinh-ky.ts`.

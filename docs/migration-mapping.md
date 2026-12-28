@@ -169,6 +169,11 @@ Enum của phí định kỳ và công nợ (S7-CN, ADR-007) nằm ở `packages
 | `TT_KS` | `cho_tra_loi` ← Chờ trả lời · `da_tra_loi` ← Đã trả lời · `can_xu_ly` ← Cần xử lý · `da_xu_ly` ← Đã xử lý · `het_han` ← Hết hạn |
 | `LOAI_KS` | `sau_ho_so` ← Sau hồ sơ · `dinh_ky` ← Định kỳ |
 | `KENH_KS` | `email` ← Email · `zalo` ← Zalo · `link` ← Link |
+| `TT_ZNS_CD` | `nhap` ← Nháp · `cho_duyet` ← Chờ duyệt · `tu_choi` ← Từ chối · `da_duyet` ← Đã duyệt · `dang_gui` ← Đang gửi · `dung` ← Dừng · `xong` ← Xong |
+| `LICH_ZNS` | `ngay` ← Gửi ngay · `hen` ← Hẹn giờ · `chia_dot` ← Chia đợt |
+| `NGUON_ZNS` | `tu_dong` ← Tự động · `chien_dich` ← Chiến dịch |
+| `TT_ZNS_GUI` | `dang_cho` ← Đang chờ · `thanh_cong` ← Thành công · `loi` ← Lỗi · `chan` ← Chặn · `khong_ro` ← Không rõ |
+| `TAG_ZNS` | `giao_dich` ← Giao dịch · `cham_soc` ← Chăm sóc · `quang_ba` ← Quảng bá |
 | `TT_CN` | `cho_so_lieu` ← Chờ số liệu · `chua_thu` ← Chưa thu · `thu_mot_phan` ← Thu 1 phần · `da_thu` ← Đã thu |
 | `NGUON_CN` | `phi_dinh_ky` ← Phí định kỳ · `no_cu` ← Nợ cũ · `nhap_tay` ← Nhập tay |
 | `LOAI_KY` | `thang` ← Tháng · `quy` ← Quý · `nam` ← Năm |
@@ -244,8 +249,8 @@ Không theo dạng cột-cột: mỗi dòng là một mã quyền, mỗi cột v
 - `NhanVien`/`TruongNhom`/`QuanLy`/`KhachHang` = `Có` → có dòng `(role NV/TN/QL/KH, ChucNang)`. Quyền của bốn vai trò này trong DB được đặt **đúng bằng** sheet (thêm thiếu, xóa thừa).
 - `AD` có mọi quyền, `NCC` không có quyền nào (`Config.js:PERMISSIONS`).
 - `MoTa` → `sys.permissions.mo_ta`.
-- `ZNS_CD`, `ZNS_DUYET` (3.16.30, chiến dịch ZNS chưa có ở hệ mới) → `thong_tin` `quyen_chua_chuyen`, bỏ qua.
-- Mã khác không thuộc 42 mã → `loi` `ma_quyen_la`, bỏ qua. Mã lặp lại (sheet thật có 6 dòng trùng, V6): cùng giá trị → `canh_bao`, khác giá trị → `loi`; giữ dòng đầu. Mã thiếu trên sheet → dùng ma trận mặc định, `canh_bao`.
+- `ZNS_CD`, `ZNS_DUYET` (3.16.30, K35a) chuyển như mã khác; export cũ hơn không có thì dùng ma trận mặc định.
+- Mã khác không thuộc các mã của hệ → `loi` `ma_quyen_la`, bỏ qua. Mã lặp lại (sheet thật có 6 dòng trùng, V6): cùng giá trị → `canh_bao`, khác giá trị → `loi`; giữ dòng đầu. Mã thiếu trên sheet → dùng ma trận mặc định, `canh_bao`.
 
 ### 4.3 CH_DanhMuc → sys.danh_muc, sys.cai_dat
 
@@ -400,6 +405,7 @@ Các cột `Zalo*` khai báo kiểu `j` nhưng chứa giá trị thường (`Zal
 | `LaDoiTacGui` | `la_doi_tac_gui` | boolean | `co_khong:false` |
 | `DauMoiDT` | `dau_moi_dt` | text | `giu` |
 | `MaDTGui` | `kh_gui_id` | uuid | `fk:crm.khach_hang` |
+| `ZNS_TuChoi` | `zns_tu_choi` | boolean | `co_khong:false` |
 <!-- /sinh -->
 
 ### 4.7 KH_LienHe → crm.kh_lien_he
@@ -1887,6 +1893,75 @@ Hoa hồng đã chốt (K18). `ChiTiet` tách sang `fin.hoa_hong_khoan` (mục 5
 | `NgayChot` | `ngay_chot` | timestamptz | `thoi_diem` |
 <!-- /sinh -->
 
+### 4.50 Chiến dịch ZNS (K35a, `ZaloZNS.js` 3.16.30)
+
+Ba sheet `ZNS_*` và cột `KhachHang.ZNS_TuChoi` chỉ có từ mã 3.16.30: export cũ hơn không có thì không báo lỗi, `docs/input/headers.csv` cũng chưa có. Cài đặt `ZNS_*` trong `CH_DanhMuc` được chuyển; `ZaloZNS_Template` thì không (điều kiện A10).
+
+- `ZNS_Mau`: `Tag` 1/2/3 → giao dịch/chăm sóc/quảng bá; `TrangThai = Đã duyệt` → `da_duyet`; trùng `TemplateID` giữ dòng đầu.
+- `ZNS_ChienDich`: chiến dịch `Đã duyệt`, `Đang gửi` → **`dung`** (bấm tiếp tục mới gửi); `BoLoc` đổi khóa, người phụ trách không còn vẫn giữ lọc để không mở rộng người nhận. `DaGui`, `ThanhCong`, `Loi`, `ChiPhi` không chuyển, tính từ `zns_gui`.
+- `ZNS_Gui`: dòng thiếu `ThoiGian` hoặc `TrangThai` lạ bị bỏ; `SDT`/`TemplateID` = `OA` → `qua_oa`; `KetQua` là `loai_tin` với tin tự động gửi được (và `thu`), còn lại là `ghi_chu`.
+
+<!-- sinh:bang:ZNS_Mau -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `TemplateID` | `template_id` | text | `giu!` |
+| `Ten` | `ten` | text | `giu` |
+| `Tag` | `tag` | text | `giu` |
+| `DonGia` | `don_gia` | numeric(18,0) | `tien` |
+| `GiaTay` | `gia_tay` | boolean | `co_khong:false` |
+| `ThamSo` | `tham_so` | jsonb | `json` |
+| `Map` | `ghep_truong` | jsonb | `json` |
+| `TrangThai` | `da_duyet` | boolean | `giu` |
+| `ChiChienDich` | `chi_chien_dich` | boolean | `co_khong:false` |
+| `DongBoLuc` | `dong_bo_luc` | timestamptz | `thoi_diem` |
+<!-- /sinh -->
+
+<!-- sinh:bang:ZNS_ChienDich -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaCD` | `code` | text | `giu!` |
+| `Ten` | `ten` | text | `giu` |
+| `TemplateID` | `template_id` | text | `giu` |
+| `ThamSo` | `tham_so` | jsonb | `json` |
+| `BoLoc` | `bo_loc` | jsonb | `giu` |
+| `NoiDungOA` | `noi_dung_oa` | text | `giu` |
+| `Lich` | `lich` | text | `giu` |
+| `HenLuc` | `hen_luc` | timestamptz | `thoi_diem` |
+| `MoiNgay` | `moi_ngay` | integer | `so` |
+| `TrangThai` | `trang_thai` | text | `giu` |
+| `NguoiTao` | `created_by` | uuid | `fk:sys.users` |
+| `NgayTao` | `created_at` | timestamptz | `thoi_diem` |
+| `NguoiDuyet` | `nguoi_duyet` | uuid | `fk:sys.users` |
+| `NgayDuyet` | `ngay_duyet` | timestamptz | `thoi_diem` |
+| `LyDo` | `ly_do` | text | `giu` |
+| `UocTinh` | `uoc_tinh` | integer | `so` |
+| `UocOA` | `uoc_oa` | integer | `so` |
+| `UocChiPhi` | `uoc_chi_phi` | numeric(18,0) | `tien` |
+| `DanhSach` | — | — | `tach:crm.zns_nguoi_nhan` |
+| `DaGui` | — | — | `bo` |
+| `ThanhCong` | — | — | `bo` |
+| `Loi` | — | — | `bo` |
+| `ChiPhi` | — | — | `bo` |
+<!-- /sinh -->
+
+<!-- sinh:bang:ZNS_Gui -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `ID` | `code` | text | `giu!` |
+| `ThoiGian` | `luc` | timestamptz | `thoi_diem` |
+| `Nguon` | `nguon` | text | `giu` |
+| `MaCD` | `chien_dich_id` | uuid | `fk:crm.zns_chien_dich` |
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang` |
+| `SDT` | `sdt` | text | `giu` |
+| `TemplateID` | `template_id` | text | `giu` |
+| `DonGia` | `chi_phi` | numeric(18,0) | `tien` |
+| `TrangThai` | `trang_thai` | text | `giu` |
+| `MaLoi` | `ma_loi` | text | `giu` |
+| `KetQua` | `ghi_chu` | text | `giu` |
+| `MsgID` | `msg_id` | text | `giu` |
+<!-- /sinh -->
+
 ## 5. Bảng con tách từ JSON
 
 Cột khóa ngoại về cha và `stt` không ghi trong bảng. Phần tử bị bỏ (tham chiếu bắt buộc mồ côi) ghi `loi` `bo_phan_tu`.
@@ -2017,6 +2092,18 @@ Mảng JSON `[{t, d, b, r, h}]` (`Sales.js:hh_close_`): phiếu thu, đơn, cơ 
 | `b` | `co_so` | numeric(18,0) | `tien` |
 | `r` | `ty_le` | numeric(5,2) | `phan_tram` |
 | `h` | `hoa_hong` | numeric(18,0) | `tien` |
+<!-- /sinh -->
+
+### 5.10 crm.zns_nguoi_nhan ← ZNS_ChienDich.DanhSach
+
+Danh sách người nhận chốt lúc duyệt `[{MaKH, phone | oa}]`. Khách không còn thì bỏ phần tử; lặp khách hoặc không có đích thì bỏ.
+
+<!-- sinh:con:crm.zns_nguoi_nhan -->
+| Nguồn | Đích | Kiểu đích | Quy tắc |
+|---|---|---|---|
+| `MaKH` | `khach_hang_id` | uuid | `fk:crm.khach_hang!` |
+| `phone` | `sdt` | text | `giu` |
+| `oa` | `uid` | text | `giu` |
 <!-- /sinh -->
 
 ## 6. Ẩn danh (anonymize)

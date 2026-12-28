@@ -34,9 +34,9 @@ const COT_VAI_TRO: Record<string, MaVaiTro> = {
 };
 
 describe('mã quyền', () => {
-  it('có đúng 51 mã (42 hệ cũ + 2 công nợ + 6 Bảng việc + KH_PHI), không trùng', () => {
-    expect(MA_QUYEN).toHaveLength(51);
-    expect(new Set(MA_QUYEN).size).toBe(51);
+  it('có đúng 53 mã (42 hệ cũ + 2 công nợ + 6 Bảng việc + KH_PHI + 2 ZNS), không trùng', () => {
+    expect(MA_QUYEN).toHaveLength(53);
+    expect(new Set(MA_QUYEN).size).toBe(53);
     expect(MA_QUYEN_HE_CU).toHaveLength(42);
     expect(MA_QUYEN.slice(42)).toEqual([
       'CN_GIAMTRU',
@@ -48,6 +48,8 @@ describe('mã quyền', () => {
       'BV_CHOT',
       'BV_XEMCTY',
       'KH_PHI',
+      'ZNS_CD',
+      'ZNS_DUYET',
     ]);
   });
 
@@ -86,8 +88,8 @@ describe('ma trận mặc định khớp sheet CH_PhanQuyen thật', () => {
     });
   }
 
-  it('Admin đủ 51 mã, Nhà cung cấp không có mã nào', () => {
-    expect(MA_TRAN_MAC_DINH.AD.size).toBe(51);
+  it('Admin đủ 53 mã, Nhà cung cấp không có mã nào', () => {
+    expect(MA_TRAN_MAC_DINH.AD.size).toBe(53);
     expect(MA_TRAN_MAC_DINH.NCC.size).toBe(0);
   });
 
@@ -112,6 +114,13 @@ describe('ma trận mặc định khớp sheet CH_PhanQuyen thật', () => {
       quyen_hieu_luc(MA_TRAN_MAC_DINH.QL, [{ ma: 'KH_PHI', hieu_luc: 'thu_hoi' }]).has('KH_PHI'),
     ).toBe(false);
     expect(MA_TRAN_MAC_DINH.TN.has('KH_PHI')).toBe(false);
+  });
+
+  it('K35: ZNS_CD, ZNS_DUYET chỉ Quản lý và Admin như hệ cũ', () => {
+    for (const vt of ['NV', 'TN', 'QL', 'AD', 'KH', 'NCC'] as const) {
+      expect(co_quyen_mac_dinh(vt, 'ZNS_CD')).toBe(vt === 'AD' || vt === 'QL');
+      expect(co_quyen_mac_dinh(vt, 'ZNS_DUYET')).toBe(vt === 'AD' || vt === 'QL');
+    }
   });
 
   it('ND_QL và CAIDAT chỉ Admin có', () => {

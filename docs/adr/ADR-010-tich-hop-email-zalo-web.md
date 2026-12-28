@@ -363,3 +363,11 @@ Không thêm mã quyền mới; test `routes-declared` mở rộng cho ba route 
 - Hai UX Block "Dự toán" trên website gọi thẳng một Apps Script riêng từ trình duyệt, không qua plugin và không có chữ ký; endpoint `/v1/integrations/wordpress` không thay thế được. Quyết định ở `s07-m3-ke-hoach.md` Q23.
 - Giá ZNS và mẫu đã duyệt – V10.
 - Có cần thư gộp cuối ngày cho khách (Z45, 0 dòng) – Q15.
+
+## Bổ sung K35a (2026-12-28): ZNS có ngân sách và chiến dịch
+
+Chủ dự án chốt 2026-12-26: công ty có dùng chiến dịch ZNS; ngân sách mặc định 1.000.000 đ/tháng, sửa được trong cài đặt. Điều này bổ sung Q14 (ZNS không còn chỉ là bước dự phòng).
+
+- Quy tắc thuần ở `@dnl/domain` `zns.ts` (nguồn `ZaloZNS.js`, golden `docs/input/golden/zns`); bảng `crm.zns_mau`, `zns_chien_dich`, `zns_nguoi_nhan`, `zns_gui`. Chi phí và số tin tính từ `zns_gui`, không lưu cột tổng.
+- Khác hệ cũ: ô ngân sách (tháng, tự động, chiến dịch, trần ngày) bằng 0 là **không chi**; mẫu chưa có đơn giá bị **chặn**; tin `Không rõ` và tin đang chờ tính như đã chi; tin OA miễn phí không tính vào giới hạn tin/khách; duyệt kiểm cả phần chiến dịch lẫn tổng tháng; người nhận đã chốt được kiểm lại lúc gửi.
+- K35a chưa chặn ngân sách ở đường ZNS tự động đang có (`tich-hop/gui-khach`): việc của K35b. Đến lúc đó giữ điều kiện A10, không cấu hình `ZaloZNS_Template`.
