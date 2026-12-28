@@ -332,9 +332,9 @@ Phiên S34 (2026-12-16). Đi cùng [kế hoạch bổ sung](ke-hoach-bo-sung-36-
 | Hóa đơn phát sinh tháng: thêm/sửa, không phát sinh, số HĐ, tiền, VAT, tờ khai XNK | ✅ | `W/cong-no/hoa-don-thang.tsx`, `/v1/monthly-invoices` |
 | HĐ tháng: danh sách khách chưa nhập, đánh dấu hàng loạt, nhập bảng kê, nhập/xuất | 🟡 | `W/ho-so/hoa-don.tsx` (`/records?tab=hoa-don`): danh sách chưa nhập, chọn nhiều, "Không phát sinh" hàng loạt, xuất; còn thiếu nhập bảng kê CSV |
 | Nợ thuế (loại, kỳ, phải/đã nộp, còn nợ, hạn, phạt, trạng thái, ghi chú) | ✅ | `W/ho-so/no-thue.tsx`, `/v1/tax-debts`; thêm/sửa/xóa, lọc, tổng còn nợ, nhập CSV (báo trùng), xuất; nợ thuế hiện trong danh sách khách |
-| Đọc tờ khai XML; Thông báo nộp & tạo việc | 🟡 | K33: API xong (S123), web chưa có |
+| Đọc tờ khai XML; Thông báo nộp & tạo việc | ✅ | K33: `W/ho-so/to-khai.tsx`, `thong-bao-nop.tsx`, `/v1/debt-notices`; chưa thử tờ khai thật |
 | Nợ BHXH & KPCĐ (đủ trường đặc tả) | ✅ | `W/ho-so/no-bao-hiem.tsx`, `/v1/insurance-debts`; đủ trường, chuyển kỳ sau, nhập CSV, xuất; nợ BHXH/KPCĐ hiện trong danh sách khách |
-| Nhập C12 PDF; chuyển kỳ sau | 🟡 | Chuyển kỳ sau: nút ở tab Nợ BHXH (`:carry-forward`, không tự cộng tiền); C12 PDF: API xong (S123), web chưa có |
+| Nhập C12 PDF; chuyển kỳ sau | ✅ | Chuyển kỳ sau: nút ở tab Nợ BHXH (`:carry-forward`, không tự cộng tiền); C12 PDF: `W/ho-so/c12.tsx` (S124); chưa thử PDF thật |
 | Gói hóa đơn điện tử (NCC, mẫu số, số HĐ/gói, ngày, đã dùng, trạng thái, tệp) + cảnh báo | ✅ | `W/ho-so/goi-hddt.tsx`, `/v1/einvoice-packages`; mức cảnh báo, tệp hợp đồng, nhập CSV, xuất; nhắc trong `jobs:daily` (K08) |
 | Chữ ký số: khách, NCC, tên, serial, gói, hiệu lực, người giữ token, ghi chú | ✅ | `W/gia-han-dich-vu/chu-ky-so.tsx` |
 | Chữ ký số: tải file chứng thư/hợp đồng | 🟡 | ô chữ, chưa tải file |

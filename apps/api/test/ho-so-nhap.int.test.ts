@@ -295,6 +295,11 @@ describe('thông báo nộp', () => {
     loi(await tao('PL', chon), 403);
     loi(await tao('KHA', chon), 403);
     loi(await tao('NV1', {}), 400);
+    await w.tdb.db
+      .update(noBaoHiem)
+      .set({ trangThai: 'da_chuyen_ky_sau', conNo: '1000' })
+      .where(eq(noBaoHiem.khachHangId, w.kh.K1!));
+    loi(await tao('NV1', { insurance_debt_ids: chon.insurance_debt_ids }), 400);
     await w.tdb.db.update(noThue).set({ conNo: '0' }).where(eq(noThue.khachHangId, w.kh.K1!));
     loi(await tao('NV1', { tax_debt_ids: chon.tax_debt_ids }), 400);
   });

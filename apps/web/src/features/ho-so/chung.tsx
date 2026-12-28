@@ -77,12 +77,13 @@ export function cotChon<
     con_no: number | null;
     ky: string | null;
     khach_hang_code: string | null;
+    trang_thai: string | null;
   },
 >(chon: ReadonlySet<string>, dat: (s: ReadonlySet<string>) => void, loai: string) {
   return {
     ten: 'Chọn',
     o: (r: T) =>
-      r.con_no && r.con_no > 0 ? (
+      r.con_no && r.con_no > 0 && r.trang_thai !== 'da_chuyen_ky_sau' ? (
         <input
           type="checkbox"
           aria-label={`Chọn ${loai} ${r.khach_hang_code ?? ''} kỳ ${r.ky ?? ''}`}
