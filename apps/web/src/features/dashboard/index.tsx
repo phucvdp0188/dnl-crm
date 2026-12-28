@@ -65,9 +65,10 @@ export function TongQuan() {
           Đang tải…
         </p>
       ) : null}
-      {d ? <TheDau the={d.the} /> : null}
+      {d ? <TheDau the={d.the} kq={d.ket_qua} phi={d.bieu_do.phi_theo_ky} /> : null}
       <div className="than-tq">
         <div className="cot-chinh">
+          {d?.bieu_do.phi_theo_ky ? <KhoiPhiTheoKy ds={d.bieu_do.phi_theo_ky} /> : null}
           {d ? (
             <>
               <ViecGap
@@ -80,12 +81,7 @@ export function TongQuan() {
             </>
           ) : null}
           <BanHang coHoi={d?.bieu_do.co_hoi_theo_giai_doan ?? null} />
-          {d && (d.bieu_do.phi_theo_ky || d.bieu_do.tuoi_no) ? (
-            <div className="hang-hai">
-              {d.bieu_do.phi_theo_ky ? <KhoiPhiTheoKy ds={d.bieu_do.phi_theo_ky} /> : null}
-              {d.bieu_do.tuoi_no ? <KhoiTuoiNo no={d.bieu_do.tuoi_no} /> : null}
-            </div>
-          ) : null}
+          {d?.bieu_do.tuoi_no ? <KhoiTuoiNo no={d.bieu_do.tuoi_no} /> : null}
           {d ? (
             <KhachQuanLy
               k={d.khach_quan_ly}
@@ -100,7 +96,7 @@ export function TongQuan() {
               <The ten="Tìm toàn hệ thống">
                 <TimKiem dong={() => undefined} tuFocus={false} />
               </The>
-              <CanChuY the={d.the} />
+              <CanChuY the={d.the} kq={d.ket_qua} />
               <KhoiDeXuat
                 so={d.khach_quan_ly.de_xuat_hoan_thanh}
                 soNgay={d.khach_quan_ly.so_ngay_hoan_thanh}
