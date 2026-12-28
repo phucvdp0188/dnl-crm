@@ -351,6 +351,14 @@ export class ChienDichService {
     return this.db.transaction(async (tx) => {
       const cd = await this.mot(tx, id, true);
       this.kiem(actor, 'sua', cd);
+      // Người sửa nội dung thành tác giả: nếu không chặn thì sửa bản nháp của người khác rồi tự duyệt được.
+      if (cd.createdBy !== actor.id && !(actor.roleCode === 'AD')) {
+        throw new ProblemError(
+          403,
+          'chi_nguoi_tao_sua',
+          'Chỉ người tạo hoặc Admin sửa được chiến dịch.',
+        );
+      }
       if (cd.version !== version) throw versionConflict();
       const cu = (await this.view(tx, [cd]))[0]!;
       const gop = {

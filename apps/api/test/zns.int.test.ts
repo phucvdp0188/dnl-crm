@@ -179,6 +179,17 @@ describe('chiến dịch ZNS', () => {
     expect(a.body.code).toBe('tu_duyet');
   });
 
+  it('không sửa được bản nháp của người khác (để rồi tự duyệt)', async () => {
+    const r = await w.call('AD', 'POST', '/v1/zns/campaigns', {
+      body: { ten: 'Của Admin', template_id: '12345', bo_loc: {} },
+    });
+    const u = await w.call('QL', 'PATCH', `/v1/zns/campaigns/${r.body.id}`, {
+      body: { ten: 'Bị sửa' },
+      version: r.body.version,
+    });
+    expect([u.status, u.body.code]).toEqual([403, 'chi_nguoi_tao_sua']);
+  });
+
   it('xem trước, danh sách, sửa, xóa', async () => {
     const p = await w.call('QL', 'POST', '/v1/zns/campaigns:preview', {
       body: { template_id: '12345', bo_loc: {} },
