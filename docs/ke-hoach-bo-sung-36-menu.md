@@ -85,7 +85,7 @@ Không phiên nào chặn chuyển hẳn: K22–K27 tạm làm tay, K28–K31 l�
 | Mã | Phạm vi | Sửa | Phụ thuộc | Model |
 |---|---|---|---|---|
 | K32 | ~~Tài khoản đăng nhập của khách (22)~~ **Bỏ** (2026-12-16): mật khẩu thuế, BHXH lưu trong trình quản lý mật khẩu, không đưa vào app | — | — | — |
-| K33 | **Đọc tờ khai XML, nhập C12 PDF, Thông báo nộp & tạo việc** (22) | api, dom, web (2 PR) | K08; C16 (mẫu file giả) | Opus, high |
+| K33 | **Đọc tờ khai XML, nhập C12 PDF, Thông báo nộp & tạo việc** (22) | api, dom, web (2 PR) | K08; C16 (mẫu file giả) | Opus, high. Đã làm: S123, S124, S126 |
 
 ### Nhánh tích hợp (đã có kế hoạch S7-M3)
 
@@ -96,7 +96,7 @@ Không phiên nào chặn chuyển hẳn: K22–K27 tạm làm tay, K28–K31 l�
 | Lát f | Email khách theo công việc (16, 34) | |
 | Lát g | Web tích hợp: cài đặt, trao đổi, hộp chưa liên kết (24, 34) | |
 | K34 | **Khách sắp mất Zalo** (06): API + web | đã làm: S110 (API), S121 (web) |
-| K35 | **Chiến dịch ZNS** (07): domain, API, web (2–3 PR) | sau lát e; chờ bản mã mới (C1), cần C17; làm sau. Đụng Q14 S7-M3 (ZNS chỉ dự phòng) |
+| K35 | **Chiến dịch ZNS** (07): domain, API, web (2–3 PR) | đã làm: S120, S122, S125, S126 (chưa thử Zalo thật) |
 | Lát h | Chuyển hẳn | sau cùng |
 
 Cổng khách và cổng NCC không có menu riêng trong đặc tả (khảo sát bằng Admin): theo S7-M2 lát f, h và câu hỏi C18.
@@ -256,7 +256,7 @@ Sau merge (chủ dự án):
 - [x] Một người thuộc hai DN chỉ một dòng; khách phản hồi thì hạn làm mới và dòng rời danh sách.
 
 **K35 – Chiến dịch ZNS**
-- [ ] Người từ chối bị loại; vượt trần bị chặn; đổi danh sách sau duyệt không được gửi; chỉ kênh giả.
+- [ ] Người từ chối bị loại; vượt trần bị chặn; đổi danh sách sau duyệt không được gửi; chỉ kênh giả. (S122 có test cho từ chối và vượt trần; ý "đổi danh sách sau duyệt" chưa đối chiếu)
 
 Lát c–h dùng điều kiện nghiệm thu ở `s07-m3-ke-hoach.md` mục 3.
 
@@ -292,7 +292,7 @@ Cột "Đề xuất" là mặc định nếu chủ dự án đồng ý.
 | C11 | Nguồn và cơ sở ghi nhận từng dòng lãi lỗ? | Theo mã cũ, DNL xác nhận một tháng mẫu. **Đã chốt 2026-12-25:** ba câu cách tính (giảm trừ công nợ không trừ doanh thu; đối tác hoàn tiền là "Thu khác"; hoàn phí công nợ vào chi phí "Chưa phân loại") giữ như hệ cũ | K20 |
 | C12 | Đề xuất nội bộ (dữ liệu cũ 3 dòng) có dùng thật không? | Làm ở đợt C | K22 |
 | C14 | Câu hỏi, thang điểm, cách tính NPS, khi nào gửi khảo sát? | Theo cài đặt hệ cũ | K28 |
-| C16 | Có mẫu tờ khai XML, C12 PDF (dữ liệu giả) để viết bộ đọc không? | Chủ dự án cung cấp | K33 |
+| C16 | Có mẫu tờ khai XML, C12 PDF (dữ liệu giả) để viết bộ đọc không? | **Đã chốt 2026-12-28:** phiên tự tạo mẫu giả (S123); còn phải thử với file thật | — |
 | C18 | Cổng khách, cổng NCC có trong phạm vi chuyển hẳn không? | Theo Q15 S7-M2: link công khai trước | đợt B |
 | C19 | Thứ tự giữa đợt A và các lát tích hợp c–g (cùng chiếm hàng đợi `apps/api`)? | **K03 làm trước lát d** (chốt 2026-12-16); còn lại: K06 → lát e → K08 | lịch |
 
