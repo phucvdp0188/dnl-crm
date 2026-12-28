@@ -83,6 +83,9 @@ Ghi chú khi port A15: vòng tròn "đã thu" của hệ cũ so với doanh thu 
 
 Nguồn: `ZaloKB.js:zlkb_sapDong_`, `zlkb_tick_`; `AppWorkflow.html` route `zalo-kh`.
 
+**Trạng thái (2026-12-28):** đã làm. K34a (S110, PR 174): domain, API, thông báo. K34b (S121): màn web `/zalo-expiring`.
+Phần dưới là khảo sát trước khi làm.
+
 **Quyền:** `TD_GUI`; không cho tài khoản khách hàng.
 
 **Danh sách:** khách `Đang hợp tác` trong phạm vi người xem; vai trò Nhân viên chỉ thấy khách mình phụ trách. Duyệt
