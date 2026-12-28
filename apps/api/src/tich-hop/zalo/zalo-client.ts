@@ -56,6 +56,23 @@ export interface NutZalo {
   url: string;
 }
 
+export interface MauZnsZalo {
+  templateId: string;
+  ten: string;
+  /** Trạng thái Zalo trả (`ENABLE`…). */
+  trangThai: string;
+}
+
+export interface ChiTietMauZns {
+  ten: string;
+  /** `TRANSACTION`, `CUSTOMER_CARE`, `PROMOTION` hoặc 1/2/3; rỗng nếu không trả. */
+  tag: string;
+  /** Đồng/tin; 0 nếu không trả. */
+  donGia: number;
+  thamSo: string[];
+  trangThai: string;
+}
+
 export interface ZaloClient {
   readonly che_do: 'gia' | 'that';
   /** Đổi `code` OAuth (PKCE) lấy cặp token đầu tiên. */
@@ -77,6 +94,9 @@ export interface ZaloClient {
     data: Record<string, string>,
     trackingId: string,
   ): Promise<{ msgId: string | null }>;
+  /** Mẫu ZNS đang hoạt động của OA (tối đa 100). */
+  danhSachMauZns(access: string): Promise<MauZnsZalo[]>;
+  chiTietMauZns(access: string, templateId: string): Promise<ChiTietMauZns>;
   /** `count` tối đa 10 (giới hạn của Zalo). */
   danhSachChatGanDay(access: string, offset: number, count: number): Promise<TinZaloChat[]>;
 }

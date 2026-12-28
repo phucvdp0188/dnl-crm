@@ -43,6 +43,7 @@ import { docCauHinhGui } from '../tich-hop/gui-khach/cau-hinh.js';
 import { guiChoKhach } from '../tich-hop/gui-khach/thong-bao-khach.js';
 import { CHUA_GUI } from '../tich-hop/hang-doi/doi-tuong.js';
 import { conLaiDeXep, khoaHanMuc } from '../tich-hop/hang-doi/han-muc.js';
+import { khoaNganSach } from '../tich-hop/zns/so-zns.js';
 import { daXep, xepTin } from '../tich-hop/hang-doi/xep-tin.js';
 import { docKhoanNo } from './so-cai.js';
 
@@ -442,6 +443,8 @@ export async function nhacNoTuDong(
         ),
       );
     await khoaHanMuc(tx);
+    // Có thể phát ZNS: khóa ngân sách sau khóa hạn mức và trước khi xếp tin nào.
+    if (zalo) await khoaNganSach(tx);
     let conLai = await conLaiDeXep(tx, email.gioiHanNgay);
     const quyetDinh = chon_moc_nhac({
       khach: khs.map((k) => ({ id: k.id, email: k.email, trang_thai: k.trang_thai })),

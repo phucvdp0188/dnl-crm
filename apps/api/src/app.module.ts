@@ -29,6 +29,7 @@ import { TichHopModule } from './tich-hop/tich-hop.module.js';
 import { HoSoModule } from './ho-so/ho-so.module.js';
 import { TongQuanModule } from './tong-quan/tong-quan.module.js';
 import { KpiModule } from './kpi/kpi.module.js';
+import { ZnsModule } from './zns/zns.module.js';
 
 @Module({})
 export class AppModule {
@@ -62,6 +63,7 @@ export class AppModule {
         HuongDanModule,
         SucKhoeModule,
         KpiModule,
+        ZnsModule,
         ...extra,
       ],
       controllers: [HealthController],

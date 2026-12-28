@@ -4,6 +4,8 @@
  */
 import {
   LoiZalo,
+  type ChiTietMauZns,
+  type MauZnsZalo,
   type NutZalo,
   type ThongTinOa,
   type TinZaloChat,
@@ -28,6 +30,8 @@ export class ZaloGia implements ZaloClient {
     data: Record<string, string>;
     trackingId: string;
   }[] = [];
+  /** Mẫu ZNS của OA giả (cho đồng bộ mẫu). */
+  mauZns: (ChiTietMauZns & { templateId: string })[] = [];
   /** Tin khách trong hộp của OA giả, mới nhất trước (cho đối soát). */
   tinGanDay: TinZaloChat[] = [];
   oa: ThongTinOa = { ten: 'OA giả', oaId: '1000000000000000001' };
@@ -39,7 +43,15 @@ export class ZaloGia implements ZaloClient {
   private refreshHopLe: string | null = null;
 
   datLoi(
-    ham: 'doiMa' | 'lamMoiToken' | 'guiTuVan' | 'guiZns' | 'layThongTinOa' | 'danhSachChatGanDay',
+    ham:
+      | 'doiMa'
+      | 'lamMoiToken'
+      | 'guiTuVan'
+      | 'guiZns'
+      | 'layThongTinOa'
+      | 'danhSachChatGanDay'
+      | 'danhSachMauZns'
+      | 'chiTietMauZns',
     loi: LoiZalo,
   ): void {
     this.loiKe.set(ham, loi);
@@ -99,6 +111,20 @@ export class ZaloGia implements ZaloClient {
     this.vao('guiZns');
     this.daGuiZns.push({ sdt, templateId, data, trackingId });
     return Promise.resolve({ msgId: `gia-zns-${this.daGuiZns.length}` });
+  }
+
+  danhSachMauZns(): Promise<MauZnsZalo[]> {
+    this.vao('danhSachMauZns');
+    return Promise.resolve(
+      this.mauZns.map((m) => ({ templateId: m.templateId, ten: m.ten, trangThai: m.trangThai })),
+    );
+  }
+
+  chiTietMauZns(_access: string, templateId: string): Promise<ChiTietMauZns> {
+    this.vao('chiTietMauZns');
+    const m = this.mauZns.find((x) => x.templateId === templateId);
+    if (!m) return Promise.reject(new LoiZalo('tu_choi', 'zalo_khong_co_mau'));
+    return Promise.resolve(m);
   }
 
   danhSachChatGanDay(_access: string, offset: number, count: number): Promise<TinZaloChat[]> {

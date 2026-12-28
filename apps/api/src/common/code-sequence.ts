@@ -72,6 +72,9 @@ const BANG = {
   'hr.bang_kpi_ke_toan': { tienTo: 'KK', doDem: 6 },
   'ops.mau_du_an': { tienTo: 'MDA', doDem: 4 },
   'sys.mang_nghiep_vu': { tienTo: 'MNV', doDem: 3 },
+  'crm.zns_mau': { tienTo: 'ZM', doDem: 4 },
+  'crm.zns_chien_dich': { tienTo: 'CD', doDem: 4 },
+  'crm.zns_gui': { tienTo: 'ZG', doDem: 7 },
 } as const;
 
 export type BangCoMa = keyof typeof BANG;

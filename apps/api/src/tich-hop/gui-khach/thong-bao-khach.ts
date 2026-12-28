@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   chuan_loai_tin,
+  du_lieu_mau_zns,
   email_theo_ket_qua,
   ke_hoach_gui,
   ma_theo_doi_zns,
@@ -21,6 +22,7 @@ import type { EmailSender } from '../email/email-sender.js';
 import { dung_thu } from '../email/mau-thu.js';
 import { xepTin } from '../hang-doi/xep-tin.js';
 import { xepTinZalo } from '../zalo/xep-tin-zalo.js';
+import { docCauHinhZns, docMau, ghepCuaMau, khoaNganSach } from '../zns/so-zns.js';
 import { docCauHinhGui } from './cau-hinh.js';
 import { docNguoiLienHe } from './nguoi-lien-he.js';
 import { HAN_EMAIL_MS, HAN_ZALO_MS, tienNhom, type DuPhong } from './nhom-tin.js';
@@ -57,6 +59,18 @@ export interface KetQuaGuiKhach {
   khong_gui_zalo: string[];
 }
 
+/** Biến `ke_hoach_gui` không điền: MST từ hồ sơ, các trường còn lại để trống (`zns_auto_`). */
+function dienThem(du_lieu: Readonly<Record<string, string>>, mst: string | null) {
+  return du_lieu_mau_zns(du_lieu, {
+    MST: mst ?? '',
+    TenLH: '',
+    SoTien: '',
+    HanTT: '',
+    MaHD: '',
+    GiaTri: '',
+  });
+}
+
 const gonNguoi = (ct: NguoiNhanTin): NguoiNhanTin => ({ ...ct, zalo_tuong_tac_cuoi: null });
 
 export async function guiChoKhach(tx: DbOrTx, p: GuiKhach): Promise<KetQuaGuiKhach> {
@@ -75,8 +89,15 @@ export async function guiChoKhach(tx: DbOrTx, p: GuiKhach): Promise<KetQuaGuiKha
   const cu: NguoiZalo | null = k.zaloUid
     ? { ten: k.tenDn ?? '', zalo_uid: k.zaloUid, zalo_tuong_tac_cuoi: k.zaloTuongTacCuoi }
     : null;
+  const loai = chuan_loai_tin(p.loai);
+  // Mẫu ZNS tự động: mẫu của loại tin, không có thì mẫu chung (`zns_auto_`).
+  const mauId = p.zalo ? (await docCauHinhZns(tx)).loai_mau[loai]?.mau || cfg.zns_mau : cfg.zns_mau;
+  const ghep = p.zalo && mauId ? ghepCuaMau(await docMau(tx, mauId)) : {};
+  const znsDuLieu = Object.keys(ghep).length ? ghep : cfg.zns_du_lieu;
+  // Khóa ngân sách trước khi xếp tin nào, nếu nhóm này có thể phát ZNS.
+  if (p.zalo && mauId && cfg.bang[loai].zns === 'loi') await khoaNganSach(tx);
   const dv: DauVaoGui = {
-    loai: chuan_loai_tin(p.loai),
+    loai,
     noi_dung: p.noiDung,
     ...(p.url ? { url: p.url } : {}),
     ...(p.nut ? { nut: p.nut } : {}),
@@ -85,7 +106,7 @@ export async function guiChoKhach(tx: DbOrTx, p: GuiKhach): Promise<KetQuaGuiKha
     lien_ket_cu: cu,
     bang: cfg.bang,
     zalo_bat: p.zalo,
-    zns: cfg.zns_mau ? { mau_id: cfg.zns_mau, du_lieu: cfg.zns_du_lieu } : null,
+    zns: mauId ? { mau_id: mauId, du_lieu: znsDuLieu } : null,
     cho_phep_email: !!p.email,
     now,
     cua_so: cfg.cua_so,
@@ -120,7 +141,13 @@ export async function guiChoKhach(tx: DbOrTx, p: GuiKhach): Promise<KetQuaGuiKha
       nguoi_nhan: kh.nguoi_nhan.map(gonNguoi),
       khong_gui_zalo: kh.khong_gui_zalo,
     },
-    zns: kh.zns ? { ...kh.zns, tracking_id: ma_theo_doi_zns(k.code, now) } : null,
+    zns: kh.zns
+      ? {
+          ...kh.zns,
+          du_lieu: dienThem(kh.zns.du_lieu, k.mst),
+          tracking_id: ma_theo_doi_zns(k.code, now),
+        }
+      : null,
     thu,
   };
   await tx.insert(nhomTin).values({

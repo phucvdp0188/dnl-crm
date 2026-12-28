@@ -6,6 +6,7 @@
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import { khachHang, lienHe, tinDi } from '../../db/schema/index.js';
 import { baoKetQua, type TinRow } from '../hang-doi/doi-tuong.js';
+import { kiemTruocKhiGui } from '../zns/truoc-khi-gui.js';
 import { LoiZalo } from './zalo-client.js';
 import type { ZaloCtx } from './zalo-ctx.js';
 import type { NoiDungZalo, NoiDungZns } from './xep-tin-zalo.js';
@@ -58,6 +59,16 @@ export async function guiTinZaloCho(
     if (tin.loai === 'giu_ket_noi' && (await khachDaNhan(ctx, tin.den, tin.createdAt))) {
       await ghi(ctx, tin, { trangThai: 'bo_qua', ketQuaMa: 'khach_da_nhan' }, false);
       kq.bo_qua++;
+      continue;
+    }
+    const qd = await kiemTruocKhiGui(ctx, tin, luc);
+    if (!qd.gui) {
+      if ('hoan' in qd) {
+        await ghi(ctx, tin, { trangThai: 'cho', soLan: tin.soLan - 1, guiSau: qd.hoan }, false);
+      } else {
+        await ghi(ctx, tin, { trangThai: 'bo_qua', ketQuaMa: qd.bo }, false);
+        kq.bo_qua++;
+      }
       continue;
     }
     let set: Partial<typeof tinDi.$inferInsert>;

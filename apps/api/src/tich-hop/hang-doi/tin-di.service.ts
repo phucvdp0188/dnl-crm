@@ -14,9 +14,12 @@ import { pageQuery, paginate } from '../../common/cursor.js';
 import { ProblemError } from '../../common/problem.js';
 import { ENV, type Env } from '../../config/env.js';
 import { DB, type Db, type DbOrTx } from '../../db/client.js';
-import { khachHang, nhacNo, nhomTin, tinDi } from '../../db/schema/index.js';
+import { khachHang, nhacNo, nhomTin, tinDi, znsGui } from '../../db/schema/index.js';
 import { HAN_ZALO_MS } from '../gui-khach/nhom-tin.js';
+import type { NoiDungZns } from '../zalo/xep-tin-zalo.js';
 import { ZALO_CTX, type ZaloCtx } from '../zalo/zalo-ctx.js';
+import { LOAI_CHIEN_DICH, LOAI_GUI_THU } from '../zns/loai-tin.js';
+import { ghiTinZns, khoaNganSach, kiemTinZns } from '../zns/so-zns.js';
 import { baoKetQua, CHUA_GUI, type TinRow } from './doi-tuong.js';
 import { kiemGuiLaiZalo } from './gui-lai-zalo.js';
 import type { NoiDungEmail } from './xep-tin.js';
@@ -32,6 +35,37 @@ export const OutboxQuery = z.object({
 const HAN_GUI_LAI_MS = 48 * 3600_000;
 
 const khongGuiLai = (code: string, message: string) => new ProblemError(409, code, message);
+
+/**
+ * Gửi lại tay một ZNS vẫn tính vào ngân sách: kiểm như tin mới, giữ dòng cũ trong sổ (tin không rõ kết quả có
+ * thể đã tính phí) và ghi dòng mới.
+ */
+async function ghiLaiZns(tx: DbOrTx, t: TinRow, luc: Date): Promise<void> {
+  await khoaNganSach(tx);
+  const [cu] = await tx.select().from(znsGui).where(eq(znsGui.tinDiId, t.id));
+  const templateId = (t.noiDung as NoiDungZns).template_id;
+  const v = await kiemTinZns(tx, {
+    nguon: 'tu_dong',
+    khachId: t.khachHangId,
+    templateId,
+    loaiTin: t.loai,
+    boQuaId: cu?.id,
+    now: luc,
+  });
+  if (!v.duoc) throw khongGuiLai('zns_bi_chan', v.thong_bao);
+  if (cu) await tx.update(znsGui).set({ tinDiId: null }).where(eq(znsGui.id, cu.id));
+  await ghiTinZns(tx, {
+    luc,
+    nguon: 'tu_dong',
+    loaiTin: t.loai,
+    khachHangId: t.khachHangId,
+    sdt: t.den,
+    templateId,
+    chiPhi: String(v.gia),
+    trangThai: 'dang_cho',
+    tinDiId: t.id,
+  });
+}
 
 @Injectable()
 export class TinDiService {
@@ -148,6 +182,9 @@ export class TinDiService {
     }
     if (!t.noiDung) throw khongGuiLai('noi_dung_da_xoa', 'Nội dung tin đã bị xóa sau 90 ngày.');
     const luc = new Date();
+    if (t.loai === LOAI_CHIEN_DICH || t.loai === LOAI_GUI_THU) {
+      throw khongGuiLai('tin_khong_gui_lai_duoc', 'Tin của chiến dịch ZNS không gửi lại được.');
+    }
     if (t.kenh !== 'email') await kiemGuiLaiZalo(tx, this.zalo, t, luc);
     else if (this.env.EMAIL_CHE_DO === 'tat') {
       throw khongGuiLai('email_chua_bat', 'Kênh gửi của tin này đang tắt.');
@@ -155,6 +192,7 @@ export class TinDiService {
     if (await this.coThuKhac(tx, t)) {
       throw khongGuiLai('da_co_thu_khac', 'Khách đã có thư mới hơn cho việc này.');
     }
+    if (t.kenh === 'zns') await ghiLaiZns(tx, t, luc);
     const han = t.kenh === 'email' ? HAN_GUI_LAI_MS : HAN_ZALO_MS;
     const [moi] = await tx
       .update(tinDi)

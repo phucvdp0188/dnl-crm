@@ -1403,6 +1403,16 @@ Token tự làm mới mỗi ngày ở bước `zalo_token` của `jobs:daily` (r
 - Khách đổi tài khoản Zalo: nhân viên gỡ liên kết cũ (`zalo:unlink`) rồi khách nhắn lại mã.
 - Trước khi bật ZNS phải thử mẫu trên OA thật (V10).
 
+### 18.6 ZNS: ngân sách, mẫu, chiến dịch (menu 07)
+
+ZNS tính tiền mỗi tin. Mặc định **không gửi gì**: ngân sách bằng 0 là không chi, mẫu chưa có đơn giá bị chặn, vòng gửi chiến dịch tắt. Chưa có màn web (K35c), dùng API với tài khoản có quyền.
+
+1. `POST /v1/zns/templates:sync` (`CAIDAT`; OA cần quyền "Quản lý Message Template"), rồi `GET /v1/zns/templates`. Đối chiếu đơn giá với bảng giá Zalo, sửa bằng `PATCH /v1/zns/templates/{id}` (`don_gia`); giá sửa tay không bị đồng bộ ghi đè.
+2. `PATCH /v1/zns/settings`: `ngan_sach`, `tu_dong`, `chien_dich`, `tran_ngay` (VND), giờ gửi. ZNS tự động dùng mẫu theo loại tin (`loai_mau`), không có thì `ZaloZNS_Template`. **Dữ liệu chuyển từ hệ cũ có thể đã gán sẵn mẫu theo loại**: đặt ngân sách là các loại đó bắt đầu gửi.
+3. Chiến dịch: tạo, gửi duyệt, người khác có `ZNS_DUYET` duyệt. Gửi thử (`:test`) tính tiền thật.
+4. Bật vòng gửi: `PATCH /v1/zns/settings` `{"vong_gui": true}`. Vòng chạy trong tiến trình `api` mỗi 10 phút, tối đa 60 tin mỗi nhịp, trong giờ gửi. Tắt: đặt lại `false`, hoặc dừng từng chiến dịch (`:stop`).
+5. Theo dõi: `GET /v1/zns/report`; `GET /v1/zns/settings` có `da_dung`. Quản lý và Admin nhận thông báo khi chạm mức cảnh báo ngân sách tháng.
+
 ## 19. Website WordPress (S7-M3 lát c)
 
 Staging **không** nhận website thật. Thử bằng lệnh ký thử hoặc một WordPress thử riêng.
