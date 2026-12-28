@@ -24,11 +24,12 @@ import { caiDatChu } from '../common/du-lieu.js';
 import { versionConflict } from '../common/version.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
 import { khachHang, noBaoHiem, noThue } from '../db/schema/index.js';
+import { kiemThamChieuTep } from '../tep/tham-chieu.js';
 import { khachTheoId } from '../gia-han-dich-vu/chung.js';
 import { ScopeService } from '../scope/scope.service.js';
 import { chiKeToan, khachDeGhi, trungDong } from './chung.js';
 
-const maLoaiThue = ENUM_VIEC_DINH_KY.LOAI_THUE.ma as [string, ...string[]];
+export const maLoaiThue = ENUM_VIEC_DINH_KY.LOAI_THUE.ma as [string, ...string[]];
 const maTtNo = ENUM_VIEC_DINH_KY.TT_NO.ma as [string, ...string[]];
 const maTtNoBh = ENUM_VIEC_DINH_KY.TT_NO_BH.ma as [string, ...string[]];
 const maKhoan = ENUM_VIEC_DINH_KY.KHOAN_BH.ma as [string, ...string[]];
@@ -36,7 +37,7 @@ const maKhoan = ENUM_VIEC_DINH_KY.KHOAN_BH.ma as [string, ...string[]];
 const THANG = /^\d{4}-(0[1-9]|1[0-2])$/;
 const kyThang = z.string().regex(THANG, 'Kỳ phải dạng YYYY-MM.');
 /** Kỳ thuế: tháng, quý, năm hoặc ngày phát sinh (`Db.js:ky_norm_`). */
-const kyThue = z
+export const kyThue = z
   .string()
   .regex(
     /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?|-Q[1-4])?$/,
@@ -83,6 +84,8 @@ const bhChung = {
   quy_luong: tienVnd,
   ma_don_vi: text(50),
   ngay_thong_bao: ngay,
+  /** `tep:<id>` của thông báo C12 đã tải lên cho dòng này, hoặc link. */
+  file_thong_bao: z.array(z.string().trim().min(1).max(1000)).max(10).optional(),
   ghi_chu: text(2000),
 };
 export const InsuranceDebtCreateBody = z.strictObject({
@@ -351,6 +354,11 @@ export class NoBaoHiemService {
     return row;
   }
 
+  async choTep(tx: DbOrTx, actor: UserActor, id: string) {
+    const row = await this.tim(tx, actor, id);
+    return { khach_hang_id: row.khachHangId, khong_tai: null };
+  }
+
   private async view(tx: DbOrTx, row: typeof noBaoHiem.$inferSelect) {
     return (await kemKhach(tx, [row], COT_SO_BH))[0]!;
   }
@@ -428,6 +436,7 @@ export class NoBaoHiemService {
     ctx: RequestContext,
   ) {
     chiKeToan(actor);
+    await kiemThamChieuTep(tx, 'no_bao_hiem', null, input.file_thong_bao ?? []);
     const kh = await khachDeGhi(tx, this.scope, actor, input.khach_hang_id);
     await khoaGhi(tx, `ho_so.${kh.id}`);
     await this.kiemTrung(tx, kh.id, input.khoan, input.ky, null);
@@ -473,6 +482,9 @@ export class NoBaoHiemService {
       if (cu.version !== version) throw versionConflict();
       const khach = cu.khachHangId!;
       const ky = input.ky ?? cu.ky;
+      if (input.file_thong_bao) {
+        await kiemThamChieuTep(tx, 'no_bao_hiem', id, input.file_thong_bao);
+      }
       if (input.ky !== undefined || input.khoan !== undefined) {
         await khoaGhi(tx, `ho_so.${khach}`);
         await this.kiemTrung(tx, khach, input.khoan ?? cu.khoan ?? 'bhxh_bhyt_bhtn', ky, id);

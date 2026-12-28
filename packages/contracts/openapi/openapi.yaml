@@ -5268,6 +5268,74 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+  /v1/settings/tax-xml-rules:
+    get:
+      operationId: listTaxXmlRules
+      summary: 'Quy tắc đọc tờ khai riêng (HS_SUA)'
+      tags: [tax-debts]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaxXmlRuleList' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: saveTaxXmlRule
+      summary: 'Lưu quy tắc đọc cho một mã tờ khai, ghi đè nếu đã có (CAIDAT)'
+      tags: [tax-debts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaxXmlRuleSave' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaxXmlRuleList' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/settings/insurance-debts:
+    get:
+      operationId: getInsuranceDebtSettings
+      summary: 'Hạn nộp BHXH mặc định và tỷ lệ kinh phí công đoàn (KH_XEM)'
+      tags: [insurance-debts]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsuranceDebtSettings' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: updateInsuranceDebtSettings
+      summary: 'Sửa hạn nộp BHXH mặc định, tỷ lệ kinh phí công đoàn (CAIDAT)'
+      tags: [insurance-debts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InsuranceDebtSettingsUpdate' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsuranceDebtSettings' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /v1/settings/renewals:
     get:
       operationId: getRenewalSettings
@@ -8983,6 +9051,118 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CarryForwardResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /v1/tax-debts:preview-declarations:
+    post:
+      operationId: previewTaxDeclarations
+      summary: 'Đối chiếu tờ khai đã đọc: nhận khách theo MST, hạn nộp, khoản đã có; không ghi (HS_SUA)'
+      tags: [tax-debts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeclarationPreview' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeclarationPreviewResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/tax-debts:apply-declarations:
+    post:
+      operationId: applyTaxDeclarations
+      summary: 'Ghi Nợ thuế từ tờ khai; trùng khách, loại thuế, kỳ thì cập nhật (HS_SUA)'
+      tags: [tax-debts]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeclarationApply' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeclarationApplyResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /v1/insurance-debts:preview-notices:
+    post:
+      operationId: previewInsuranceNotices
+      summary: 'Đối chiếu thông báo C12-TS đã đọc: nhận khách, số ghi sổ, cảnh báo; không ghi (HS_SUA)'
+      tags: [insurance-debts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoticePreview' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoticePreviewResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/insurance-debts:import-notices:
+    post:
+      operationId: importInsuranceNotices
+      summary: 'Ghi thông báo C12-TS vào Nợ BHXH, KPCĐ; nhập lại cập nhật đúng dòng cũ (HS_SUA)'
+      tags: [insurance-debts]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoticeImport' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoticeImportResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /v1/debt-notices:
+    post:
+      operationId: createDebtNotices
+      summary: 'Tạo hoặc gộp việc Thông báo nộp từ khoản còn nợ, gửi email nếu chọn (CV_SUA)'
+      tags: [debt-notices]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DebtNoticeCreate' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DebtNoticeResult' }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
@@ -15478,7 +15658,7 @@ components:
       type: string
       enum: [chung_tu, bao_cao, hop_dong, cong_viec, du_an]
     FileOwner:
-      description: Loại bản ghi nhận tệp ở API; gồm `FileTarget` và gói hóa đơn điện tử (K08).
+      description: Loại bản ghi nhận tệp ở API; gồm `FileTarget` và gói hóa đơn điện tử (K08), thông báo C12 của dòng nợ BHXH (K33).
       type: string
       enum:
         [
@@ -15488,6 +15668,7 @@ components:
           cong_viec,
           du_an,
           goi_hddt,
+          no_bao_hiem,
           thu_chi,
           de_xuat,
           ban_giao_nv,
@@ -26076,6 +26257,7 @@ components:
         quy_luong: { type: [integer, 'null'] }
         ma_don_vi: { type: [string, 'null'] }
         ngay_thong_bao: { type: [string, 'null'] }
+        file_thong_bao: { type: array, maxItems: 10, items: { type: string } }
         ghi_chu: { type: [string, 'null'] }
     InsuranceDebtCreate:
       type: object
@@ -26096,7 +26278,350 @@ components:
         quy_luong: { type: [integer, 'null'] }
         ma_don_vi: { type: [string, 'null'] }
         ngay_thong_bao: { type: [string, 'null'] }
+        file_thong_bao: { type: array, maxItems: 10, items: { type: string } }
         ghi_chu: { type: [string, 'null'] }
+    DeclarationPreviewItem:
+      type: object
+      additionalProperties: false
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        mst: { type: string }
+        kieu_ky: { type: string }
+        ky: { type: string }
+        tu_ngay: { type: string }
+        den_ngay: { type: string }
+        loai_thue: { type: string, enum: [gtgt, tndn, tncn, ttdb, nha_thau, khac] }
+    DeclarationPreview:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        items:
+          {
+            type: array,
+            minItems: 1,
+            maxItems: 60,
+            items: { $ref: '#/components/schemas/DeclarationPreviewItem' },
+          }
+    DeclarationExistingDebt:
+      type: object
+      additionalProperties: false
+      required: [id, code, so_phai_nop, so_da_nop, con_no, han_nop, trang_thai]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        so_phai_nop: { type: integer }
+        so_da_nop: { type: integer }
+        con_no: { type: integer }
+        han_nop: { type: [string, 'null'] }
+        trang_thai: { type: [string, 'null'] }
+    DeclarationMatch:
+      type: object
+      additionalProperties: false
+      required:
+        [khach_hang_id, khach_hang_code, ten_khach_hang, mst_lech, han_nop, khoan_cu, canh_bao]
+      properties:
+        khach_hang_id: { type: [string, 'null'], format: uuid }
+        khach_hang_code: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        mst_lech: { type: boolean }
+        han_nop: { type: [string, 'null'] }
+        khoan_cu:
+          { oneOf: [{ $ref: '#/components/schemas/DeclarationExistingDebt' }, { type: 'null' }] }
+        canh_bao: { type: array, items: { type: string } }
+    DeclarationPreviewResult:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/DeclarationMatch' } }
+    DeclarationApplyItem:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, loai_thue, ky, so_phai_nop, nguon]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        loai_thue: { type: string, enum: [gtgt, tndn, tncn, ttdb, nha_thau, khac] }
+        ky: { type: string }
+        so_phai_nop: { type: integer, minimum: 0 }
+        han_nop: { type: [string, 'null'], description: 'yyyy-MM-dd hoặc rỗng.' }
+        ghi_chu: { type: [string, 'null'] }
+        nguon: { type: string, enum: [xml, tay] }
+        mau: { type: [string, 'null'] }
+        ma_bao_cao: { type: [string, 'null'] }
+    DeclarationApply:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        ghi_ca_0: { type: boolean, default: false }
+        items:
+          {
+            type: array,
+            minItems: 1,
+            maxItems: 60,
+            items: { $ref: '#/components/schemas/DeclarationApplyItem' },
+          }
+    DeclarationApplyResult:
+      type: object
+      additionalProperties: false
+      required: [them, sua, bo_qua, chi_tiet, khoan_no_ids]
+      properties:
+        them: { type: integer }
+        sua: { type: integer }
+        bo_qua: { type: integer }
+        chi_tiet: { type: array, items: { type: string } }
+        khoan_no_ids: { type: array, items: { type: string, format: uuid } }
+    TaxXmlRule:
+      type: object
+      additionalProperties: false
+      required: [id, gia_tri, mo_ta]
+      properties:
+        id: { type: string, format: uuid }
+        gia_tri: { type: string, description: 'mã | loại thuế | công thức | chỉ tiêu tham khảo' }
+        mo_ta: { type: [string, 'null'] }
+    TaxXmlRuleList:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/TaxXmlRule' } }
+    TaxXmlRuleSave:
+      type: object
+      additionalProperties: false
+      required: [ma, loai_thue, cong_thuc]
+      properties:
+        ma: { type: string }
+        loai_thue: { type: string, enum: [gtgt, tndn, tncn, ttdb, nha_thau, khac] }
+        cong_thuc: { type: string }
+        chi_tieu_tham_khao: { type: string }
+        ghi_chu: { type: string }
+    NoticeFigures:
+      type: object
+      additionalProperties: false
+      properties:
+        ky: { type: string, description: 'YYYY-MM hoặc rỗng.' }
+        ten_dv: { type: string }
+        ma_don_vi: { type: string }
+        ngay_tb: { type: string, description: 'yyyy-MM-dd hoặc rỗng.' }
+        so_ld: { type: integer }
+        quy_luong: { type: integer }
+        ky_truoc_thieu: { type: integer }
+        ky_truoc_thua: { type: integer }
+        ky_truoc_lai: { type: integer }
+        phat_sinh: { type: integer }
+        dieu_chinh: { type: integer }
+        lai: { type: integer }
+        de_lai: { type: integer }
+        da_nop: { type: integer }
+        ck_thieu: { type: integer }
+        ck_thua: { type: integer }
+        ck_lai: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+    NoticePreview:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          {
+            type: array,
+            minItems: 1,
+            maxItems: 30,
+            items: { $ref: '#/components/schemas/NoticeFigures' },
+          }
+    NoticeAgency:
+      type: object
+      additionalProperties: false
+      properties:
+        ten: { type: string }
+        dia_chi: { type: string }
+        sdt: { type: string }
+        stk: { type: string }
+        nh: { type: string }
+        stk_kb: { type: string }
+        kb: { type: string }
+    NoticeImportItem:
+      type: object
+      additionalProperties: false
+      required: [ky, khach_hang_id]
+      properties:
+        ky: { type: string, description: 'YYYY-MM hoặc rỗng.' }
+        ten_dv: { type: string }
+        ma_don_vi: { type: string }
+        ngay_tb: { type: string, description: 'yyyy-MM-dd hoặc rỗng.' }
+        so_ld: { type: integer }
+        quy_luong: { type: integer }
+        ky_truoc_thieu: { type: integer }
+        ky_truoc_thua: { type: integer }
+        ky_truoc_lai: { type: integer }
+        phat_sinh: { type: integer }
+        dieu_chinh: { type: integer }
+        lai: { type: integer }
+        de_lai: { type: integer }
+        da_nop: { type: integer }
+        ck_thieu: { type: integer }
+        ck_thua: { type: integer }
+        ck_lai: { type: integer }
+        khach_hang_id: { type: string, format: uuid }
+        kpcd: { type: boolean }
+        han_doi_chieu: { type: string }
+        ket_qua: { type: array, items: { type: string } }
+        cq: { $ref: '#/components/schemas/NoticeAgency' }
+    NoticeImport:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          {
+            type: array,
+            minItems: 1,
+            maxItems: 30,
+            items: { $ref: '#/components/schemas/NoticeImportItem' },
+          }
+    NoticeAmounts:
+      type: object
+      additionalProperties: false
+      required: [ky_truoc_no, phat_sinh, tien_lai, so_da_nop, con_no, so_thua, so_phai_nop, lech]
+      properties:
+        ky_truoc_no: { type: integer }
+        phat_sinh: { type: integer }
+        tien_lai: { type: integer }
+        so_da_nop: { type: integer }
+        con_no: { type: integer }
+        so_thua: { type: integer }
+        so_phai_nop: { type: integer }
+        lech: { type: integer }
+    NoticeCustomer:
+      type: object
+      additionalProperties: false
+      required: [id, code, ten]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        ten: { type: [string, 'null'] }
+    NoticeCurrentDebt:
+      type: object
+      additionalProperties: false
+      required: [id, con_no, trang_thai, ngay_thong_bao]
+      properties:
+        id: { type: string, format: uuid }
+        con_no: { type: integer }
+        trang_thai: { type: [string, 'null'] }
+        ngay_thong_bao: { type: [string, 'null'] }
+    NoticeUnionFee:
+      type: object
+      additionalProperties: false
+      required: [id, so_phai_nop, trang_thai]
+      properties:
+        id: { type: string, format: uuid }
+        so_phai_nop: { type: integer }
+        trang_thai: { type: [string, 'null'] }
+    NoticeMatch:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          khach_hang_id,
+          khach_hang_code,
+          ten_khach_hang,
+          nhan_theo,
+          goi_y,
+          so,
+          hien_tai,
+          so_dong_chuyen,
+          han_nop,
+          kpcd,
+          kpcd_tien,
+          kpcd_cu,
+          co_ky_sau,
+          canh_bao,
+        ]
+      properties:
+        khach_hang_id: { type: [string, 'null'], format: uuid }
+        khach_hang_code: { type: [string, 'null'] }
+        ten_khach_hang: { type: [string, 'null'] }
+        nhan_theo: { type: [string, 'null'], enum: [chon_tay, ma_don_vi, ten, null] }
+        goi_y: { type: array, items: { $ref: '#/components/schemas/NoticeCustomer' } }
+        so: { $ref: '#/components/schemas/NoticeAmounts' }
+        hien_tai: { oneOf: [{ $ref: '#/components/schemas/NoticeCurrentDebt' }, { type: 'null' }] }
+        so_dong_chuyen: { type: integer }
+        han_nop: { type: [string, 'null'] }
+        kpcd: { type: boolean }
+        kpcd_tien: { type: integer }
+        kpcd_cu: { oneOf: [{ $ref: '#/components/schemas/NoticeUnionFee' }, { type: 'null' }] }
+        co_ky_sau: { type: boolean }
+        canh_bao: { type: array, items: { type: string } }
+    InsuranceDebtSettings:
+      type: object
+      additionalProperties: false
+      required: [han_nop, ty_le_kpcd]
+      properties:
+        han_nop: { type: integer, enum: [20, 30] }
+        ty_le_kpcd: { type: number }
+    InsuranceDebtSettingsUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        han_nop: { type: integer, enum: [20, 30] }
+        ty_le_kpcd: { type: number, exclusiveMinimum: 0, maximum: 10 }
+    NoticePreviewResult:
+      type: object
+      additionalProperties: false
+      required: [cai_dat, items]
+      properties:
+        cai_dat: { $ref: '#/components/schemas/InsuranceDebtSettings' }
+        items: { type: array, items: { $ref: '#/components/schemas/NoticeMatch' } }
+    NoticeImported:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, ky, id, version]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ky: { type: string }
+        id: { type: string, format: uuid }
+        version: { type: integer }
+    NoticeImportResult:
+      type: object
+      additionalProperties: false
+      required: [so_dong, so_chuyen, so_kpcd, items, khoan_no_ids]
+      properties:
+        so_dong: { type: integer }
+        so_chuyen: { type: integer }
+        so_kpcd: { type: integer }
+        items: { type: array, items: { $ref: '#/components/schemas/NoticeImported' } }
+        khoan_no_ids: { type: array, items: { type: string, format: uuid } }
+    DebtNoticeCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        tax_debt_ids: { type: array, maxItems: 300, items: { type: string, format: uuid } }
+        insurance_debt_ids: { type: array, maxItems: 300, items: { type: string, format: uuid } }
+        gui_email: { type: boolean, default: false }
+        nguoi_thuc_hien: { type: string, format: uuid }
+        han_xu_ly: { type: string, description: 'yyyy-MM-dd; trống thì trước hạn nộp 2 ngày.' }
+    DebtNoticeTask:
+      type: object
+      additionalProperties: false
+      required: [khach_hang_id, ten_khach, cong_viec_id, code, moi, tong_no, email, da_gui, loi]
+      properties:
+        khach_hang_id: { type: string, format: uuid }
+        ten_khach: { type: string }
+        cong_viec_id: { type: [string, 'null'], format: uuid }
+        code: { type: [string, 'null'] }
+        moi: { type: boolean }
+        tong_no: { type: integer }
+        email: { type: string, description: 'Địa chỉ đã gửi hoặc lý do không gửi.' }
+        da_gui: { type: boolean }
+        loi: { type: [string, 'null'] }
+    DebtNoticeResult:
+      type: object
+      additionalProperties: false
+      required: [viec]
+      properties:
+        viec: { type: array, items: { $ref: '#/components/schemas/DebtNoticeTask' } }
     CarryForwardResult:
       type: object
       additionalProperties: false

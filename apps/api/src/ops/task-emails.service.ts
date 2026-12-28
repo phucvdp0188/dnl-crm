@@ -257,6 +257,39 @@ export class TaskEmailsService {
     return { id: r.id, lan: r.lan, ok: r.kq === 'da_xep', ket_qua: r.ket_qua };
   }
 
+  /**
+   * Email của `bs_noNotice_`: chỉ gửi lần đầu trong tháng, không gửi thư còn thiếu số nợ. Trả câu mô tả kết quả
+   * thay vì ném lỗi; người gọi giữ `khoaHanMuc` và bọc trong giao dịch con.
+   */
+  async guiLanDau(
+    tx: DbOrTx,
+    actor: UserActor,
+    id: string,
+    ctx: RequestContext,
+  ): Promise<{ email: string; da_gui: boolean }> {
+    const khong = (email: string) => ({ email, da_gui: false });
+    if (!this.cong) return khong('Chưa bật gửi email.');
+    const cv = await this.viec(tx, actor, id);
+    const mau = await mauCuaViec(tx, cv);
+    if (!mau?.emailKhNoiDung?.trim()) return khong('Mẫu việc chưa có nội dung email.');
+    const den = (await nguoiNhanMacDinh(tx, [cv.khachHangId])).get(cv.khachHangId) ?? '';
+    if (!den) return khong('Khách chưa có email.');
+    const { qt } = await this.quyTac(tx, actor, cv, mau);
+    if (qt.da_gui) return khong(`Tháng này đã gửi ${qt.da_gui} lần – mở việc để gửi nhắc.`);
+    const nhap = await dungBanNhap(tx, cv, mau, qt.lan_tiep, this.nguCanh(actor));
+    if (nhap.thieu_so_no) return khong('Không có khoản nợ để điền vào thư.');
+    const r = await this.gui(
+      tx,
+      actor,
+      id,
+      { den, tieu_de: nhap.tieu_de, noi_dung: nhap.noi_dung, xac_nhan: false },
+      ctx,
+    );
+    return r.ok
+      ? { email: `Đã xếp gửi tới ${den}`, da_gui: true }
+      : khong(r.ket_qua ?? 'Chưa gửi.');
+  }
+
   /** `mk_bulkList_`: việc còn mở của một mẫu, kèm số lần đã gửi trong tháng. */
   async danhSach(actor: UserActor, q: z.infer<typeof TaskEmailBulkQuery>) {
     chiNhanVien(actor);

@@ -6,7 +6,7 @@
  * Hàm thuần: nơi gọi đã chọn đúng khoản còn nợ của đúng khách.
  */
 import { cu_phap_nop, la_bhxh } from './ho-so.js';
-import type { Ky } from './ky.js';
+import { cong_ngay, type Ky } from './ky.js';
 import { ky_hien_thi, type BienThongBaoNop } from './mau-email-cong-viec.js';
 
 export type LoaiKhoanNop = 'thue' | 'bao_hiem';
@@ -54,6 +54,65 @@ export interface NguonThongBaoNop {
   /** `KPCD_TyLe` (% quỹ lương). */
   readonly ty_le_kpcd: number;
   readonly hom_nay: string;
+}
+
+/** `bs_noNotice_`: hạn của việc là trước hạn nộp sớm nhất 2 ngày, không lùi quá hôm nay; không có hạn nộp thì +2. */
+export function han_viec_thong_bao(han_nop: string | null, hom_nay: string): string {
+  if (!han_nop) return cong_ngay(hom_nay, 2);
+  const truoc = cong_ngay(han_nop, -2);
+  return truoc < hom_nay ? hom_nay : truoc;
+}
+
+export interface MauThongBaoNop {
+  readonly ten_viec: string;
+  /** Mã danh mục công việc. */
+  readonly danh_muc: string;
+  readonly han_ngay: number;
+  readonly checklist: readonly string[];
+  readonly email_tieu_de: string;
+  readonly email_noi_dung: string;
+}
+
+/** `bs_noMauMacDinh_`: mẫu việc sự vụ tạo sẵn khi chưa có mẫu "Thông báo nộp …". */
+export function mau_thong_bao_nop(loai: LoaiKhoanNop): MauThongBaoNop {
+  const bh = loai === 'bao_hiem';
+  return {
+    ten_viec: bh ? 'Thông báo nộp bảo hiểm xã hội' : 'Thông báo nộp thuế',
+    danh_muc: bh ? 'Bảo hiểm' : 'Thuế',
+    han_ngay: 2,
+    checklist: bh
+      ? [
+          'Đối chiếu số phải nộp với cổng BHXH',
+          'Gửi thông báo số tiền & hạn nộp cho khách',
+          'Nhận chứng từ nộp tiền của khách',
+          'Cập nhật số đã nộp vào mục Nợ bảo hiểm',
+        ]
+      : [
+          'Đối chiếu số thuế phải nộp trên cổng thuế',
+          'Gửi thông báo số thuế & hạn nộp cho khách',
+          'Nhận giấy nộp tiền / ủy nhiệm chi của khách',
+          'Cập nhật số đã nộp vào mục Nợ thuế',
+        ],
+    email_tieu_de: bh
+      ? 'Thông báo số tiền bảo hiểm xã hội cần nộp – {{TenKH}}'
+      : 'Thông báo số thuế cần nộp – {{TenKH}}',
+    email_noi_dung: [
+      'Kính gửi Quý khách {{TenKH}},',
+      `{{TenCongTy}} xin thông báo số tiền ${bh ? 'bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp' : '{{LoaiNo}}'} Quý khách cần nộp như sau:`,
+      '{{NoCanNop}}',
+      '**Tổng số tiền cần nộp: {{TongNo}} đồng**',
+      '?{{ThongTinNop}} Thông tin nộp tiền:',
+      '{{ThongTinNop}}',
+      '?{{HanNop}} Hạn nộp chậm nhất: **{{HanNop}}**. Nộp sau hạn sẽ phát sinh tiền chậm nộp theo quy định.',
+      bh
+        ? 'Quý khách vui lòng chuyển khoản vào tài khoản thu của cơ quan BHXH theo thông báo, ghi rõ mã đơn vị trong nội dung, và gửi lại chứng từ nộp tiền để chúng tôi cập nhật.'
+        : 'Quý khách vui lòng nộp qua ứng dụng ngân hàng hoặc cổng thuế điện tử, sau đó gửi lại giấy nộp tiền / ủy nhiệm chi để chúng tôi cập nhật.',
+      'Nếu Quý khách đã nộp, vui lòng bỏ qua thông báo này và gửi giúp chúng tôi chứng từ nộp tiền.',
+      'Trân trọng cảm ơn Quý khách!',
+      '{{NVPhuTrach}}?{{SDTNV}}[ – ĐT: {{SDTNV}}]',
+      '{{TenCongTy}}?{{SDTCongTy}}[ – Hotline: {{SDTCongTy}}]',
+    ].join('\n'),
+  };
 }
 
 const tien = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');

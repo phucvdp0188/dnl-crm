@@ -1,0 +1,2 @@
+ALTER TABLE "sys"."file" DROP CONSTRAINT "file_loai_chk";--> statement-breakpoint
+ALTER TABLE "sys"."file" ADD CONSTRAINT "file_loai_chk" CHECK ("sys"."file"."loai" in ('chung_tu', 'bao_cao', 'hop_dong', 'cong_viec', 'du_an', 'goi_hddt', 'no_bao_hiem', 'thu_chi', 'de_xuat', 'ban_giao_nv', 'ban_giao_kh'));

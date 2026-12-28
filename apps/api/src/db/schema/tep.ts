@@ -40,7 +40,7 @@ export const tepTin = sys.table(
     index('file_doi_tuong_idx').on(t.loai, t.doiTuongId),
     check(
       'file_loai_chk',
-      sql`${t.loai} in ('chung_tu', 'bao_cao', 'hop_dong', 'cong_viec', 'du_an', 'goi_hddt', 'thu_chi', 'de_xuat', 'ban_giao_nv', 'ban_giao_kh')`,
+      sql`${t.loai} in ('chung_tu', 'bao_cao', 'hop_dong', 'cong_viec', 'du_an', 'goi_hddt', 'no_bao_hiem', 'thu_chi', 'de_xuat', 'ban_giao_nv', 'ban_giao_kh')`,
     ),
     check(
       'file_khach_hang_chk',
