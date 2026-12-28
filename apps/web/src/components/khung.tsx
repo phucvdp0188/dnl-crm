@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import logoDnl from '../assets/logo-dnl.png';
 import { api, lay, phien } from '../lib/api';
+import { TabNhom } from './tab-nhom';
 import { GIAO_DIEN, doc_giao_dien, doi_giao_dien, useGiaoDien } from '../lib/giao-dien';
 import { usePhien } from '../lib/hooks';
 import { BieuTuong } from './bieu-tuong';
@@ -40,6 +41,7 @@ export function Khung({ children }: { children: ReactNode }) {
   const duong = usePathname();
   const [moMenu, setMoMenu] = useState(false);
   const [nhomCuoi, setNhomCuoi] = useState('');
+  const [tha, setTha] = useState<{ ten: string; duong: string } | null>(null);
 
   const giaoDien = useGiaoDien();
   const coBangViec =
@@ -121,15 +123,28 @@ export function Khung({ children }: { children: ReactNode }) {
           <strong>DNL CRM</strong>
         </Link>
         <nav className="tab-nhom" aria-label="Nhóm menu">
-          {nhom.map((n) => (
-            <Link
-              key={n.ten}
-              href={trangDauNhom(nhom, n.ten)}
-              aria-current={n.ten === nhomMo ? 'true' : undefined}
-            >
-              {n.ten || 'Tổng quan'}
-            </Link>
-          ))}
+          {nhom.map((n) =>
+            n.ten ? (
+              <TabNhom
+                key={n.ten}
+                nhom={n}
+                href={trangDauNhom(nhom, n.ten)}
+                dangO={(h) => dangO(duong, h)}
+                hienTai={n.ten === nhomMo}
+                mo={tha?.duong === duong && tha.ten === n.ten}
+                doiMo={(b) => setTha(b ? { ten: n.ten, duong } : null)}
+              />
+            ) : (
+              <Link
+                key="tong-quan"
+                href="/"
+                className="tab-lk"
+                aria-current={nhomMo === '' ? 'true' : undefined}
+              >
+                Tổng quan
+              </Link>
+            ),
+          )}
         </nav>
         <TimNhanh />
         <NutHoi nhom={NHOM_TRANG} />
