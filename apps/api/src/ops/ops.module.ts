@@ -35,7 +35,7 @@ import { TasksService } from './tasks.service.js';
     NotificationsController,
     PushTokensController,
   ],
-  exports: [ProjectsService, TasksService],
+  exports: [ProjectsService, TasksService, TaskEmailsService],
   providers: [
     ProjectsService,
     TasksService,

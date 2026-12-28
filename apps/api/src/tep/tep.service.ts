@@ -13,6 +13,7 @@ import { BanGiaoKhService } from '../ban-giao/ban-giao-kh.service.js';
 import { BanGiaoNvService } from '../ban-giao/ban-giao-nv.service.js';
 import { BaoCaoService } from '../bao-cao/bao-cao.service.js';
 import { GoiHddtService } from '../ho-so/goi-hddt.service.js';
+import { NoBaoHiemService } from '../ho-so/no.service.js';
 import { notFound, tenNguoiDung } from '../common/chung.js';
 import { ProblemError } from '../common/problem.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
@@ -41,6 +42,8 @@ const QUYEN: Record<LoaiTep, { doc: MaQuyen; ghi: MaQuyen }> = {
   // Mọi người mở được dự án đều đính file vào trao đổi (`da_post_`).
   du_an: { doc: 'DA_XEM', ghi: 'DA_XEM' },
   goi_hddt: { doc: 'KH_XEM', ghi: 'TK_SUA' },
+  // PDF thông báo C12; mảng Pháp lý không xem (service chặn).
+  no_bao_hiem: { doc: 'KH_XEM', ghi: 'HS_SUA' },
   thu_chi: { doc: 'CN_XEM', ghi: 'DT_QL' },
   // Ai xem được đề xuất thì xem và đính chứng từ.
   de_xuat: { doc: 'DX_TAO', ghi: 'DX_TAO' },
@@ -68,6 +71,7 @@ export class TepService {
     private readonly congViec: TasksService,
     private readonly duAn: ProjectsService,
     private readonly goiHddt: GoiHddtService,
+    private readonly noBaoHiem: NoBaoHiemService,
     private readonly thuChi: ThuChiService,
     private readonly deXuat: DeXuatViewService,
     private readonly banGiaoNv: BanGiaoNvService,
@@ -90,6 +94,7 @@ export class TepService {
     if (loai === 'cong_viec') return this.congViec.choTep(tx, actor, id);
     if (loai === 'du_an') return this.duAn.choTep(tx, actor, id);
     if (loai === 'goi_hddt') return this.goiHddt.choTep(tx, actor, id);
+    if (loai === 'no_bao_hiem') return this.noBaoHiem.choTep(tx, actor, id);
     if (loai === 'thu_chi') return this.thuChi.choTep(tx, actor, id);
     if (loai === 'de_xuat') return this.deXuat.choTep(tx, actor, id);
     if (loai === 'ban_giao_nv') return this.banGiaoNv.choTep(tx, actor, id);

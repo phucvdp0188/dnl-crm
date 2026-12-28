@@ -97,6 +97,9 @@ export type TenKhoa =
   | 'cai_dat.khao_sat'
   | 'cai_dat.huong_dan'
   | 'cai_dat.mau_du_an'
+  | 'cai_dat.bao_hiem'
+  | 'danh_muc.to_khai_xml'
+  | 'mau_cong_viec.thong_bao_nop'
   /** Lập phí tháng (thủ công và job): một lệnh lập một lúc. */
   | 'cong_no.lap'
   | 'jobs.daily.lap_cong_no'

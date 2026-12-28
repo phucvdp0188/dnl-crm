@@ -11,6 +11,7 @@ export const LOAI_TEP = [
   'cong_viec',
   'du_an',
   'goi_hddt',
+  'no_bao_hiem',
   'thu_chi',
   'de_xuat',
   'ban_giao_nv',

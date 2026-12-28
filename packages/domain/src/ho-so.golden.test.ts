@@ -2,6 +2,7 @@
  * Golden K33: so bộ đọc tờ khai XML và C12-TS với kết quả do **mã cũ** sinh ra
  * (`tools/legacy/golden-ho-so/sinh.mjs`). File mẫu bịa: chỉ chứng minh giống mã cũ, chưa so với file thật.
  */
+/* eslint-disable @typescript-eslint/no-explicit-any -- vector golden có nhiều hình dạng */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
