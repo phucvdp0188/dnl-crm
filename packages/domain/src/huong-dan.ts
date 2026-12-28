@@ -100,6 +100,15 @@ export const HUONG_DAN_MAC_DINH: readonly MucMacDinh[] = [
     'nhan_vien',
     'Tin Zalo chưa biết của khách nào. Gắn tin với đúng khách để trao đổi nằm trong hồ sơ khách đó.',
   ),
+  muc(
+    'zalo-expiring',
+    'Khách sắp mất Zalo',
+    'nhan_vien',
+    'Người liên hệ sắp hết hạn nhận tin từ Zalo OA. Nhắc họ nhắn lại OA để công ty tiếp tục gửi thông báo.',
+    '- Bấm `Sao chép lời nhắn` rồi gửi bằng Zalo cá nhân, hoặc đọc khi gọi điện.',
+    '- Khách nhắn lại OA (ví dụ “OK”) thì dòng rời danh sách.',
+    '- Màn này không tự gửi tin cho khách.',
+  ),
   muc('sales', 'Tổng quan bán hàng', 'nhan_vien', 'Số liệu cơ hội, báo giá, đơn hàng trong kỳ.'),
   muc(
     'quotes',

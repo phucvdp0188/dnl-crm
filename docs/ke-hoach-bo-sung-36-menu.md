@@ -95,7 +95,7 @@ Không phiên nào chặn chuyển hẳn: K22–K27 tạm làm tay, K28–K31 l�
 | Lát d, e | Zalo lõi, gửi khách, `trao_doi` (24, 10) | cần quyền quản trị OA |
 | Lát f | Email khách theo công việc (16, 34) | |
 | Lát g | Web tích hợp: cài đặt, trao đổi, hộp chưa liên kết (24, 34) | |
-| K34 | **Khách sắp mất Zalo** (06): API + web | sau lát d; chờ bản mã mới (C1); làm sau |
+| K34 | **Khách sắp mất Zalo** (06): API + web | đã làm: S110 (API), S121 (web) |
 | K35 | **Chiến dịch ZNS** (07): domain, API, web (2–3 PR) | sau lát e; chờ bản mã mới (C1), cần C17; làm sau. Đụng Q14 S7-M3 (ZNS chỉ dự phòng) |
 | Lát h | Chuyển hẳn | sau cùng |
 
@@ -253,7 +253,7 @@ Sau merge (chủ dự án):
 - [ ] File hỏng, sai khách, nhập lại không ghi trùng.
 
 **K34 – Khách sắp mất Zalo**
-- [ ] Một người thuộc hai DN chỉ một dòng; khách phản hồi thì hạn làm mới và dòng rời danh sách.
+- [x] Một người thuộc hai DN chỉ một dòng; khách phản hồi thì hạn làm mới và dòng rời danh sách.
 
 **K35 – Chiến dịch ZNS**
 - [ ] Người từ chối bị loại; vượt trần bị chặn; đổi danh sách sau duyệt không được gửi; chỉ kênh giả.

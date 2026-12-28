@@ -59,6 +59,7 @@ const TRANG: [ten: string, duong: string, tieuDe: string][] = [
   ['cài đặt Website', '/settings/website', 'Website'],
   ['tin đi', '/settings/outbox', 'Tin đi'],
   ['Zalo chờ gán', '/zalo-inbox', 'Zalo chờ gán'],
+  ['khách sắp mất Zalo', '/zalo-expiring', 'Khách sắp mất Zalo'],
   ['hướng dẫn', '/help', 'Hướng dẫn'],
   ['sức khỏe hệ thống', '/system-health', 'Sức khỏe hệ thống'],
   ['khảo sát', '/surveys', 'Khảo sát hài lòng'],
