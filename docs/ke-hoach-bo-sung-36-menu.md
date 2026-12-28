@@ -274,7 +274,7 @@ Lát c–h dùng điều kiện nghiệm thu ở `s07-m3-ke-hoach.md` mục 3.
 | C8 | Giữ cách đánh số của hệ cũ. Văn bản đã gửi muốn sửa thì tạo phiên bản mới; bản đã ký thì khóa, thay đổi bằng phụ lục. Chủ dự án gom mẫu đang dùng thật, xóa hết thông tin khách, để ngoài repo (K14). |
 | C13 | Golden test KPI dùng cấu hình lương mặc định của mã cũ (`Kpi.js:l3p_mau_`) và nhân viên giả, chạy công thức cũ lấy kết quả chuẩn. Chỉ chứng minh tính giống mã cũ; trước khi dùng thật DNL đối chiếu một kỳ (K25). |
 | C15 | Bỏ K32. Mật khẩu thuế, BHXH lưu trong trình quản lý mật khẩu, không đưa vào app. |
-| C17 | Chiến dịch ZNS quảng bá (tốn phí): **có làm** (chủ dự án, 2026-12-26): công ty có dùng, làm ở K35 sau K34. Ngân sách mặc định như hệ cũ **1.000.000 đ/tháng**, sửa được. Việc sửa Q14 S7-M3 (ZNS chỉ dự phòng) làm cùng K35. |
+| C17 | Chiến dịch ZNS quảng bá (tốn phí): **có làm** (chủ dự án, 2026-12-26): công ty có dùng, làm ở K35 sau K34. Ngân sách mặc định như hệ cũ **1.000.000 đ/tháng**, sửa được (đổi 2026-12-28, S129: mặc định **0**, không chi cho tới khi đặt). Việc sửa Q14 S7-M3 (ZNS chỉ dự phòng) làm cùng K35. |
 | C20 | Theo bảng "Phạm vi chuyển hẳn" ở mục 2 (sửa 2026-12-24: K18–K21 bắt buộc). |
 | C21 | Sau khi gộp màn khóa sổ vào "Nhập liệu PMKT" (K07), tài khoản mảng Pháp lý **không còn xem, khóa hay mở khóa sổ** trên web: **chấp nhận** (chủ dự án, 2026-12-16; PR #92). |
 | C22 | Menu 06 "Khách sắp mất Zalo": **một dòng mỗi người liên hệ**, liệt kê các doanh nghiệp của người đó trong dòng, không tách theo cặp người–doanh nghiệp như hệ cũ (chủ dự án, 2026-12-26). |

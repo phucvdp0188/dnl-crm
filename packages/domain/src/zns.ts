@@ -4,6 +4,8 @@
  *
  * Cố ý khác hệ cũ (chủ dự án duyệt plan K35a, `docs/handover/S118.md`):
  * - ngân sách tiền bằng 0 là **không chi** (hệ cũ: không giới hạn);
+ * - bốn ô tiền mặc định 0 (chủ dự án, 2026-12-28; hệ cũ 1.000.000 / 300.000 / 700.000 / 100.000): chưa đặt ngân sách
+ *   thì không chi;
  * - mẫu chưa có đơn giá bị chặn (hệ cũ: gửi và tính 0 đ);
  * - tin đang chờ và tin không rõ kết quả tính như đã chi;
  * - tin OA miễn phí không tính vào giới hạn tin mỗi khách;
@@ -46,12 +48,12 @@ export interface CauHinhZns {
   readonly loai_mau: Readonly<Record<string, MauTheoLoai>>;
 }
 
-/** `ZNS_MD`. */
+/** `ZNS_MD`, trừ bốn ô tiền bằng 0. */
 export const CAU_HINH_ZNS_MAC_DINH: CauHinhZns = {
-  ngan_sach: 1_000_000,
-  tu_dong: 300_000,
-  chien_dich: 700_000,
-  tran_ngay: 100_000,
+  ngan_sach: 0,
+  tu_dong: 0,
+  chien_dich: 0,
+  tran_ngay: 0,
   canh_bao: 80,
   vuot_gap: false,
   toi_da_khach: 4,

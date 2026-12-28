@@ -168,9 +168,9 @@ Phải in `production`, `tat`, `tat`. Từ máy Windows:
 curl.exe -i --ssl-no-revoke https://crm.mocongty.net/v1/health/ready
 ```
 
-**Đặt ngân sách ZNS về 0.** Mã mặc định ngân sách 1.000.000 đ/tháng, không phải 0. Đăng nhập → Cài đặt → ZNS: đặt
-`Ngân sách tháng`, `Phần cho tin tự động`, `Phần cho chiến dịch`, `Trần chi mỗi ngày` đều bằng **0**, để trống ô
-"Bật vòng gửi chiến dịch", bấm **Lưu cài đặt ZNS**. Ô tiền bằng 0 là không chi.
+**Kiểm ngân sách ZNS.** Đăng nhập → Cài đặt → ZNS: `Ngân sách tháng`, `Phần cho tin tự động`, `Phần cho chiến dịch`,
+`Trần chi mỗi ngày` đều đang là **0** (mặc định, không phải đặt tay) và ô "Bật vòng gửi chiến dịch" trống. Ô tiền bằng 0
+là không chi.
 
 Job hằng ngày **không** bật timer (bật ở bước J1 của `runbook-cutover.md`); mọi công tắc job, nhắc nợ, giữ kết nối Zalo
 mặc định tắt.
@@ -360,9 +360,8 @@ docker compose -f compose.production.yaml --profile etl run --rm migrate verify 
 docker compose -f compose.production.yaml exec api node dist/cli.js seed-he-thong-tk && docker compose -f compose.production.yaml exec -T postgres psql -U dnl -d dnl_crm -c 'drop schema if exists staging cascade;'
 ```
 
-4. **Đặt lại ngân sách ZNS về 0** (mục 3.3): `load` chép các cài đặt `ZNS_*` của hệ cũ sang.
-5. Đối chiếu ([`runbook-cutover.md`](runbook-cutover.md) mục 5) và so KPI, lương với hệ cũ. Không chốt phiếu chi, không gửi gì.
-6. Xong: làm lại **mục 8**, xóa `etl-data` (`sudo rm -rf /opt/dnl-crm/etl-data/*`), bật lại timer
+4. Đối chiếu ([`runbook-cutover.md`](runbook-cutover.md) mục 5) và so KPI, lương với hệ cũ. Không chốt phiếu chi, không gửi gì.
+5. Xong: làm lại **mục 8**, xóa `etl-data` (`sudo rm -rf /opt/dnl-crm/etl-data/*`), bật lại timer
    (`sudo systemctl enable --now dnl-backup.timer`).
 
 Lần nạp chuyển hẳn làm lại từ đầu theo `runbook-cutover.md`; không dùng tiếp database nạp thử (dữ liệu đã cũ, và nạp đè

@@ -34,6 +34,13 @@ const vectors: any[] = readFileSync(
   .map((l) => JSON.parse(l));
 const theo = (ham: string) => vectors.filter((v) => v.ham === ham);
 
+/** Mặc định tiền của hệ cũ. Hệ mới mặc định 0 (cố ý khác), nên golden tự khai để so đúng quy tắc. */
+const TIEN_HE_CU = {
+  ZNS_NganSach: 1_000_000,
+  ZNS_TuDong: 300_000,
+  ZNS_ChienDich: 700_000,
+  ZNS_TranNgay: 100_000,
+};
 const HOM_NAY = '2026-12-26';
 const luc = (v: any) => new Date(`${HOM_NAY}T${v.gio}:00+07:00`);
 const thoi_diem = (s: string) => new Date(`${s.replace(' ', 'T')}+07:00`);
@@ -51,7 +58,7 @@ const tin = (g: any): TinZns => ({
 
 describe('golden: kiểm trước mỗi tin (zns_allow_)', () => {
   it.each(theo('zns_allow_'))('$id', (v) => {
-    const cau_hinh = doc_cau_hinh_zns(v.du_lieu.CaiDat);
+    const cau_hinh = doc_cau_hinh_zns({ ...TIEN_HE_CU, ...v.du_lieu.CaiDat });
     const ds = v.du_lieu.ZNS_Gui.map(tin);
     const m = v.du_lieu.ZNS_Mau.find((x: any) => x.TemplateID === v.args.tid);
     const r = kiem_gui_zns({
@@ -85,7 +92,7 @@ describe('golden: đã dùng và cảnh báo', () => {
   });
 
   it.each(theo('zns_warn_'))('$id', (v) => {
-    const c = doc_cau_hinh_zns({});
+    const c = doc_cau_hinh_zns(TIEN_HE_CU);
     const cb = muc_canh_bao_zns(v.args.dung, c, v.args.da_bao);
     expect(cb && thong_bao_canh_bao_zns(cb, v.args.dung, c.ngan_sach, '2026-12')).toEqual(
       v.ket_qua,

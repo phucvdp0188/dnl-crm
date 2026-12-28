@@ -121,7 +121,7 @@ Ghi giờ bắt đầu và kết thúc từng bước vào biên bản. Dừng n
 | 5 | CDA | 4, C4 | Gỡ trigger `chayHangNgay` | Trang Triggers không còn hàm này | Chạy `caiDatTrigger` |
 | 6 | CDA | 5 | Tạo bản sao mới **sau khi đóng băng**, tải `.xlsx` về `E:\Home_PC\dnl-data\raw\<ngày>\`, đặt `seq.csv` cạnh file | File có cả sheet `_LT` nếu có | — |
 | 7 | CDA | 6 | `extract`, thay `CH_PhanQuyen.csv`, `transform` (mục 4.1) | 0 lỗi mức `loi`; đã đọc `issues.jsonl` | Sửa rồi chạy lại |
-| 8 | VH | 7 | Chép `extract` và `transform` lên production (kênh mã hóa), `load`. Ngay sau đó đặt bốn ô tiền ở Cài đặt → ZNS về **0** (`load` chép `ZNS_*` của hệ cũ) | In `Load xong` | Dựng lại database trắng |
+| 8 | VH | 7 | Chép `extract` và `transform` lên production (kênh mã hóa), `load`. Kiểm bốn ô tiền ở Cài đặt → ZNS đang là **0** (`load` không chuyển ngân sách ZNS) | In `Load xong` | Dựng lại database trắng |
 | 9 | VH | 8 | `verify`, rồi `seed-he-thong-tk`, xóa schema `staging` | `Verify PASS` (mục `cai_dat` PASS) | Như bước 8 |
 | 10 | VH + CDA | 9 | Nhập tay các cài đặt ở mục 4.3 | Đọc lại trên màn cài đặt, khớp bảng | Sửa lại |
 | 10a | VH + CDA | 9 | Nạp bộ mẫu văn bản (mục 4.4): xem trước, CDA quyết có `--ghi-de` không, rồi chạy | Không có lỗi; Cài đặt → Mẫu văn bản đúng ý | Xóa hoặc sửa mẫu trong app |
@@ -248,6 +248,7 @@ ETL chỉ chuyển khóa trong `tools/migrate/src/mapping/cai-dat.ts` (G2). Ché
 | `ZaloSoNgay`, `ZaloAnToanGio`, `ZaloUuTienSau`, `ZaloKhGioTu`, `ZaloKhGioDen` | Theo mã; ưu tiên 3; 08:00–20:00 | Cài đặt → Zalo | |
 | `ZaloGiuKetNoi` (hệ cũ mặc định **bật**) | Tắt | Cài đặt → Zalo, ở bước J2 | |
 | `ZaloZNS_Template`, `ZaloZNS_DuLieu` | Trống (không gửi ZNS) | Cài đặt → Zalo, chỉ sau khi thử mẫu (V10) | |
+| `ZNS_NganSach`, `ZNS_TuDong`, `ZNS_ChienDich`, `ZNS_TranNgay` | 0 (không chi) | Cài đặt → ZNS, chỉ khi quyết định bật ZNS | |
 | `EmailCV_ToiDaThang`, `EmailCV_CachNgay`, `EmailCV_TuDongMoiNgay`, `EmailCV_GiuLai` | 3, 3, 40, 20 | Cài đặt → Email khách | |
 | `EmailDuTru` | 30 | Cài đặt → Email | |
 | `KhGiayPhep_SoNgay` | 30 | Không có màn: SQL như mục 4.2 | |

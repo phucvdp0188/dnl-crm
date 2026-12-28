@@ -1,7 +1,7 @@
 /** K35: phần cố ý khác hệ cũ và phần hệ cũ không có (golden ở `zns.golden.test.ts`). */
 import { describe, expect, it } from 'vitest';
 import {
-  CAU_HINH_ZNS_MAC_DINH as MD,
+  CAU_HINH_ZNS_MAC_DINH as MAC_DINH,
   chien_dich_xong,
   da_dung_zns,
   doc_cau_hinh_zns,
@@ -22,6 +22,14 @@ import {
   type TinZns,
 } from './zns.js';
 
+/** Cấu hình đã đặt ngân sách; mặc định là 0 (không chi). */
+const MD = {
+  ...MAC_DINH,
+  ngan_sach: 1_000_000,
+  tu_dong: 300_000,
+  chien_dich: 700_000,
+  tran_ngay: 100_000,
+};
 const NOW = new Date('2026-12-26T10:00:00+07:00');
 const CHUA_DUNG = { thang: 0, tu_dong: 0, chien_dich: 0, ngay: 0, so_tin: 0 };
 const tin = (o: Partial<TinZns> = {}): TinZns => ({
@@ -52,9 +60,20 @@ const ly_do = (o: Partial<DauVaoKiemZns>) => {
 };
 
 describe('cấu hình', () => {
-  it('thiếu hoặc rỗng lấy mặc định của hệ cũ', () => {
-    expect(doc_cau_hinh_zns({})).toEqual(MD);
-    expect(doc_cau_hinh_zns({ ZNS_NganSach: ' ' }).ngan_sach).toBe(1_000_000);
+  it('thiếu hoặc rỗng lấy mặc định, bốn ô tiền bằng 0', () => {
+    expect(doc_cau_hinh_zns({})).toEqual(MAC_DINH);
+    expect(doc_cau_hinh_zns({ ZNS_NganSach: ' ' }).ngan_sach).toBe(0);
+    expect(MAC_DINH).toMatchObject({ ngan_sach: 0, tu_dong: 0, chien_dich: 0, tran_ngay: 0 });
+  });
+
+  it('chưa ai đặt ngân sách thì không chi, cả tự động lẫn chiến dịch', () => {
+    const cau_hinh = doc_cau_hinh_zns({});
+    for (const nguon of ['tu_dong', 'chien_dich'] as const) {
+      expect(ly_do({ nguon, cau_hinh })).toBe('het_ngan_sach_thang');
+    }
+    expect(() =>
+      kiem_ngan_sach_duyet({ so_tin_zns: 1, don_gia: 300, cau_hinh, da_dung: CHUA_DUNG }),
+    ).toThrow();
   });
 
   it('không đọc được hoặc âm thì thành 0 (không chi)', () => {
