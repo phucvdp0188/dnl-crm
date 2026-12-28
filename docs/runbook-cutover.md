@@ -1,11 +1,12 @@
 # Runbook chuyển hẳn và quay lui
 
 > Bản nháp S11 (2026-12-11) theo ADR-005 mục 4–5 và `KE_HOACH_DNL_CRM.md` mục 5.3; cập nhật ở S69 (2026-12-23) theo mã tại
-> `b4aceaa` (email, website, Zalo; migration `0029`). **Chưa diễn tập lần nào.**
+> `b4aceaa` (email, website, Zalo; migration `0029`); cập nhật ở S128 (2026-12-28, môi trường production). **Chưa diễn tập lần nào.**
 > Đã thử trên máy dev (S11, dữ liệu giả): `fake` → `extract` → thay `CH_PhanQuyen.csv` → `transform` → `load` →
 > `verify --mau 100` → `seed-he-thong-tk`, câu SQL xem công tắc và khối lệnh xuất ở mục 7.3. **Chưa thử:** các lệnh
 > `docker compose` production, câu SQL ghi cài đặt ở mục 4.2–4.3, các bước trên hệ cũ, website thật, Zalo thật, thư thật tới khách.
-> Phạm vi tab nào được chuyển: [`ra-tab-cu.md`](ra-tab-cu.md). Cài đặt máy chủ: [`runbook-staging.md`](runbook-staging.md).
+> Phạm vi tab nào được chuyển: [`ra-tab-cu.md`](ra-tab-cu.md). Cài đặt máy chủ: [`runbook-production.md`](runbook-production.md)
+> (chuyển VPS staging thành production, sao lưu, thử gửi), [`runbook-staging.md`](runbook-staging.md).
 > Câu hỏi ở mục 1 là quyết định của chủ dự án; runbook không tự chốt. Chỗ ghi "đề xuất" chỉ là đề xuất.
 >
 > Dữ liệu thật chỉ do chủ dự án (hoặc người được giao) xử lý. **Phiên Claude không đọc dữ liệu thật, không chạm hệ cũ,
@@ -22,7 +23,7 @@ chưa chốt); chuyển từng module thì ETL chưa làm được (B2).
 
 | # | Thiếu | Hệ quả | Cần làm | Ai |
 |---|---|---|---|---|
-| B1 | Chưa có môi trường production (compose, tên miền, timer job, sao lưu vùng khác). `compose.staging.yaml` đặt cứng `MOI_TRUONG=staging` nên không gửi thư thật, không nối OA thật được; staging **cấm dữ liệu thật** | Không có nơi để chuyển tới | C2, rồi một phiên hạ tầng (mục 9) | CDA + Phiên |
+| B1 | Có mã và runbook (S128: `compose.production.yaml`, `ops/production/`, [`runbook-production.md`](runbook-production.md)), **chưa chạy trên VPS** | Không có nơi để chuyển tới cho đến khi làm runbook | `runbook-production.md` mục 1–4, 8 | CDA |
 | B2 | `load` luôn nạp **mọi bảng** và ghi đè theo `code` | Nạp lại sẽ đè dữ liệu đã sửa trên hệ mới | C1. Nếu chuyển từng module: thêm tùy chọn chọn module cho `load` | CDA |
 | B3 | Lệnh `export-since` chưa cài đặt | Quay lui phải xuất bằng SQL (mục 7.3) và nhập tay | Làm lệnh, hoặc chấp nhận SQL | CDA |
 | B4 | Email: **mã đã xong** (lát a, b, f), chưa gửi thật lần nào từ hệ mới tới khách. CDA báo đã tạo Resend và DNS (2026-12-23); khóa SMTP, SPF/DKIM/DMARC và thư thử **chưa kiểm** | Không nhắc nợ, không gửi khách | Mục 9; thư thử trên staging (`runbook-staging.md` mục 17) | CDA |
@@ -40,7 +41,7 @@ chưa chốt); chuyển từng module thì ETL chưa làm được (B2).
 | Câu | Nội dung | Trạng thái | Chặn |
 |---|---|---|---|
 | C1 | Chuyển một lần hay từng module? ADR-005 ghi từng module, nhưng xem B2. Đề xuất: **một lần** | Mở | Toàn bộ |
-| C2 | Production chạy ở đâu, tên miền nào, ai quản trị (ai là VH)? ADR-002 đề xuất một VM riêng | Mở | B1 |
+| C2 | Production chạy ở đâu, tên miền nào, ai quản trị? | **Đã chốt 2026-12-28:** VPS staging hiện tại (4 vCPU / 8 GB), **thay hẳn staging**, `crm.mocongty.net`, chủ dự án vận hành (ADR-002 bổ sung) | — |
 | C3 | Đóng băng hệ cũ: (a) tắt bản triển khai web app: chặn mọi đường ghi, không ai xem app cũ (vẫn xem Sheet); **form website cũng lỗi** tới khi đổi URL; (b) khóa quyền ghi trong `CH_PhanQuyen`: còn xem được, nhưng **Admin vẫn ghi được** (`Auth.js:can_`), trang công khai và form website vẫn ghi vào Sheet cũ | Mở | T0 |
 | C4 | Gỡ trigger `chayHangNgay` thì mất mọi bước của hệ cũ, gồm phần hệ mới chưa có (khảo sát, cam kết dự án, thư tổng hợp cho nhân viên, sao lưu trữ). Chấp nhận nhắc tay? | Mở | T0 |
 | C5 | Bật job tự động nào, từ ngày nào (mục 4.2)? | Mở | T+ |
@@ -89,7 +90,7 @@ Riêng từng đợt tích hợp (không chặn T0; chưa đạt thì hoãn đ�
 | T3 | CDA | — | Chép giá trị các cài đặt **không được ETL chuyển** (bảng mục 4.3) từ màn cài đặt hệ cũ. Không chép khóa, token, mật khẩu | Bảng 4.3 đã điền | — |
 | T4 | CDA | V3 | Lấy `seq.csv` (`khoa,gia_tri`). Không lấy được thì ghi vào biên bản | File, hoặc ghi chú | — |
 | T5 | CDA | C2 | Tài khoản, DNS, khóa theo mục 9 | Mục 9 đủ | — |
-| T6 | VH | B1 | Dựng database production **trắng**: `migrate` (đến `0029`), rồi `seed`. **Không tạo tài khoản hay bản ghi nào trước khi nạp**, kể cả mẫu văn bản bằng `nap-mau-van-ban` (trùng mã làm `load` dừng). Env: `EMAIL_CHE_DO=tat`, `ZALO_CHE_DO=tat`, `WEB_KET_NOI_KHOA` trống; timer `jobs:daily` tắt | API healthy; `GET /v1/health/ready` đạt | Xóa database, làm lại |
+| T6 | VH | B1 | Database production **trắng** (`runbook-production.md` mục 8): `migrate`, rồi `seed`. **Không tạo tài khoản hay bản ghi nào trước khi nạp**, kể cả mẫu văn bản bằng `nap-mau-van-ban` (trùng mã làm `load` dừng). Env: `EMAIL_CHE_DO=tat`, `ZALO_CHE_DO=tat`, `WEB_KET_NOI_KHOA` trống; timer `jobs:daily` tắt | API healthy; `GET /v1/health/ready` đạt | Xóa database, làm lại |
 | T7 | VH | T6 | Sao lưu production và **khôi phục thử** | Khôi phục được | — |
 | T8 | Phiên | M4 | Việc mã hoặc tài liệu còn lại theo quyết định ở mục 1 | PR merge, CI xanh, VH build đúng commit | Giữ commit trước |
 | T9 | CDA | C11 | Báo nhân viên (và khách nếu cần) giờ ngừng, giờ mở | Đã gửi | Gửi tin hoãn |
@@ -120,7 +121,7 @@ Ghi giờ bắt đầu và kết thúc từng bước vào biên bản. Dừng n
 | 5 | CDA | 4, C4 | Gỡ trigger `chayHangNgay` | Trang Triggers không còn hàm này | Chạy `caiDatTrigger` |
 | 6 | CDA | 5 | Tạo bản sao mới **sau khi đóng băng**, tải `.xlsx` về `E:\Home_PC\dnl-data\raw\<ngày>\`, đặt `seq.csv` cạnh file | File có cả sheet `_LT` nếu có | — |
 | 7 | CDA | 6 | `extract`, thay `CH_PhanQuyen.csv`, `transform` (mục 4.1) | 0 lỗi mức `loi`; đã đọc `issues.jsonl` | Sửa rồi chạy lại |
-| 8 | VH | 7 | Chép `extract` và `transform` lên production (kênh mã hóa), `load` | In `Load xong` | Dựng lại database trắng |
+| 8 | VH | 7 | Chép `extract` và `transform` lên production (kênh mã hóa), `load`. Ngay sau đó đặt bốn ô tiền ở Cài đặt → ZNS về **0** (`load` chép `ZNS_*` của hệ cũ) | In `Load xong` | Dựng lại database trắng |
 | 9 | VH | 8 | `verify`, rồi `seed-he-thong-tk`, xóa schema `staging` | `Verify PASS` (mục `cai_dat` PASS) | Như bước 8 |
 | 10 | VH + CDA | 9 | Nhập tay các cài đặt ở mục 4.3 | Đọc lại trên màn cài đặt, khớp bảng | Sửa lại |
 | 10a | VH + CDA | 9 | Nạp bộ mẫu văn bản (mục 4.4): xem trước, CDA quyết có `--ghi-de` không, rồi chạy | Không có lỗi; Cài đặt → Mẫu văn bản đúng ý | Xóa hoặc sửa mẫu trong app |
@@ -181,7 +182,7 @@ Copy-Item E:\Home_PC\dnl-data\raw\<ngày>\CH_PhanQuyen.csv E:\Home_PC\dnl-data\r
 pnpm --filter @dnl/migrate start transform --in E:\Home_PC\dnl-data\raw\<ngày>\extract --out E:\Home_PC\dnl-data\raw\<ngày>\transform --cho-phep-du-lieu-that
 ```
 
-Bước 8–9, trên production. `<compose>` là file compose của production (B1, chưa có); dữ liệu mount vào `/data` như staging.
+Bước 8–9, trên production. `<compose>` là `compose.production.yaml`; dữ liệu đặt ở `/opt/dnl-crm/etl-data`, mount vào `/data`.
 
 ```bash
 docker compose -f <compose> --profile etl run --rm migrate load --in /data/transform --nguon /data/extract --cho-phep-du-lieu-that
@@ -293,16 +294,18 @@ Dòng "Mã mới" làm **sau cùng**, ngay trước Go.
 
 ## 6. Diễn tập (bắt buộc, ít nhất một lần)
 
-Trên staging, **chỉ dữ liệu ẩn danh**:
+Staging không còn (C2). Diễn tập trên production **lúc còn trống, trước mục 9 của `runbook-production.md`**, **chỉ dữ liệu ẩn
+danh**, `EMAIL_CHE_DO=tat`, `ZALO_CHE_DO=tat`; xong thì xóa về trắng (`runbook-production.md` mục 8). Chỗ ghi "staging"
+trong bảng đọc là production đang trống:
 
 | # | Ai | Việc | Đạt khi |
 |---|---|---|---|
 | D1 | CDA | Xuất `.xlsx` mới, `extract` → `anonymize` → `transform` (`runbook-staging.md` mục 7.1). Sau `verify`, xóa schema `staging` và thư mục `etl-data` | 0 lỗi `loi` |
 | D2 | VH | Sao lưu database staging (mục 9 của runbook staging), tạo database trắng, `migrate`, `seed` | Sao lưu giải mã được |
 | D3 | VH + CDA | Bước 8–11 (không cần cờ `--cho-phep-du-lieu-that`), mục 4.3, mục 5, J1, bật thử một công tắc (mục 4.2) rồi tắt | `verify` PASS trước khi bật |
-| D4 | VH | Website: `WEB_KET_NOI_KHOA` riêng của staging; `web:ky-thu ping`, `lead`, `woo`, `track`. **Không** trỏ website thật vào staging | Cơ hội giả, thông báo đến người nhận |
-| D5 | VH + CDA | Email: `EMAIL_CHE_DO=danh_sach` (mọi thư chuyển về hộp CDA), thư thử và một thư công việc | SPF, DKIM, DMARC `PASS` |
-| D6 | CDA | Zalo: staging **không nối OA thật** và hiện **không chạy được chế độ `gia`** (G8). Đọc to đợt Zalo và Z6 trên giấy; có OA thử nghiệm thì tập trên một môi trường không phải staging | Ghi rõ trong biên bản |
+| D4 | VH | Website: `WEB_KET_NOI_KHOA` tạm (bỏ sau diễn tập); `web:ky-thu ping`. **Không** trỏ website thật | `{"ok":true,…}` |
+| D5 | VH + CDA | Email: `EMAIL_CHE_DO=danh_sach` (mọi thư về hộp CDA), thư thử và một thư công việc (`runbook-production.md` mục 6), rồi `tat` | SPF, DKIM, DMARC `PASS` |
+| D6 | CDA | Zalo: đã thử riêng ở `runbook-production.md` mục 7. Đọc to đợt Zalo và Z6 trên giấy | Ghi rõ trong biên bản |
 | D7 | CDA + VH | Tạo vài bản ghi trên hệ mới, rồi làm mục 7 (bước trên hệ cũ đọc to và đánh dấu) | Xuất được dữ liệu phát sinh |
 
 Điền biên bản vào `docs/rehearsal-NN.md`:
@@ -341,7 +344,7 @@ sudo systemctl disable --now dnl-jobs-daily.timer
 docker compose -f <compose> stop web api
 ```
 
-(Tên timer theo staging; production đặt khi làm B1.)
+(Unit production cùng tên, ở `ops/production/`.)
 
 ### 7.2 Mở lại hệ cũ (CDA)
 
@@ -404,9 +407,9 @@ Chỉ ghi **tên** biến. Giá trị do CDA hoặc VH tự điền trên máy c
 
 | Việc | Chi tiết | Ai |
 |---|---|---|
-| Máy chủ production | VM riêng, Docker; compose production (không đặt `MOI_TRUONG=staging`), timer `jobs:daily` và sao lưu | CDA + Phiên + VH |
+| Máy chủ production | VPS staging hiện tại, thay hẳn (C2); `compose.production.yaml`, `ops/production/`, [`runbook-production.md`](runbook-production.md) | CDA |
 | DNS và TLS | Bản ghi A cho hostname production; TLS qua Caddy. `WEB_BASE_URL`, `CORS_ORIGINS` = `https://<hostname>` | CDA |
-| Bí mật riêng của production | `POSTGRES_PASSWORD`, `DATABASE_URL`, `REDIS_PASSWORD`, `REDIS_URL`, `JWT_ACCESS_SECRET`; passphrase sao lưu cất nơi khác bản dump | VH |
+| Bí mật riêng của production (`.env.production`) | `POSTGRES_PASSWORD`, `DATABASE_URL`, `REDIS_PASSWORD`, `REDIS_URL`, `JWT_ACCESS_SECRET`; passphrase sao lưu cất nơi khác bản dump | VH |
 | Sao lưu vùng khác | `BACKUP_RCLONE_REMOTE`, 30 bản ngày + 12 bản tháng (ADR-002); diễn tập khôi phục mỗi tháng | VH |
 | Kho file R2 | Bucket và token riêng, `FILE_S3_*`, CORS cho hostname production. **Chưa đưa file khách thật** khi chưa có ý kiến pháp lý ([`ghi-chu-phap-ly-r2.md`](ghi-chu-phap-ly-r2.md)) | CDA |
 | Email (CDA báo đã tạo Resend + DNS; khóa SMTP, thư thử **chưa kiểm**) | Tài khoản Resend, gói đủ ngày cao điểm (miễn phí 100 thư/ngày), tên miền gửi `Verified`, TXT `_dmarc`, khóa riêng production; `EMAIL_*`, `SMTP_*`; hộp `EMAIL_REPLY_TO` có người đọc | CDA |

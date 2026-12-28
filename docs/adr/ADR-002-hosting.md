@@ -36,3 +36,23 @@
 ## Mở
 - Nhà cung cấp cụ thể và chi phí thực tế: chốt ở S1.
 - Tài khoản Apple Developer và Google Play: mở trước P6-B.
+
+## Bổ sung 2026-12-28 (S128): production trên VPS staging
+
+Chủ dự án chốt (C2 của `docs/runbook-cutover.md`), khác bảng môi trường ở trên:
+
+- Production đặt trên VPS đang làm staging (4 vCPU / 8 GB / 55 GB), hostname `crm.mocongty.net`, Postgres trong Compose
+  (không managed). **Staging bị thay hẳn**, không chạy song song.
+- Môi trường còn lại: dev (dữ liệu giả hoặc ẩn danh) và production.
+- Sao lưu giữ nguyên yêu cầu: `pg_dump` mã hóa hằng ngày sang vùng khác, 30 bản ngày + 12 bản tháng, khôi phục thử mỗi tháng.
+  Không có PITR: mất tối đa một ngày dữ liệu.
+- Trước khi chuyển hẳn, được **nạp thử dữ liệu thật** vào production để nghiệm thu và đối chiếu KPI, lương, với mọi kênh
+  gửi và job tắt, rồi xóa về trắng (`docs/runbook-production.md` mục 9). Đây là ngoại lệ của câu "production chỉ có dữ
+  liệu thật sau khi chuyển hẳn".
+- Chưa đưa file khách thật lên R2 khi chưa có ý kiến pháp lý.
+
+Hệ quả:
+
+- Không còn nơi thử bản mới, migration và diễn tập trên hạ tầng thật: dựa vào CI, máy dev, sao lưu trước khi nâng cấp.
+- Diễn tập chuyển dữ liệu làm trên production lúc còn trống.
+- Vẫn là một điểm lỗi duy nhất. Muốn có lại staging: thêm một VM nhỏ, dùng `compose.staging.yaml` còn trong repo.

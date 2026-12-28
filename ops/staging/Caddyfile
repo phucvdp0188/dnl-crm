@@ -1,4 +1,4 @@
-# Reverse proxy cho staging. Một hostname duy nhất cho cả web và API:
+# Reverse proxy dùng chung cho staging và production (compose truyền hostname qua APP_HOST). Một hostname duy nhất cho cả web và API:
 #   /v1/*  -> api:3001  (NestJS đặt global prefix `v1`, nên không strip gì)
 #   còn lại -> web:3000 (Next.js standalone)
 #
@@ -6,7 +6,7 @@
 # (SameSite=Lax) vẫn cùng site.
 #
 # Caddy tự xin và tự gia hạn chứng chỉ Let's Encrypt. Điều kiện:
-#   - bản ghi DNS A của {$STAGING_HOST} đã trỏ về IP máy này;
+#   - bản ghi DNS A của {$APP_HOST} đã trỏ về IP máy này;
 #   - cổng 80 và 443 mở ra Internet (ufw allow 80,443).
 # Che bí mật (link công khai gửi khách: ai có token là mở được) và dữ liệu cá nhân trong log. Dùng cho MỌI logger:
 # log truy cập của site và log mặc định (lỗi proxy, 502… cũng ghi nguyên request).
@@ -40,7 +40,7 @@
 	}
 }
 
-{$STAGING_HOST} {
+{$APP_HOST} {
 	encode zstd gzip
 
 	header {
