@@ -2504,3 +2504,29 @@ fieldset.dong-cau-hinh {
     grid-column: 1;
   }
 }
+
+/* Tổng quan T1 (S119): ô số của kỳ có mũi tên và đường xu hướng. */
+.so-dau .co-xu-huong {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 38px;
+}
+
+.xu-huong {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 30px;
+  color: var(--pri);
+}
+
+.xu-huong-nen {
+  fill: currentColor;
+  opacity: 0.12;
+}
+
+.xu-huong-net {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}

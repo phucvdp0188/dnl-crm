@@ -2,9 +2,11 @@
 
 /** Thẻ chỉ số tức thời của Tổng quan: gom nhóm, bấm mở danh sách đúng bộ lọc. Khóa thiếu (thiếu quyền) thì ẩn. */
 import Link from 'next/link';
+import { DuongXuHuong } from '../../components/duong-xu-huong';
 import { The } from '../../components/ui';
 import type { S } from '../../lib/kieu';
-import { duongDanThe } from './bo-loc';
+import { duongDanThe, huongDoi, nhanPhanTram } from './bo-loc';
+import type { PhiTheoKy } from './khoi';
 import { tien_gon } from './quy-tac';
 
 type The_ = S['OverviewCard'];
@@ -84,13 +86,25 @@ const NHOM: { ten: string; the: Dinh[] }[] = [
   },
 ];
 
-/** Bốn thẻ nổi lên đầu trang; thẻ thiếu quyền (API không trả) thì lấy thẻ dự phòng. */
+/**
+ * Thẻ tức thời nổi lên đầu trang. Có số liệu doanh thu thì chỉ cần hai thẻ, hai ô còn lại là doanh thu và
+ * tiền thu của kỳ; không có (thiếu quyền) thì đủ bốn thẻ tức thời. Thẻ thiếu quyền lấy thẻ dự phòng.
+ */
 const UU_TIEN = ['viec_qua_han', 'cong_no_con_lai', 'cong_no_qua_han', 'bc_cho_toi_duyet'];
 const DU_PHONG = ['viec_hom_nay', 'tin_chua_doc', 'bc_tra_ve'];
 
-function khoaDau(the: Record<string, The_>): string[] {
-  const ds = UU_TIEN.filter((k) => the[k]);
-  for (const k of DU_PHONG) if (ds.length < UU_TIEN.length && the[k]) ds.push(k);
+type KetQua = S['OverviewKetQua'];
+const coKy = (kq: KetQua | undefined): kq is KetQua =>
+  !!kq &&
+  kq.doanh_thu !== null &&
+  kq.doanh_thu !== undefined &&
+  kq.tien_thu !== null &&
+  kq.tien_thu !== undefined;
+
+function khoaDau(the: Record<string, The_>, kyDay: boolean): string[] {
+  const muc = kyDay ? 2 : UU_TIEN.length;
+  const ds = UU_TIEN.filter((k) => the[k]).slice(0, muc);
+  for (const k of DU_PHONG) if (ds.length < muc && the[k]) ds.push(k);
   return ds;
 }
 
@@ -118,23 +132,82 @@ function Mot({ d, the }: { d: Dinh; the: The_ }) {
   );
 }
 
+const MUI = { len: '▲', xuong: '▼', giu: '■' } as const;
+
+/** Ô số của kỳ: có mũi tên so với kỳ trước và đường xu hướng 6 kỳ gần nhất. */
+function MotKy({
+  ten,
+  v,
+  truoc,
+  pt,
+  xu,
+}: {
+  ten: string;
+  v: number;
+  truoc: number | null | undefined;
+  pt: number | null | undefined;
+  xu: number[];
+}) {
+  const h = huongDoi(pt);
+  return (
+    <div className="the co-xu-huong">
+      <span className="mo">{ten}</span>
+      <b>{tien_gon(v)}</b>
+      <small className={h === 'len' ? 'doi-len' : h === 'xuong' ? 'doi-xuong' : 'mo'}>
+        <span aria-hidden="true">{MUI[h]} </span>
+        {nhanPhanTram(pt)} so với kỳ trước
+        {truoc !== null && truoc !== undefined ? ` (${tien_gon(truoc)})` : ''}
+      </small>
+      <DuongXuHuong gt={xu} />
+    </div>
+  );
+}
+
 /** Dải bốn ô số lớn ở đầu trang. */
-export function TheDau({ the }: { the: Record<string, The_> }) {
-  const ds = khoaDau(the);
-  if (!ds.length) return null;
+export function TheDau({
+  the,
+  kq,
+  phi,
+}: {
+  the: Record<string, The_>;
+  kq?: KetQua;
+  phi?: PhiTheoKy | null;
+}) {
+  const ky = coKy(kq);
+  const ds = khoaDau(the, ky);
+  if (!ds.length && !ky) return null;
+  const thu = (k: 'phat_sinh' | 'da_thu') => (phi ?? []).map((p) => p[k]);
   return (
     <div className="so-lieu so-dau">
       {ds.map((k) => {
         const d = TAT_CA.find((x) => x.khoa === k)!;
         return <Mot key={k} d={d} the={the[k]!} />;
       })}
+      {ky ? (
+        <>
+          <MotKy
+            ten="Doanh thu kỳ (chưa VAT)"
+            v={kq.doanh_thu!}
+            truoc={kq.truoc.doanh_thu}
+            pt={kq.so_voi_ky_truoc['doanh_thu']}
+            xu={thu('phat_sinh')}
+          />
+          <MotKy
+            ten="Tiền thu trong kỳ"
+            v={kq.tien_thu!}
+            truoc={kq.truoc.tien_thu}
+            pt={kq.so_voi_ky_truoc['tien_thu']}
+            xu={thu('da_thu')}
+          />
+        </>
+      ) : null}
     </div>
   );
 }
 
 /** Các nhóm chỉ số còn lại, mỗi chỉ số một hàng; chỉ số bằng 0 xếp cuối và mờ đi. */
-export function CanChuY({ the }: { the: Record<string, The_> }) {
-  const dau = new Set(khoaDau(the));
+export function CanChuY({ the, kq }: { the: Record<string, The_>; kq?: KetQua }) {
+  const dau = new Set(khoaDau(the, coKy(kq)));
   return (
     <>
       {NHOM.map((n) => {
