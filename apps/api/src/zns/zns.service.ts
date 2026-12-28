@@ -27,6 +27,7 @@ import { ghiCaiDat } from '../cong-no/cau-hinh-cn.js';
 import { DB, type Db, type DbOrTx } from '../db/client.js';
 import { znsMau } from '../db/schema/index.js';
 import { docCauHinhGui } from '../tich-hop/gui-khach/cau-hinh.js';
+import { LoiZalo, type HanMucZns } from '../tich-hop/zalo/zalo-client.js';
 import { ZALO_CTX, type ZaloCtx } from '../tich-hop/zalo/zalo-ctx.js';
 import { docCauHinhZns, docDaDung, docMau, type MauRow } from '../tich-hop/zns/so-zns.js';
 import { CAI_DAT_VONG_GUI } from '../tich-hop/zns/vong-chien-dich.js';
@@ -98,13 +99,36 @@ export const viewMau = (m: MauRow) => ({
   dong_bo_luc: m.dongBoLuc?.toISOString() ?? null,
 });
 
+/** Hạn mức Zalo được nhớ tạm, như hệ cũ. */
+const NHO_HAN_MUC_MS = 10 * 60_000;
+
 @Injectable()
 export class ZnsService {
+  private hanMucNho: { luc: number; giaTri: HanMucZns } | null = null;
+
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(ZALO_CTX) private readonly zalo: ZaloCtx | null,
     private readonly audit: AuditService,
   ) {}
+
+  /** Số tin ZNS còn gửi được hôm nay. Chỉ để báo: Zalo tắt, chưa kết nối hay lỗi thì `null`. */
+  async hanMuc(actor: UserActor): Promise<{ han_muc: HanMucZns | null }> {
+    canMotTrong(actor, XEM_CAI_DAT);
+    const z = this.zalo;
+    if (!z) return { han_muc: null };
+    const nho = this.hanMucNho;
+    if (nho && Date.now() - nho.luc < NHO_HAN_MUC_MS) return { han_muc: nho.giaTri };
+    try {
+      if (!(await z.tokens.trangThai()).da_ket_noi) return { han_muc: null };
+      const giaTri = await z.tokens.goi((access) => z.client.hanMucZns(access));
+      this.hanMucNho = { luc: Date.now(), giaTri };
+      return { han_muc: giaTri };
+    } catch (e) {
+      if (!(e instanceof LoiZalo)) throw e;
+      return { han_muc: null };
+    }
+  }
 
   private async xemCaiDat(tx: DbOrTx) {
     const c = await docCauHinhZns(tx);

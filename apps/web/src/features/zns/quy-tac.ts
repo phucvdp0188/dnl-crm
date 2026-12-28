@@ -245,3 +245,64 @@ export const nhanMau = (m: S['ZnsTemplate']): string =>
   ]
     .filter(Boolean)
     .join(' · ');
+
+export type HanMuc = S['ZnsQuota']['han_muc'];
+
+export const chuHanMuc = (h: HanMuc | undefined): string =>
+  h ? `còn ${viet_tien(h.con)} / ${viet_tien(h.tong)} tin` : '—';
+
+/** `zns_cdPreview_.quotaDu`: một ngày cần gửi nhiều nhất bấy nhiêu tin. Không biết hạn mức thì không kết luận. */
+export function duHanMuc(
+  h: HanMuc | undefined,
+  zns: number,
+  lich: Lich,
+  moi_ngay: number,
+): boolean | null {
+  if (!h) return null;
+  return h.con >= (lich === 'chia_dot' && moi_ngay > 0 ? Math.min(zns, moi_ngay) : zns);
+}
+
+export function chuDuHanMuc(
+  h: HanMuc | undefined,
+  zns: number,
+  lich: Lich,
+  moi_ngay: number,
+): string {
+  const du = duHanMuc(h, zns, lich, moi_ngay);
+  if (du === null) return '—';
+  return du ? `Đủ (${chuHanMuc(h)})` : `Không đủ (${chuHanMuc(h)})`;
+}
+
+export const KENH_TIN: Record<S['ZnsMessage']['kenh'], string> = {
+  zns: 'ZNS',
+  oa: 'Tin OA miễn phí',
+  thu: 'Gửi thử',
+};
+
+export const MAU_TIN: Record<S['ZnsMessage']['trang_thai'], MauNhan> = {
+  dang_cho: 'thuong',
+  thanh_cong: 'tot',
+  loi: 'xau',
+  khong_ro: 'canh',
+  chan: 'canh',
+};
+
+const LY_DO: Record<string, string> = {
+  khong_con_khach: 'Khách không còn trên hệ thống',
+  doi_trang_thai: 'Khách đã đổi trạng thái, không còn khớp bộ lọc',
+  tu_choi: 'Khách đã từ chối tin quảng bá',
+  doi_so: 'Số điện thoại đã chốt không còn là của khách',
+  dong_cua_so: 'Cửa sổ Zalo OA đã đóng',
+  khach_da_nhan: 'Khách đã nhận qua kênh khác',
+  chua_ket_noi: 'Chưa kết nối Zalo OA',
+  zalo_mang: 'Không kết nối được Zalo',
+  het_han: 'Quá hạn gửi',
+  tien_trinh_dung: 'Máy chủ dừng giữa lúc gửi',
+};
+
+/** Lý do bị chặn hoặc lỗi của một tin; mã chưa biết thì hiện nguyên mã. */
+export function lyDoTin(t: Pick<S['ZnsMessage'], 'ghi_chu' | 'ma_loi'>): string {
+  const ma = t.ghi_chu || t.ma_loi;
+  if (!ma) return '—';
+  return LY_DO[ma] ?? ma;
+}

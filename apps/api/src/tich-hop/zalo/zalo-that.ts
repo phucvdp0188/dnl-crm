@@ -6,6 +6,7 @@
 import {
   LoiZalo,
   type ChiTietMauZns,
+  type HanMucZns,
   type MauZnsZalo,
   MA_LOI_TOKEN,
   type NutZalo,
@@ -21,6 +22,7 @@ const URL_CS = 'https://openapi.zalo.me/v3.0/oa/message/cs';
 const URL_ZNS = 'https://business.openapi.zalo.me/message/template';
 const URL_GAN_DAY = 'https://openapi.zalo.me/v2.0/oa/listrecentchat';
 const URL_MAU = 'https://business.openapi.zalo.me/template/all';
+const URL_HAN_MUC = 'https://business.openapi.zalo.me/message/quota';
 const URL_MAU_CT = 'https://business.openapi.zalo.me/template/info/v2';
 const TIMEOUT_MS = 15_000;
 
@@ -178,6 +180,18 @@ export class ZaloThat implements ZaloClient {
       thamSo: ts.map((x) => chuoi(x.name) ?? '').filter(Boolean),
       trangThai: chuoi(d.status) ?? '',
     };
+  }
+
+  /** `zns_quota_`: thiếu `data` là lỗi, không đoán 0. */
+  async hanMucZns(access: string): Promise<HanMucZns> {
+    const b = await this.yeuCau(URL_HAN_MUC, {
+      method: 'GET',
+      headers: { access_token: access },
+    });
+    ZaloThat.kiemLoi(b);
+    const d = b.data as Json | undefined;
+    if (!d) throw new LoiZalo('tam', 'zalo_phan_hoi');
+    return { tong: Number(d.dailyQuota) || 0, con: Number(d.remainingQuota) || 0 };
   }
 
   async danhSachChatGanDay(access: string, offset: number, count: number): Promise<TinZaloChat[]> {

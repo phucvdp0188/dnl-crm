@@ -9,12 +9,14 @@ import { luaChon } from '../../lib/dinh-dang';
 import { useGhi } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { ChonNhieuNhanVien } from './chon-nhieu';
+import { ChonKhoanNo } from './khoan-no';
 import { bodySua, kiemSua, tuViec } from './quy-tac';
 
 export function FormSuaViec({ t, xong }: { t: S['Task']; xong: () => void }) {
   const [goc] = useState(() => tuViec(t));
   const [version, setVersion] = useState(t.version);
   const [v, setV] = useState(goc);
+  const [khoanNo, setKhoanNo] = useState(t.khoan_no);
   const [loiWeb, setLoiWeb] = useState<Error | null>(null);
   const dat = (k: keyof typeof v) => (e: { target: { value: string } }) =>
     setV((x) => ({ ...x, [k]: e.target.value }));
@@ -48,7 +50,10 @@ export function FormSuaViec({ t, xong }: { t: S['Task']; xong: () => void }) {
         const l = kiemSua(v);
         setLoiWeb(l ? new Error(l) : null);
         if (l) return;
-        const body = bodySua(v, goc);
+        const body = {
+          ...bodySua(v, goc),
+          ...(JSON.stringify(khoanNo) === JSON.stringify(t.khoan_no) ? {} : { khoan_no: khoanNo }),
+        };
         if (!Object.keys(body).length) return xong();
         m.mutate(body);
       }}
@@ -78,6 +83,14 @@ export function FormSuaViec({ t, xong }: { t: S['Task']; xong: () => void }) {
         onChange={dat('han_xu_ly')}
         goiY="Đổi người thực hiện hoặc hạn cần quyền giao việc hoặc là quản lý dự án."
       />
+      {t.khach_hang_id ? (
+        <ChonKhoanNo
+          khachHangId={t.khach_hang_id}
+          ten={[v.tieu_de]}
+          chon={khoanNo}
+          doi={setKhoanNo}
+        />
+      ) : null}
       <OChon
         ten="Ưu tiên"
         trong="—"

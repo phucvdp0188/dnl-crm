@@ -14085,6 +14085,21 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/quota:
+    get:
+      operationId: getZnsQuota
+      summary: 'Hạn mức ZNS còn lại trong ngày (CAIDAT, ZNS_CD hoặc ZNS_DUYET)'
+      tags: [zns]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsQuota' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /v1/zns/report:
     get:
       operationId: getZnsReport
@@ -14308,6 +14323,48 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
+  /v1/zns/campaigns/{id}/estimate:
+    get:
+      operationId: estimateZnsCampaign
+      summary: 'Tính lại người nhận và chi phí của chiến dịch đã lưu (ZNS_CD hoặc ZNS_DUYET)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsCampaignEstimate' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/zns/campaigns/{id}/messages:
+    get:
+      operationId: listZnsCampaignMessages
+      summary: 'Nhật ký từng tin, không kèm khách (ZNS_CD hoặc ZNS_DUYET)'
+      tags: [zns]
+      parameters:
+        - { '$ref': '#/components/parameters/Id' }
+        - {
+            'name': 'trang_thai',
+            'in': 'query',
+            'required': false,
+            'schema': { 'type': 'string', 'enum': [dang_cho, thanh_cong, loi, khong_ro, chan] },
+          }
+        - { '$ref': '#/components/parameters/Limit' }
+        - { '$ref': '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema: { '$ref': '#/components/schemas/ZnsMessageList' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /v1/zns/campaigns/{id}:submit:
     post:
       operationId: submitZnsCampaign
@@ -20305,7 +20362,11 @@ components:
         - buoc_truoc
         - buoc_sau
         - bi_khoa
+        - khoan_no
       properties:
+        khoan_no:
+          type: array
+          items: { $ref: '#/components/schemas/TaskDebtRef' }
         cho_viec:
           type: array
           items:
@@ -20484,11 +20545,23 @@ components:
             $ref: '#/components/schemas/TaskStep'
         bi_khoa:
           type: boolean
+    TaskDebtRef:
+      type: object
+      additionalProperties: false
+      required: [loai, id]
+      properties:
+        loai: { type: string, enum: [thue, bao_hiem] }
+        id: { type: string, format: uuid }
     TaskCreate:
       type: object
       additionalProperties: false
       description: Cần `tieu_de` hoặc `mau_id`. Có loại phiếu báo cáo (nhập hoặc theo mẫu) thì bắt buộc `ky`.
       properties:
+        khoan_no:
+          type: array
+          maxItems: 300
+          description: Khoản nợ thuế, BHXH đưa vào thông báo nộp; thay cả danh sách.
+          items: { $ref: '#/components/schemas/TaskDebtRef' }
         mau_id:
           type: string
           format: uuid
@@ -20568,6 +20641,11 @@ components:
       type: object
       additionalProperties: false
       properties:
+        khoan_no:
+          type: array
+          maxItems: 300
+          description: Khoản nợ thuế, BHXH đưa vào thông báo nộp; thay cả danh sách.
+          items: { $ref: '#/components/schemas/TaskDebtRef' }
         danh_muc:
           type:
             - string
@@ -34346,6 +34424,47 @@ components:
               { 'type': ['string', 'null'], 'enum': ['giao_dich', 'cham_soc', 'quang_ba', null] },
           },
       }
+    ZnsQuota:
+      type: object
+      additionalProperties: false
+      required: [han_muc]
+      properties:
+        han_muc:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [tong, con]
+          properties:
+            tong: { type: integer }
+            con: { type: integer }
+    ZnsCampaignEstimate:
+      type: object
+      additionalProperties: false
+      required: [thong_ke, don_gia, chi_phi, con_ngan_sach, du_ngan_sach]
+      properties:
+        thong_ke: { $ref: '#/components/schemas/ZnsRecipientStats' }
+        don_gia: { type: integer }
+        chi_phi: { type: integer }
+        con_ngan_sach: { type: integer }
+        du_ngan_sach: { type: boolean }
+    ZnsMessage:
+      type: object
+      additionalProperties: false
+      required: [id, luc, kenh, trang_thai, ma_loi, ghi_chu, chi_phi]
+      properties:
+        id: { type: string, format: uuid }
+        luc: { type: string, format: date-time }
+        kenh: { type: string, enum: [zns, oa, thu] }
+        trang_thai: { type: string, enum: [dang_cho, thanh_cong, loi, khong_ro, chan] }
+        ma_loi: { type: [string, 'null'] }
+        ghi_chu: { type: [string, 'null'] }
+        chi_phi: { type: integer }
+    ZnsMessageList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/ZnsMessage' } }
+        next_cursor: { type: [string, 'null'] }
     ZnsTotals:
       {
         'type': 'object',

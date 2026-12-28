@@ -24,6 +24,16 @@ export function useMauZns() {
   });
 }
 
+/** Hạn mức Zalo còn lại hôm nay; chỉ để báo, lỗi thì coi như không biết. */
+export function useHanMucZns() {
+  const q = useQuery({
+    queryKey: ['zns', 'han-muc'],
+    queryFn: () => lay(api.GET('/v1/zns/quota')),
+    staleTime: 60_000,
+  });
+  return q.data?.han_muc;
+}
+
 export function CanhBaoKenh({ c }: { c: S['ZnsSettings'] }) {
   if (c.zalo_bat && c.vong_gui) return null;
   return (

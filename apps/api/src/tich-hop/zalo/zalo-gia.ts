@@ -5,6 +5,7 @@
 import {
   LoiZalo,
   type ChiTietMauZns,
+  type HanMucZns,
   type MauZnsZalo,
   type NutZalo,
   type ThongTinOa,
@@ -49,6 +50,7 @@ export class ZaloGia implements ZaloClient {
       | 'guiTuVan'
       | 'guiZns'
       | 'layThongTinOa'
+      | 'hanMucZns'
       | 'danhSachChatGanDay'
       | 'danhSachMauZns'
       | 'chiTietMauZns',
@@ -125,6 +127,13 @@ export class ZaloGia implements ZaloClient {
     const m = this.mauZns.find((x) => x.templateId === templateId);
     if (!m) return Promise.reject(new LoiZalo('tu_choi', 'zalo_khong_co_mau'));
     return Promise.resolve(m);
+  }
+
+  hanMuc: HanMucZns = { tong: 500, con: 480 };
+
+  hanMucZns(): Promise<HanMucZns> {
+    this.vao('hanMucZns');
+    return Promise.resolve({ ...this.hanMuc });
   }
 
   danhSachChatGanDay(_access: string, offset: number, count: number): Promise<TinZaloChat[]> {

@@ -73,6 +73,12 @@ export interface ChiTietMauZns {
   trangThai: string;
 }
 
+/** Hạn mức ZNS trong ngày Zalo cấp cho OA. */
+export interface HanMucZns {
+  tong: number;
+  con: number;
+}
+
 export interface ZaloClient {
   readonly che_do: 'gia' | 'that';
   /** Đổi `code` OAuth (PKCE) lấy cặp token đầu tiên. */
@@ -97,6 +103,7 @@ export interface ZaloClient {
   /** Mẫu ZNS đang hoạt động của OA (tối đa 100). */
   danhSachMauZns(access: string): Promise<MauZnsZalo[]>;
   chiTietMauZns(access: string, templateId: string): Promise<ChiTietMauZns>;
+  hanMucZns(access: string): Promise<HanMucZns>;
   /** `count` tối đa 10 (giới hạn của Zalo). */
   danhSachChatGanDay(access: string, offset: number, count: number): Promise<TinZaloChat[]>;
 }

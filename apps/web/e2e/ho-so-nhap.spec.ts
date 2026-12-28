@@ -85,6 +85,7 @@ test('tờ khai XML: nhận khách theo MST, ghi nợ thuế rồi tạo thông 
   await nut(h, 'Ghi vào Nợ thuế (1)').click();
   await expect(h).toContainText('thêm 1, cập nhật 0');
   await nut(h, 'Thông báo nộp cho khách').click();
+  await expect(chon(h, 'Người thực hiện')).toHaveValue('');
   await nut(h, 'Tạo thông báo nộp').click();
   await expect(h).toContainText('Đã xử lý 1 khách');
   await expect(h.getByRole('link', { name: /^CV/ })).toBeVisible();
@@ -93,6 +94,27 @@ test('tờ khai XML: nhận khách theo MST, ghi nợ thuế rồi tạo thông 
     (r) => (r as Dong & { ky: string }).ky === '2031-Q3',
   );
   expect(no).toHaveLength(1);
+
+  // Form công việc: việc "Thông báo nộp thuế" tự tích khoản còn nợ của khách và gợi ý hạn.
+  const tieuDe = `Thông báo nộp thuế e2e ${String(Date.now()).slice(-7)}`;
+  await page.goto('/tasks');
+  await nut(page, 'Thêm việc').click();
+  const f = page.getByRole('dialog');
+  await f.getByRole('searchbox', { name: 'Tìm khách hàng' }).fill(khach.code);
+  await chon(f, 'Khách hàng').selectOption(khach.id);
+  await o(f, 'Tiêu đề').fill(tieuDe);
+  const khoan = f.getByRole('group', { name: /^Khoản cần nộp/ });
+  await expect(khoan).toContainText('4.321.000');
+  await expect(khoan.getByRole('checkbox', { checked: true }).first()).toBeVisible();
+  await expect(f.getByLabel('Hạn xử lý')).not.toHaveValue('');
+  await kiemDienThoai(page, info, 'viec-khoan-no');
+  await nut(f, 'Tạo công việc').click();
+  await expect(f).toBeHidden();
+  const viec = (await admin.tatCa(`/v1/tasks?khach_hang_id=${khach.id}`)).find(
+    (r) => (r as Dong & { tieu_de: string }).tieu_de === tieuDe,
+  )!;
+  const chiTiet = (await admin.goi('GET', `/v1/tasks/${viec.id}`)).body;
+  expect(chiTiet.khoan_no.length).toBeGreaterThan(0);
   await admin.dong();
 });
 

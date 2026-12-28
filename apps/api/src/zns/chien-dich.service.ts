@@ -114,6 +114,11 @@ export const CampaignQuery = z.strictObject({
   ...pageQuery,
 });
 
+export const CampaignMessageQuery = z.strictObject({
+  trang_thai: z.enum(ENUM_NGHIEP_VU.TT_ZNS_GUI.ma as [string, ...string[]]).optional(),
+  ...pageQuery,
+});
+
 export const CampaignRejectBody = z.strictObject({ ly_do: z.string().trim().max(300).default('') });
 export const CampaignTestBody = z.strictObject({ sdt: z.string().trim().max(30).optional() });
 
@@ -254,6 +259,73 @@ export class ChienDichService {
   async get(actor: UserActor, id: string) {
     canMotTrong(actor, XEM_CHIEN_DICH);
     return this.raMot(this.db, id);
+  }
+
+  /** Số liệu tính lại của chiến dịch đã lưu, cho cả người chỉ có quyền duyệt: chỉ số đếm và tiền. */
+  async estimate(actor: UserActor, id: string) {
+    canMotTrong(actor, XEM_CHIEN_DICH);
+    const cd = await this.mot(this.db, id);
+    const r = await this.xemTruoc(this.db, {
+      template_id: cd.templateId,
+      tham_so: (cd.thamSo ?? {}) as Record<string, string>,
+      bo_loc: (cd.boLoc ?? {}) as z.infer<typeof BoLocBody>,
+      noi_dung_oa: cd.noiDungOa ?? '',
+      lich: cd.lich,
+      hen_luc: cd.henLuc?.toISOString() ?? null,
+      moi_ngay: cd.moiNgay,
+    });
+    return {
+      thong_ke: r.thong_ke,
+      don_gia: r.don_gia,
+      chi_phi: r.chi_phi,
+      con_ngan_sach: r.con_ngan_sach,
+      du_ngan_sach: r.du_ngan_sach,
+    };
+  }
+
+  /**
+   * Nhật ký từng tin, mới nhất trước. **Không trả khách, số điện thoại, uid hay mã tin của Zalo**: người có
+   * quyền chiến dịch không nhất thiết được xem khách đó.
+   */
+  async messages(actor: UserActor, id: string, q: z.infer<typeof CampaignMessageQuery>) {
+    canMotTrong(actor, XEM_CHIEN_DICH);
+    await this.mot(this.db, id);
+    const rows = await this.db
+      .select({
+        id: znsGui.id,
+        code: znsGui.code,
+        luc: znsGui.luc,
+        loaiTin: znsGui.loaiTin,
+        quaOa: znsGui.quaOa,
+        trangThai: znsGui.trangThai,
+        maLoi: znsGui.maLoi,
+        ghiChu: znsGui.ghiChu,
+        chiPhi: znsGui.chiPhi,
+      })
+      .from(znsGui)
+      .where(
+        and(
+          eq(znsGui.chienDichId, id),
+          isNull(znsGui.deletedAt),
+          q.trang_thai ? eq(znsGui.trangThai, q.trang_thai) : undefined,
+          truocCursor(znsGui.code, q.cursor),
+        ),
+      )
+      .orderBy(...moiNhatTruoc(znsGui.code))
+      .limit(q.limit + 1);
+    const trang = paginate(rows, q.limit);
+    return {
+      data: trang.rows.map((r) => ({
+        id: r.id,
+        luc: r.luc.toISOString(),
+        kenh: r.loaiTin === 'thu' ? 'thu' : r.quaOa ? 'oa' : 'zns',
+        trang_thai: r.trangThai,
+        ma_loi: r.maLoi,
+        ghi_chu: r.ghiChu,
+        chi_phi: Number(r.chiPhi),
+      })),
+      next_cursor: trang.next_cursor,
+    };
   }
 
   private kiem(actor: UserActor, hanh_dong: HanhDongChienDich, cd: ChienDich | null) {

@@ -23,9 +23,11 @@ import { luaChon } from '../../lib/dinh-dang';
 import { useGhi, useNhanVien } from '../../lib/hooks';
 import type { S } from '../../lib/kieu';
 import { thayDoi } from '../../lib/thay-doi';
-import { useMauZns } from './chung';
+import { useHanMucZns, useMauZns } from './chung';
 import {
+  chuDuHanMuc,
   dong,
+  duHanMuc,
   goiYThamSo,
   moTaBoLoc,
   nhanMau,
@@ -39,11 +41,16 @@ import {
 export function KetQuaXemTruoc({
   p,
   boLoc,
+  lich,
+  moiNgay,
 }: {
   p: S['ZnsCampaignPreview'];
   boLoc: S['ZnsFilter'];
+  lich: Lich;
+  moiNgay: number;
 }) {
   const nv = useNhanVien();
+  const hanMuc = useHanMucZns();
   const t = p.thong_ke;
   return (
     <The ten="Xem trước">
@@ -59,6 +66,11 @@ export function KetQuaXemTruoc({
             ten: 'Ngân sách còn',
             gia_tri: dong(p.con_ngan_sach),
             mau: p.du_ngan_sach ? undefined : 'xau',
+          },
+          {
+            ten: 'Hạn mức Zalo hôm nay',
+            gia_tri: chuDuHanMuc(hanMuc, t.zns, lich, moiNgay),
+            mau: duHanMuc(hanMuc, t.zns, lich, moiNgay) === false ? 'xau' : undefined,
           },
         ]}
       />
@@ -130,6 +142,8 @@ function FormMau({
   const xem = useGhi(async (body: S['ZnsCampaignPreviewRequest']) => ({
     khoa: JSON.stringify({ ...body, ten: '' }),
     boLoc: body.bo_loc ?? {},
+    lich: (body.lich ?? 'ngay') as Lich,
+    moiNgay: body.moi_ngay ?? 0,
     p: await lay(api.POST('/v1/zns/campaigns:preview', { body })),
   }));
   const luu = useGhi((body: S['ZnsCampaignCreate'], idem) => {
@@ -309,7 +323,14 @@ function FormMau({
         </Form>
         <LoiHop loi={xem.error} />
       </The>
-      {daXem ? <KetQuaXemTruoc p={xem.data.p} boLoc={xem.data.boLoc} /> : null}
+      {daXem ? (
+        <KetQuaXemTruoc
+          p={xem.data.p}
+          boLoc={xem.data.boLoc}
+          lich={xem.data.lich}
+          moiNgay={xem.data.moiNgay}
+        />
+      ) : null}
     </>
   );
 }

@@ -4,7 +4,11 @@ import { lyDoXacNhanZns, thanCaiDat, tuCaiDat } from './cai-dat-quy-tac';
 import {
   conLaiCd,
   conNganSach,
+  chuDuHanMuc,
+  chuHanMuc,
   dongChiPhi,
+  duHanMuc,
+  lyDoTin,
   gioVnTuIso,
   goiYThamSo,
   isoTuGioVn,
@@ -147,5 +151,25 @@ describe('cài đặt ZNS', () => {
     const ly = lyDoXacNhanZns(v, goc, c);
     expect(ly).toHaveLength(2);
     expect(ly[1]).toContain('Chứng từ');
+  });
+});
+
+describe('hạn mức Zalo và nhật ký', () => {
+  const h = { tong: 500, con: 100 };
+  it('chia đợt chỉ cần đủ cho một ngày', () => {
+    expect(duHanMuc(h, 200, 'ngay', 0)).toBe(false);
+    expect(duHanMuc(h, 200, 'chia_dot', 100)).toBe(true);
+    expect(duHanMuc(h, 100, 'ngay', 0)).toBe(true);
+  });
+  it('không biết hạn mức thì không kết luận', () => {
+    expect(duHanMuc(null, 1, 'ngay', 0)).toBeNull();
+    expect(chuHanMuc(undefined)).toBe('—');
+    expect(chuDuHanMuc(null, 1, 'ngay', 0)).toBe('—');
+    expect(chuDuHanMuc(h, 101, 'ngay', 0)).toBe('Không đủ (còn 100 / 500 tin)');
+  });
+  it('lý do: ưu tiên ghi chú, mã lạ giữ nguyên', () => {
+    expect(lyDoTin({ ghi_chu: 'tu_choi', ma_loi: null })).toBe('Khách đã từ chối tin quảng bá');
+    expect(lyDoTin({ ghi_chu: null, ma_loi: '-216' })).toBe('-216');
+    expect(lyDoTin({ ghi_chu: null, ma_loi: null })).toBe('—');
   });
 });
