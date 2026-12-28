@@ -2464,23 +2464,141 @@ fieldset.dong-cau-hinh {
     gap: 2px;
   }
 
-  .tab-nhom a {
-    padding: 7px 13px;
+  .tab-nhom > .tab-lk,
+  .tab-bao {
     border-radius: 8px;
+  }
+
+  .tab-nhom .tab-lk {
+    padding: 7px 13px;
     color: #d3deea;
     font-weight: 500;
     text-decoration: none;
   }
 
-  .tab-nhom a:hover {
+  .tab-bao {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .tab-bao .tab-lk {
+    padding-right: 4px;
+  }
+
+  .tab-bao button.tab-mui,
+  .tab-bao button.tab-mui:hover:not(:disabled) {
+    min-height: 0;
+    padding: 7px 9px 7px 3px;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    color: #d3deea;
+    font-size: 10px;
+  }
+
+  .tab-nhom .tab-lk {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 1279px) {
+    .tab-nhom .tab-lk {
+      padding-left: 8px;
+    }
+
+    .tab-bao .tab-lk {
+      padding-right: 2px;
+    }
+
+    .logo-dinh {
+      margin-right: var(--s-xs);
+    }
+
+    .dinh .ten-toi,
+    .logo-dinh strong,
+    .dinh .nut-tim kbd {
+      display: none;
+    }
+
+    .dinh button.nut-tim {
+      min-width: 150px;
+    }
+  }
+
+  .tab-nhom > .tab-lk:hover,
+  .tab-bao:hover {
     background: #1b3550;
+  }
+
+  .tab-nhom > .tab-lk:hover,
+  .tab-bao:hover .tab-lk,
+  .tab-bao:hover button.tab-mui {
     color: #fff;
   }
 
-  .tab-nhom a[aria-current] {
+  .tab-nhom > .tab-lk[aria-current],
+  .tab-bao:has(.tab-lk[aria-current]) {
     background: var(--pri);
+  }
+
+  .tab-nhom > .tab-lk[aria-current],
+  .tab-bao .tab-lk[aria-current],
+  .tab-bao:has(.tab-lk[aria-current]) button.tab-mui {
     color: #fff;
     font-weight: 600;
+  }
+
+  .tha {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 10;
+    width: 390px;
+    padding: var(--s-sm);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(14, 34, 56, 0.28);
+  }
+
+  .tha a {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    padding: 8px;
+    border-radius: 8px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .tha a:hover,
+  .tha a:focus-visible {
+    background: var(--hover);
+  }
+
+  .tha a[aria-current='page'] {
+    background: color-mix(in srgb, var(--pri) 12%, var(--card));
+  }
+
+  .tha svg {
+    flex: none;
+    margin-top: 2px;
+    color: var(--pri);
+  }
+
+  .tha strong {
+    display: block;
+    font-size: 0.8125rem;
+  }
+
+  .tha small {
+    display: block;
+    opacity: 0.75;
+    font-size: 0.75rem;
+    line-height: 1.35;
   }
 
   .dinh .nut-tim {

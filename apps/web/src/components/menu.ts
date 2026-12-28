@@ -147,3 +147,44 @@ export const gomTheoNhom = (muc: readonly MucMenu[]): NhomMuc[] => {
 /** Trang đầu tiên của nhóm, nơi tab nhóm trên thanh trên dẫn tới. */
 export const trangDauNhom = (nhom: readonly NhomMuc[], ten: string): string =>
   nhom.find((n) => n.ten === ten)?.muc[0]?.href ?? '/';
+
+/** Một dòng mô tả mỗi trang, hiện trong bảng thả của thanh trên. */
+const MO_TA: Record<string, string> = {
+  '/': 'Việc gấp, nợ và kết quả theo kỳ',
+  '/leads': 'Khách tiềm năng đang theo dõi',
+  '/contacts': 'Đầu mối liên hệ của khách',
+  '/customers': 'Hồ sơ, tình trạng, công nợ',
+  '/zalo-inbox': 'Tin nhắn chưa gán cho khách',
+  '/sales': 'Doanh thu, phễu, đơn mới',
+  '/quotes': 'Soạn, gửi, chốt báo giá',
+  '/contracts': 'Hiệu lực và hết hạn',
+  '/orders': 'Giao việc, thu tiền',
+  '/renewals': 'Chữ ký số, dịch vụ có thời hạn',
+  '/surveys': 'Mức hài lòng của khách',
+  '/partner-referrals': 'Khách chuyển cho đối tác',
+  '/projects': 'Theo dõi từng hồ sơ dịch vụ',
+  '/tasks': 'Việc của tôi và của nhóm',
+  '/compliance-calendar': 'Lịch nghĩa vụ theo năm',
+  '/work-board': 'Việc theo tháng và nhân viên',
+  '/accounting-entry': 'Chứng từ nhập phần mềm kế toán',
+  '/reports': 'Báo cáo cho khách và duyệt',
+  '/records': 'Nợ thuế, BHXH, hóa đơn điện tử',
+  '/requests': 'Gửi và duyệt đề xuất',
+  '/staff-reports': 'Báo cáo công việc của nhân viên',
+  '/handovers': 'Bàn giao nhân viên, khách',
+  '/performance': 'Chỉ số làm việc',
+  '/pay-sheets': 'Bảng thù lao theo kỳ',
+  '/accounting-kpi': 'Chỉ tiêu mảng kế toán',
+  '/receivables': 'Phải thu, tuổi nợ, nhắc nợ',
+  '/partners': 'Đối tác và phiếu hoa hồng',
+  '/referrers': 'Người giới thiệu khách',
+  '/commissions': 'Tính và chi hoa hồng',
+  '/cash-entries': 'Phiếu thu, phiếu chi',
+  '/profit-loss': 'Doanh thu trừ giá vốn',
+  '/users': 'Tài khoản và phân quyền',
+  '/system-health': 'Hàng đợi, lỗi, kết nối',
+  '/help': 'Bài hướng dẫn từng màn',
+  '/settings': 'Ngày nghỉ, thông tin công ty…',
+};
+
+export const moTa = (href: string): string => MO_TA[href] ?? '';
